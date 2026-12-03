@@ -1,12 +1,15 @@
 import './style.css'
-import { createRound, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Fighter, type Input } from './combat'
+import { attackPhase, createRound, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Fighter, type Input } from './combat'
 import { createMatch, nextRound, scoreRound, type Match } from './match'
+import { FightAudio } from './audio'
 import { drawArena } from './render'
 import { fighters, type FighterName, type MoveId } from './moves'
 import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './practice'
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
 
+const view = get('game-view')
+const fullscreenButton = get<HTMLButtonElement>('fullscreen')
 const arena = get<HTMLCanvasElement>('arena')
 const context = arena.getContext('2d')
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
@@ -21,6 +24,12 @@ const pauseButton = get<HTMLButtonElement>('pause')
 const drillText = get('drill')
 const cue = get('fight-cue')
 const timer = get<HTMLOutputElement>('timer')
+const audio = new FightAudio()
+const preferences = {
+  effects: get<HTMLInputElement>('combat-sound'),
+  ambience: get<HTMLInputElement>('harbor-sound'),
+  reduced: get<HTMLInputElement>('reduced-effects'),
+}
 const practiceMode = get<HTMLSelectElement>('practice-mode')
 const practiceMove = get<HTMLSelectElement>('practice-move')
 const chargeButton = get<HTMLButtonElement>('charge')
@@ -111,6 +120,7 @@ function beginMatchRound() {
   round = match.round
   countdown = 3 * TICKS_PER_SECOND
   showScreen('countdown')
+  audio.play('count')
 }
 
 function continueMatch() {
@@ -181,6 +191,8 @@ function showScreen(next: Screen, focus = true) {
   pauseButton.disabled = screen !== 'playing' && screen !== 'paused' && screen !== 'countdown'
   pauseButton.textContent = screen === 'paused' ? 'Resume' : 'Pause'
   overlay.hidden = screen === 'playing'
+  get('faceoff-lines').hidden = screen !== 'faceoff'
+  audio.setActive(screen === 'playing' || screen === 'countdown')
   chooser.hidden = screen !== 'select'
   arena.tabIndex = screen === 'playing' ? 0 : -1
   arena.parentElement!.dataset.menu = String(menu)
@@ -267,8 +279,44 @@ chargeButton.addEventListener('click', () => {
   }
 })
 
+function updateFullscreen() {
+  if (document.fullscreenElement === view) view.dataset.fullscreen = 'native'
+  else if (view.dataset.fullscreen === 'native') delete view.dataset.fullscreen
+  fullscreenButton.textContent = view.dataset.fullscreen ? 'Exit fullscreen' : 'Fullscreen'
+}
+
+document.addEventListener('fullscreenchange', updateFullscreen)
+fullscreenButton.addEventListener('click', async () => {
+  if (fullscreenButton.disabled) return
+  fullscreenButton.disabled = true
+  const exiting = Boolean(view.dataset.fullscreen)
+  try {
+    if (document.fullscreenElement === view) await document.exitFullscreen()
+    else if (exiting) delete view.dataset.fullscreen
+    else if (document.fullscreenEnabled) await view.requestFullscreen()
+    else view.dataset.fullscreen = 'viewport'
+  } catch {
+    // Embedded browsers can reject native fullscreen. Expand within the window.
+    if (!exiting) view.dataset.fullscreen = 'viewport'
+  } finally {
+    updateFullscreen()
+    fullscreenButton.disabled = false
+    if (screen === 'playing') arena.focus({ preventScroll: true })
+    else fullscreenButton.focus({ preventScroll: true })
+  }
+})
+
 window.addEventListener('keydown', (event) => {
   if (event.code === 'Escape') {
+    if (view.dataset.fullscreen === 'viewport') {
+      event.preventDefault()
+      delete view.dataset.fullscreen
+      updateFullscreen()
+      if (screen === 'playing') arena.focus({ preventScroll: true })
+      else fullscreenButton.focus({ preventScroll: true })
+      return
+    }
+    if (document.fullscreenElement === view) return
     if (event.target instanceof HTMLSelectElement && screen !== 'paused') return
     if (event.repeat) return
     event.preventDefault()
@@ -294,8 +342,13 @@ document.addEventListener('visibilitychange', () => {
 
 function step() {
   if (screen === 'countdown') {
-    if (--countdown === 0) showScreen('playing')
-    else if (countdown % TICKS_PER_SECOND === 0) title.textContent = String(Math.ceil(countdown / TICKS_PER_SECOND))
+    if (--countdown === 0) {
+      audio.play('fight')
+      showScreen('playing')
+    } else if (countdown % TICKS_PER_SECOND === 0) {
+      title.textContent = String(Math.ceil(countdown / TICKS_PER_SECOND))
+      audio.play('count')
+    }
     return
   }
   const input: Input = {
@@ -312,13 +365,27 @@ function step() {
   const opponent = !round.practice
     ? sparringInput(round)
     : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
+  const roster = [round.player, round.opponent]
+  const before = roster.map((fighter) => ({
+    feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo,
+  }))
   stepRound(round, input, opponent)
+  roster.forEach((fighter, i) => {
+    const previous = before[i]
+    if (fighter.feedback && fighter.feedback !== previous.feedback) audio.play(fighter.feedback.kind, fighter.name)
+    if (fighter.echo && fighter.echo !== previous.echo) audio.play('echo', fighter.name)
+    if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
+      audio.play('wind', fighter.name)
+    }
+    if (fighter.walking && round.elapsed % (fighter.name === 'Lira' ? 14 : 18) === 0) audio.play('step', fighter.name)
+  })
   if (round.practice && training === 'guided') {
     const next = updateDrill(drill, round)
     if (next !== drill) drillText.textContent = drillInstructions[next.phase]
     drill = next
   }
   if (round.result && match) {
+    audio.play('finish')
     scoreRound(match)
     showScreen(match.status === 'finished' ? 'matchResult' : 'roundResult')
   }
@@ -359,7 +426,11 @@ function frame(now: number) {
     }
   }
 
-  drawArena(canvas, round, hitboxes.checked && screen === 'playing')
+  drawArena(canvas, round, {
+    hitboxes: hitboxes.checked && screen === 'playing',
+    reduced: preferences.reduced.checked,
+    faceoff: screen === 'home' || screen === 'select' || screen === 'faceoff',
+  })
   renderFighter(round.player)
   renderFighter(round.opponent)
   renderCue()
@@ -369,5 +440,25 @@ function frame(now: number) {
   requestAnimationFrame(frame)
 }
 
+preferences.reduced.checked = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+for (const [key, input] of Object.entries(preferences)) {
+  try {
+    const saved = localStorage.getItem('sikdo:' + key)
+    if (saved !== null) input.checked = saved === 'true'
+  } catch {
+    // Settings still work in this session when storage is unavailable.
+  }
+  input.addEventListener('change', () => {
+    try { localStorage.setItem('sikdo:' + key, String(input.checked)) } catch { /* session only */ }
+    audio.effects = preferences.effects.checked
+    audio.ambience = preferences.ambience.checked
+    audio.unlock()
+    audio.levels()
+  })
+}
+audio.effects = preferences.effects.checked
+audio.ambience = preferences.ambience.checked
+window.addEventListener('pointerdown', () => audio.unlock(), { once: true })
+window.addEventListener('keydown', () => audio.unlock(), { once: true })
 showScreen('home', false)
 requestAnimationFrame(frame)

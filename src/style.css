@@ -305,3 +305,87 @@ select {
   font: inherit;
 }
 select:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.faceoff-lines {
+  margin: 9px 0 14px;
+  padding: 6px 0;
+  border-block: 1px solid #576966;
+}
+.faceoff-lines p { margin: 4px 0; }
+.faceoff-lines strong { color: #f1c27e; margin-right: 5px; }
+
+.presentation { margin-top: 10px; }
+.presentation summary { width: fit-content; cursor: pointer; color: var(--muted); }
+.presentation-options { display: flex; flex-wrap: wrap; gap: 9px 18px; padding-top: 6px; }
+.presentation-options label { display: inline-flex; align-items: center; gap: 6px; font-size: .87rem; }
+.presentation-options input { accent-color: var(--gold); }
+
+.masthead h1 { color: #f4dfad; }
+.round-overlay { background: rgb(23 42 48 / 35%); }
+.stage[data-menu="true"] .round-card { border: 1px solid #b59e78; box-shadow: 0 10px 30px #172a3040; }
+
+.view-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 14px;
+}
+
+.view-controls .arena-name { margin: 0; text-align: right; }
+#fullscreen { white-space: nowrap; }
+
+body:has(#game-view[data-fullscreen="viewport"]) { overflow: hidden; }
+
+#game-view[data-fullscreen] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: 9px clamp(10px, 2vw, 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #132329;
+}
+
+#game-view[data-fullscreen="viewport"] {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+#game-view[data-fullscreen] > :not(.duel) { flex: none; }
+#game-view[data-fullscreen] .masthead { align-items: center; padding-bottom: 8px; }
+#game-view[data-fullscreen] .masthead h1 { font-size: 32px; }
+#game-view[data-fullscreen] .masthead h1 + p { display: none; }
+
+#game-view[data-fullscreen] .duel {
+  display: flex;
+  flex: 1 0 215px;
+  flex-direction: column;
+}
+
+#game-view[data-fullscreen] .stage {
+  flex: 1;
+  min-height: 0;
+  background: #172a30;
+}
+
+#game-view[data-fullscreen] .stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+
+#game-view[data-fullscreen] .round-overlay { align-items: safe center; overflow-y: auto; }
+#game-view[data-fullscreen] .bench { padding-block: 7px; }
+#game-view[data-fullscreen] .presentation { margin-top: 6px; }
+
+@media (max-width: 475px) {
+  .view-controls { gap: 5px 9px; }
+}

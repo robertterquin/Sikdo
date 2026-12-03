@@ -7,13 +7,16 @@
     <title>Sikdo | Lumang Pantalan</title>
   </head>
   <body>
-    <main>
+    <main id="game-view">
       <header class="masthead">
         <div>
           <h1>Sikdo</h1>
           <p>Filipino 2D fighter</p>
         </div>
-        <p class="arena-name">Lumang Pantalan</p>
+        <div class="view-controls">
+          <p class="arena-name">Lumang Pantalan</p>
+          <button id="fullscreen" type="button">Fullscreen</button>
+        </div>
       </header>
 
       <section class="duel" aria-label="Sikdo duel">
@@ -38,6 +41,10 @@
             <section class="round-card" aria-labelledby="round-title">
               <h2 id="round-title" tabindex="-1">Sikdo</h2>
               <p id="round-detail"></p>
+              <div id="faceoff-lines" class="faceoff-lines" hidden>
+                <p><strong>Lira</strong> <span lang="fil">“May liham akong kailangang maihatid.”</span></p>
+                <p><strong>Dangal</strong> <span lang="fil">“Sarado na ang pantalan.”</span></p>
+              </div>
               <div id="fighter-select" class="fighter-select" hidden>
                 <button type="button" data-fighter="Lira">
                   <strong>Lira</strong><span>Courier · Close range</span>
@@ -89,6 +96,14 @@
         <summary id="move-heading">Lira’s moves</summary>
         <dl id="moves"></dl>
         <p id="combo"></p>
+      </details>
+      <details class="presentation">
+        <summary>Sound and effects</summary>
+        <div class="presentation-options">
+          <label><input id="combat-sound" type="checkbox" checked /> Combat sound</label>
+          <label><input id="harbor-sound" type="checkbox" checked /> Harbor ambience</label>
+          <label><input id="reduced-effects" type="checkbox" /> Reduced effects</label>
+        </div>
       </details>
     </main>
     <script type="module" src="/src/main.ts"></script>

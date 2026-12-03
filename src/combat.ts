@@ -33,6 +33,7 @@ export type Fighter = {
   facing: Direction
   health: number
   crouching: boolean
+  walking: boolean
   guarding: boolean
   attack: ActiveStrike | null
   latestStrike: Strike | null
@@ -59,7 +60,7 @@ export const idleInput: Input = {
 
 export function createRound(player: FighterName, practice = false): Round {
   const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
-    name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, guarding: false,
+    name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
     attack: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
     stun: 0, guardStun: false, feedback: null,
   })
@@ -141,6 +142,7 @@ function move(fighter: Fighter, opponentX: number, input: Input) {
   const toward = opponentX >= fighter.x ? 1 : -1
   const moveId = command(input, toward)
   const grounded = fighter.lift === 0
+  fighter.walking = false
   if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
   if (fighter.stun > 0 && --fighter.stun === 0) fighter.guardStun = false
   if (fighter.parryLockout > 0) fighter.parryLockout--
@@ -182,7 +184,9 @@ function move(fighter: Fighter, opponentX: number, input: Input) {
       beginStrike(fighter, moveId, toward)
     } else if (!fighter.crouching) {
       if (grounded && input.jump) fighter.velocity = 14
-      fighter.x = withinArena(fighter.name, fighter.x + data.speed * input.move * (grounded ? 1 : 0.78))
+      const x = withinArena(fighter.name, fighter.x + data.speed * input.move * (grounded ? 1 : 0.78))
+      fighter.walking = grounded && fighter.velocity === 0 && x !== fighter.x
+      fighter.x = x
     }
   }
   if (!grounded || fighter.velocity > 0) {
