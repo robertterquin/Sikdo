@@ -1,0 +1,289 @@
+import { describe, expect, it } from 'vitest'
+import { arena, attackPhase, createRound, echoPosition, ECHO_CUE, idleInput, PARRY_LOCKOUT, secondsLeft, stepRound } from './combat'
+import { fighters } from './moves'
+import { practiceInput, startDrill, updateDrill } from './practice'
+
+function advance(round: ReturnType<typeof createRound>, ticks: number) {
+  for (let step = 0; step < ticks; step++) stepRound(round, idleInput)
+}
+
+describe('graybox round', () => {
+  it.each(['Lira', 'Dangal'] as const)('%s can hit once at the authored timing from their starting side', (name) => {
+    const round = createRound(name)
+    round.player.x = name === 'Lira' ? 455 : 545
+    round.opponent.x = name === 'Lira' ? 545 : 455
+    const move = fighters[name].moves.light
+
+    stepRound(round, { ...idleInput, attack: 'light' })
+    advance(round, move.startup - 1)
+    expect(attackPhase(round.player.attack)).toBe('windup')
+    expect(round.opponent.health).toBe(100)
+    advance(round, 1)
+    expect(attackPhase(round.player.attack)).toBe('active')
+    expect(round.opponent.health).toBe(100 - move.damage)
+    advance(round, move.active)
+    expect(attackPhase(round.player.attack)).toBe('recovery')
+    expect(round.opponent.health).toBe(100 - move.damage)
+    advance(round, move.recovery - 1)
+    expect(attackPhase(round.player.attack)).toBe('recovery')
+    advance(round, 1)
+    expect(round.player.attack).toBeNull()
+  })
+
+  it('guards a strike without taking damage', () => {
+    const round = createRound('Lira')
+    round.player.x = 455
+    round.opponent.x = 545
+    const guard = { ...idleInput, guard: true }
+    stepRound(round, { ...idleInput, attack: 'light' }, guard)
+    for (let step = 0; step < fighters.Lira.moves.light.startup; step++) stepRound(round, idleInput, guard)
+    expect(round.opponent.health).toBe(100)
+    expect(round.opponent.feedback?.kind).toBe('block')
+  })
+
+  it('occludes an attack when the opponent jumps above its hitbox', () => {
+    const round = createRound('Lira')
+    round.player.x = 455
+    round.opponent.x = 545
+    stepRound(round, idleInput, { ...idleInput, jump: true })
+    stepRound(round, { ...idleInput, attack: 'light' })
+    advance(round, fighters.Lira.moves.light.startup + fighters.Lira.moves.light.active)
+    expect(round.opponent.lift).toBeGreaterThan(81)
+    expect(round.opponent.health).toBe(100)
+  })
+
+  it('keeps both fighters inside the stage and prevents walking through them', () => {
+    const round = createRound('Lira')
+    const walkRight = { ...idleInput, move: 1 } as const
+    for (let step = 0; step < 200; step++) stepRound(round, walkRight, walkRight)
+    expect(round.opponent.x).toBe(arena.right - fighters.Dangal.width / 2)
+    expect(round.opponent.x - round.player.x).toBe((fighters.Lira.width + fighters.Dangal.width) / 2)
+  })
+
+  it('resolves simultaneous knockout contacts as a draw and freezes the round', () => {
+    const round = createRound('Lira')
+    round.player.x = 455
+    round.opponent.x = 545
+    round.player.health = 1
+    round.opponent.health = 1
+    stepRound(round, { ...idleInput, attack: 'light' }, { ...idleInput, attack: 'light' })
+    round.elapsed = 0
+    round.player.attack!.age = fighters.Lira.moves.light.startup - 1
+    round.opponent.attack!.age = fighters.Dangal.moves.light.startup - 1
+    stepRound(round, idleInput)
+    expect(round.result).toEqual({ winner: null, reason: 'knockout' })
+    advance(round, 1)
+    expect(round.elapsed).toBe(1)
+    expect(createRound('Dangal').player.health).toBe(100)
+  })
+
+  it('ends at 60 seconds and awards the round to the healthier fighter', () => {
+    const round = createRound('Dangal')
+    round.opponent.health = 99
+    advance(round, 3599)
+    expect(secondsLeft(round)).toBe(1)
+    expect(round.result).toBeNull()
+    advance(round, 1)
+    expect(secondsLeft(round)).toBe(0)
+    expect(round.result).toEqual({ winner: 'Dangal', reason: 'time' })
+  })
+})
+
+const light = { ...idleInput, attack: 'light' } as const
+const heavy = { ...idleInput, attack: 'heavy' } as const
+const guard = { ...idleInput, guard: true } as const
+const parry = { ...guard, guardPressed: true } as const
+const echo = { ...idleInput, echo: true } as const
+
+function inRange(practice = false) {
+  const round = createRound('Lira', practice)
+  round.player.x = 450
+  round.opponent.x = 550
+  return round
+}
+
+describe('Phase 3 combat', () => {
+  it.each([['Lira', 1], ['Lira', -1], ['Dangal', 1], ['Dangal', -1]] as const)(
+    'selects all five moves for %s facing %s',
+    (name, facing) => {
+      const cases = [
+        [light, 'light'],
+        [{ ...light, crouch: true }, 'low'],
+        [heavy, 'heavy'],
+        [{ ...heavy, move: facing }, 'forward'],
+        [{ ...heavy, move: -facing as -1 | 1 }, 'back'],
+      ] as const
+      for (const [input, move] of cases) {
+        const round = createRound(name)
+        round.player.x = 500 - facing * 80
+        round.opponent.x = 500 + facing * 80
+        stepRound(round, input)
+        expect(round.player.latestStrike).toEqual({ move: fighters[name].moves[move], x: 500 - facing * 80, facing })
+      }
+    },
+  )
+
+  it('requires low guard for sweeps and standing guard for overheads', () => {
+    for (const crouch of [false, true]) {
+      const low = inRange()
+      const blocking = { ...guard, crouch }
+      stepRound(low, { ...light, crouch: true }, blocking)
+      for (let i = 0; i < fighters.Lira.moves.low.startup; i++) stepRound(low, idleInput, blocking)
+      expect(low.opponent.health).toBe(crouch ? 100 : 91)
+
+      const overhead = inRange()
+      stepRound(overhead, blocking, heavy)
+      for (let i = 0; i < fighters.Dangal.moves.heavy.startup; i++) stepRound(overhead, blocking)
+      expect(overhead.player.health).toBe(crouch ? 82 : 100)
+    }
+  })
+
+  it.each(['Lira', 'Dangal'] as const)('lets %s chain the designed combo after a clean light hit', (name) => {
+    const round = createRound(name, true)
+    const { light: starter } = fighters[name].moves
+    const followup = starter.combo!
+    stepRound(round, light)
+    advance(round, starter.startup)
+    expect(round.opponent.health).toBe(100 - starter.damage)
+    stepRound(round, { ...heavy, move: followup === 'forward' ? round.player.facing : 0 })
+    expect(round.player.attack?.move).toBe(fighters[name].moves[followup])
+    advance(round, fighters[name].moves[followup].startup)
+    expect(round.opponent.health).toBe(100 - starter.damage - fighters[name].moves[followup].damage)
+  })
+
+  it.each([true, false])('keeps light recovery after a block or miss (blocked = %s)', (blocked) => {
+    const round = blocked ? inRange() : createRound('Lira')
+    stepRound(round, light, blocked ? guard : idleInput)
+    for (let i = 0; i < fighters.Lira.moves.light.startup; i++) {
+      stepRound(round, idleInput, blocked ? guard : idleInput)
+    }
+    stepRound(round, heavy)
+    expect(round.player.attack?.move).toBe(fighters.Lira.moves.light)
+    expect(round.opponent.health).toBe(100)
+  })
+
+  it('rewards a fresh parry with one charge and sends the live attacker into extended recovery', () => {
+    const round = inRange()
+    const move = fighters.Dangal.moves.light
+    stepRound(round, idleInput, light)
+    advance(round, move.startup - 1)
+    stepRound(round, parry)
+    expect(round.player.health).toBe(100)
+    expect(round.player.charge).toBe(true)
+    expect(round.player.feedback?.kind).toBe('parry')
+    expect(round.opponent.attack?.move.recovery).toBe(move.recovery + 6)
+    expect(attackPhase(round.opponent.attack)).toBe('recovery')
+  })
+
+  it('continues ordinary guard after the parry window and suppresses a fresh parry during lockout', () => {
+    const round = inRange()
+    stepRound(round, parry, light)
+    advance(round, 6)
+    stepRound(round, parry)
+    stepRound(round, guard)
+    expect(round.player.charge).toBe(false)
+    expect(round.player.feedback?.kind).toBe('block')
+    expect(round.player.health).toBe(100)
+    expect(round.player.parryLockout).toBe(PARRY_LOCKOUT - 8)
+  })
+
+  it('keeps the charge for an invalid activation and replays a whiff at its old spot after a side switch', () => {
+    const round = createRound('Lira')
+    round.player.charge = true
+    stepRound(round, echo)
+    expect(round.player.charge).toBe(true)
+    const x = round.player.x
+    stepRound(round, light)
+    advance(round, 24)
+    expect(round.opponent.health).toBe(100)
+
+    round.player.x = 800
+    round.opponent.x = x + 80
+    stepRound(round, { ...echo, move: 1 })
+    expect(round.player.x).toBeGreaterThan(800)
+    expect(echoPosition(round.player)).toBe(x)
+    expect(round.player.echo?.facing).toBe(1)
+    expect(round.player.facing).toBe(-1)
+    expect(round.player.charge).toBe(false)
+    advance(round, ECHO_CUE + fighters.Lira.moves.light.startup - 1)
+    expect(round.opponent.health).toBe(100)
+    advance(round, 1)
+    expect(round.opponent.health).toBe(96)
+    advance(round, 25)
+    expect(round.opponent.health).toBe(96)
+    expect(round.player.echo).toBeNull()
+  })
+
+  it('replays an interrupted sweep and allows a crouching parry from either side without granting charge', () => {
+    const round = inRange()
+    round.player.charge = true
+    stepRound(round, { ...light, crouch: true }, light)
+    advance(round, fighters.Dangal.moves.light.startup)
+    expect(round.player.attack).toBeNull()
+    expect(round.player.latestStrike?.move).toBe(fighters.Lira.moves.low)
+    stepRound(round, echo)
+    expect(round.player.echo).toBeNull()
+    expect(round.player.charge).toBe(true)
+    advance(round, fighters.Dangal.moves.light.hitStun!)
+    round.player.x = 700
+    stepRound(round, echo)
+    expect(round.player.echo?.age).toBe(-ECHO_CUE)
+    advance(round, ECHO_CUE + fighters.Lira.moves.low.startup - 1)
+    stepRound(round, idleInput, { ...parry, crouch: true })
+    expect(round.opponent.health).toBe(100)
+    expect(round.opponent.feedback?.kind).toBe('parry')
+    expect(round.opponent.charge).toBe(false)
+  })
+
+  it('handles a same-step live-and-Echo contact as one live hit', () => {
+    const round = inRange()
+    stepRound(round, light)
+    round.player.echo = { ...round.player.attack!, age: fighters.Lira.moves.light.startup - 1 }
+    advance(round, fighters.Lira.moves.light.startup + 1)
+    expect(round.opponent.health).toBe(89)
+
+    const simultaneous = inRange()
+    stepRound(simultaneous, light)
+    simultaneous.player.attack!.age = fighters.Lira.moves.light.startup - 1
+    simultaneous.player.echo = { ...simultaneous.player.attack! }
+    advance(simultaneous, 1)
+    expect(simultaneous.opponent.health).toBe(93)
+    expect(simultaneous.player.echo?.contact).toBe('spent')
+    advance(simultaneous, 3)
+    expect(simultaneous.opponent.health).toBe(93)
+  })
+
+  it('clamps a retreating Echo at the arena edge', () => {
+    const round = inRange()
+    round.player.charge = true
+    round.player.x = arena.left + fighters.Lira.width / 2 + 1
+    stepRound(round, { ...heavy, move: -1 })
+    advance(round, 41)
+    stepRound(round, echo)
+    advance(round, ECHO_CUE + fighters.Lira.moves.back.startup)
+    expect(echoPosition(round.player)).toBe(arena.left + fighters.Lira.width / 2)
+  })
+})
+
+describe('Alingawngaw drill', () => {
+  it('repeats a strike, recognizes a parry, and follows the record, retreat, and replay sequence', () => {
+    const round = createRound('Lira', true)
+    let drill = startDrill()
+    function tick(input = idleInput) {
+      stepRound(round, input, practiceInput(round, drill))
+      drill = updateDrill(drill, round)
+    }
+
+    for (let i = 0; i < 50 + fighters.Dangal.moves.heavy.startup; i++) tick()
+    tick(parry)
+    expect(drill.phase).toBe('strike')
+    tick(light)
+    expect(drill.phase).toBe('retreat')
+    for (let i = 0; i < 28; i++) tick({ ...idleInput, move: -1 })
+    expect(drill.phase).toBe('echo')
+    tick(echo)
+    expect(drill.phase).toBe('complete')
+    expect(echoPosition(round.player)).toBe(447)
+    expect(round.player.charge).toBe(false)
+  })
+})

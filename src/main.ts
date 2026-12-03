@@ -1,0 +1,373 @@
+import './style.css'
+import { createRound, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Fighter, type Input } from './combat'
+import { createMatch, nextRound, scoreRound, type Match } from './match'
+import { drawArena } from './render'
+import { fighters, type FighterName, type MoveId } from './moves'
+import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './practice'
+
+const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
+
+const arena = get<HTMLCanvasElement>('arena')
+const context = arena.getContext('2d')
+if (!context) throw new Error('Sikdo requires Canvas 2D.')
+const canvas = context
+const hitboxes = get<HTMLInputElement>('hitboxes')
+const overlay = get('round-overlay')
+const title = get('round-title')
+const detail = get('round-detail')
+const actions = get('round-actions')
+const chooser = get('fighter-select')
+const pauseButton = get<HTMLButtonElement>('pause')
+const drillText = get('drill')
+const cue = get('fight-cue')
+const timer = get<HTMLOutputElement>('timer')
+const practiceMode = get<HTMLSelectElement>('practice-mode')
+const practiceMove = get<HTMLSelectElement>('practice-move')
+const chargeButton = get<HTMLButtonElement>('charge')
+const meters = {
+  Lira: { text: get('left-health'), bar: get('left-meter'), charge: get('left-charge'), score: get('left-score') },
+  Dangal: { text: get('right-health'), bar: get('right-meter'), charge: get('right-charge'), score: get('right-score') },
+}
+
+type Screen = 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult'
+type Action = [label: string, run: () => void]
+
+const held = new Set<string>()
+const pressed = new Set<string>()
+const gameKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyJ', 'KeyK', 'KeyL', 'Space'])
+const tickLength = 1000 / TICKS_PER_SECOND
+const moveKeys: Record<MoveId, string> = {
+  light: 'J', low: 'S + J', heavy: 'K', forward: 'Toward + K', back: 'Away + K',
+}
+const drillInstructions = {
+  parry: '1 / 4 · Parry the repeated strike. Time L just before impact.',
+  strike: '2 / 4 · Throw a strike with J or K to record it.',
+  retreat: '3 / 4 · Move away from where you threw the strike.',
+  echo: '4 / 4 · Press Space to replay the strike from its old spot.',
+  complete: 'Drill complete. Use Reset practice to run it again.',
+}
+
+let screen: Screen = 'home'
+let selection: 'match' | 'practice' = 'match'
+let selected: FighterName = 'Lira'
+let match: Match | null = null
+let round = createRound(selected)
+let drill = startDrill()
+let pausedFrom: 'playing' | 'countdown' = 'playing'
+let countdown = 0
+let lastFrame: number | null = null
+let accumulated = 0
+
+function resetInput() {
+  held.clear()
+  pressed.clear()
+  accumulated = 0
+  lastFrame = null
+}
+
+function showMessage(heading: string, description: string, buttons: Action[] = []) {
+  title.textContent = heading
+  detail.textContent = description
+  actions.replaceChildren(...buttons.map(([label, run]) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = label
+    button.addEventListener('click', run)
+    return button
+  }))
+}
+
+function openMenu() {
+  match = null
+  round = createRound(selected)
+  showScreen('home')
+}
+
+function chooseFighter(mode = selection) {
+  selection = mode
+  match = null
+  round = createRound(selected)
+  showScreen('select')
+}
+
+function setFighter(fighter: FighterName) {
+  selected = fighter
+  if (selection === 'match') {
+    round = createRound(fighter)
+    showScreen('faceoff')
+  } else {
+    practiceMode.value = 'guided'
+    preparePractice()
+  }
+}
+
+function startMatch() {
+  match = createMatch(selected)
+  beginMatchRound()
+}
+
+function beginMatchRound() {
+  if (!match) return
+  round = match.round
+  countdown = 3 * TICKS_PER_SECOND
+  showScreen('countdown')
+}
+
+function continueMatch() {
+  if (!match) return
+  nextRound(match)
+  beginMatchRound()
+}
+
+function trainingMode() {
+  return practiceMode.value as PracticeMode
+}
+
+function preparePractice() {
+  round = createRound(selected, true)
+  drill = startDrill()
+  const moves = fighters[round.opponent.name].moves
+  const previous = practiceMove.value || 'heavy'
+  practiceMove.replaceChildren(...(Object.keys(moveKeys) as MoveId[]).map((id) => new Option(moves[id].name, id)))
+  practiceMove.value = previous
+  showScreen('practice')
+}
+
+function showMoves() {
+  const { moves } = fighters[selected]
+  get('move-heading').textContent = selected + '’s moves'
+  const entries = (Object.keys(moveKeys) as MoveId[]).flatMap((id) => {
+    const name = document.createElement('dt')
+    const keys = document.createElement('dd')
+    name.textContent = moves[id].name
+    keys.textContent = moveKeys[id] + ' · ' + moves[id].guard
+    return [name, keys]
+  })
+  get('moves').replaceChildren(...entries)
+  const followup = moves.light.combo!
+  get('combo').textContent = 'Combo · Land ' + moves.light.name + ', then press ' + moveKeys[followup] + ' as it connects.'
+  get('player-label').textContent = 'Playing as ' + selected
+}
+
+function showRoundScore() {
+  get('round-number').textContent = round.practice ? 'Practice' : match ? 'Round ' + match.roundNumber : ''
+  for (const name of ['Lira', 'Dangal'] as const) {
+    const score = meters[name].score
+    const wins = match?.wins[name]
+    if (wins === undefined) {
+      score.textContent = ''
+      score.removeAttribute('aria-label')
+    } else {
+      score.textContent = '◆'.repeat(wins) + '◇'.repeat(2 - wins)
+      score.setAttribute('role', 'img')
+      score.setAttribute('aria-label', `${name} rounds won: ${wins}`)
+    }
+  }
+}
+
+function showScreen(next: Screen, focus = true) {
+  screen = next
+  resetInput()
+  const menu = screen === 'home' || screen === 'select' || screen === 'faceoff'
+  const controls = !menu && screen !== 'matchResult' && screen !== 'roundResult'
+  get('scoreboard').hidden = menu
+  get('bench').hidden = !controls
+  get('keyboard-controls').hidden = menu
+  get('move-guide').hidden = menu
+  get('practice-controls').hidden = !round.practice || menu
+  get('practice-move-label').hidden = trainingMode() !== 'repeat'
+  drillText.hidden = !round.practice || trainingMode() !== 'guided' || menu
+  if (!drillText.hidden) drillText.textContent = drillInstructions[drill.phase]
+  pauseButton.disabled = screen !== 'playing' && screen !== 'paused' && screen !== 'countdown'
+  pauseButton.textContent = screen === 'paused' ? 'Resume' : 'Pause'
+  overlay.hidden = screen === 'playing'
+  chooser.hidden = screen !== 'select'
+  arena.tabIndex = screen === 'playing' ? 0 : -1
+  arena.parentElement!.dataset.menu = String(menu)
+  showRoundScore()
+  if (!menu) showMoves()
+
+  const goHome: Action = ['Main Menu', openMenu]
+  if (screen === 'playing') {
+    if (focus) arena.focus({ preventScroll: true })
+    return
+  }
+  if (screen === 'home') {
+    showMessage('Choose a mode', 'Fight at Lumang Pantalan or practice Alingawngaw.', [
+      ['Quick Match', () => chooseFighter('match')], ['Practice', () => chooseFighter('practice')],
+    ])
+  } else if (screen === 'select') {
+    showMessage('Choose your fighter', selection === 'match' ? 'The CPU plays the other fighter.' : 'Use either fighter in Practice.', [goHome])
+  } else if (screen === 'faceoff') {
+    showMessage(selected + ' vs ' + round.opponent.name, 'Lumang Pantalan · First to two rounds', [
+      ['Begin Duel', startMatch], ['Change Fighter', () => chooseFighter('match')],
+    ])
+  } else if (screen === 'practice') {
+    const mode = trainingMode()
+    const move = mode === 'repeat' ? (practiceMove.value as MoveId) : 'heavy'
+    const descriptions = {
+      guided: round.opponent.name + ' repeats ' + fighters[round.opponent.name].moves.heavy.name + '.',
+      stand: 'Practice spacing against an idle opponent.',
+      guard: 'The opponent guards and responds to low attacks.',
+      repeat: round.opponent.name + ' repeats ' + fighters[round.opponent.name].moves[move].name + '.',
+    }
+    showMessage(mode === 'guided' ? 'Practice Alingawngaw' : 'Free Practice', descriptions[mode], [
+      [mode === 'guided' ? 'Start drill' : 'Start practice', () => showScreen('playing')],
+      ['Change Fighter', () => chooseFighter('practice')],
+    ])
+  } else if (screen === 'countdown') {
+    showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), 'Round ' + match!.roundNumber)
+  } else if (screen === 'paused') {
+    showMessage(round.practice ? 'Practice paused' : 'Match paused', 'Resume when you’re ready.', [
+      ['Resume', () => showScreen(pausedFrom)], goHome,
+    ])
+  } else {
+    const result = round.result!
+    const reason = result.reason === 'knockout' ? 'Knockout' : 'Time expired'
+    if (screen === 'matchResult') {
+      const { wins, winner } = match!
+      showMessage(winner + ' wins the match', `Lira ${wins.Lira}–${wins.Dangal} Dangal · ${reason}`, [
+        ['Rematch', startMatch], ['Change Fighter', () => chooseFighter('match')], goHome,
+      ])
+    } else {
+      showMessage(result.winner ? result.winner + ' wins round ' + match!.roundNumber : 'Round drawn', reason, [
+        [result.winner ? 'Next Round' : 'Replay Round', continueMatch], goHome,
+      ])
+    }
+  }
+
+  if (!focus) return
+  const first = screen === 'select' ? chooser.querySelector('button') : actions.querySelector('button')
+  const focusTarget = first ?? title
+  focusTarget.focus({ preventScroll: true })
+}
+
+function togglePause(focus = true) {
+  if (screen === 'playing' || screen === 'countdown') {
+    pausedFrom = screen
+    showScreen('paused', focus)
+  } else if (screen === 'paused') {
+    showScreen(pausedFrom, focus)
+  }
+}
+
+chooser.addEventListener('click', (event) => {
+  const choice = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-fighter]')
+  if (choice?.dataset.fighter === 'Lira' || choice?.dataset.fighter === 'Dangal') setFighter(choice.dataset.fighter)
+})
+pauseButton.addEventListener('click', () => togglePause())
+get('main-menu').addEventListener('click', openMenu)
+get('reset').addEventListener('click', preparePractice)
+practiceMode.addEventListener('change', preparePractice)
+practiceMove.addEventListener('change', preparePractice)
+chargeButton.addEventListener('click', () => {
+  if (round.practice && trainingMode() !== 'guided') {
+    round.player.charge = true
+    if (screen === 'playing') arena.focus()
+  }
+})
+
+window.addEventListener('keydown', (event) => {
+  if (event.code === 'Escape') {
+    if (event.target instanceof HTMLSelectElement && screen !== 'paused') return
+    if (event.repeat) return
+    event.preventDefault()
+    if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
+    else if (screen === 'faceoff') chooseFighter('match')
+    else if (screen !== 'home') openMenu()
+    return
+  }
+  if (screen !== 'playing' || event.altKey || event.ctrlKey || event.metaKey || !gameKeys.has(event.code)) return
+  const target = event.target as HTMLElement
+  if (target.matches('select') || (event.code === 'Space' && target.matches('button, input, summary'))) return
+  event.preventDefault()
+  if (!event.repeat && !held.has(event.code)) pressed.add(event.code)
+  held.add(event.code)
+})
+window.addEventListener('keyup', (event) => held.delete(event.code))
+window.addEventListener('blur', () => {
+  if (screen === 'playing' || screen === 'countdown') togglePause(false)
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (screen === 'playing' || screen === 'countdown')) togglePause(false)
+})
+
+function step() {
+  if (screen === 'countdown') {
+    if (--countdown === 0) showScreen('playing')
+    else if (countdown % TICKS_PER_SECOND === 0) title.textContent = String(Math.ceil(countdown / TICKS_PER_SECOND))
+    return
+  }
+  const input: Input = {
+    move: held.has('KeyA') === held.has('KeyD') ? 0 : held.has('KeyA') ? -1 : 1,
+    jump: pressed.has('KeyW'),
+    crouch: held.has('KeyS'),
+    guard: held.has('KeyL') || pressed.has('KeyL'),
+    guardPressed: pressed.has('KeyL'),
+    attack: pressed.has('KeyJ') ? 'light' : pressed.has('KeyK') ? 'heavy' : null,
+    echo: pressed.has('Space'),
+  }
+  pressed.clear()
+  const training = trainingMode()
+  const opponent = !round.practice
+    ? sparringInput(round)
+    : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
+  stepRound(round, input, opponent)
+  if (round.practice && training === 'guided') {
+    const next = updateDrill(drill, round)
+    if (next !== drill) drillText.textContent = drillInstructions[next.phase]
+    drill = next
+  }
+  if (round.result && match) {
+    scoreRound(match)
+    showScreen(match.status === 'finished' ? 'matchResult' : 'roundResult')
+  }
+}
+
+function renderFighter(fighter: Fighter) {
+  const value = String(fighter.health)
+  const { text, bar, charge } = meters[fighter.name]
+  if (text.textContent !== value) {
+    text.textContent = value
+    bar.setAttribute('aria-valuenow', value)
+    bar.querySelector('span')!.style.width = value + '%'
+  }
+  const ready = String(fighter.charge)
+  if (charge.dataset.ready !== ready) {
+    charge.dataset.ready = ready
+    charge.textContent = fighter.charge ? 'Echo ready' : 'Echo empty'
+  }
+}
+
+function renderCue() {
+  const parry = round.player.feedback?.kind === 'parry' || round.opponent.feedback?.kind === 'parry'
+  const echo = Boolean(round.player.echo || round.opponent.echo)
+  cue.hidden = screen !== 'playing' || (!parry && !echo)
+  if (cue.hidden) return
+  const label = parry ? 'Perfect parry' : 'Alingawngaw'
+  if (cue.textContent !== label) cue.textContent = label
+  cue.dataset.echo = String(!parry)
+}
+
+function frame(now: number) {
+  if (screen === 'playing' || screen === 'countdown') {
+    accumulated += lastFrame === null ? 0 : Math.min(100, now - lastFrame)
+    lastFrame = now
+    while ((screen === 'playing' || screen === 'countdown') && accumulated >= tickLength) {
+      accumulated -= tickLength
+      step()
+    }
+  }
+
+  drawArena(canvas, round, hitboxes.checked && screen === 'playing')
+  renderFighter(round.player)
+  renderFighter(round.opponent)
+  renderCue()
+  if (round.practice) chargeButton.disabled = trainingMode() === 'guided' || round.player.charge
+  const time = round.practice ? '—' : String(secondsLeft(round))
+  if (timer.value !== time) timer.value = time
+  requestAnimationFrame(frame)
+}
+
+showScreen('home', false)
+requestAnimationFrame(frame)

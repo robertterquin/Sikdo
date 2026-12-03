@@ -1,0 +1,322 @@
+import { fighters, type FighterName, type GuardType, type Move, type MoveId } from './moves'
+
+export const TICKS_PER_SECOND = 60
+export const MAX_HEALTH = 100
+export const PARRY_WINDOW = 4
+export const PARRY_LOCKOUT = 20
+export const ECHO_CUE = 8
+export const arena = { width: 1000, height: 430, floor: 340, left: 62, right: 938 }
+
+export type Direction = -1 | 1
+export type Rect = { x: number; y: number; width: number; height: number }
+type AttackPhase = 'windup' | 'active' | 'recovery'
+type Impact = 'hit' | 'block' | 'parry'
+
+export type Input = {
+  move: Direction | 0
+  jump: boolean
+  crouch: boolean
+  guard: boolean
+  guardPressed: boolean
+  attack: 'light' | 'heavy' | null
+  echo: boolean
+}
+
+export type Strike = { move: Move; x: number; facing: Direction }
+type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean }
+
+export type Fighter = {
+  name: FighterName
+  x: number
+  lift: number
+  velocity: number
+  facing: Direction
+  health: number
+  crouching: boolean
+  guarding: boolean
+  attack: ActiveStrike | null
+  latestStrike: Strike | null
+  echo: ActiveStrike | null
+  charge: boolean
+  parry: number
+  parryLockout: number
+  stun: number
+  guardStun: boolean
+  feedback: { kind: Impact; ticks: number } | null
+}
+
+export type Round = {
+  player: Fighter
+  opponent: Fighter
+  practice: boolean
+  elapsed: number
+  result: { winner: FighterName | null; reason: 'knockout' | 'time' } | null
+}
+
+export const idleInput: Input = {
+  move: 0, jump: false, crouch: false, guard: false, guardPressed: false, attack: null, echo: false,
+}
+
+export function createRound(player: FighterName, practice = false): Round {
+  const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
+    name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, guarding: false,
+    attack: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
+    stun: 0, guardStun: false, feedback: null,
+  })
+  const side = player === 'Lira' ? -1 : 1
+  const spacing = practice ? 53 : 170
+  return {
+    player: makeFighter(player, 500 + side * spacing, side === -1 ? 1 : -1),
+    opponent: makeFighter(player === 'Lira' ? 'Dangal' : 'Lira', 500 - side * spacing, side),
+    practice, elapsed: 0, result: null,
+  }
+}
+
+export function secondsLeft(round: Round): number {
+  return Math.max(0, Math.ceil((60 * TICKS_PER_SECOND - round.elapsed) / TICKS_PER_SECOND))
+}
+
+export function hurtbox(fighter: Fighter): Rect {
+  const { width, height } = fighters[fighter.name]
+  const poseHeight = fighter.crouching ? height * 0.68 : height
+  return { x: fighter.x - width / 2, y: arena.floor - fighter.lift - poseHeight, width, height: poseHeight }
+}
+
+export function attackPhase(attack: ActiveStrike | null): AttackPhase | null {
+  if (!attack) return null
+  if (attack.age < attack.move.startup) return 'windup'
+  if (attack.age < attack.move.startup + attack.move.active) return 'active'
+  return 'recovery'
+}
+
+function travelAt(strike: Strike, age: number) {
+  const progress = Math.max(0, Math.min(age, strike.move.startup)) / strike.move.startup
+  return (strike.move.travel ?? 0) * strike.facing * progress
+}
+
+function withinArena(name: FighterName, x: number) {
+  const half = fighters[name].width / 2
+  return Math.max(arena.left + half, Math.min(arena.right - half, x))
+}
+
+export function echoPosition(fighter: Fighter): number | null {
+  const echo = fighter.echo
+  return echo ? withinArena(fighter.name, echo.x + travelAt(echo, echo.age)) : null
+}
+
+export function strikeZone(name: FighterName, x: number, strike: Strike): Rect {
+  const { reach, guard } = strike.move
+  const front = x + strike.facing * fighters[name].width / 2
+  const [top, height] = guard === 'low' ? [44, 29] : guard === 'overhead' ? [115, 67] : [81, 39]
+  return { x: strike.facing === 1 ? front : front - reach, y: arena.floor - top, width: reach, height }
+}
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+
+function command(input: Input, toward: Direction): MoveId | null {
+  if (input.attack === 'light') return input.crouch ? 'low' : 'light'
+  if (input.attack === 'heavy') {
+    if (input.move === toward) return 'forward'
+    return input.move ? 'back' : 'heavy'
+  }
+  return null
+}
+
+function beginStrike(fighter: Fighter, move: MoveId, facing: Direction) {
+  const strike = { move: fighters[fighter.name].moves[move], x: fighter.x, facing }
+  fighter.facing = facing
+  fighter.latestStrike = strike
+  fighter.attack = { ...strike, age: 0, contact: null, comboQueued: false }
+  fighter.crouching = false
+}
+
+function tickStrike(strike: ActiveStrike): boolean {
+  strike.age++
+  return strike.age < strike.move.startup + strike.move.active + strike.move.recovery
+}
+
+function move(fighter: Fighter, opponentX: number, input: Input) {
+  const data = fighters[fighter.name]
+  const toward = opponentX >= fighter.x ? 1 : -1
+  const moveId = command(input, toward)
+  const grounded = fighter.lift === 0
+  if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
+  if (fighter.stun > 0 && --fighter.stun === 0) fighter.guardStun = false
+  if (fighter.parryLockout > 0) fighter.parryLockout--
+  if (fighter.parry > 0) fighter.parry--
+  if (fighter.echo && !tickStrike(fighter.echo)) fighter.echo = null
+
+  if (fighter.attack) {
+    const attack = fighter.attack
+    if (attack.move.combo === moveId && attack.age < attack.move.startup + attack.move.active + 4) {
+      attack.comboQueued = true
+    }
+    if (attack.contact === 'hit' && attack.comboQueued && attack.move.combo) {
+      beginStrike(fighter, attack.move.combo, toward)
+      return
+    }
+    const oldTravel = travelAt(attack, attack.age)
+    if (tickStrike(attack)) {
+      fighter.x = withinArena(fighter.name, fighter.x + travelAt(attack, attack.age) - oldTravel)
+      return
+    }
+    fighter.attack = null
+  }
+
+  const free = fighter.stun === 0
+  const canGuard = grounded && (free || fighter.guardStun)
+  if (free || fighter.guardStun) fighter.facing = toward
+  if (canGuard && input.guardPressed && fighter.parryLockout === 0) {
+    fighter.parry = PARRY_WINDOW
+    fighter.parryLockout = PARRY_LOCKOUT
+  }
+  fighter.guarding = canGuard && input.guard
+  fighter.crouching = grounded && input.crouch && (free || fighter.guardStun)
+  if (free && grounded && input.echo && fighter.charge && fighter.latestStrike && !fighter.echo) {
+    fighter.echo = { ...fighter.latestStrike, age: -ECHO_CUE, contact: null, comboQueued: false }
+    fighter.charge = false
+  }
+  if (free && !fighter.guarding && fighter.parry === 0) {
+    if (grounded && moveId) {
+      beginStrike(fighter, moveId, toward)
+    } else if (!fighter.crouching) {
+      if (grounded && input.jump) fighter.velocity = 14
+      fighter.x = withinArena(fighter.name, fighter.x + data.speed * input.move * (grounded ? 1 : 0.78))
+    }
+  }
+  if (!grounded || fighter.velocity > 0) {
+    fighter.lift = Math.max(0, fighter.lift + fighter.velocity)
+    fighter.velocity = fighter.lift > 0 ? fighter.velocity - 0.72 : 0
+  }
+}
+
+function separateBodies(player: Fighter, opponent: Fighter, previousOrder: Direction) {
+  const a = hurtbox(player)
+  const b = hurtbox(opponent)
+  if (!overlaps(a, b)) return
+  const left = previousOrder === -1 ? player : opponent
+  const right = previousOrder === -1 ? opponent : player
+  const span = (a.width + b.width) / 2
+  const middle = (left.x + right.x) / 2
+  left.x = withinArena(left.name, middle - span / 2)
+  right.x = withinArena(right.name, middle + span / 2)
+  if (right.x - left.x < span) {
+    if (left.x > middle - span / 2) right.x = left.x + span
+    else left.x = right.x - span
+  }
+}
+
+type Contact = { kind: Impact; strike: ActiveStrike; echo: boolean }
+
+function contactAt(attacker: Fighter, defender: Fighter, strike: ActiveStrike | null, x: number, echo: boolean): Contact | null {
+  if (!strike || strike.contact || attackPhase(strike) !== 'active') return null
+  if (!overlaps(strikeZone(attacker.name, x, strike), hurtbox(defender))) return null
+  const guard: GuardType = strike.move.guard
+  const rightHeight = guard === 'mid' || defender.crouching === (guard === 'low')
+  const facingThreat = echo || defender.facing === (x > defender.x ? 1 : -1)
+  let kind: Impact = 'hit'
+  if (rightHeight && facingThreat && defender.lift === 0) {
+    if (defender.parry > 0) kind = 'parry'
+    else if (defender.guarding) kind = 'block'
+  }
+  return { kind, strike, echo }
+}
+
+function checkContact(attacker: Fighter, defender: Fighter): Contact | null {
+  const live = contactAt(attacker, defender, attacker.attack, attacker.x, false)
+  const echo = contactAt(attacker, defender, attacker.echo, echoPosition(attacker) ?? attacker.x, true)
+  if (live && echo) echo.strike.contact = 'spent'
+  const contact = live ?? echo
+  if (contact) contact.strike.contact = contact.kind
+  return contact
+}
+
+function applyContact(defender: Fighter, attacker: Fighter, contact: Contact | null) {
+  if (!contact) return
+  defender.feedback = { kind: contact.kind, ticks: 12 }
+  defender.parry = 0
+  if (contact.kind === 'parry') {
+    defender.stun = 0
+    defender.guardStun = false
+    if (!contact.echo) {
+      defender.charge = true
+      if (attacker.attack === contact.strike) {
+        // Start at the first recovery step and extend it by six steps.
+        const move = contact.strike.move
+        attacker.attack = { ...contact.strike, age: move.startup + move.active, move: { ...move, recovery: move.recovery + 6 } }
+      }
+    }
+    return
+  }
+  defender.guardStun = contact.kind === 'block'
+  defender.stun = defender.guardStun ? 6 : contact.echo ? 10 : contact.strike.move.hitStun ?? 14
+  if (defender.guardStun) return
+  const damage = contact.strike.move.damage
+  defender.health = Math.max(0, defender.health - (contact.echo ? Math.round(damage * 0.55) : damage))
+  defender.attack = null
+  defender.guarding = false
+}
+
+export function stepRound(round: Round, playerInput: Input, opponentInput: Input = idleInput) {
+  if (round.result) return
+  const { player, opponent } = round
+  const playerX = player.x
+  const opponentX = opponent.x
+  const previousOrder = playerX <= opponentX ? -1 : 1
+  move(player, opponentX, playerInput)
+  move(opponent, playerX, opponentInput)
+  separateBodies(player, opponent, previousOrder)
+
+  // Collect both contacts before either fighter can be put in hit stun.
+  const playerContact = checkContact(opponent, player)
+  const opponentContact = checkContact(player, opponent)
+  applyContact(player, opponent, playerContact)
+  applyContact(opponent, player, opponentContact)
+
+  round.elapsed++
+  if (round.practice) {
+    if (player.health === 0) player.health = MAX_HEALTH
+    if (opponent.health === 0) opponent.health = MAX_HEALTH
+    return
+  }
+  const knockout = player.health === 0 || opponent.health === 0
+  if (knockout || secondsLeft(round) === 0) {
+    const winner = player.health > opponent.health ? player.name : opponent.name
+    round.result = { winner: player.health === opponent.health ? null : winner, reason: knockout ? 'knockout' : 'time' }
+  }
+}
+
+const cpuMoves = ['light', 'heavy', 'low', 'forward'] as const
+
+export function sparringInput(round: Round): Input {
+  const { opponent, player } = round
+  const data = fighters[opponent.name]
+  const choice = cpuMoves[Math.floor(round.elapsed / 64) % cpuMoves.length]
+  const move = data.moves[choice]
+  const toward = player.x > opponent.x ? 1 : -1
+  const reach = move.reach + (data.width + fighters[player.name].width) / 2 + (move.travel ?? 0)
+  const distance = Math.abs(player.x - opponent.x)
+
+  const threat = player.attack
+  const reaction = opponent.name === 'Dangal' ? 16 : 15
+  if (!opponent.attack && threat && distance <= reach && Math.floor(round.elapsed / 64) % 3 === 1 &&
+      threat.age >= reaction && attackPhase(threat) !== 'recovery') {
+    return { ...idleInput, guard: true, guardPressed: threat.age === reaction, crouch: threat.move.guard === 'low' }
+  }
+
+  const saved = opponent.latestStrike
+  const echo = opponent.charge && saved && !opponent.echo && round.elapsed % 64 === 18 &&
+    overlaps(strikeZone(opponent.name, saved.x + (saved.move.travel ?? 0) * saved.facing, saved), hurtbox(player))
+  if (echo) return { ...idleInput, echo: true }
+
+  if (distance <= reach && player.lift < 45 && round.elapsed % 64 === 30) {
+    return {
+      ...idleInput,
+      move: choice === 'forward' ? toward : 0,
+      crouch: choice === 'low',
+      attack: choice === 'light' || choice === 'low' ? 'light' : 'heavy',
+    }
+  }
+  return { ...idleInput, move: distance > reach - 18 ? toward : 0 }
+}

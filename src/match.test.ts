@@ -1,0 +1,75 @@
+import { expect, it } from 'vitest'
+import { createMatch, nextRound, scoreRound, type Match } from './match'
+import { freePracticeInput } from './practice'
+import { createRound, idleInput, stepRound } from './combat'
+import { fighters, type FighterName } from './moves'
+
+function endRound(match: Match, winner: FighterName | null) {
+  match.round.result = { winner, reason: 'knockout' }
+  scoreRound(match)
+}
+
+it('scores a best-of-three match and starts a rematch with the same fighter and clean state', () => {
+  const match = createMatch('Dangal')
+  endRound(match, 'Lira')
+  scoreRound(match)
+  expect(match.wins).toEqual({ Lira: 1, Dangal: 0 })
+  nextRound(match)
+  endRound(match, 'Dangal')
+  expect(match.status).toBe('betweenRounds')
+  nextRound(match)
+  expect(match.roundNumber).toBe(3)
+  endRound(match, 'Dangal')
+  expect(match.status).toBe('finished')
+  expect(match.winner).toBe('Dangal')
+  expect(match.wins).toEqual({ Lira: 1, Dangal: 2 })
+  nextRound(match)
+  expect(match.status).toBe('finished')
+
+  const rematch = createMatch(match.round.player.name)
+  expect(rematch.round.player.name).toBe('Dangal')
+  expect(rematch.wins).toEqual({ Lira: 0, Dangal: 0 })
+  expect(rematch.roundNumber).toBe(1)
+})
+
+it('replays a tied round without adding a win or carrying over health, time, or Echo state', () => {
+  const match = createMatch('Lira')
+  match.round.player.health = 12
+  match.round.opponent.health = 12
+  match.round.elapsed = 3600
+  match.round.player.charge = true
+  match.round.player.latestStrike = { move: fighters.Lira.moves.light, x: 470, facing: 1 }
+  endRound(match, null)
+
+  expect(match.wins).toEqual({ Lira: 0, Dangal: 0 })
+  expect(match.status).toBe('betweenRounds')
+  nextRound(match)
+  expect(match.roundNumber).toBe(1)
+  expect(match.round.player.health).toBe(100)
+  expect(match.round.opponent.health).toBe(100)
+  expect(match.round.elapsed).toBe(0)
+  expect(match.round.player.charge).toBe(false)
+  expect(match.round.player.latestStrike).toBeNull()
+})
+
+it('ends at two wins and refuses to add a repeated result', () => {
+  const match = createMatch('Lira')
+  endRound(match, 'Lira')
+  nextRound(match)
+  endRound(match, 'Lira')
+  scoreRound(match)
+  expect(match.status).toBe('finished')
+  expect(match.roundNumber).toBe(2)
+  expect(match.wins).toEqual({ Lira: 2, Dangal: 0 })
+})
+
+it('selects the requested practice move relative to the opponent’s side', () => {
+  for (const name of ['Lira', 'Dangal'] as const) {
+    for (const id of ['light', 'low', 'heavy', 'forward', 'back'] as const) {
+      const round = createRound(name, true)
+      round.elapsed = 45
+      stepRound(round, idleInput, freePracticeInput(round, 'repeat', id))
+      expect(round.opponent.attack?.move).toBe(fighters[round.opponent.name].moves[id])
+    }
+  }
+})
