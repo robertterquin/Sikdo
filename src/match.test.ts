@@ -32,6 +32,22 @@ it('scores a best-of-three match and starts a rematch with the same fighter and 
   expect(rematch.roundNumber).toBe(1)
 })
 
+it.each(['Lira', 'Dangal'] as const)('puts %s on the left in practice, match starts, and round resets', name => {
+  const match = createMatch(name)
+  // A side switch in a finished round must not carry over into the next round.
+  match.round.player.x = 700
+  match.round.opponent.x = 300
+  endRound(match, name)
+  nextRound(match)
+
+  for (const round of [createRound(name, true), createMatch(name).round, match.round]) {
+    expect(round.player.name).toBe(name)
+    expect(round.player.x).toBeLessThan(round.opponent.x)
+    expect(round.player.facing).toBe(1)
+    expect(round.opponent.facing).toBe(-1)
+  }
+})
+
 it('replays a tied round without adding a win or carrying over health, time, or Echo state', () => {
   const match = createMatch('Lira')
   match.round.player.health = 12

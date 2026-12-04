@@ -186,12 +186,18 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   if (options.scene === 'title' || options.scene === 'home') {
     drawMenuCast(ctx, options.scene === 'title')
   } else if (options.scene === 'faceoff') {
-    drawShowcase(ctx, { ...titleLira, x: arena.width * .21, lift: -198 }, 4.25)
-    drawShowcase(ctx, { ...titleDangal, x: arena.width * .79, lift: -198 }, 4.05)
+    for (const [fighter, position] of [[round.player, .21], [round.opponent, .79]] as const) {
+      drawShowcase(ctx, {
+        ...fighter, x: arena.width * position, lift: -198, guarding: fighter.name === 'Lira',
+      }, fighter.name === 'Lira' ? 4.25 : 4.05)
+    }
   } else if (options.scene === 'select' || options.scene === 'matchResult') {
     const fighter = options.featured === 'Dangal' ? titleDangal : titleLira
     const selection = options.scene === 'select'
-    drawShowcase(ctx, { ...fighter, x: arena.width * (selection ? .69 : .29), lift: -48 }, 2.9)
+    drawShowcase(ctx, {
+      ...fighter, x: arena.width * (selection ? .69 : .29), lift: -48,
+      facing: selection ? fighter.facing : 1,
+    }, 2.9)
   } else {
     drawCombatants(ctx, round, options)
   }

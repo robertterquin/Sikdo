@@ -62,10 +62,14 @@ const preferences = {
 const practiceMode = get<HTMLSelectElement>('practice-mode')
 const practiceMove = get<HTMLSelectElement>('practice-move')
 const chargeButton = get<HTMLButtonElement>('charge')
-const meters = {
-  Lira: { text: get('left-health'), bar: get('left-meter'), charge: get('left-charge'), score: get('left-score') },
-  Dangal: { text: get('right-health'), bar: get('right-meter'), charge: get('right-charge'), score: get('right-score') },
-}
+const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
+  panel: get(side + '-hud'),
+  name: get(side + '-name'),
+  text: get(side + '-health'),
+  bar: get(side + '-meter'),
+  charge: get(side + '-charge'),
+  score: get(side + '-score'),
+}))
 
 type Screen = 'title' | 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
@@ -245,10 +249,14 @@ function showMoves() {
   get('combo').textContent = 'Combo · Land ' + moves.light.name + ', then press ' + moveKeys[followup] + ' as it connects.'
 }
 
-function showRoundScore() {
+function showRoundHud() {
   get('round-number').textContent = round.practice ? 'Practice' : match ? 'Round ' + match.roundNumber : ''
-  for (const name of ['Lira', 'Dangal'] as const) {
-    const score = meters[name].score
+  for (const [fighter, meter] of [[round.player, playerMeter], [round.opponent, opponentMeter]] as const) {
+    const { name } = fighter
+    meter.panel.dataset.fighter = name
+    meter.name.textContent = name
+    meter.bar.setAttribute('aria-label', name + ' health')
+    const { score } = meter
     const wins = match?.wins[name]
     if (wins === undefined) {
       score.hidden = true
@@ -294,7 +302,7 @@ function showScreen(next: Screen, focus = true) {
   audio.setActive(inFight)
   chooser.hidden = screen !== 'select'
   arena.tabIndex = screen === 'playing' ? 0 : -1
-  showRoundScore()
+  showRoundHud()
 
   const goHome: Action = ['Main menu', openMenu]
   if (screen === 'playing') {
@@ -314,6 +322,7 @@ function showScreen(next: Screen, focus = true) {
   } else if (screen === 'select') {
     showMessage('Choose your fighter', '')
   } else if (screen === 'faceoff') {
+    faceoffLines.prepend(faceoffLines.querySelector(`[data-fighter="${round.player.name}"]`)!)
     showMessage(selected + ' vs ' + round.opponent.name, 'Lumang Pantalan', [['Begin duel', startMatch]])
   } else if (screen === 'practice') {
     const mode = trainingMode()
@@ -341,8 +350,10 @@ function showScreen(next: Screen, focus = true) {
     if (screen === 'matchResult') {
       const { wins, winner } = match!
       const score = document.createElement('strong')
-      score.textContent = wins.Lira + '–' + wins.Dangal
-      get('result-score').replaceChildren('Lira', score, 'Dangal')
+      const player = round.player.name
+      const opponent = round.opponent.name
+      score.textContent = wins[player] + '–' + wins[opponent]
+      get('result-score').replaceChildren(player, score, opponent)
       showMessage(winner + ' wins', 'Match result · ' + reason, [
         ['Rematch', startMatch], ['Change fighter', () => chooseFighter('match')], goHome,
       ])
@@ -528,9 +539,8 @@ function step() {
   }
 }
 
-function renderFighter(fighter: Fighter) {
+function renderFighter(fighter: Fighter, { text, bar, charge }: typeof playerMeter) {
   const value = String(fighter.health)
-  const { text, bar, charge } = meters[fighter.name]
   if (text.textContent !== value) {
     text.textContent = value
     bar.setAttribute('aria-valuenow', value)
@@ -578,8 +588,8 @@ function frame(now: number) {
     scene: scene === 'title' || scene === 'home' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? scene : 'duel',
     featured: scene === 'select' ? preview : match?.winner ?? round.result?.winner,
   })
-  renderFighter(round.player)
-  renderFighter(round.opponent)
+  renderFighter(round.player, playerMeter)
+  renderFighter(round.opponent, opponentMeter)
   renderCue()
   const time = round.practice ? '—' : String(secondsLeft(round))
   if (timer.value !== time) timer.value = time

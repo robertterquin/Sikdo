@@ -83,11 +83,10 @@ export function createRound(player: FighterName, practice = false): Round {
     attack: null, bufferedAttack: null, projectile: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
     stun: 0, guardStun: false, feedback: null,
   })
-  const side = player === 'Lira' ? -1 : 1
   const spacing = practice ? 53 : 170
   return {
-    player: makeFighter(player, 500 + side * spacing, side === -1 ? 1 : -1),
-    opponent: makeFighter(player === 'Lira' ? 'Dangal' : 'Lira', 500 - side * spacing, side),
+    player: makeFighter(player, 500 - spacing, 1),
+    opponent: makeFighter(player === 'Lira' ? 'Dangal' : 'Lira', 500 + spacing, -1),
     practice, elapsed: 0, hitstop: 0, result: null,
   }
 }

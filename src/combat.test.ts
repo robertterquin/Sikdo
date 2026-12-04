@@ -9,7 +9,7 @@ function advance(round: ReturnType<typeof createRound>, ticks: number) {
 }
 
 describe('graybox round', () => {
-  it.each(['Lira', 'Dangal'] as const)('%s can hit once at the authored timing from their starting side', (name) => {
+  it.each(['Lira', 'Dangal'] as const)('%s can hit once at the authored timing in mirrored test positions', (name) => {
     const round = createRound(name)
     round.player.x = name === 'Lira' ? 455 : 545
     round.opponent.x = name === 'Lira' ? 545 : 455
