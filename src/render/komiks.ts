@@ -1,7 +1,6 @@
 import { arena, type Fighter } from '../game/combat'
 import { fighters, type FighterName, type GuardType } from '../game/moves'
 import type { Pose } from './art'
-import { ZERO_ARTICULATION, type BodyArticulation } from './fighter-motion'
 import liraUrl from '../assets/fighters/lira-komiks.webp'
 import dangalUrl from '../assets/fighters/dangal-komiks.webp'
 import liraShowcaseUrl from '../assets/fighters/lira-showcase.webp'
@@ -14,8 +13,21 @@ import simoShowcaseUrl from '../assets/fighters/simo-showcase.webp'
 import inesShowcaseUrl from '../assets/fighters/ines-showcase.webp'
 import echoShowcaseUrl from '../assets/fighters/lira-echo-showcase.webp'
 
-type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number]
-type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
+export type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number]
+export type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
+
+export type MultiFrameClip = {
+  /** Image sheet containing the animation frames (loaded lazily via Vite asset URL). */
+  sheet: HTMLImageElement
+  /** Ordered frames [left, top, right, bottom, footCenter] in source sheet pixels. */
+  frames: readonly Frame[]
+  /** Playback cadence: time-driven FPS for idle/stance loops, or stride-driven distance sync for walk cycles. */
+  mode: 'time' | 'stride'
+  /** Frames per second when mode === 'time', or full cycle distance in arena pixels when mode === 'stride'. */
+  rate: number
+}
+
+export type ClipSlot = 'idle' | 'walk'
 
 const frames: Record<FighterName, Record<Sprite, Frame>> = {
   Lira: {
@@ -91,15 +103,21 @@ const frames: Record<FighterName, Record<Sprite, Frame>> = {
 }
 
 function loadArt(url: string) {
+  if (typeof Image === 'undefined') return null
   const image = new Image()
   image.decoding = 'async'
   image.src = url
   return image
 }
 
-const sheets = {
-  Lira: loadArt(liraUrl), Dangal: loadArt(dangalUrl), Sela: loadArt(selaUrl), Simo: loadArt(simoUrl), Ines: loadArt(inesUrl),
+const sheets: Record<FighterName, HTMLImageElement | null> = {
+  Lira: loadArt(liraUrl),
+  Dangal: loadArt(dangalUrl),
+  Sela: loadArt(selaUrl),
+  Simo: loadArt(simoUrl),
+  Ines: loadArt(inesUrl),
 }
+
 const showcase = {
   Lira: { image: loadArt(liraShowcaseUrl), frame: frames.Lira.guard, anchorX: .50, anchorY: .992 },
   Dangal: { image: loadArt(dangalShowcaseUrl), frame: frames.Dangal.ready, anchorX: .48, anchorY: .992 },
@@ -110,6 +128,59 @@ const showcase = {
 const showcaseEcho = { image: loadArt(echoShowcaseUrl), frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
 const spritePadding = 3
+
+/**
+ * Registry for multi-frame drawn animation sheets (e.g. 6-frame idle loops & 6-frame walk cycles).
+ * Drop in new sheets here once generated; fighters without a registered clip fall back cleanly
+ * to their single-frame komiks keyframe with zero distortion.
+ */
+const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, MultiFrameClip>>>> = {}
+
+export function registerMultiFrameClip(name: FighterName, slot: ClipSlot, clip: MultiFrameClip) {
+  multiFrameClips[name] ??= {}
+  multiFrameClips[name]![slot] = clip
+}
+
+export function clearMultiFrameClips(name?: FighterName) {
+  if (name) delete multiFrameClips[name]
+  else {
+    for (const key of Object.keys(multiFrameClips) as FighterName[]) delete multiFrameClips[key]
+  }
+}
+
+/** Selects the active frame index for a time-driven (idle) or stride-driven (walk) multi-frame clip. */
+export function selectClipFrameIndex(
+  frameCount: number,
+  mode: 'time' | 'stride',
+  rate: number,
+  timeSeconds: number,
+  strideDistance: number,
+  phaseOffset = 0,
+  reverse = false,
+): number {
+  if (frameCount <= 1 || rate <= 0) return 0
+  const raw = mode === 'stride'
+    ? (strideDistance / rate) * frameCount
+    : (timeSeconds + phaseOffset) * rate
+  const wrapped = ((Math.floor(raw) % frameCount) + frameCount) % frameCount
+  return reverse ? (frameCount - 1 - wrapped) : wrapped
+}
+
+function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: MultiFrameClip; slot: ClipSlot } | null {
+  if (reduced) return null
+  const registry = multiFrameClips[fighter.name]
+  if (!registry) return null
+
+  const walking = fighter.walking && fighter.footwork?.phase === 'gait' && (pose === 'ready' || pose === 'step')
+  if (walking && registry.walk && registry.walk.frames.length > 1) {
+    return { clip: registry.walk, slot: 'walk' }
+  }
+  const standingIdle = pose === 'ready' && !fighter.walking && !fighter.dash && !fighter.attack && fighter.lift === 0
+  if (standingIdle && registry.idle && registry.idle.frames.length > 1) {
+    return { clip: registry.idle, slot: 'idle' }
+  }
+  return null
+}
 
 function spriteFor(fighter: Fighter, pose: Pose): Sprite {
   if (fighter.attack && fighter.attack.age < 0) return fighter.attack.airborne ? 'jump' : 'ready'
@@ -136,188 +207,70 @@ function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: num
   return sprite
 }
 
-const GRID_COLS = 6
-const GRID_ROWS = 18
-const gridDx = new Float32Array((GRID_COLS + 1) * (GRID_ROWS + 1))
-const gridDy = new Float32Array((GRID_COLS + 1) * (GRID_ROWS + 1))
-
-function smoothstep(edge0: number, edge1: number, x: number) {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
-  return t * t * (3 - 2 * t)
-}
-
-function bell(x: number, center: number, radius: number) {
-  const d = Math.abs(x - center) / radius
-  if (d >= 1) return 0
-  const inv = 1 - d
-  return inv * inv * (3 - 2 * inv)
-}
-
-function hasArticulation(body: BodyArticulation) {
-  return Math.abs(body.hipX) + Math.abs(body.hipDrop) + Math.abs(body.torsoX) + Math.abs(body.torsoBob)
-    + Math.abs(body.headX) + Math.abs(body.leadHandX) + Math.abs(body.leadHandY) + Math.abs(body.hairWave)
-    + Math.abs(body.clothWave) > .05
-}
-
-/**
- * Deforms a fighter sprite through a continuous 6x18 anatomical mesh so feet remain glued to
- * the arena floor while knees flex, hips weave, shoulders roll, head stabilizes, weapons pump,
- * and hair/headbands/cloth flutter with zero double-exposure or cut seams.
- */
-function drawArticulatedSprite(
-  ctx: CanvasRenderingContext2D,
-  source: CanvasImageSource,
-  srcX: number,
-  srcY: number,
-  srcW: number,
-  srcH: number,
-  destX: number,
-  destY: number,
-  destW: number,
-  destH: number,
-  body: BodyArticulation,
-  scale: number,
-) {
-  if (!hasArticulation(body)) {
-    ctx.drawImage(source, srcX, srcY, srcW, srcH, destX, destY, destW, destH)
-    return
-  }
-
-  const stride = GRID_COLS + 1
-  for (let r = 0; r <= GRID_ROWS; r++) {
-    const v = r / GRID_ROWS // 0 = top of head, 1 = soles on floor
-    // Feet at v >= 0.94 stay 100% locked to the ground; knees flex cleanly between 0.94 and 0.48.
-    const aboveFeet = smoothstep(.96, .52, v)
-    const hipW = bell(v, .55, .36) * aboveFeet
-    const torsoW = smoothstep(.62, .28, v) * (1 - smoothstep(.18, .08, v) * .55)
-    const headVertW = smoothstep(.25, .11, v)
-    const leadVertW = bell(v, .35, .28)
-    const rearVertW = bell(v, .52, .24)
-    const hairVertW = smoothstep(.34, .06, v)
-    const clothVertW = bell(v, .58, .20)
-
-    for (let c = 0; c <= GRID_COLS; c++) {
-      const u = c / GRID_COLS // 0 = rear/hair/back limb, 1 = front/lead hand/weapon
-      const headHorizW = bell(u, .52, .28)
-      const leadHorizW = smoothstep(.56, .92, u)
-      const rearHorizW = smoothstep(.40, .06, u)
-      const hairHorizW = smoothstep(.46, .08, u)
-      const clothHorizW = bell(u, .44, .32)
-
-      const headW = headVertW * headHorizW
-      const leadW = leadVertW * leadHorizW
-      const rearW = rearVertW * rearHorizW
-      const hairW = hairVertW * hairHorizW
-      const clothW = clothVertW * clothHorizW
-
-      const dx = (
-        body.hipX * hipW
-        + body.torsoX * torsoW * (1 - headW * .65)
-        + body.headX * headW
-        + body.leadHandX * leadW
-        + body.rearLimbX * rearW
-        + body.hairWave * .75 * hairW
-        + body.clothWave * clothW
-      ) * scale
-
-      const dy = (
-        body.hipDrop * aboveFeet
-        + body.torsoBob * torsoW
-        + body.headY * headW
-        + body.leadHandY * leadW
-        + body.rearLimbY * rearW
-        + (body.hairWave * .38 + Math.abs(body.hairWave) * .22) * hairW
-        + Math.abs(body.clothWave) * .18 * clothW
-      ) * scale
-
-      const idx = r * stride + c
-      gridDx[idx] = dx
-      gridDy[idx] = dy
-    }
-  }
-
-  const cellSrcW = srcW / GRID_COLS
-  const cellSrcH = srcH / GRID_ROWS
-  const cellDestW = destW / GRID_COLS
-  const cellDestH = destH / GRID_ROWS
-  const overlap = .65
-
-  for (let r = 0; r < GRID_ROWS; r++) {
-    const sy = srcY + r * cellSrcH
-    const baseY0 = destY + r * cellDestH
-    const baseY1 = baseY0 + cellDestH
-    const row0 = r * stride
-    const row1 = (r + 1) * stride
-
-    for (let c = 0; c < GRID_COLS; c++) {
-      const sx = srcX + c * cellSrcW
-      const baseX0 = destX + c * cellDestW
-      const baseX1 = baseX0 + cellDestW
-
-      const x0 = baseX0 + (gridDx[row0 + c] + gridDx[row1 + c]) * .5
-      const x1 = baseX1 + (gridDx[row0 + c + 1] + gridDx[row1 + c + 1]) * .5
-      const y0 = baseY0 + (gridDy[row0 + c] + gridDy[row0 + c + 1]) * .5
-      const y1 = baseY1 + (gridDy[row1 + c] + gridDy[row1 + c + 1]) * .5
-
-      const padR = c < GRID_COLS - 1 ? overlap : 0
-      const padB = r < GRID_ROWS - 1 ? overlap : 0
-      const dw = Math.max(.5, x1 - x0 + padR)
-      const dh = Math.max(.5, y1 - y0 + padB)
-      ctx.drawImage(source, sx, sy, cellSrcW, cellSrcH, x0, y0, dw, dh)
-    }
-  }
-}
-
 export function drawKomiksShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean,
-  body: BodyArticulation = ZERO_ARTICULATION,
 ) {
   const { image, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
-  if (!image.complete || !image.naturalWidth) return false
+  if (!image || !image.complete || !image.naturalWidth) return false
 
   // Match the sprite's stage height and foot anchor when loading the larger illustration.
   const ready = frames[fighter.name].ready
   const height = fighters[fighter.name].height * (frame[3] - frame[1]) / (ready[3] - ready[1]) * figureScale
   const width = height * image.naturalWidth / image.naturalHeight
   const source = ghost ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image : image
-  const scale = height / 280
   ctx.save()
   ctx.translate(fighter.x, arena.floor - fighter.lift)
   ctx.scale(fighter.facing, 1)
-  drawArticulatedSprite(
-    ctx, source, 0, 0, image.naturalWidth, image.naturalHeight,
-    -width * anchorX, -height * anchorY, width, height,
-    ghost ? ZERO_ARTICULATION : body, scale,
-  )
+  ctx.drawImage(source, -width * anchorX, -height * anchorY, width, height)
   ctx.restore()
   return true
 }
 
 export function drawKomiksFighter(
-  ctx: CanvasRenderingContext2D, fighter: Fighter, pose: Pose, ghost: boolean, figureScale: number,
-  lean: number, heightScale: number, widthScale: number, offset: number,
-  tilt = 0, liftOffset = 0, blendPose: Pose | null = null, blendAlpha = 0,
-  body: BodyArticulation = ZERO_ARTICULATION,
+  ctx: CanvasRenderingContext2D,
+  fighter: Fighter,
+  pose: Pose,
+  ghost: boolean,
+  figureScale: number,
+  lean: number,
+  heightScale: number,
+  widthScale: number,
+  offset: number,
+  tilt = 0,
+  liftOffset = 0,
+  blendPose: Pose | null = null,
+  blendAlpha = 0,
+  timeSeconds = 0,
+  phaseOffset = 0,
+  reduced = false,
 ) {
-  const sheet = sheets[fighter.name]
-  if (!sheet.complete || !sheet.naturalWidth) return drawKomiksShowcase(ctx, fighter, figureScale, false, body)
+  const baseSheet = sheets[fighter.name]
+  if (!baseSheet || !baseSheet.complete || !baseSheet.naturalWidth) {
+    return drawKomiksShowcase(ctx, fighter, figureScale, false)
+  }
 
   const ready = frames[fighter.name].ready
-  const scale = fighters[fighter.name].height / (ready[3] - ready[1]) * figureScale
+  const baseScale = fighters[fighter.name].height / (ready[3] - ready[1]) * figureScale
 
-  const drawFrame = (targetPose: Pose, alphaMultiplier = 1) => {
-    const frame = frames[fighter.name][spriteFor(fighter, targetPose)]
+  const drawSingleFrame = (
+    sourceSheet: HTMLImageElement,
+    frame: Frame,
+    scale: number,
+    alphaMultiplier = 1,
+  ) => {
     const [x, y, endX, bottom, footCenter] = frame
-    const w = endX - x + spritePadding * 2
-    const h = bottom - y + spritePadding * 2
-    const left = (x - footCenter - spritePadding) * scale
-    const top = (y - bottom - spritePadding) * scale
-    const tinted = ghost ? tintEcho(sheet, frame, x - spritePadding, y - spritePadding, w, h) : null
+    const sx = Math.max(0, x - spritePadding)
+    const sy = Math.max(0, y - spritePadding)
+    const w = Math.min(sourceSheet.naturalWidth - sx, endX - x + spritePadding * 2)
+    const h = Math.min(sourceSheet.naturalHeight - sy, bottom - y + spritePadding * 2)
+    const left = (sx - footCenter) * scale
+    const top = (sy - bottom) * scale
+    const tinted = ghost ? tintEcho(sourceSheet, frame, sx, sy, w, h) : null
     if (alphaMultiplier < 1) ctx.globalAlpha *= alphaMultiplier
     if (tinted) {
-      drawArticulatedSprite(ctx, tinted, 0, 0, w, h, left, top, w * scale, h * scale, body, scale)
+      ctx.drawImage(tinted, left, top, w * scale, h * scale)
     } else {
-      drawArticulatedSprite(ctx, sheet, x - spritePadding, y - spritePadding, w, h, left, top, w * scale, h * scale, body, scale)
+      ctx.drawImage(sourceSheet, sx, sy, w, h, left, top, w * scale, h * scale)
     }
   }
 
@@ -326,12 +279,28 @@ export function drawKomiksFighter(
   if (tilt) ctx.rotate(tilt)
   ctx.transform(widthScale, 0, lean, heightScale, offset, 0)
   ctx.scale(fighter.facing, 1)
-  drawFrame(pose, blendPose && blendAlpha > .01 ? 1 - blendAlpha * .45 : 1)
-  if (blendPose && blendAlpha > .01) {
-    ctx.save()
-    drawFrame(blendPose, blendAlpha)
-    ctx.restore()
+
+  const clipMatch = !ghost ? activeClipFor(fighter, pose, reduced) : null
+  if (clipMatch && clipMatch.clip.sheet.complete && clipMatch.clip.sheet.naturalWidth) {
+    const { clip, slot } = clipMatch
+    const walkDistance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
+    const walkingBackward = slot === 'walk' && Boolean(fighter.footwork && fighter.footwork.direction !== fighter.facing)
+    const idx = selectClipFrameIndex(
+      clip.frames.length, clip.mode, clip.rate, timeSeconds, walkDistance, phaseOffset, walkingBackward,
+    )
+    const clipRef = clip.frames[0]
+    const clipScale = fighters[fighter.name].height / (clipRef[3] - clipRef[1]) * figureScale
+    drawSingleFrame(clip.sheet, clip.frames[idx], clipScale)
+  } else {
+    const primaryFrame = frames[fighter.name][spriteFor(fighter, pose)]
+    drawSingleFrame(baseSheet, primaryFrame, baseScale, blendPose && blendAlpha > .01 ? 1 - blendAlpha * .45 : 1)
+    if (blendPose && blendAlpha > .01) {
+      ctx.save()
+      drawSingleFrame(baseSheet, frames[fighter.name][spriteFor(fighter, blendPose)], baseScale, blendAlpha)
+      ctx.restore()
+    }
   }
+
   ctx.restore()
   return true
 }
