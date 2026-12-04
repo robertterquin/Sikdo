@@ -20,6 +20,7 @@ if (!context) throw new Error('Sikdo requires Canvas 2D.')
 const canvas = context
 let needsResize = true
 let pixelRatio = 0
+let triedLaunchFullscreen = false
 new ResizeObserver(() => { needsResize = true }).observe(arena)
 
 function resizeArena() {
@@ -27,6 +28,10 @@ function resizeArena() {
   pixelRatio = window.devicePixelRatio || 1
   needsResize = false
   if (cssWidth === 0 || cssHeight === 0) return
+
+  const fit = Math.min(cssWidth / camera.width, cssHeight / camera.height)
+  view.style.setProperty('--arena-width', (camera.width * fit) + 'px')
+  view.style.setProperty('--arena-top', ((cssHeight - camera.height * fit) / 2) + 'px')
 
   const { width, height } = backingSize(cssWidth, cssHeight, pixelRatio)
   if (arena.width !== width) arena.width = width
@@ -109,6 +114,14 @@ function openMenu() {
   match = null
   round = createRound(selected)
   showScreen('home')
+}
+
+function launchMode(mode: typeof selection) {
+  if (!triedLaunchFullscreen) {
+    triedLaunchFullscreen = true
+    if (document.fullscreenElement !== view) void changeFullscreen(true, false)
+  }
+  chooseFighter(mode)
 }
 
 function chooseFighter(mode = selection) {
@@ -225,7 +238,7 @@ function showScreen(next: Screen, focus = true) {
   }
   if (screen === 'home') {
     showMessage('Choose a mode', 'Fight at Lumang Pantalan or practice Alingawngaw.', [
-      ['Quick Match', () => chooseFighter('match')], ['Practice', () => chooseFighter('practice')],
+      ['Quick Match', () => launchMode('match')], ['Practice', () => launchMode('practice')],
     ])
   } else if (screen === 'select') {
     showMessage('Choose your fighter', selection === 'match' ? 'The CPU plays the other fighter.' : 'Use either fighter in Practice.', [goHome])
@@ -311,27 +324,41 @@ fullscreenHelp.addEventListener('click', () => {
 })
 
 function updateFullscreen() {
+  needsResize = true
   fullscreenButton.textContent = document.fullscreenElement === view ? 'Exit fullscreen' : 'Fullscreen'
 }
 
-fullscreenButton.hidden = !document.fullscreenEnabled
-document.addEventListener('fullscreenchange', updateFullscreen)
-fullscreenButton.addEventListener('click', async () => {
+async function changeFullscreen(enter: boolean, restoreFocus: boolean) {
+  if (fullscreenButton.disabled) return
   fullscreenButton.disabled = true
   fullscreenNote.hidden = true
-  const exiting = document.fullscreenElement === view
   try {
-    if (exiting) await document.exitFullscreen()
-    else await view.requestFullscreen()
+    if (enter) {
+      if (!document.fullscreenEnabled) throw new Error('Fullscreen unavailable.')
+      await view.requestFullscreen({ navigationUI: 'hide' })
+    } else {
+      await document.exitFullscreen()
+    }
   } catch {
-    fullscreenNote.textContent = exiting ? 'Press Escape to exit fullscreen.' : 'This browser is keeping the game in its window.'
+    fullscreenNote.textContent = enter
+      ? 'Native fullscreen is unavailable here. Open Sikdo in a browser that allows it.'
+      : 'Press Escape to exit fullscreen.'
     fullscreenNote.hidden = false
   } finally {
     updateFullscreen()
     fullscreenButton.disabled = false
-    if (screen === 'playing') arena.focus({ preventScroll: true })
-    else fullscreenButton.focus({ preventScroll: true })
+    if (restoreFocus) {
+      if (screen === 'playing') arena.focus({ preventScroll: true })
+      else fullscreenButton.focus({ preventScroll: true })
+    }
   }
+}
+
+fullscreenButton.hidden = !document.fullscreenEnabled
+document.addEventListener('fullscreenchange', updateFullscreen)
+fullscreenButton.addEventListener('click', () => {
+  triedLaunchFullscreen = true
+  void changeFullscreen(document.fullscreenElement !== view, true)
 })
 
 window.addEventListener('keydown', (event) => {

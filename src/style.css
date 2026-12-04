@@ -54,9 +54,9 @@ body { margin: 0; }
 .scoreboard {
   position: absolute;
   z-index: 1;
-  top: 51px;
+  top: max(51px, calc(var(--arena-top, 0px) + 10px));
   left: 50%;
-  width: min(1250px, calc(100% - 28px));
+  width: min(var(--arena-width, 100%), calc(100% - 28px));
   transform: translateX(-50%);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -381,7 +381,7 @@ body { overflow: hidden; }
 @media (max-width: 560px) {
   .view-controls { gap: 5px 9px; }
   .view-controls .arena-name { display: none; }
-  .scoreboard { width: calc(100% - 16px); }
+  .scoreboard { width: min(var(--arena-width, 100%), calc(100% - 16px)); }
 }
 
 #play-help {
@@ -403,3 +403,11 @@ body { overflow: hidden; }
 
 #play-help[data-open] { display: block; }
 #play-help > :first-child { margin-top: 0; }
+
+#game-view:fullscreen {
+  width: 100%;
+  height: 100%;
+}
+
+#game-view::backdrop { background: #132329; }
+#fullscreen-note { max-width: 250px; }
