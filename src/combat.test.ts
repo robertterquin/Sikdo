@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { arena, attackPhase, createRound, echoLift, echoPosition, ECHO_CUE, idleInput, PARRY_LOCKOUT, secondsLeft, stepRound } from './combat'
+import { arena, ATTACK_BUFFER_TICKS, attackPhase, createRound, echoLift, echoPosition, ECHO_CUE, idleInput, PARRY_LOCKOUT, secondsLeft, stepRound } from './combat'
 import { fighters } from './moves'
 import { freePracticeInput, practiceInput, startDrill, updateDrill } from './practice'
 
 function advance(round: ReturnType<typeof createRound>, ticks: number) {
-  for (let step = 0; step < ticks; step++) stepRound(round, idleInput)
+  const until = round.elapsed + ticks
+  while (round.elapsed < until && !round.result) stepRound(round, idleInput)
 }
 
 describe('graybox round', () => {
@@ -146,6 +147,8 @@ describe('Phase 3 combat', () => {
     advance(round, starter.startup)
     expect(round.opponent.health).toBe(100 - starter.damage)
     stepRound(round, { ...heavy, move: followup === 'forward' ? round.player.facing : 0 })
+    expect(round.player.attack?.move).toBe(starter)
+    advance(round, 1)
     expect(round.player.attack?.move).toBe(fighters[name].moves[followup])
     advance(round, fighters[name].moves[followup].startup)
     expect(round.opponent.health).toBe(100 - starter.damage - fighters[name].moves[followup].damage)
@@ -278,6 +281,8 @@ describe('Alingawngaw drill', () => {
     tick(parry)
     expect(drill.phase).toBe('strike')
     tick(light)
+    while (round.hitstop > 0) tick()
+    tick()
     expect(drill.phase).toBe('retreat')
     for (let i = 0; i < 28; i++) tick({ ...idleInput, move: -1 })
     expect(drill.phase).toBe('echo')
@@ -501,5 +506,90 @@ describe('ranged abilities', () => {
     round.opponent.x = 620
     for (let tick = 0; tick < 120; tick++) stepRound(round, idleInput, freePracticeInput(round, 'repeat', 'ability'))
     expect(round.player.health).toBe(100 - fighters.Dangal.moves.ability.damage)
+  })
+})
+
+describe('hitstop and attack buffering', () => {
+  it.each([
+    ['Lira', light, 3],
+    ['Dangal', heavy, 6],
+  ] as const)('freezes a clean %s hit without spending recovery or stun ticks', (name, input, duration) => {
+    const round = createRound(name)
+    round.player.x = 450
+    round.opponent.x = 550
+    const move = fighters[name].moves[input.attack]
+    stepRound(round, input)
+    advance(round, move.startup)
+    const { elapsed, player, opponent } = round
+    expect(round.hitstop).toBe(duration)
+    expect(opponent.feedback?.heavy).toBe(duration === 6)
+    const age = player.attack?.age
+    const stun = opponent.stun
+    const health = opponent.health
+
+    for (let tick = 0; tick < duration; tick++) stepRound(round, { ...idleInput, move: -1 })
+    expect(round.hitstop).toBe(0)
+    expect(round.elapsed).toBe(elapsed)
+    expect(player.attack?.age).toBe(age)
+    expect(opponent.stun).toBe(stun)
+    expect(opponent.health).toBe(health)
+    stepRound(round, idleInput)
+    expect(round.elapsed).toBe(elapsed + 1)
+    expect(opponent.stun).toBe(stun - 1)
+  })
+
+  it('holds a perfect parry for five ticks and keeps ordinary blocks at normal speed', () => {
+    for (const parrying of [false, true]) {
+      const round = inRange()
+      stepRound(round, light, guard)
+      for (let tick = 1; tick < fighters.Lira.moves.light.startup; tick++) {
+        stepRound(round, idleInput, guard)
+      }
+      stepRound(round, idleInput, parrying ? parry : guard)
+      expect(round.opponent.feedback?.kind).toBe(parrying ? 'parry' : 'block')
+      expect(round.hitstop).toBe(parrying ? 5 : 0)
+      expect(round.opponent.charge).toBe(parrying)
+    }
+  })
+
+  it('spends a short directional command on the first available tick without repeating it', () => {
+    const round = createRound('Lira')
+    stepRound(round, heavy)
+    const { startup, active, recovery } = fighters.Lira.moves.heavy
+    advance(round, startup + active + recovery - 4)
+    stepRound(round, { ...heavy, move: -1 })
+    expect(round.player.attack?.move).toBe(fighters.Lira.moves.heavy)
+    advance(round, 3)
+    expect(round.player.attack?.move).toBe(fighters.Lira.moves.back)
+    expect(round.player.bufferedAttack).toBeNull()
+    advance(round, 60)
+    expect(round.player.attack).toBeNull()
+  })
+
+  it('expires a stale follow-up during a longer recovery', () => {
+    const round = createRound('Lira')
+    stepRound(round, heavy)
+    advance(round, fighters.Lira.moves.heavy.startup + fighters.Lira.moves.heavy.active)
+    stepRound(round, light)
+    expect(round.player.bufferedAttack?.move).toBe('light')
+    advance(round, ATTACK_BUFFER_TICKS + 1)
+    expect(round.player.bufferedAttack).toBeNull()
+    advance(round, 60)
+    expect(round.player.attack).toBeNull()
+    expect(round.player.latestStrike?.move).toBe(fighters.Lira.moves.heavy)
+  })
+
+  it('allows the last hitstop to finish on a knockout without advancing the round', () => {
+    const round = inRange()
+    round.opponent.health = 5
+    stepRound(round, light)
+    advance(round, fighters.Lira.moves.light.startup)
+    expect(round.result?.winner).toBe('Lira')
+    const elapsed = round.elapsed
+    expect(round.hitstop).toBe(3)
+    for (let tick = 0; tick < 3; tick++) stepRound(round, heavy)
+    expect(round.hitstop).toBe(0)
+    expect(round.elapsed).toBe(elapsed)
+    expect(round.player.bufferedAttack).toBeNull()
   })
 })

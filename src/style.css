@@ -223,7 +223,8 @@ kbd {
   font-weight: 700;
   border-bottom: 1px solid currentColor;
 }
-.fight-cue[data-echo="true"], .drill { color: var(--echo); }
+.fight-cue[data-kind="block"] { color: #c6e4ea; background: #152b34ed; }
+.fight-cue[data-kind="echo"], .drill { color: var(--echo); }
 .drill {
   bottom: calc(var(--frame-top) + var(--edge-y));
   max-width: min(35rem, calc(100% - 2 * (var(--gutter) + var(--match-menu-width) + var(--space-3))));

@@ -1,5 +1,5 @@
 import './style.css'
-import { attackPhase, createRound, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Fighter, type Input } from './combat'
+import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Fighter, type Input } from './combat'
 import { createMatch, nextRound, scoreRound, type Match } from './match'
 import { FightAudio } from './audio'
 import { drawArena } from './render'
@@ -102,6 +102,8 @@ let accumulated = 0
 function resetInput() {
   held.clear()
   pressed.clear()
+  round.player.bufferedAttack = null
+  round.opponent.bufferedAttack = null
   accumulated = 0
   lastFrame = null
 }
@@ -484,9 +486,17 @@ function step() {
     attack: pressed.has('KeyI') ? 'ability' : pressed.has('KeyJ') ? 'light' : pressed.has('KeyK') ? 'heavy' : null,
     echo: pressed.has('Space'),
   }
-  pressed.clear()
+  const frozen = round.hitstop > 0
+  if (frozen) {
+    // Attack edges go into the combat buffer. Other actions can wait for the next live tick.
+    pressed.delete('KeyI')
+    pressed.delete('KeyJ')
+    pressed.delete('KeyK')
+  } else {
+    pressed.clear()
+  }
   const training = trainingMode()
-  const opponent = !round.practice
+  const opponent = frozen ? idleInput : !round.practice
     ? sparringInput(round)
     : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
   const roster = [round.player, round.opponent]
@@ -496,19 +506,22 @@ function step() {
   stepRound(round, input, opponent)
   roster.forEach((fighter, i) => {
     const previous = before[i]
-    if (fighter.feedback && fighter.feedback !== previous.feedback) audio.play(fighter.feedback.kind, fighter.name)
+    if (fighter.feedback && fighter.feedback !== previous.feedback) {
+      const { kind, heavy } = fighter.feedback
+      audio.play(kind, fighter.name, heavy)
+    }
     if (fighter.echo && fighter.echo !== previous.echo) audio.play('echo', fighter.name)
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
       audio.play(fighter.attack?.move.projectile ? 'ability' : 'wind', fighter.name)
     }
-    if (fighter.walking && round.elapsed % (fighter.name === 'Lira' ? 14 : 18) === 0) audio.play('step', fighter.name)
+    if (!frozen && fighter.walking && round.elapsed % (fighter.name === 'Lira' ? 14 : 18) === 0) audio.play('step', fighter.name)
   })
-  if (round.practice && training === 'guided') {
+  if (!frozen && round.practice && training === 'guided') {
     const next = updateDrill(drill, round)
     if (next !== drill) drillText.textContent = drillInstructions[next.phase]
     drill = next
   }
-  if (round.result && match) {
+  if (round.result && round.hitstop === 0 && match) {
     audio.play('finish')
     scoreRound(match)
     showScreen(match.status === 'finished' ? 'matchResult' : 'roundResult')
@@ -533,13 +546,16 @@ function renderFighter(fighter: Fighter) {
 }
 
 function renderCue() {
-  const parry = round.player.feedback?.kind === 'parry' || round.opponent.feedback?.kind === 'parry'
-  const echo = Boolean(round.player.echo || round.opponent.echo)
-  cue.hidden = screen !== 'playing' || (!parry && !echo)
-  if (cue.hidden) return
-  const label = parry ? 'Perfect parry' : 'Alingawngaw'
+  const player = round.player.feedback?.kind
+  const opponent = round.opponent.feedback?.kind
+  const kind = player === 'parry' || opponent === 'parry' ? 'parry'
+    : player === 'block' || opponent === 'block' ? 'block'
+      : round.player.echo || round.opponent.echo ? 'echo' : null
+  cue.hidden = screen !== 'playing' || !kind
+  if (cue.hidden || !kind) return
+  const label = kind === 'parry' ? 'Perfect parry' : kind === 'block' ? 'Blocked' : 'Alingawngaw'
   if (cue.textContent !== label) cue.textContent = label
-  cue.dataset.echo = String(!parry)
+  if (cue.dataset.kind !== kind) cue.dataset.kind = kind
 }
 
 function frame(now: number) {
@@ -549,7 +565,9 @@ function frame(now: number) {
     lastFrame = now
     while ((screen === 'playing' || screen === 'countdown') && accumulated >= tickLength) {
       accumulated -= tickLength
+      const frozen = round.hitstop > 0
       step()
+      if (!frozen && round.hitstop > 0) break
     }
   }
 

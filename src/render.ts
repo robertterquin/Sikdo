@@ -98,6 +98,8 @@ function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: nu
   ctx.restore()
 }
 
+const impactSpark = new Path2D('M-20 0 -6 -4 0 -19 4 -6 17 -11 10 0 19 8 5 6 0 16 -6 5Z')
+
 function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, size: number) {
   ctx.save()
   ctx.translate(x, y)
@@ -105,9 +107,8 @@ function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: strin
   ctx.fillStyle = color
   ctx.strokeStyle = ink
   ctx.lineWidth = 1.8
-  const spark = new Path2D('M-20 0 -6 -4 0 -19 4 -6 17 -11 10 0 19 8 5 6 0 16 -6 5Z')
-  ctx.fill(spark)
-  ctx.stroke(spark)
+  ctx.fill(impactSpark)
+  ctx.stroke(impactSpark)
   ctx.restore()
 }
 
@@ -161,9 +162,15 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
     const height = arena.floor - cast.move.projectile.altitude
     flash(ctx, front, height, fighter.name === 'Lira' ? '#a9e8ea' : '#efb57b', .38)
   }
-  if (contact?.kind === 'parry') flash(ctx, front, y, '#ffdb80', reduced ? .54 : 1.2)
-  else if (contact?.kind === 'block') flash(ctx, front, y, '#e1ede4', reduced ? .4 : .72)
-  else if (contact?.kind === 'hit' && !reduced && contact.ticks > 7) flash(ctx, fighter.x, y, '#ffc388', .78)
+  if (contact?.kind === 'parry' && contact.ticks > 5) {
+    flash(ctx, front, y, '#ffdb80', reduced ? .54 : 1.15)
+  } else if (contact?.kind === 'block' && contact.ticks > 5) {
+    const direction = fighter.facing
+    const span = reduced ? 10 : 18
+    line(ctx, [[front, y - span], [front + span * direction, y], [front, y + span]], '#bce7ef', reduced ? 2 : 3)
+  } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 7) {
+    flash(ctx, fighter.x, y, contact.heavy ? '#ffc388' : '#f6e4bd', contact.heavy ? 1.15 : .63)
+  }
 }
 
 export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {

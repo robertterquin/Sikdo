@@ -5,6 +5,7 @@ export const MAX_HEALTH = 100
 export const PARRY_WINDOW = 4
 export const PARRY_LOCKOUT = 20
 export const ECHO_CUE = 8
+export const ATTACK_BUFFER_TICKS = 5
 export const arena = { width: 1000, height: 430, floor: 340, left: 62, right: 938 }
 
 export type Direction = -1 | 1
@@ -51,6 +52,7 @@ export type Fighter = {
   walking: boolean
   guarding: boolean
   attack: ActiveStrike | null
+  bufferedAttack: { move: MoveId; expiresAt: number } | null
   projectile: Projectile | null
   latestStrike: Strike | null
   echo: ActiveStrike | null
@@ -59,7 +61,7 @@ export type Fighter = {
   parryLockout: number
   stun: number
   guardStun: boolean
-  feedback: { kind: Impact; ticks: number } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean } | null
 }
 
 export type Round = {
@@ -67,6 +69,7 @@ export type Round = {
   opponent: Fighter
   practice: boolean
   elapsed: number
+  hitstop: number
   result: { winner: FighterName | null; reason: 'knockout' | 'time' } | null
 }
 
@@ -77,7 +80,7 @@ export const idleInput: Input = {
 export function createRound(player: FighterName, practice = false): Round {
   const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
-    attack: null, projectile: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
+    attack: null, bufferedAttack: null, projectile: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
     stun: 0, guardStun: false, feedback: null,
   })
   const side = player === 'Lira' ? -1 : 1
@@ -85,7 +88,7 @@ export function createRound(player: FighterName, practice = false): Round {
   return {
     player: makeFighter(player, 500 + side * spacing, side === -1 ? 1 : -1),
     opponent: makeFighter(player === 'Lira' ? 'Dangal' : 'Lira', 500 - side * spacing, side),
-    practice, elapsed: 0, result: null,
+    practice, elapsed: 0, hitstop: 0, result: null,
   }
 }
 
@@ -153,10 +156,21 @@ function command(input: Input, toward: Direction, grounded: boolean): MoveId | n
   return null
 }
 
+function facingToward(fighter: Fighter, opponentX: number): Direction {
+  if (opponentX === fighter.x) return fighter.facing
+  return opponentX > fighter.x ? 1 : -1
+}
+
+function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: number) {
+  const move = command(input, facingToward(fighter, opponentX), fighter.lift === 0)
+  if (move) fighter.bufferedAttack = { move, expiresAt: tick + ATTACK_BUFFER_TICKS }
+}
+
 function beginStrike(fighter: Fighter, move: MoveId, facing: Direction) {
   const strike: Strike = { move: fighters[fighter.name].moves[move], x: fighter.x, facing }
   if (move === 'air') strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
   fighter.facing = facing
+  fighter.bufferedAttack = null
   if (!strike.move.projectile) fighter.latestStrike = strike
   fighter.attack = { ...strike, age: 0, contact: null, comboQueued: false }
   fighter.crouching = false
@@ -167,11 +181,11 @@ function tickStrike(strike: ActiveStrike): boolean {
   return strike.age < strike.move.startup + strike.move.active + strike.move.recovery
 }
 
-function move(fighter: Fighter, opponentX: number, input: Input) {
+function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
   const data = fighters[fighter.name]
-  const toward = opponentX === fighter.x ? fighter.facing : opponentX > fighter.x ? 1 : -1
+  const toward = facingToward(fighter, opponentX)
   const grounded = fighter.lift === 0
-  const moveId = command(input, toward, grounded)
+  if (fighter.bufferedAttack && fighter.bufferedAttack.expiresAt < tick) fighter.bufferedAttack = null
   fighter.walking = false
   if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
   if (fighter.stun > 0 && --fighter.stun === 0) fighter.guardStun = false
@@ -183,8 +197,10 @@ function move(fighter: Fighter, opponentX: number, input: Input) {
 
   if (fighter.attack) {
     const attack = fighter.attack
-    if (attack.move.combo === moveId && attack.age < attack.move.startup + attack.move.active + 4) {
+    if (fighter.bufferedAttack && attack.move.combo === fighter.bufferedAttack.move &&
+        attack.age < attack.move.startup + attack.move.active + 4) {
       attack.comboQueued = true
+      fighter.bufferedAttack = null
     }
     if (attack.contact === 'hit' && attack.comboQueued && attack.move.combo) {
       beginStrike(fighter, attack.move.combo, toward)
@@ -216,8 +232,12 @@ function move(fighter: Fighter, opponentX: number, input: Input) {
     if (canAct) {
       const jumping = grounded && input.jump && !fighter.crouching
       if (jumping) fighter.velocity = data.jumpSpeed
-      const strike = jumping ? command(input, toward, false) : moveId
-      if (strike && (strike !== 'ability' || !fighter.projectile)) beginStrike(fighter, strike, toward)
+      const buffered = fighter.bufferedAttack?.move
+      const strike = jumping && buffered && buffered !== 'ability' ? 'air' : buffered
+      const airborne = !grounded || jumping
+      if (strike && (strike === 'air') === airborne && (strike !== 'ability' || !fighter.projectile)) {
+        beginStrike(fighter, strike, toward)
+      }
     }
     const airborne = !grounded || fighter.velocity > 0
     if (!fighter.crouching && (airborne || !fighter.attack)) {
@@ -230,9 +250,12 @@ function move(fighter: Fighter, opponentX: number, input: Input) {
   if (!grounded || fighter.velocity > 0) {
     fighter.lift = Math.max(0, fighter.lift + fighter.velocity)
     fighter.velocity = fighter.lift > 0 ? fighter.velocity - GRAVITY : 0
-    if (fighter.lift === 0 && fighter.attack?.airborne) {
-      fighter.attack = null
-      fighter.stun = Math.max(fighter.stun, AIR_ATTACK_LANDING_RECOVERY)
+    if (fighter.lift === 0) {
+      if (fighter.bufferedAttack?.move === 'air') fighter.bufferedAttack = null
+      if (fighter.attack?.airborne) {
+        fighter.attack = null
+        fighter.stun = Math.max(fighter.stun, AIR_ATTACK_LANDING_RECOVERY)
+      }
     }
   }
 }
@@ -321,9 +344,12 @@ function checkContact(attacker: Fighter, defender: Fighter): Contact | null {
   return { kind: echoImpact, move: echo.move, strike: echo, echo: true }
 }
 
-function applyContact(defender: Fighter, attacker: Fighter, contact: Contact | null) {
+function applyContact(round: Round, defender: Fighter, attacker: Fighter, contact: Contact | null) {
   if (!contact) return
-  defender.feedback = { kind: contact.kind, ticks: 12 }
+  const heavy = !contact.echo && contact.move.damage >= 14
+  const pause = contact.kind === 'parry' ? 5 : contact.kind === 'hit' ? (heavy ? 6 : 3) : 0
+  round.hitstop = Math.max(round.hitstop, pause)
+  defender.feedback = { kind: contact.kind, ticks: 12, heavy }
   defender.parry = 0
   if (contact.kind === 'parry') {
     defender.stun = 0
@@ -348,13 +374,21 @@ function applyContact(defender: Fighter, attacker: Fighter, contact: Contact | n
 }
 
 export function stepRound(round: Round, playerInput: Input, opponentInput: Input = idleInput) {
-  if (round.result) return
   const { player, opponent } = round
+  if (!round.result) {
+    bufferAttack(player, opponent.x, playerInput, round.elapsed)
+    bufferAttack(opponent, player.x, opponentInput, round.elapsed)
+  }
+  if (round.hitstop > 0) {
+    round.hitstop--
+    return
+  }
+  if (round.result) return
   const playerX = player.x
   const opponentX = opponent.x
   const previousOrder = playerX <= opponentX ? -1 : 1
-  move(player, opponentX, playerInput)
-  move(opponent, playerX, opponentInput)
+  move(player, opponentX, playerInput, round.elapsed)
+  move(opponent, playerX, opponentInput, round.elapsed)
   separateBodies(player, opponent, previousOrder)
   advanceProjectile(player)
   advanceProjectile(opponent)
@@ -362,8 +396,8 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   // Collect both contacts before either fighter can be put in hit stun.
   const playerContact = checkContact(opponent, player)
   const opponentContact = checkContact(player, opponent)
-  applyContact(player, opponent, playerContact)
-  applyContact(opponent, player, opponentContact)
+  applyContact(round, player, opponent, playerContact)
+  applyContact(round, opponent, player, opponentContact)
 
   round.elapsed++
   if (round.practice) {

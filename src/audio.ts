@@ -50,7 +50,7 @@ export class FightAudio {
     this.shore.gain.setTargetAtTime(this.ambience && this.active ? .11 : 0, context.currentTime, .12)
   }
 
-  play(cue: Cue, fighter?: FighterName) {
+  play(cue: Cue, fighter?: FighterName, heavyHit = false) {
     if (!this.effects || this.context?.state !== 'running') return
     if (cue === 'wind') this.burst(fighter === 'Dangal' ? 720 : 1350, .13, .17)
     else if (cue === 'ability') {
@@ -58,11 +58,11 @@ export class FightAudio {
       this.burst(heavy ? 510 : 2050, heavy ? .32 : .18, .2)
       this.tone(heavy ? 150 : 420, heavy ? 55 : 240, .21, .13, 'triangle')
     } else if (cue === 'hit') {
-      this.burst(840, .11, .21)
-      this.tone(118, 56, .14, .2, 'triangle')
+      this.burst(heavyHit ? 620 : 1080, heavyHit ? .14 : .08, .21)
+      this.tone(heavyHit ? 112 : 175, heavyHit ? 47 : 95, heavyHit ? .18 : .1, .2, 'triangle')
     } else if (cue === 'block') {
-      this.burst(1600, .06, .16)
-      this.tone(440, 270, .08, .11, 'triangle')
+      this.burst(1820, .07, .16)
+      this.tone(320, 210, .09, .11, 'triangle')
     } else if (cue === 'parry') {
       this.tone(1110, 940, .2, .19, 'triangle')
       this.tone(1665, 1410, .3, .08, 'sine')
