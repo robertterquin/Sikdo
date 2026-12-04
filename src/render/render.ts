@@ -3,10 +3,11 @@ import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, proje
 import { fighters, type FighterName } from '../game/moves'
 import {
   computeFighterMotion,
+  computeIdleArticulation,
   drawStrikeArc,
-  idleProfiles,
   impactCameraShake,
   updateAndDrawFighterDust,
+  ZERO_ARTICULATION,
 } from './fighter-motion'
 import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase } from './komiks'
@@ -64,7 +65,7 @@ function drawCharacter(
   phaseOffset = 0,
 ) {
   const motion = computeFighterMotion(fighter, timeSeconds, fraction, reduced, hitstop, phaseOffset)
-  const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, blendPose, blendAlpha } = motion
+  const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, blendPose, blendAlpha, body } = motion
   const positioned = hitShakeX || hitShakeY
     ? { ...fighter, x: fighter.x + hitShakeX, lift: fighter.lift - hitShakeY }
     : fighter
@@ -77,7 +78,7 @@ function drawCharacter(
       ctx.globalAlpha *= alpha
       drawKomiksFighter(
         ctx, { ...positioned, x: positioned.x - dir * step }, pose, false, figureScale,
-        lean, heightScale, widthScale, offset, tilt, liftOffset,
+        lean, heightScale, widthScale, offset, tilt, liftOffset, null, 0, body,
       )
       ctx.restore()
     }
@@ -85,7 +86,7 @@ function drawCharacter(
 
   if (drawKomiksFighter(
     ctx, positioned, pose, ghost, figureScale,
-    lean, heightScale, widthScale, offset, tilt, liftOffset, blendPose, blendAlpha,
+    lean, heightScale, widthScale, offset, tilt, liftOffset, blendPose, blendAlpha, body,
   )) return
 
   const art = fallbackArt(ctx)
@@ -292,10 +293,10 @@ function drawShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false,
   timeSeconds = 0, reduced = false, phaseOffset = 0,
 ) {
-  const profile = idleProfiles[fighter.name]
-  const breath = reduced || ghost ? 0 : Math.sin(timeSeconds * profile.cadence * Math.PI * .75 + phaseOffset) * profile.breath * .65
-  const lean = reduced || ghost ? 0 : Math.sin(timeSeconds * profile.cadence * Math.PI * .38 + phaseOffset + .9) * profile.rock * .45
-  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, breath, lean)) {
+  const body = reduced || ghost
+    ? ZERO_ARTICULATION
+    : computeIdleArticulation(fighter.name, timeSeconds, phaseOffset, 1, .72).body
+  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, body)) {
     drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset)
   }
 }
