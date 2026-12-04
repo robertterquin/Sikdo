@@ -35,6 +35,7 @@ type RenderOptions = {
   hitboxes: boolean
   reduced: boolean
   stage: StageId
+  previousStage?: StageId
   stageReveal: number
   weatherTime?: number
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
@@ -251,17 +252,23 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     const shake = impactCameraShake(round, options.reduced)
     ctx.scale(zoom, zoom)
     ctx.translate(-left + shake.x, -top + shake.y)
+  } else if ((options.scene === 'title' || options.scene === 'home') && !options.reduced) {
+    // Gentle atmospheric panorama drift across the living Philippine world.
+    const drift = .5 - .5 * Math.cos(animTime * .24)
+    const zoom = 1 + drift * .032
+    const panX = (zoom - 1) * camera.width * (.42 + drift * .16)
+    const panY = (zoom - 1) * camera.height * .42
+    ctx.scale(zoom, zoom)
+    ctx.translate(-panX / zoom, -panY / zoom)
   }
-  if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal)) {
+  if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage)) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
   }
 
   ctx.translate(0, cameraOffset)
-  if (options.scene === 'title' || options.scene === 'home') {
-    drawMenuCast(ctx, options.scene === 'title', animTime, options.reduced)
-  } else if (options.scene === 'faceoff') {
+  if (options.scene === 'faceoff') {
     for (const [index, [fighter, position]] of ([[round.player, .21], [round.opponent, .79]] as const).entries()) {
       drawShowcase(ctx, {
         ...fighter, x: arena.width * position, lift: -198, guarding: fighter.name === 'Lira',
@@ -271,7 +278,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     const name = options.featured ?? round.player.name
     const selection = options.scene === 'select'
     drawShowcase(ctx, {
-      ...titleLira, name, x: arena.width * (selection ? .69 : .29), lift: -48,
+      ...showcaseTemplate, name, x: arena.width * (selection ? .69 : .29), lift: -48,
       facing: selection && name !== 'Lira' ? -1 : 1,
     }, 2.9, false, animTime, options.reduced)
   } else if (roster) {
@@ -280,16 +287,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   ctx.restore()
 }
 
-const titleFighters = createRound('Lira')
-const titleLira = { ...titleFighters.player, x: 491, lift: -18, guarding: true }
-const titleDangal = { ...titleFighters.opponent, x: 856, lift: -19 }
-const titleEcho: Fighter = {
-  ...titleFighters.player, x: 634, lift: -18,
-  attack: {
-    move: fighters.Lira.moves.light, x: 634, facing: 1,
-    age: fighters.Lira.moves.light.startup, contact: null, comboQueued: false,
-  },
-}
+const showcaseTemplate = createRound('Lira').player
 
 function drawShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false,
@@ -301,28 +299,6 @@ function drawShowcase(
   if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig)) {
     drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset)
   }
-}
-
-function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean, timeSeconds: number, reduced: boolean) {
-  ctx.save()
-  for (const fighter of [titleLira, titleDangal]) {
-    ctx.beginPath()
-    ctx.fillStyle = '#17262b68'
-    ctx.ellipse(fighter.x, arena.floor - fighter.lift, fighter.name === 'Lira' ? 80 : 98, 7, 0, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  if (echo) {
-    ctx.beginPath()
-    ctx.strokeStyle = '#d3b1f6a8'
-    ctx.lineWidth = 1.5
-    ctx.ellipse(titleEcho.x, arena.floor - titleEcho.lift + 1, 61, 7, 0, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.globalAlpha = .66
-    drawShowcase(ctx, titleEcho, 2.05, true, timeSeconds, reduced)
-  }
-  ctx.restore()
-  drawShowcase(ctx, titleLira, 2.12, false, timeSeconds, reduced, 0)
-  drawShowcase(ctx, titleDangal, 2.04, false, timeSeconds, reduced, 2.1)
 }
 
 function renderFighters(round: Round, options: RenderOptions) {

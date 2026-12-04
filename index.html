@@ -32,6 +32,13 @@
           <canvas id="arena" width="1000" height="563" tabindex="0" aria-label="Lumang Pantalan fighting arena" aria-describedby="keyboard-controls"></canvas>
           <div id="fight-cue" class="fight-cue" aria-hidden="true" hidden></div>
           <div class="round-overlay" id="round-overlay">
+            <div class="title-topbar" id="title-topbar">
+              <p id="title-location" class="title-location">
+                <span id="title-stage-name">Lumang Pantalan</span>
+                <span id="title-stage-mood">Rainy dusk waterfront</span>
+              </p>
+              <button id="title-next-arena" type="button">Next arena</button>
+            </div>
             <section class="round-card" aria-labelledby="title-wordmark">
               <h1 id="title-wordmark">Sikdo</h1>
               <h2 id="round-title" tabindex="-1" hidden></h2>
@@ -111,7 +118,10 @@
               </div>
               <div id="round-actions" class="round-actions"></div>
             </section>
-            <p id="title-location">Lumang Pantalan</p>
+            <div class="title-footer" id="title-footer">
+              <nav id="title-stages" class="title-stages" aria-label="Preview arenas"></nav>
+              <span class="title-hint">Press Enter to begin</span>
+            </div>
           </div>
         </div>
       </section>

@@ -8,7 +8,7 @@ import { defaultRival, fighters, roster, type FighterName, type MoveId } from '.
 import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './game/practice'
 import { plantedStep } from './game/footwork'
 import { preloadStage } from './render/stage-art'
-import { DEFAULT_STAGE, randomStage, stageIds, stageNames, type StageId } from './game/stages'
+import { DEFAULT_STAGE, randomStage, stageIds, stageMoods, stageNames, type StageId } from './game/stages'
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
 
@@ -50,6 +50,12 @@ const hitboxes = get<HTMLInputElement>('hitboxes')
 const overlay = get('round-overlay')
 const title = get('round-title')
 const wordmark = get('title-wordmark')
+const titleTopbar = get('title-topbar')
+const titleFooter = get('title-footer')
+const titleStageName = get('title-stage-name')
+const titleStageMood = get('title-stage-mood')
+const titleStagesNav = get('title-stages')
+const titleNextArena = get<HTMLButtonElement>('title-next-arena')
 const detail = get('round-detail')
 const actions = get('round-actions')
 const chooser = get('fighter-select')
@@ -109,6 +115,12 @@ let match: Match | null = null
 let stagePick: StagePick | null = null
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
+const TITLE_ROTATE_MS = 9000
+const TITLE_FADE_MS = 720
+let titleStage: StageId = DEFAULT_STAGE
+let titlePreviousStage: StageId = DEFAULT_STAGE
+let titleStageChangedAt = 0
+let titleRotateAt = performance.now() + TITLE_ROTATE_MS
 let round = createRound(selected)
 let drill = startDrill()
 let pausedFrom: 'playing' | 'countdown' = 'playing'
@@ -361,7 +373,8 @@ function showScreen(next: Screen, focus = true) {
   title.hidden = titleScreen
   title.parentElement!.setAttribute('aria-labelledby', titleScreen ? wordmark.id : title.id)
   get('small-wordmark').hidden = !preparing
-  get('title-location').hidden = !titleScreen
+  titleTopbar.hidden = !titleScreen
+  titleFooter.hidden = !titleScreen
   get('scoreboard').hidden = !inFight
   settingsPanel.hidden = !settings
   if (settings) {
@@ -398,7 +411,7 @@ function showScreen(next: Screen, focus = true) {
   if (settings) {
     showMessage('Settings', '', [['Back', closeSettings]])
   } else if (titleScreen) {
-    showMessage('Sikdo', '', [['Play', play], ['Settings', openSettings]])
+    showMessage('Sikdo', 'Read the strike, parry the moment, and leave an Echo across the waters and towns of the islands.', [['Play', play], ['Settings', openSettings]])
   } else if (screen === 'home') {
     showMessage('Choose a mode', '', [
       ['Quick Match', () => chooseFighter('match'), 'Fight the CPU in a random arena'],
@@ -738,11 +751,20 @@ function frame(now: number) {
   }
   lastWeatherFrame = now
   const scene = screen === 'settings' ? settingsFrom : screen
-  const stage = scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
-    : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
-  const reveal = !reduced && scene === 'faceoff' && stagePick?.stage
-    ? 1 - (1 - Math.max(0, Math.min(1, (now - stagePick.revealedAt) / 320))) ** 3
-    : 1
+  const worldBackdrop = scene === 'title' || scene === 'home'
+  if (worldBackdrop && !reduced && screen !== 'settings' && !document.hidden && now >= titleRotateAt) {
+    const nextIndex = (stageIds.indexOf(titleStage) + 1) % stageIds.length
+    setTitleStage(stageIds[nextIndex], now)
+  }
+  const stage = worldBackdrop ? titleStage
+    : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
+      : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
+  const previousStage = worldBackdrop ? titlePreviousStage : DEFAULT_STAGE
+  const reveal = !reduced && worldBackdrop && titleStage !== titlePreviousStage
+    ? 1 - (1 - Math.max(0, Math.min(1, (now - titleStageChangedAt) / TITLE_FADE_MS))) ** 3
+    : !reduced && scene === 'faceoff' && stagePick?.stage
+      ? 1 - (1 - Math.max(0, Math.min(1, (now - stagePick.revealedAt) / 320))) ** 3
+      : 1
   if (arena.dataset.stage !== stage) {
     arena.dataset.stage = stage
     arena.setAttribute('aria-label', stageNames[stage] + ' fighting arena')
@@ -751,6 +773,7 @@ function frame(now: number) {
     hitboxes: hitboxes.checked && screen === 'playing',
     reduced,
     stage,
+    previousStage,
     stageReveal: reveal,
     weatherTime: reduced ? undefined : weatherTime,
     motion: screen === 'playing' && previousMotion
@@ -787,5 +810,39 @@ audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true })
 window.addEventListener('keydown', () => audio.unlock(), { once: true })
+const titleStageButtons = stageIds.map(id => {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.dataset.stage = id
+  button.setAttribute('aria-label', 'Preview ' + stageNames[id])
+  button.title = stageNames[id]
+  button.addEventListener('click', () => setTitleStage(id))
+  return button
+})
+titleStagesNav.replaceChildren(...titleStageButtons)
+
+function setTitleStage(next: StageId, now = performance.now()) {
+  if (next !== titleStage) {
+    titlePreviousStage = titleStage
+    titleStage = next
+    titleStageChangedAt = now
+  }
+  titleRotateAt = now + TITLE_ROTATE_MS
+  titleStageName.textContent = stageNames[titleStage]
+  titleStageMood.textContent = stageMoods[titleStage]
+  for (const button of titleStageButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.stage === titleStage))
+  }
+  void preloadStage(titleStage)
+  const upcoming = stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
+  void preloadStage(upcoming)
+}
+
+titleNextArena.addEventListener('click', () => {
+  const next = stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
+  setTitleStage(next)
+})
+
+setTitleStage(DEFAULT_STAGE)
 showScreen('title', false)
 requestAnimationFrame(frame)

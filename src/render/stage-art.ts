@@ -28,26 +28,39 @@ export function preloadStage(stage: StageId): Promise<boolean> {
 
 void preloadStage(DEFAULT_STAGE)
 
-export function drawStage(ctx: CanvasRenderingContext2D, stage: StageId, seconds?: number, reveal = 1) {
+export function drawStage(
+  ctx: CanvasRenderingContext2D,
+  stage: StageId,
+  seconds?: number,
+  reveal = 1,
+  previousStage: StageId = DEFAULT_STAGE,
+) {
   const image = cache.get(stage)?.image
-  const harborImage = cache.get(DEFAULT_STAGE)?.image
+  const priorImage = cache.get(previousStage)?.image
   const { width, height } = camera
   if (!image?.complete || !image.naturalWidth) {
+    if (previousStage !== stage && priorImage?.complete && priorImage.naturalWidth) {
+      return drawStage(ctx, previousStage, seconds, 1, DEFAULT_STAGE)
+    }
     if (stage === DEFAULT_STAGE) return false
     return drawStage(ctx, DEFAULT_STAGE, seconds)
   }
 
-  const blend = stage !== DEFAULT_STAGE && reveal < 1 && harborImage?.complete && harborImage.naturalWidth
+  const blend = stage !== previousStage && reveal < 1 && priorImage?.complete && priorImage.naturalWidth
   if (blend) {
-    ctx.drawImage(harborImage, 0, 0, width, height)
+    ctx.drawImage(priorImage, 0, 0, width, height)
+    if (seconds !== undefined) {
+      if (previousStage === DEFAULT_STAGE) drawHarborMotion(ctx, priorImage, seconds)
+      else drawStageMotion(ctx, previousStage, priorImage, seconds)
+    }
     ctx.save()
     ctx.globalAlpha = reveal
   }
   ctx.drawImage(image, 0, 0, width, height)
-  if (blend) ctx.restore()
-  else if (seconds !== undefined) {
+  if (seconds !== undefined) {
     if (stage === DEFAULT_STAGE) drawHarborMotion(ctx, image, seconds)
     else drawStageMotion(ctx, stage, image, seconds)
   }
+  if (blend) ctx.restore()
   return true
 }
