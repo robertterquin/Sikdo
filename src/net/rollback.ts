@@ -115,6 +115,7 @@ function cloneFighter(fighter: Fighter): Fighter {
     projectile: fighter.projectile ? { ...fighter.projectile } : null,
     thrown: fighter.thrown ? { ...fighter.thrown } : null,
     latestStrike: cloneStrike(fighter.latestStrike),
+    attackPattern: fighter.attackPattern ? { ...fighter.attackPattern } : null,
     echo: cloneActiveStrike(fighter.echo),
     feedback: fighter.feedback ? { ...fighter.feedback } : null,
   }

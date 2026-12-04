@@ -8,6 +8,7 @@ export const PARRY_WINDOW = 4
 export const PARRY_LOCKOUT = 20
 export const ECHO_CUE = 8
 export const ATTACK_BUFFER_TICKS = 5
+export const ATTACK_PATTERN_TICKS = 120
 export const arena = { width: 1000, height: 430, floor: 340, left: 62, right: 938 }
 
 export type Direction = -1 | 1
@@ -65,6 +66,7 @@ export type Fighter = {
   projectile: Projectile | null
   thrown: { speed: number; ticks: number } | null
   latestStrike: Strike | null
+  attackPattern: { move: MoveId; repetitions: number; startedAt: number } | null
   echo: ActiveStrike | null
   charge: boolean
   parry: number
@@ -91,7 +93,7 @@ export function createRound(player: FighterName, practice = false, rival = defau
   const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
     lateralSpeed: 0, stride: 0, landing: 0, footwork: null, dash: null,
-    attack: null, bufferedAttack: null, projectile: null, thrown: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
+    attack: null, bufferedAttack: null, projectile: null, thrown: null, latestStrike: null, attackPattern: null, echo: null, charge: false, parry: 0, parryLockout: 0,
     stun: 0, guardStun: false, feedback: null,
   })
   const spacing = practice ? 53 : 170
@@ -176,7 +178,10 @@ function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: n
   if (move) fighter.bufferedAttack = { move, expiresAt: tick + ATTACK_BUFFER_TICKS }
 }
 
-function beginStrike(fighter: Fighter, move: MoveId, facing: Direction) {
+function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: number) {
+  const pattern = fighter.attackPattern
+  const repeats = pattern?.move === move && tick - pattern.startedAt <= ATTACK_PATTERN_TICKS
+  fighter.attackPattern = { move, repetitions: repeats ? pattern.repetitions + 1 : 1, startedAt: tick }
   const strike: Strike = { move: fighters[fighter.name].moves[move], x: fighter.x, facing }
   if (move === 'air') strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
   fighter.facing = facing
@@ -244,7 +249,7 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
       fighter.bufferedAttack = null
     }
     if (attack.contact === 'hit' && attack.comboQueued && attack.move.combo) {
-      beginStrike(fighter, attack.move.combo, toward)
+      beginStrike(fighter, attack.move.combo, toward, tick)
       return
     }
     const oldTravel = travelAt(attack, attack.age)
@@ -277,7 +282,7 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
       const strike = jumping && buffered && buffered !== 'ability' ? 'air' : buffered
       const airborne = !grounded || jumping
       if (strike && (strike === 'air') === airborne && (strike !== 'ability' || !fighter.projectile)) {
-        beginStrike(fighter, strike, toward)
+        beginStrike(fighter, strike, toward, tick)
       } else if (input.dash && !airborne && !fighter.crouching) {
         const back = input.dash !== toward
         fighter.lateralSpeed = 0

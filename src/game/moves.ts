@@ -43,7 +43,7 @@ export const fighters: Record<FighterName, {
     width: 50, height: 116, speed: 4.8, dashSpeed: 13.4, strideLength: 47, jumpSpeed: 17.4, airSpeed: 7.8, color: '#5c94ac',
     role: 'Courier · Close range', quote: 'May liham akong kailangang maihatid.',
     moves: {
-      light: { name: 'Quick Tap', guard: 'mid', startup: 6, active: 2, recovery: 9, reach: 86, damage: 7, combo: 'heavy', hitStun: 20 },
+      light: { name: 'Quick Tap', guard: 'mid', startup: 6, active: 2, recovery: 13, reach: 86, damage: 7, combo: 'heavy', hitStun: 16 },
       low: { name: 'Low Sweep', guard: 'low', startup: 11, active: 3, recovery: 15, reach: 91, damage: 9 },
       heavy: { name: 'Crosscut', guard: 'mid', startup: 13, active: 3, recovery: 18, reach: 92, damage: 14 },
       forward: { name: 'Courier’s Rush', guard: 'mid', startup: 16, active: 3, recovery: 22, reach: 98, damage: 16, travel: 70 },
@@ -60,7 +60,7 @@ export const fighters: Record<FighterName, {
     width: 65, height: 130, speed: 3.7, dashSpeed: 10.7, strideLength: 51, jumpSpeed: 16.4, airSpeed: 7.3, color: '#cb7858',
     role: 'Harbor guard · Long reach', quote: 'Sarado na ang pantalan.',
     moves: {
-      light: { name: 'Staff Check', guard: 'mid', startup: 8, active: 3, recovery: 11, reach: 127, damage: 7, combo: 'forward', hitStun: 24 },
+      light: { name: 'Staff Check', guard: 'mid', startup: 8, active: 3, recovery: 15, reach: 127, damage: 7, combo: 'forward', hitStun: 20 },
       low: { name: 'Dock Sweep', guard: 'low', startup: 15, active: 3, recovery: 20, reach: 136, damage: 11 },
       heavy: { name: 'Harbor Drop', guard: 'overhead', startup: 22, active: 3, recovery: 24, reach: 115, damage: 18 },
       forward: { name: 'Gatekeeper', guard: 'mid', startup: 17, active: 4, recovery: 25, reach: 153, damage: 17, travel: 26 },
@@ -77,7 +77,7 @@ export const fighters: Record<FighterName, {
     width: 49, height: 110, speed: 4.6, dashSpeed: 12.8, strideLength: 44, jumpSpeed: 17.3, airSpeed: 7.75,
     color: '#8bb6a5', role: 'Boatwright · Mid-range footwork', quote: 'May daan pa sa ilog.',
     moves: {
-      light: { name: 'Magaan', guard: 'mid', startup: 7, active: 2, recovery: 9, reach: 82, damage: 7, combo: 'forward', hitStun: 22 },
+      light: { name: 'Magaan', guard: 'mid', startup: 7, active: 2, recovery: 13, reach: 82, damage: 7, combo: 'forward', hitStun: 17 },
       low: { name: 'Low Knock', guard: 'low', startup: 11, active: 3, recovery: 15, reach: 98, damage: 9 },
       heavy: { name: 'Plank Break', guard: 'overhead', startup: 20, active: 3, recovery: 21, reach: 100, damage: 15 },
       forward: { name: 'Gangplank', guard: 'mid', startup: 14, active: 3, recovery: 21, reach: 91, damage: 14, travel: 49 },
@@ -91,7 +91,7 @@ export const fighters: Record<FighterName, {
     width: 69, height: 123, speed: 3.4, dashSpeed: 10.2, strideLength: 51, jumpSpeed: 16.5, airSpeed: 7.15,
     color: '#dcb477', role: 'Dock porter · Grappler', quote: 'May kargang naghihintay sa amin.',
     moves: {
-      light: { name: 'Palm Check', guard: 'mid', startup: 8, active: 3, recovery: 11, reach: 61, damage: 8, combo: 'heavy', hitStun: 23 },
+      light: { name: 'Palm Check', guard: 'mid', startup: 8, active: 3, recovery: 15, reach: 61, damage: 8, combo: 'heavy', hitStun: 20 },
       low: { name: 'Dock Kick', guard: 'low', startup: 13, active: 3, recovery: 19, reach: 72, damage: 10 },
       heavy: { name: 'Shoulder Check', guard: 'mid', startup: 17, active: 4, recovery: 24, reach: 78, damage: 18 },
       forward: { name: 'Load Bearer', guard: 'mid', startup: 20, active: 4, recovery: 23, reach: 67, damage: 17, travel: 34 },
@@ -105,7 +105,7 @@ export const fighters: Record<FighterName, {
     width: 51, height: 128, speed: 4.1, dashSpeed: 11.4, strideLength: 49, jumpSpeed: 17.0, airSpeed: 7.65,
     color: '#cba3c9', role: 'Procession drummer · Delayed strikes', quote: 'Hindi pa tapos ang tugtog.',
     moves: {
-      light: { name: 'First Beat', guard: 'mid', startup: 7, active: 3, recovery: 10, reach: 87, damage: 7, combo: 'forward', hitStun: 23 },
+      light: { name: 'First Beat', guard: 'mid', startup: 7, active: 3, recovery: 15, reach: 87, damage: 7, combo: 'forward', hitStun: 19 },
       low: { name: 'Offbeat', guard: 'low', startup: 14, active: 4, recovery: 19, reach: 93, damage: 10 },
       heavy: { name: 'Downbeat', guard: 'overhead', startup: 21, active: 4, recovery: 22, reach: 111, damage: 15 },
       forward: { name: 'Procession Step', guard: 'mid', startup: 16, active: 3, recovery: 19, reach: 106, damage: 15, travel: 27 },
@@ -119,7 +119,7 @@ export const fighters: Record<FighterName, {
     width: 61, height: 124, speed: 3.6, dashSpeed: 10.6, strideLength: 50, jumpSpeed: 16.5, airSpeed: 7.25,
     color: '#c97848', role: 'Blacksmith · Heavy counter-hitter', quote: 'Mainit pa ang bakal sa palihan.',
     moves: {
-      light: { name: 'Tongs Check', guard: 'mid', startup: 8, active: 3, recovery: 10, reach: 88, damage: 7, combo: 'heavy', hitStun: 23 },
+      light: { name: 'Tongs Check', guard: 'mid', startup: 8, active: 3, recovery: 16, reach: 88, damage: 7, combo: 'heavy', hitStun: 21 },
       low: { name: 'Anvil Sweep', guard: 'low', startup: 13, active: 3, recovery: 18, reach: 98, damage: 10 },
       heavy: { name: 'Hammer Blow', guard: 'mid', startup: 18, active: 3, recovery: 22, reach: 102, damage: 17 },
       forward: { name: 'Forge Drive', guard: 'mid', startup: 19, active: 4, recovery: 24, reach: 106, damage: 18, travel: 44 },
@@ -133,7 +133,7 @@ export const fighters: Record<FighterName, {
     width: 54, height: 122, speed: 4.3, dashSpeed: 12.2, strideLength: 49, jumpSpeed: 17.1, airSpeed: 7.6,
     color: '#5e9e8b', role: 'Ferryman · Paddle & net zoner', quote: 'Hindi ka makakatawid nang walang pahintulot.',
     moves: {
-      light: { name: 'Oar Tap', guard: 'mid', startup: 7, active: 3, recovery: 10, reach: 110, damage: 7, combo: 'forward', hitStun: 22 },
+      light: { name: 'Oar Tap', guard: 'mid', startup: 7, active: 3, recovery: 15, reach: 110, damage: 7, combo: 'forward', hitStun: 19 },
       low: { name: 'River Skim', guard: 'low', startup: 12, active: 3, recovery: 17, reach: 126, damage: 10 },
       heavy: { name: 'Broadside Oar', guard: 'mid', startup: 16, active: 3, recovery: 20, reach: 132, damage: 15 },
       forward: { name: 'Current Push', guard: 'mid', startup: 16, active: 4, recovery: 22, reach: 138, damage: 15, travel: 36 },
@@ -150,7 +150,7 @@ export const fighters: Record<FighterName, {
     width: 47, height: 113, speed: 5.0, dashSpeed: 13.8, strideLength: 44, jumpSpeed: 17.5, airSpeed: 7.9,
     color: '#93a96e', role: 'Weaver · Fast shuttles & parries', quote: 'Bawat galaw mo, hinabi ko na.',
     moves: {
-      light: { name: 'Shuttle Jab', guard: 'mid', startup: 5, active: 2, recovery: 8, reach: 78, damage: 6, combo: 'heavy', hitStun: 20 },
+      light: { name: 'Shuttle Jab', guard: 'mid', startup: 5, active: 2, recovery: 13, reach: 78, damage: 6, combo: 'heavy', hitStun: 15 },
       low: { name: 'Thread Trip', guard: 'low', startup: 10, active: 3, recovery: 14, reach: 86, damage: 8 },
       heavy: { name: 'Cross Weave', guard: 'mid', startup: 12, active: 3, recovery: 17, reach: 88, damage: 13 },
       forward: { name: 'Loom Lunge', guard: 'mid', startup: 14, active: 3, recovery: 20, reach: 96, damage: 14, travel: 60 },
@@ -164,7 +164,7 @@ export const fighters: Record<FighterName, {
     width: 53, height: 125, speed: 4.2, dashSpeed: 12.6, strideLength: 48, jumpSpeed: 17.0, airSpeed: 7.55,
     color: '#b97580', role: 'Watchman · Whiff-punish & reach', quote: 'Gising ang bayan hanggang madaling-araw.',
     moves: {
-      light: { name: 'Batuta Tap', guard: 'mid', startup: 7, active: 2, recovery: 9, reach: 94, damage: 7, combo: 'forward', hitStun: 22 },
+      light: { name: 'Batuta Tap', guard: 'mid', startup: 7, active: 2, recovery: 14, reach: 94, damage: 7, combo: 'forward', hitStun: 18 },
       low: { name: 'Curb Sweep', guard: 'low', startup: 12, active: 3, recovery: 16, reach: 104, damage: 9 },
       heavy: { name: 'Lantern Hook', guard: 'mid', startup: 15, active: 3, recovery: 19, reach: 112, damage: 15 },
       forward: { name: 'Curfew Thrust', guard: 'mid', startup: 15, active: 3, recovery: 22, reach: 122, damage: 16, travel: 52 },
@@ -178,7 +178,7 @@ export const fighters: Record<FighterName, {
     width: 48, height: 115, speed: 4.9, dashSpeed: 13.6, strideLength: 46, jumpSpeed: 18.6, airSpeed: 8.6,
     color: '#d4b16a', role: 'Terrace runner · Aerial & speed', quote: 'Mas mabilis ang hangin sa kabundukan.',
     moves: {
-      light: { name: 'Reed Flick', guard: 'mid', startup: 6, active: 2, recovery: 9, reach: 92, damage: 6, combo: 'heavy', hitStun: 21 },
+      light: { name: 'Reed Flick', guard: 'mid', startup: 6, active: 2, recovery: 15, reach: 92, damage: 6, combo: 'heavy', hitStun: 18 },
       low: { name: 'Terrace Slide', guard: 'low', startup: 11, active: 3, recovery: 15, reach: 104, damage: 9, travel: 34 },
       heavy: { name: 'Sickle Arc', guard: 'overhead', startup: 14, active: 3, recovery: 18, reach: 108, damage: 14 },
       forward: { name: 'Ridge Vault', guard: 'mid', startup: 15, active: 3, recovery: 21, reach: 110, damage: 15, travel: 76 },

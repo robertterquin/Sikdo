@@ -1,4 +1,6 @@
 import {
+  arena,
+  ATTACK_PATTERN_TICKS,
   attackPhase,
   hurtbox,
   idleInput,
@@ -20,6 +22,8 @@ export const difficultyLabels: Record<Difficulty, string> = {
 
 type DifficultyConfig = {
   reactionTicks: number
+  patternThreshold: number
+  patternGuardRate: number
   guardRate: number
   parryRate: number
   comboRate: number
@@ -33,6 +37,8 @@ type DifficultyConfig = {
 const difficultyConfigs: Record<Difficulty, DifficultyConfig> = {
   easy: {
     reactionTicks: 21,
+    patternThreshold: 4,
+    patternGuardRate: .68,
     guardRate: .32,
     parryRate: 0,
     comboRate: .24,
@@ -44,6 +50,8 @@ const difficultyConfigs: Record<Difficulty, DifficultyConfig> = {
   },
   normal: {
     reactionTicks: 12,
+    patternThreshold: 3,
+    patternGuardRate: 1,
     guardRate: .64,
     parryRate: .16,
     comboRate: .70,
@@ -55,6 +63,8 @@ const difficultyConfigs: Record<Difficulty, DifficultyConfig> = {
   },
   fierce: {
     reactionTicks: 7,
+    patternThreshold: 2,
+    patternGuardRate: 1,
     guardRate: .84,
     parryRate: .36,
     comboRate: .94,
@@ -213,6 +223,10 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const distance = Math.abs(player.x - cpu.x)
   const bucket = Math.floor(round.elapsed / 14)
   const decisionSeed = bucket * 31 + Math.round(distance) * 7 + cpu.health * 13
+  const pattern = player.attackPattern
+  const learned = pattern && pattern.repetitions >= config.patternThreshold
+    && round.elapsed - pattern.startedAt <= ATTACK_PATTERN_TICKS
+    ? fighters[player.name].moves[pattern.move] : null
 
   // 1. Combo confirm: if the CPU just landed a combo-able light strike, chain the follow-up!
   if (cpu.attack && cpu.attack.contact === 'hit' && cpu.attack.move.combo && !cpu.attack.comboQueued) {
@@ -229,8 +243,9 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     && (cpu.x - incomingProjectile.x) * incomingProjectile.facing > 0
     && Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 8
   ) {
-    const projSeed = Math.floor(incomingProjectile.remaining / 12) + round.elapsed
-    if (roll(projSeed * 19) < config.guardRate) {
+    const recognized = incomingProjectile.move === learned
+    const projSeed = recognized && pattern ? pattern.startedAt : Math.floor(incomingProjectile.remaining / 12) + round.elapsed
+    if (roll(projSeed * 19) < (recognized ? config.patternGuardRate : config.guardRate)) {
       const wantParry = Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 3
         && roll(projSeed * 29) < config.parryRate
       return {
@@ -243,15 +258,18 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   }
 
   const threat = player.attack
-  if (!cpu.attack && threat && attackPhase(threat) !== 'recovery') {
+  if (!cpu.attack && threat && !threat.contact && !threat.move.projectile
+    && threat.facing === -toward && attackPhase(threat) !== 'recovery') {
+    const recognized = threat.move === learned
     const threatReach = moveReach(player, cpu, threat.move) + 14
-    const reactAt = Math.min(config.reactionTicks, Math.max(4, threat.move.startup - 2))
+    const reaction = Math.min(config.reactionTicks, Math.max(4, threat.move.startup - 2))
+    const reactAt = recognized ? Math.max(1, reaction - 3) : reaction
     if (distance <= threatReach && threat.age >= reactAt) {
-      const defendSeed = Math.round(threat.x) * 11 + threat.move.startup * 37
-      if (roll(defendSeed) < config.guardRate) {
-        // Attempt a crisp perfect parry right before active frame 1 on telegraphed moves.
+      const defendSeed = Math.round(threat.x) * 11 + threat.move.startup * 37 + (pattern?.startedAt ?? 0) * 13
+      if (roll(defendSeed) < (recognized ? config.patternGuardRate : config.guardRate)) {
         const nearImpact = threat.age === Math.max(reactAt, threat.move.startup - 2)
-        const wantParry = nearImpact && threat.move.startup >= 12 && roll(defendSeed + 101) < config.parryRate
+        const wantParry = nearImpact && (recognized || threat.move.startup >= 12)
+          && roll(defendSeed + 101) < config.parryRate
         return {
           ...idleInput,
           guard: true,
@@ -261,6 +279,8 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
       }
     }
   }
+
+  if (cpu.stun > 1) return idleInput
 
   // 3. Smart Alingawngaw (Echo) trigger when the player steps into the recorded strike zone.
   const saved = cpu.latestStrike
@@ -281,17 +301,25 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     }
   }
 
-  // 5. Whiff punish: catch a player stuck in recovery frames inside punish range!
-  if (
-    !cpu.attack
-    && player.attack
-    && attackPhase(player.attack) === 'recovery'
-    && player.attack.contact !== 'hit'
-    && player.lift < 16
-  ) {
-    const punish = data.moves[style.punishMove]
-    if (distance <= moveReach(cpu, player, punish) && roll(decisionSeed + 89) < config.punishRate) {
-      return inputForMove(style.punishMove, toward)
+  // Counter in the opening, or give a repeated attack room to miss.
+  if (!cpu.attack && !cpu.dash && cpu.lift === 0 && threat
+    && attackPhase(threat) === 'recovery' && player.lift < 16) {
+    const recognized = threat.move === learned
+    if ((recognized || threat.contact !== 'hit') && threat.contact !== 'parry') {
+      const { startup, active, recovery } = threat.move
+      const remaining = startup + active + recovery - threat.age
+      const canPunish = (id: MoveId) => {
+        const move = data.moves[id]
+        return move.startup + 1 < remaining && distance <= moveReach(cpu, player, move)
+      }
+      const punish = canPunish(style.punishMove) ? style.punishMove : canPunish('light') ? 'light' : null
+      const rate = recognized ? (config.punishRate + config.patternGuardRate) / 2 : config.punishRate
+      if (punish && roll(decisionSeed + 89) < rate) return inputForMove(punish, toward)
+    }
+
+    const roomToRetreat = (away === 1 ? arena.right - cpu.x : cpu.x - arena.left) > data.width / 2 + 8
+    if (recognized && roomToRetreat && distance <= moveReach(player, cpu, threat.move)) {
+      return { ...idleInput, move: away }
     }
   }
 

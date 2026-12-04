@@ -99,3 +99,78 @@ describe('archetype CPU AI & difficulty scaling', () => {
     expect(echoed).toBe(true)
   })
 })
+
+describe('CPU reads repeated player attacks', () => {
+  const jab = { ...idleInput, attack: 'light' } as const
+  const sweep = { ...jab, crouch: true }
+  const fight = () => {
+    const round = createRound('Lira', false, 'Dangal')
+    round.player.x = 450
+    round.opponent.x = 550
+    return round
+  }
+  const finishAttack = (round: ReturnType<typeof createRound>) => {
+    while (round.player.attack) stepRound(round, idleInput)
+  }
+
+  it('reads repeated committed jabs sooner on higher difficulties', () => {
+    const round = fight()
+    stepRound(round, jab)
+    stepRound(round, idleInput)
+    expect(computeCpuInput(round, 'normal').guard).toBe(false)
+    expect(computeCpuInput(round, 'fierce').guard).toBe(false)
+    finishAttack(round)
+
+    stepRound(round, jab)
+    stepRound(round, idleInput)
+    expect(round.player.attackPattern?.repetitions).toBe(2)
+    expect(computeCpuInput(round, 'normal').guard).toBe(false)
+    expect(computeCpuInput(round, 'fierce').guard).toBe(true)
+    finishAttack(round)
+
+    stepRound(round, jab)
+    stepRound(round, idleInput)
+    expect(round.player.attackPattern?.repetitions).toBe(3)
+    expect(computeCpuInput(round, 'normal')).toMatchObject({ guard: true, crouch: false })
+    expect(computeCpuInput(round, 'easy').guard).toBe(false)
+  })
+
+  it('crouch-blocks a learned sweep and relearns after a mix-up or a reset in pace', () => {
+    const round = fight()
+    for (let i = 0; i < 2; i++) {
+      stepRound(round, sweep)
+      finishAttack(round)
+    }
+    stepRound(round, sweep)
+    for (let i = 0; i < 8; i++) stepRound(round, idleInput)
+    expect(computeCpuInput(round, 'normal')).toMatchObject({ guard: true, crouch: true })
+    finishAttack(round)
+    stepRound(round, jab)
+    stepRound(round, idleInput)
+    expect(round.player.attackPattern).toMatchObject({ move: 'light', repetitions: 1 })
+    expect(computeCpuInput(round, 'normal').guard).toBe(false)
+    finishAttack(round)
+
+    for (let i = 0; i <= 120; i++) stepRound(round, idleInput)
+    stepRound(round, jab)
+    expect(round.player.attackPattern?.repetitions).toBe(1)
+  })
+
+  it('answers repeated blocked jabs with a fast counter and gives up space when the gap is too short', () => {
+    const round = fight()
+    const block = { ...idleInput, guard: true }
+    for (let i = 0; i < 2; i++) {
+      stepRound(round, jab)
+      finishAttack(round)
+    }
+    stepRound(round, jab, block)
+    let fastCounter = false
+    while (round.player.attack && round.player.attack.age < 18) {
+      stepRound(round, idleInput, block)
+      const answer = computeCpuInput(round, 'fierce')
+      if (round.opponent.stun <= 1 && answer.attack === 'light') fastCounter = true
+    }
+    expect(fastCounter).toBe(true)
+    expect(computeCpuInput(round, 'normal')).toMatchObject({ move: 1, attack: null })
+  })
+})

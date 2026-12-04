@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { arena, ATTACK_BUFFER_TICKS, attackPhase, createRound, echoLift, echoPosition, ECHO_CUE, idleInput, PARRY_LOCKOUT, secondsLeft, stepRound } from '../src/game/combat'
-import { fighters } from '../src/game/moves'
+import { fighters, roster } from '../src/game/moves'
 import { freePracticeInput, practiceInput, startDrill, updateDrill } from '../src/game/practice'
 
 function advance(round: ReturnType<typeof createRound>, ticks: number) {
@@ -139,7 +139,7 @@ describe('Phase 3 combat', () => {
     }
   })
 
-  it.each(['Lira', 'Dangal'] as const)('lets %s chain the designed combo after a clean light hit', (name) => {
+  it.each(roster)('lets %s chain the designed combo after a clean light hit', (name) => {
     const round = createRound(name, true)
     const { light: starter } = fighters[name].moves
     const followup = starter.combo!
@@ -150,7 +150,7 @@ describe('Phase 3 combat', () => {
     expect(round.player.attack?.move).toBe(starter)
     advance(round, 1)
     expect(round.player.attack?.move).toBe(fighters[name].moves[followup])
-    advance(round, fighters[name].moves[followup].startup)
+    while (attackPhase(round.player.attack) === 'windup') stepRound(round, idleInput, guard)
     expect(round.opponent.health).toBe(100 - starter.damage - fighters[name].moves[followup].damage)
   })
 
@@ -284,7 +284,7 @@ describe('Alingawngaw drill', () => {
     while (round.hitstop > 0) tick()
     tick()
     expect(drill.phase).toBe('retreat')
-    for (let i = 0; i < 28; i++) tick({ ...idleInput, move: -1 })
+    for (let i = 0; drill.phase === 'retreat' && i < 45; i++) tick({ ...idleInput, move: -1 })
     expect(drill.phase).toBe('echo')
     tick(echo)
     expect(drill.phase).toBe('complete')
@@ -703,7 +703,10 @@ describe('the expanded roster', () => {
     opponent.x = 535
     const start = opponent.x
     stepRound(round, light, guard)
-    for (let tick = 0; tick < 24; tick++) stepRound(round, idleInput, guard)
+    const jab = fighters.Simo.moves.light
+    for (let tick = 0; tick < jab.startup + jab.active + jab.recovery; tick++) {
+      stepRound(round, idleInput, guard)
+    }
     expect(opponent.health).toBe(100)
     const recorded = player.latestStrike
     stepRound(round, { ...idleInput, attack: 'ability' }, guard)
@@ -803,5 +806,30 @@ describe('the expanded roster', () => {
     stepRound(round, { ...idleInput, attack: 'ability' }, lowGuard)
     for (let tick = 0; tick < move.startup; tick++) stepRound(round, idleInput, lowGuard)
     expect(round.opponent.health).toBe(100 - move.damage)
+  })
+})
+
+describe('light attack pressure', () => {
+  it.each(roster)('lets a cornered defender guard between repeated %s jabs on either side', name => {
+    const jab = fighters[name].moves.light
+    expect(jab.startup + jab.recovery + 1 - jab.hitStun!).toBeGreaterThanOrEqual(4)
+    for (const direction of [-1, 1] as const) {
+      const round = createRound(name)
+      const defender = round.opponent
+      const edge = direction === 1 ? arena.right : arena.left
+      defender.x = edge - direction * fighters[defender.name].width / 2
+      round.player.x = defender.x - direction * 96
+      const healthAfterHit = 100 - fighters[name].moves.light.damage
+      let hit = false
+      let blocked = false
+      for (let tick = 0; tick < 120; tick++) {
+        stepRound(round, tick % 2 === 0 ? light : idleInput, hit ? guard : idleInput)
+        hit ||= defender.health < 100
+        blocked ||= defender.feedback?.kind === 'block'
+      }
+      expect(hit).toBe(true)
+      expect(blocked).toBe(true)
+      expect(defender.health).toBe(healthAfterHit)
+    }
   })
 })
