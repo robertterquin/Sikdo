@@ -23,6 +23,9 @@ describe('arcade ladder mode', () => {
       expect(bout.final).toBe(index === stageIds.length - 1)
     })
 
+    // With 10 playable fighters, all 5 gauntlet rivals are unique
+    expect(new Set(run.bouts.map(b => b.rival)).size).toBe(stageIds.length)
+
     // Final bout escalates CPU difficulty
     expect(run.bouts[0].difficulty).toBe('normal')
     expect(run.bouts[run.bouts.length - 1].difficulty).toBe('fierce')

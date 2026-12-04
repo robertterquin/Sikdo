@@ -24,6 +24,16 @@ export const footworkProfiles: Record<FighterName, FootworkProfile> = {
   Simo: { push: 6, brake: 8, pivot: 8, plant: .73, firstBeat: 1, lean: .126, load: .115, brace: .074, landing: { ticks: 10, compression: .192 } },
   // Ines steps in a short-long pair and keeps her drum upright.
   Ines: { push: 4, brake: 5, pivot: 5, plant: .65, firstBeat: .78, lean: .057, load: .075, brace: .023, landing: { ticks: 7, compression: .125 } },
+  // Belen plants wide and heavy like a blacksmith bracing over an anvil.
+  Belen: { push: 5, brake: 7, pivot: 7, plant: .73, firstBeat: 1, lean: .082, load: .094, brace: .056, landing: { ticks: 9, compression: .17 } },
+  // Kiko glides in balanced river-boat footing with smooth weight shifts.
+  Kiko: { push: 4, brake: 5, pivot: 5, plant: .66, firstBeat: .92, lean: .074, load: .078, brace: .034, landing: { ticks: 7, compression: .13 } },
+  // Mina darts in quick, crisp weaver’s steps and recovers upright instantly.
+  Mina: { push: 3, brake: 4, pivot: 4, plant: .60, firstBeat: .88, lean: .098, load: .062, brace: .022, landing: { ticks: 5, compression: .10 } },
+  // Aris patrols with an upright, measured watchman stride and clean stops.
+  Aris: { push: 4, brake: 5, pivot: 5, plant: .68, firstBeat: .95, lean: .064, load: .074, brace: .038, landing: { ticks: 7, compression: .135 } },
+  // Tala bounds lightly across steep ground with springy landings.
+  Tala: { push: 3, brake: 4, pivot: 4, plant: .62, firstBeat: .90, lean: .115, load: .068, brace: .024, landing: { ticks: 5, compression: .095 } },
 }
 
 export type Footwork = {

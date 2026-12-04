@@ -742,4 +742,66 @@ describe('the expanded roster', () => {
       expect(round.player.latestStrike?.move).toBe(move)
     }
   })
+
+  it('gives Belen a heavy overhead hammer slam (Pukpok sa Palihan) that breaks crouching guard', () => {
+    const round = createRound('Belen', true, 'Kiko')
+    const move = fighters.Belen.moves.ability
+    const lowGuard = { ...guard, crouch: true }
+    stepRound(round, { ...idleInput, attack: 'ability' }, lowGuard)
+    for (let tick = 0; tick < move.startup; tick++) stepRound(round, idleInput, lowGuard)
+    expect(round.opponent.health).toBe(100 - move.damage)
+    expect(round.player.latestStrike?.move).toBe(move)
+  })
+
+  it('gives Kiko a weighted net projectile (Hila ng Lambat) that reaches from duel spacing', () => {
+    const round = createRound('Kiko', false, 'Aris')
+    const move = fighters.Kiko.moves.ability
+    stepRound(round, { ...idleInput, attack: 'ability' })
+    advance(round, move.startup)
+    expect(round.player.projectile?.move).toBe(move)
+    advance(round, 40)
+    expect(round.opponent.health).toBe(100 - move.damage)
+  })
+
+  it('gives Mina a fast 5-frame Shuttle Jab combo and 10-frame Balik-Sikdo counter strike', () => {
+    const round = createRound('Mina', true, 'Belen')
+    const lightMove = fighters.Mina.moves.light
+    const heavyMove = fighters.Mina.moves.heavy
+    expect(lightMove.startup).toBe(5)
+    stepRound(round, light)
+    advance(round, lightMove.startup)
+    expect(round.opponent.health).toBe(100 - lightMove.damage)
+    stepRound(round, heavy)
+    advance(round, heavyMove.startup + 2)
+    expect(round.opponent.health).toBe(100 - lightMove.damage - heavyMove.damage)
+
+    const abilityRound = createRound('Mina', true, 'Aris')
+    const ability = fighters.Mina.moves.ability
+    expect(ability.startup).toBe(10)
+    stepRound(abilityRound, { ...idleInput, attack: 'ability' })
+    advance(abilityRound, ability.startup)
+    expect(abilityRound.opponent.health).toBe(100 - ability.damage)
+  })
+
+  it('gives Aris a long-range lunging Ronda strike that crosses duel space', () => {
+    const round = createRound('Aris', true, 'Tala')
+    round.player.x = 420
+    round.opponent.x = 580
+    const startX = round.player.x
+    const move = fighters.Aris.moves.ability
+    stepRound(round, { ...idleInput, attack: 'ability' })
+    advance(round, move.startup)
+    expect(round.player.x).toBeGreaterThan(startX + 40)
+    expect(round.opponent.health).toBe(100 - move.damage)
+  })
+
+  it('gives Tala the highest jump arc and an advancing overhead Bugso ng Hangin', () => {
+    expect(fighters.Tala.jumpSpeed).toBeGreaterThan(fighters.Lira.jumpSpeed)
+    const round = createRound('Tala', true, 'Belen')
+    const move = fighters.Tala.moves.ability
+    const lowGuard = { ...guard, crouch: true }
+    stepRound(round, { ...idleInput, attack: 'ability' }, lowGuard)
+    for (let tick = 0; tick < move.startup; tick++) stepRound(round, idleInput, lowGuard)
+    expect(round.opponent.health).toBe(100 - move.damage)
+  })
 })

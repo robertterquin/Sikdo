@@ -19,7 +19,7 @@ export type Move = {
   throwDistance?: number
 }
 
-export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines'] as const
+export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala'] as const
 export type FighterName = typeof roster[number]
 
 export function defaultRival(fighter: FighterName): FighterName {
@@ -113,6 +113,79 @@ export const fighters: Record<FighterName, {
       air: { name: 'Falling Beat', guard: 'overhead', trajectory: 'air', startup: 8, active: 7, recovery: 13, reach: 88, damage: 12 },
       antiAir: { name: 'Upbeat', guard: 'mid', trajectory: 'antiAir', startup: 10, active: 4, recovery: 19, reach: 83, damage: 14 },
       ability: { name: 'Huling Kumpas', guard: 'overhead', startup: 30, active: 5, recovery: 25, reach: 144, damage: 20, travel: 18 },
+    },
+  },
+  Belen: {
+    width: 61, height: 124, speed: 3.6, dashSpeed: 10.6, strideLength: 50, jumpSpeed: 16.5, airSpeed: 7.25,
+    color: '#c97848', role: 'Blacksmith · Heavy counter-hitter', quote: 'Mainit pa ang bakal sa palihan.',
+    moves: {
+      light: { name: 'Tongs Check', guard: 'mid', startup: 8, active: 3, recovery: 10, reach: 88, damage: 7, combo: 'heavy', hitStun: 23 },
+      low: { name: 'Anvil Sweep', guard: 'low', startup: 13, active: 3, recovery: 18, reach: 98, damage: 10 },
+      heavy: { name: 'Hammer Blow', guard: 'mid', startup: 18, active: 3, recovery: 22, reach: 102, damage: 17 },
+      forward: { name: 'Forge Drive', guard: 'mid', startup: 19, active: 4, recovery: 24, reach: 106, damage: 18, travel: 44 },
+      back: { name: 'Quench Step', guard: 'mid', startup: 18, active: 3, recovery: 21, reach: 114, damage: 14, travel: -34 },
+      air: { name: 'Drop Hammer', guard: 'overhead', trajectory: 'air', startup: 8, active: 7, recovery: 13, reach: 82, damage: 14 },
+      antiAir: { name: 'Rising Tongs', guard: 'mid', trajectory: 'antiAir', startup: 9, active: 5, recovery: 19, reach: 84, damage: 15 },
+      ability: { name: 'Pukpok sa Palihan', guard: 'overhead', startup: 24, active: 4, recovery: 26, reach: 112, damage: 21, travel: 30 },
+    },
+  },
+  Kiko: {
+    width: 54, height: 122, speed: 4.3, dashSpeed: 12.2, strideLength: 49, jumpSpeed: 17.1, airSpeed: 7.6,
+    color: '#5e9e8b', role: 'Ferryman · Paddle & net zoner', quote: 'Hindi ka makakatawid nang walang pahintulot.',
+    moves: {
+      light: { name: 'Oar Tap', guard: 'mid', startup: 7, active: 3, recovery: 10, reach: 110, damage: 7, combo: 'forward', hitStun: 22 },
+      low: { name: 'River Skim', guard: 'low', startup: 12, active: 3, recovery: 17, reach: 126, damage: 10 },
+      heavy: { name: 'Broadside Oar', guard: 'mid', startup: 16, active: 3, recovery: 20, reach: 132, damage: 15 },
+      forward: { name: 'Current Push', guard: 'mid', startup: 16, active: 4, recovery: 22, reach: 138, damage: 15, travel: 36 },
+      back: { name: 'Backwater', guard: 'mid', startup: 17, active: 3, recovery: 20, reach: 140, damage: 13, travel: -38 },
+      air: { name: 'Splash Arc', guard: 'overhead', trajectory: 'air', startup: 7, active: 7, recovery: 12, reach: 92, damage: 12 },
+      antiAir: { name: 'High Oar', guard: 'mid', trajectory: 'antiAir', startup: 9, active: 5, recovery: 18, reach: 98, damage: 14 },
+      ability: {
+        name: 'Hila ng Lambat', guard: 'mid', startup: 18, active: 4, recovery: 27, reach: 360, damage: 13,
+        projectile: { speed: 12, width: 52, height: 26, altitude: 64 },
+      },
+    },
+  },
+  Mina: {
+    width: 47, height: 113, speed: 5.0, dashSpeed: 13.8, strideLength: 44, jumpSpeed: 17.5, airSpeed: 7.9,
+    color: '#93a96e', role: 'Weaver · Fast shuttles & parries', quote: 'Bawat galaw mo, hinabi ko na.',
+    moves: {
+      light: { name: 'Shuttle Jab', guard: 'mid', startup: 5, active: 2, recovery: 8, reach: 78, damage: 6, combo: 'heavy', hitStun: 20 },
+      low: { name: 'Thread Trip', guard: 'low', startup: 10, active: 3, recovery: 14, reach: 86, damage: 8 },
+      heavy: { name: 'Cross Weave', guard: 'mid', startup: 12, active: 3, recovery: 17, reach: 88, damage: 13 },
+      forward: { name: 'Loom Lunge', guard: 'mid', startup: 14, active: 3, recovery: 20, reach: 96, damage: 14, travel: 60 },
+      back: { name: 'Unwind', guard: 'mid', startup: 14, active: 3, recovery: 17, reach: 104, damage: 11, travel: -42 },
+      air: { name: 'Needle Drop', guard: 'overhead', trajectory: 'air', startup: 5, active: 7, recovery: 10, reach: 66, damage: 10 },
+      antiAir: { name: 'Spindle Rise', guard: 'mid', trajectory: 'antiAir', startup: 6, active: 4, recovery: 15, reach: 68, damage: 12 },
+      ability: { name: 'Balik-Sikdo', guard: 'mid', startup: 10, active: 4, recovery: 23, reach: 104, damage: 16, travel: 34 },
+    },
+  },
+  Aris: {
+    width: 53, height: 125, speed: 4.2, dashSpeed: 12.6, strideLength: 48, jumpSpeed: 17.0, airSpeed: 7.55,
+    color: '#b97580', role: 'Watchman · Whiff-punish & reach', quote: 'Gising ang bayan hanggang madaling-araw.',
+    moves: {
+      light: { name: 'Batuta Tap', guard: 'mid', startup: 7, active: 2, recovery: 9, reach: 94, damage: 7, combo: 'forward', hitStun: 22 },
+      low: { name: 'Curb Sweep', guard: 'low', startup: 12, active: 3, recovery: 16, reach: 104, damage: 9 },
+      heavy: { name: 'Lantern Hook', guard: 'mid', startup: 15, active: 3, recovery: 19, reach: 112, damage: 15 },
+      forward: { name: 'Curfew Thrust', guard: 'mid', startup: 15, active: 3, recovery: 22, reach: 122, damage: 16, travel: 52 },
+      back: { name: 'Watchman’s Check', guard: 'mid', startup: 16, active: 3, recovery: 19, reach: 118, damage: 13, travel: -34 },
+      air: { name: 'Bell Strike', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 11, reach: 78, damage: 11 },
+      antiAir: { name: 'Hook Catch', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 17, reach: 86, damage: 14 },
+      ability: { name: 'Ronda', guard: 'mid', startup: 15, active: 4, recovery: 24, reach: 138, damage: 18, travel: 78 },
+    },
+  },
+  Tala: {
+    width: 48, height: 115, speed: 4.9, dashSpeed: 13.6, strideLength: 46, jumpSpeed: 18.6, airSpeed: 8.6,
+    color: '#d4b16a', role: 'Terrace runner · Aerial & speed', quote: 'Mas mabilis ang hangin sa kabundukan.',
+    moves: {
+      light: { name: 'Reed Flick', guard: 'mid', startup: 6, active: 2, recovery: 9, reach: 92, damage: 6, combo: 'heavy', hitStun: 21 },
+      low: { name: 'Terrace Slide', guard: 'low', startup: 11, active: 3, recovery: 15, reach: 104, damage: 9, travel: 34 },
+      heavy: { name: 'Sickle Arc', guard: 'overhead', startup: 14, active: 3, recovery: 18, reach: 108, damage: 14 },
+      forward: { name: 'Ridge Vault', guard: 'mid', startup: 15, active: 3, recovery: 21, reach: 110, damage: 15, travel: 76 },
+      back: { name: 'Slope Retreat', guard: 'mid', startup: 15, active: 3, recovery: 18, reach: 114, damage: 12, travel: -48 },
+      air: { name: 'Wind Dive', guard: 'overhead', trajectory: 'air', startup: 5, active: 8, recovery: 10, reach: 88, damage: 12 },
+      antiAir: { name: 'High Harvest', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 4, recovery: 16, reach: 82, damage: 13 },
+      ability: { name: 'Bugso ng Hangin', guard: 'overhead', startup: 14, active: 4, recovery: 24, reach: 128, damage: 15, travel: 84 },
     },
   },
 }

@@ -18,6 +18,11 @@ describe('per-fighter weapon audio profiles', () => {
     expect(weaponAudioProfiles.Sela.timbre).toBe('mallet')
     expect(weaponAudioProfiles.Simo.timbre).toBe('barehand')
     expect(weaponAudioProfiles.Ines.timbre).toBe('drum')
+    expect(weaponAudioProfiles.Belen.timbre).toBe('hammer')
+    expect(weaponAudioProfiles.Kiko.timbre).toBe('paddle')
+    expect(weaponAudioProfiles.Mina.timbre).toBe('shuttle')
+    expect(weaponAudioProfiles.Aris.timbre).toBe('baton')
+    expect(weaponAudioProfiles.Tala.timbre).toBe('pole')
   })
 
   it('gives distinct acoustic characteristics matching each weapon', () => {

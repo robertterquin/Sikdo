@@ -26,6 +26,8 @@ import {
   updateDamageTrail,
 } from './game/hud-state'
 import { FightAudio, isDecisiveRound } from './audio/audio'
+import { renderVectorPortrait } from './render/art'
+import { hasKomiksArt } from './render/komiks'
 import { drawArena, type MovementSample } from './render/render'
 import { backingSize, camera } from './render/resolution'
 import { defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
@@ -1031,6 +1033,16 @@ function showRoundHud() {
   for (const [fighter, meter] of [[round.player, playerMeter], [round.opponent, opponentMeter]] as const) {
     const { name } = fighter
     meter.panel.dataset.fighter = name
+    if (hasKomiksArt(name)) {
+      delete meter.panel.dataset.vectorPortrait
+      meter.panel.style.removeProperty('--portrait-img')
+    } else {
+      const portraitUrl = renderVectorPortrait(name)
+      if (portraitUrl) {
+        meter.panel.dataset.vectorPortrait = 'true'
+        meter.panel.style.setProperty('--portrait-img', `url("${portraitUrl}")`)
+      }
+    }
     meter.name.textContent = name
     meter.bar.setAttribute('aria-label', name + ' health')
     const { score } = meter
@@ -1297,6 +1309,13 @@ for (const name of roster) {
   choice.type = 'button'
   choice.dataset.fighter = name
   choice.style.setProperty('--fighter-color', fighters[name].color)
+  if (!hasKomiksArt(name)) {
+    const portraitUrl = renderVectorPortrait(name)
+    if (portraitUrl) {
+      choice.dataset.vectorPortrait = 'true'
+      choice.style.setProperty('--portrait-img', `url("${portraitUrl}")`)
+    }
+  }
   choice.setAttribute('aria-label', `${name} — ${fighters[name].role}`)
   art.className = 'fighter-tile-art'
   art.setAttribute('aria-hidden', 'true')

@@ -98,7 +98,7 @@ function drawCharacter(
   const sprite = art.sprite(fighter.name, pose, ghost, ctx.getTransform().a * scale)
   const { width, height, x, y } = art.cell
   const foot = arena.floor - positioned.lift - liftOffset
-  const isLira = fighter.name !== 'Dangal' && fighter.name !== 'Simo'
+  const heavyBuild = fighter.name === 'Dangal' || fighter.name === 'Simo' || fighter.name === 'Belen'
   const inkColor = ghost ? '#57426a' : ink
 
   ctx.save()
@@ -113,33 +113,101 @@ function drawCharacter(
   const attack = fighter.attack
   const rising = attack?.move.trajectory === 'antiAir'
   const guard = rising ? 'overhead' : attack?.move.guard ?? 'mid'
-  const armHeight = isLira ? -134 : -145
+  const armHeight = heavyBuild ? -145 : -134
   const shoulder: [number, number] = [pose === 'strike' ? 39 : 25, armHeight + (pose === 'crouch' ? 43 : 3)]
   const hands: Record<Pose, [number, number]> = {
     ready: [45, -111], step: [59, -98], crouch: [43, -70], jump: [60, -108],
     guard: [53, fighter.crouching ? -70 : -125], hurt: [28, -98],
     windup: guard === 'low' ? [42, -70] : guard === 'overhead' ? [21, -200] : [22, -117],
-    strike: [isLira ? 91 : 106, guard === 'low' ? -60 : guard === 'overhead' ? -127 : -121],
+    strike: [heavyBuild ? 104 : 92, guard === 'low' ? -60 : guard === 'overhead' ? -127 : -121],
     recover: [64, -102],
   }
   const hand: [number, number] = rising && pose === 'strike' ? [56, -163] : hands[pose]
   const angle = pose === 'windup' ? (guard === 'low' ? .24 : -1.62)
     : pose === 'strike' ? (rising ? -1.08 : guard === 'low' ? .06 : guard === 'overhead' ? .38 : -.05)
-    : pose === 'guard' ? -1.13 : isLira ? -.72 : -.13
-  const front = fighter.name === 'Simo' ? 0 : isLira ? 75 : 153
-  const rear = fighter.name === 'Simo' ? 0 : isLira ? 14 : 113
+    : pose === 'guard' ? -1.13 : fighter.name === 'Kiko' || fighter.name === 'Dangal' ? -.18 : -.72
+  const weaponReach: Partial<Record<FighterName, [front: number, rear: number]>> = {
+    Simo: [0, 0],
+    Dangal: [153, 113],
+    Belen: [72, 18],
+    Kiko: [132, 92],
+    Mina: [64, 16],
+    Aris: [88, 18],
+    Tala: [112, 42],
+  }
+  const [front, rear] = weaponReach[fighter.name] ?? [75, 14]
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)]
+  const tipX = hand[0] + dx * front
+  const tipY = hand[1] + dy * front
   const weapon: [number, number][] = [
-    [hand[0] - dx * rear, hand[1] - dy * rear], [hand[0] + dx * front, hand[1] + dy * front],
+    [hand[0] - dx * rear, hand[1] - dy * rear], [tipX, tipY],
   ]
   if (front > 0) {
-    line(ctx, weapon, inkColor, isLira ? 11 : 14)
-    line(ctx, weapon, ghost ? '#d4bbef' : '#c7a170', isLira ? 5 : 7)
+    const shaftColor = ghost ? '#d4bbef'
+      : fighter.name === 'Aris' ? '#4a3531'
+      : fighter.name === 'Belen' ? '#7a5840'
+      : fighter.name === 'Tala' ? '#bfa265'
+      : '#c7a170'
+    line(ctx, weapon, inkColor, heavyBuild ? 13 : 10.5)
+    line(ctx, weapon, shaftColor, heavyBuild ? 6.5 : 5)
+
+    // Fighter-specific authentic trade weapon heads
+    if (fighter.name === 'Belen') {
+      // Forged blacksmith hammer head perpendicular to shaft
+      const px = -dy * 18
+      const py = dx * 18
+      line(ctx, [[tipX - px * .85, tipY - py * .85], [tipX + px, tipY + py]], inkColor, 20)
+      line(ctx, [[tipX - px * .8, tipY - py * .8], [tipX + px * .95, tipY + py * .95]], ghost ? '#cbb2eb' : '#58626b', 12)
+      line(ctx, [[tipX - px * .4, tipY - py * .4], [tipX + px * .8, tipY + py * .8]], ghost ? '#e6d7fa' : '#9aa6af', 3.2)
+    } else if (fighter.name === 'Kiko') {
+      // Wide flat wooden bangka paddle blade
+      ctx.save()
+      ctx.translate(tipX - dx * 22, tipY - dy * 22)
+      ctx.rotate(angle)
+      ctx.beginPath()
+      ctx.moveTo(-26, -5)
+      ctx.quadraticCurveTo(10, -18, 34, -10)
+      ctx.lineTo(38, 0)
+      ctx.lineTo(34, 10)
+      ctx.quadraticCurveTo(10, 18, -26, 5)
+      ctx.closePath()
+      ctx.fillStyle = ghost ? '#cbb2eb' : '#b78c5c'
+      ctx.strokeStyle = inkColor
+      ctx.lineWidth = 3.6
+      ctx.fill()
+      ctx.stroke()
+      ctx.restore()
+    } else if (fighter.name === 'Mina') {
+      // Tapered wooden loom shuttle with brass tip
+      line(ctx, [[tipX - dx * 14, tipY - dy * 14], [tipX + dx * 6, tipY + dy * 6]], ghost ? '#e6d7fa' : '#e0b873', 4.5)
+    } else if (fighter.name === 'Aris') {
+      // Brass end-cap and nightstick collar
+      line(ctx, [[tipX - dx * 14, tipY - dy * 14], [tipX, tipY]], inkColor, 13)
+      line(ctx, [[tipX - dx * 13, tipY - dy * 13], [tipX - dx * 1, tipY - dy * 1]], ghost ? '#e6d7fa' : '#e3b96f', 6.5)
+    } else if (fighter.name === 'Tala') {
+      // Curved highland harvesting pole hook
+      const px = -dy * 22
+      const py = dx * 22
+      const hookTipX = tipX - dx * 10 + px
+      const hookTipY = tipY - dy * 10 + py
+      line(ctx, [[tipX - dx * 4, tipY - dy * 4], [tipX + dx * 8 + px * .55, tipY + dy * 8 + py * .55], [hookTipX, hookTipY]], inkColor, 10)
+      line(ctx, [[tipX - dx * 4, tipY - dy * 4], [tipX + dx * 8 + px * .55, tipY + dy * 8 + py * .55], [hookTipX, hookTipY]], ghost ? '#e6d7fa' : '#d6b66f', 4.5)
+    }
   }
+  const sleeveColors: Partial<Record<FighterName, string>> = {
+    Lira: '#608498',
+    Dangal: '#b9533c',
+    Belen: '#525960',
+    Kiko: '#5e9e8b',
+    Mina: '#93a96e',
+    Aris: '#dfd2b8',
+    Tala: '#cfa85f',
+  }
+  const sleeveColor = ghost ? '#9e82bc' : sleeveColors[fighter.name] ?? '#608498'
   const elbow: [number, number] = [hand[0] * .57 + shoulder[0] * .43 - 6, hand[1] * .45 + shoulder[1] * .55 + 18]
-  line(ctx, [shoulder, elbow, hand], inkColor, isLira ? 26 : 34)
-  line(ctx, [shoulder, elbow, hand], ghost ? '#b799d3' : isLira ? '#c78e65' : '#b77b58', isLira ? 18 : 25)
-  line(ctx, [shoulder, [elbow[0] - 4, elbow[1] - 4]], ghost ? '#9e82bc' : isLira ? '#608498' : '#b9533c', isLira ? 23 : 30)
+  line(ctx, [shoulder, elbow, hand], inkColor, heavyBuild ? 33 : 26)
+  line(ctx, [shoulder, elbow, hand], ghost ? '#b799d3' : heavyBuild ? '#b77b58' : '#c78e65', heavyBuild ? 24 : 18)
+  line(ctx, [shoulder, [elbow[0] - 4, elbow[1] - 4]], sleeveColor, heavyBuild ? 29 : 23)
   ctx.restore()
 }
 
@@ -159,20 +227,26 @@ function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: strin
 
 const dispatchShape = new Path2D('M-30 6 Q-5 -13 22 -3 L12 5 Q-5 12 -26 10 L-12 2Z')
 const surgeShape = new Path2D('M-32 12 Q-17 7 -11 -7 L-3 -3 Q5 -15 18 -12 L29 4 Q13 13 -32 12Z')
+const netShape = new Path2D('M-28 0 Q-12 -15 14 -12 L28 -3 Q18 14 -12 13 Q-24 10 -28 0Z')
 
 function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, reduced: boolean) {
   const { x, facing, profile } = projectile
   const low = projectile.move.guard === 'low'
+  const isNet = projectile.move.name === 'Hila ng Lambat'
   ctx.save()
   ctx.translate(x, arena.floor - profile.altitude)
   ctx.scale(facing, 1)
-  ctx.fillStyle = low ? '#bf744b' : '#649cad'
-  ctx.strokeStyle = low ? '#ffcf99' : '#cef3f4'
+  ctx.fillStyle = isNet ? '#4d7f73c8' : low ? '#bf744b' : '#649cad'
+  ctx.strokeStyle = isNet ? '#e5d0a3' : low ? '#ffcf99' : '#cef3f4'
   ctx.lineWidth = 2
-  const shape = low ? surgeShape : dispatchShape
+  const shape = isNet ? netShape : low ? surgeShape : dispatchShape
   ctx.fill(shape)
   ctx.stroke(shape)
-  if (!reduced) {
+  if (isNet) {
+    line(ctx, [[-16, -8], [10, 9]], '#e5d0a3', 1.4)
+    line(ctx, [[-14, 9], [14, -9]], '#e5d0a3', 1.4)
+    line(ctx, [[-2, -12], [2, 12]], '#e5d0a3', 1.3)
+  } else if (!reduced) {
     const streak = low ? '#e1a575be' : '#a9e8eacf'
     line(ctx, [[-40, 9], [-25, 5], [-7, 2]], streak, 2.5)
     line(ctx, [[-53, low ? 15 : -3], [-34, low ? 15 : -5]], streak, 1.5)
@@ -207,7 +281,8 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
   const cast = fighter.attack
   if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && attackPhase(cast) === 'windup') {
     const height = arena.floor - cast.move.projectile.altitude
-    flash(ctx, front, height, fighter.name === 'Lira' ? '#a9e8ea' : '#efb57b', .38)
+    const castColor = fighter.name === 'Lira' ? '#a9e8ea' : fighter.name === 'Kiko' ? '#9fdac4' : '#efb57b'
+    flash(ctx, front, height, castColor, .38)
   }
   if (contact?.kind === 'parry' && contact.ticks > 5) {
     flash(ctx, guardFront, y, '#ffdb80', reduced ? .54 : 1.15)

@@ -30,7 +30,7 @@ export type MultiFrameClip = {
 
 export type ClipSlot = 'idle' | 'walk'
 
-const frames: Record<FighterName, Record<Sprite, Frame>> = {
+const frames: Partial<Record<FighterName, Record<Sprite, Frame>>> = {
   Lira: {
     ready: [63, 20, 310, 317, 186],
     step: [465, 11, 683, 316, 566],
@@ -111,7 +111,7 @@ function loadArt(url: string) {
   return image
 }
 
-const sheets: Record<FighterName, HTMLImageElement | null> = {
+const sheets: Partial<Record<FighterName, HTMLImageElement | null>> = {
   Lira: loadArt(liraUrl),
   Dangal: loadArt(dangalUrl),
   Sela: loadArt(selaUrl),
@@ -119,14 +119,18 @@ const sheets: Record<FighterName, HTMLImageElement | null> = {
   Ines: loadArt(inesUrl),
 }
 
-const showcase = {
-  Lira: { image: loadArt(liraShowcaseUrl), frame: frames.Lira.guard, anchorX: .50, anchorY: .992 },
-  Dangal: { image: loadArt(dangalShowcaseUrl), frame: frames.Dangal.ready, anchorX: .48, anchorY: .992 },
-  Sela: { image: loadArt(selaShowcaseUrl), frame: frames.Sela.ready, anchorX: .46, anchorY: .997 },
-  Simo: { image: loadArt(simoShowcaseUrl), frame: frames.Simo.ready, anchorX: .48, anchorY: .996 },
-  Ines: { image: loadArt(inesShowcaseUrl), frame: frames.Ines.ready, anchorX: .50, anchorY: .997 },
+const showcase: Partial<Record<FighterName, { image: HTMLImageElement | null; frame: Frame; anchorX: number; anchorY: number }>> = {
+  Lira: { image: loadArt(liraShowcaseUrl), frame: frames.Lira!.guard, anchorX: .50, anchorY: .992 },
+  Dangal: { image: loadArt(dangalShowcaseUrl), frame: frames.Dangal!.ready, anchorX: .48, anchorY: .992 },
+  Sela: { image: loadArt(selaShowcaseUrl), frame: frames.Sela!.ready, anchorX: .46, anchorY: .997 },
+  Simo: { image: loadArt(simoShowcaseUrl), frame: frames.Simo!.ready, anchorX: .48, anchorY: .996 },
+  Ines: { image: loadArt(inesShowcaseUrl), frame: frames.Ines!.ready, anchorX: .50, anchorY: .997 },
 }
-const showcaseEcho = { image: loadArt(echoShowcaseUrl), frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
+const showcaseEcho = { image: loadArt(echoShowcaseUrl), frame: frames.Lira!['strike-mid'], anchorX: .40, anchorY: .988 }
+
+export function hasKomiksArt(name: FighterName): boolean {
+  return Boolean(showcase[name])
+}
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
 const spritePadding = 3
 
@@ -298,11 +302,14 @@ export function drawKomiksShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean,
   rig: StanceRig = ZERO_RIG,
 ) {
-  const { image, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
+  const entry = ghost ? showcaseEcho : showcase[fighter.name]
+  const fighterFrames = frames[fighter.name]
+  if (!entry || !fighterFrames) return false
+  const { image, frame, anchorX, anchorY } = entry
   if (!image || !image.complete || !image.naturalWidth) return false
 
   // Match the sprite's stage height and foot anchor when loading the larger illustration.
-  const ready = frames[fighter.name].ready
+  const ready = fighterFrames.ready
   const height = fighters[fighter.name].height * (frame[3] - frame[1]) / (ready[3] - ready[1]) * figureScale
   const width = height * image.naturalWidth / image.naturalHeight
   const source = ghost ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image : image
@@ -337,11 +344,12 @@ export function drawKomiksFighter(
   rig: StanceRig = ZERO_RIG,
 ) {
   const baseSheet = sheets[fighter.name]
-  if (!baseSheet || !baseSheet.complete || !baseSheet.naturalWidth) {
+  const fighterFrames = frames[fighter.name]
+  if (!baseSheet || !fighterFrames || !baseSheet.complete || !baseSheet.naturalWidth) {
     return drawKomiksShowcase(ctx, fighter, figureScale, false, rig)
   }
 
-  const ready = frames[fighter.name].ready
+  const ready = fighterFrames.ready
   const baseScale = fighters[fighter.name].height / (ready[3] - ready[1]) * figureScale
 
   const drawSingleFrame = (
@@ -383,7 +391,7 @@ export function drawKomiksFighter(
     const clipScale = fighters[fighter.name].height / (clipRef[3] - clipRef[1]) * figureScale
     drawSingleFrame(clip.sheet, clip.frames[idx], clipScale, ZERO_RIG)
   } else {
-    const primaryFrame = frames[fighter.name][spriteFor(fighter, pose)]
+    const primaryFrame = fighterFrames[spriteFor(fighter, pose)]
     drawSingleFrame(baseSheet, primaryFrame, baseScale, pose === 'jump' ? ZERO_RIG : rig)
   }
 

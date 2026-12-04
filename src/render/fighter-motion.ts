@@ -60,6 +60,16 @@ export const stanceProfiles: Record<FighterName, StanceProfile> = {
   Simo: { tempo: .78, weightShift: 5.6, kneeFlex: 5.0, pitch: .022, feintPeriod: 5.4 },
   // Ines: crisp syncopated drummer's bounce with tight forward-ready poise.
   Ines: { tempo: 1.30, weightShift: 6.4, kneeFlex: 5.6, pitch: .024, feintPeriod: 3.6 },
+  // Belen: grounded anvil-stance weight shift with heavy deliberate poise.
+  Belen: { tempo: .84, weightShift: 5.2, kneeFlex: 4.8, pitch: .020, feintPeriod: 5.2 },
+  // Kiko: balanced river-boat sway shifting smoothly across wide footing.
+  Kiko: { tempo: 1.14, weightShift: 6.8, kneeFlex: 5.5, pitch: .025, feintPeriod: 4.4 },
+  // Mina: razor-quick weaver’s poise with tight, alert spring.
+  Mina: { tempo: 1.44, weightShift: 6.6, kneeFlex: 5.8, pitch: .026, feintPeriod: 3.4 },
+  // Aris: upright, watchful night-patrol stance with crisp measured sway.
+  Aris: { tempo: 1.08, weightShift: 5.8, kneeFlex: 4.9, pitch: .020, feintPeriod: 4.6 },
+  // Tala: springy mountain-runner bounce ready to vault at any instant.
+  Tala: { tempo: 1.42, weightShift: 7.6, kneeFlex: 6.5, pitch: .032, feintPeriod: 3.5 },
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
@@ -541,7 +551,7 @@ export function updateAndDrawFighterDust(
 
   for (const [slot, f] of [['p', round.player], ['o', round.opponent]] as const) {
     const prev = lastSnapshots.get(slot)
-    const heavyBody = f.name === 'Simo' || f.name === 'Dangal'
+    const heavyBody = f.name === 'Simo' || f.name === 'Dangal' || f.name === 'Belen'
     if (prev) {
       if (prev.lift > 6 && f.lift === 0) {
         emitDust(f.x, f.facing, heavyBody ? 8 : 5, heavyBody ? 1.25 : .9, heavyBody)

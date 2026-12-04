@@ -250,10 +250,146 @@ export function createArt(density: number) {
     oval(-13, -122, 5, 5, '#d8a16c')
   }
 
+  function belenBody() {
+    // Sugar-mill blacksmith (Panday): charcoal linen tunic, heavy scorched leather apron, burnt-copper sash.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#b67d59'
+    const darkHair = '#252930'
+    // Broad rolled-sleeve charcoal tunic + rear arm
+    q('M-34 -146 Q-52 -136 -58 -114 L-76 -98 -96 -104 -105 -94 -82 -78 -56 -82 -34 -99 -22 -122Z', skin)
+    q('M-38 -156 L22 -156 48 -138 42 -96 34 -68 -46 -64 -54 -102 -49 -138Z', '#3b4046')
+    q('M-40 -150 Q-54 -142 -58 -120 L-42 -112 -28 -122 -24 -144Z', '#525960')
+    // Scorched heavy leather smithing apron & chest strap
+    q('M-26 -148 L18 -148 26 -96 34 -46 -32 -44 -36 -94Z', '#5d3e31')
+    q('M-20 -146 L12 -146 18 -96 22 -52 -18 -50 -24 -94Z', '#744e3c')
+    q('M-24 -154 L-12 -154 -8 -118 -20 -118Z', '#3e2922')
+    q('M8 -154 L20 -154 22 -118 10 -118Z', '#3e2922')
+    // Burnt-copper waist sash & iron tongs tucked at hip
+    q('M-44 -96 L36 -98 38 -84 -46 -80Z', '#c97848')
+    q('M-42 -88 L-68 -74 -62 -60 -32 -76Z', '#a85d34')
+    q('M-50 -92 L-64 -52 -56 -50 -42 -90Z', '#626d75')
+    thread('M-38 -90 L32 -92 M-22 -72 L20 -72', '#eab783', 1.8)
+    oval(-15, -132, 4, 4, '#d9a466')
+    oval(14, -132, 4, 4, '#d9a466')
+    // Neck, resolute face, tied hair with copper sweatband
+    q('M-14 -172 L-14 -148 4 -138 22 -148 18 -172Z', skin)
+    q('M-25 -194 Q-16 -215 11 -208 Q29 -202 30 -184 L38 -176 31 -171 27 -158 Q22 -150 6 -152 L-10 -158 -24 -172Z', skin)
+    q('M-28 -184 Q-38 -210 -12 -218 Q18 -224 33 -196 L22 -198 14 -190 2 -196 -12 -184 -20 -174Z', darkHair)
+    q('M-28 -188 Q-46 -190 -52 -172 Q-42 -162 -28 -170Z', darkHair)
+    q('M-27 -198 Q2 -208 29 -198 L28 -190 Q2 -198 -28 -190Z', '#c97848')
+    thread('M10 -183l11 -1 M15 -168h10 M-24 -195Q3 -204 26 -195', ink, 2.2)
+  }
+
+  function kikoBody() {
+    // River ferryman (Bankero): muted sea-pine wrap shirt, sun-weathered waist tie, coiled net over shoulder.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#b57c56'
+    const hair = '#222d34'
+    // Rear arm + sea-pine wrap tunic
+    q('M-30 -142 Q-44 -132 -48 -110 L-68 -96 -90 -100 -94 -89 -68 -80 -44 -86 -28 -106Z', skin)
+    q('M-18 -158 L16 -158 42 -140 36 -104 28 -74 -34 -70 -44 -102 -36 -140Z', '#3b6a64')
+    q('M-14 -154 L14 -154 28 -114 -10 -94 -32 -116Z', '#52877d')
+    q('M-34 -144 Q-48 -134 -52 -114 L-38 -108 -24 -120 -18 -142Z', '#5e9e8b')
+    // Coiled river net draped diagonally across chest
+    q('M-36 -146 L-18 -156 34 -88 18 -76Z', '#9a8969')
+    thread('M-32 -140L24 -84 M-22 -146L30 -90 M-28 -126L-8 -138 M-14 -108L6 -122 M0 -92L18 -106', '#5e5340', 1.6)
+    // Weathered hemp rope waist tie
+    q('M-36 -94 L32 -96 34 -82 -38 -78Z', '#b8986b')
+    q('M-30 -84 L-44 -54 -32 -50 -20 -82Z', '#9c7d54')
+    thread('M-34 -88L30 -90', '#e5cba0', 1.7)
+    // Neck, weathered face, swept hair with dark-teal tie
+    q('M-11 -172 L-12 -148 4 -140 20 -148 16 -172Z', skin)
+    q('M-23 -194 Q-14 -215 10 -208 Q26 -202 27 -184 L36 -177 29 -171 26 -159 Q21 -151 7 -153 L-8 -160 -21 -172Z', skin)
+    q('M-26 -182 Q-38 -206 -14 -216 Q16 -225 32 -198 L24 -198 16 -192 4 -198 -10 -186 -18 -174Z', hair)
+    q('M-26 -196 Q2 -206 28 -197 L27 -190 Q2 -198 -27 -190Z', '#d6b47e')
+    thread('M10 -182l11 0 M14 -167h9', ink, 2.1)
+  }
+
+  function minaBody() {
+    // Night-market weaver (Manghahabi): moss-olive wrap blouse, woven hablon sash, braided bun with wooden pin.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#c48c64'
+    const hair = '#232831'
+    // Rear arm + moss-olive wrap blouse
+    q('M-28 -138 Q-40 -128 -44 -108 L-64 -96 -86 -102 -90 -92 -66 -80 -40 -86 -24 -108Z', skin)
+    q('M-12 -158 L12 -158 38 -142 32 -108 26 -78 -32 -68 -48 -80 -34 -116 -30 -140Z', '#5d6e45')
+    q('M-12 -154 L14 -152 24 -112 -10 -96 -26 -116Z', '#788d59')
+    q('M-30 -142 Q-42 -135 -46 -116 L-34 -110 -20 -116 -14 -138Z', '#93a96e')
+    // Long flowing woven hablon loom sash with diamond pattern
+    q('M-26 -96 L28 -100 30 -88 -28 -82Z', '#b8644d')
+    q('M-24 -86 L-56 -78 Q-78 -72 -106 -86 L-108 -74 Q-72 -56 -44 -66 L-16 -78Z', '#b8644d')
+    q('M-26 -88 L-10 -50 12 -52 2 -88Z', '#d7b579')
+    thread('M-24 -92l8 -2 4 4 8 -2 4 4 8 -2 4 4', '#f1d49c', 1.6)
+    // Neck, calm face, braided bun + wooden hairpin
+    q('M-8 -170 L-10 -148 3 -140 18 -148 13 -170Z', skin)
+    q('M-22 -194 Q-13 -214 9 -207 Q24 -202 25 -186 L34 -179 27 -174 25 -163 Q22 -154 9 -156 L-4 -164 -19 -168Z', skin)
+    q('M-24 -180 Q-36 -206 -14 -214 Q14 -224 29 -196 L18 -198 11 -190 0 -195 -10 -182 -16 -168Z', hair)
+    oval(-34, -196, 13, 12, hair)
+    thread('M-50 -204 L-16 -188', '#d7ab71', 3.4)
+    thread('M12 -183l10 1 M16 -169h8', ink, 2)
+  }
+
+  function arisBody() {
+    // Town night watchman (Sereno): bone-cream camisa de chino, muted wine-brown vest, braided leather belt & brass hook.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#b8815d'
+    const hair = '#262932'
+    // Rear arm (bone-cream rolled sleeve + skin forearm)
+    q('M-32 -142 Q-46 -130 -50 -108 L-68 -96 -90 -100 -94 -89 -68 -80 -44 -86 -28 -108Z', skin)
+    q('M-34 -146 Q-48 -138 -52 -118 L-36 -112 -22 -124 -18 -144Z', '#dfd2b8')
+    // Camisa de chino collar & body + wine-brown watchman vest
+    q('M-16 -160 L18 -160 40 -142 34 -76 -36 -74 -40 -140Z', '#dfd2b8')
+    q('M-24 -158 L-4 -158 6 -126 16 -158 34 -144 30 -82 -34 -80 -36 -142Z', '#6e3d47')
+    q('M-18 -154 L-4 -154 6 -126 16 -154 24 -142 20 -86 -24 -86Z', '#854b57')
+    // Brass vest buttons + braided leather belt + brass lantern hook
+    oval(5, -118, 3.2, 3.2, '#e2b772')
+    oval(5, -104, 3.2, 3.2, '#e2b772')
+    q('M-36 -90 L32 -90 32 -78 -36 -78Z', '#3b2c27')
+    q('M-6 -91 L10 -91 10 -77 -6 -77Z', '#d6a862')
+    thread('M-32 -82 Q-44 -70 -38 -58 Q-30 -52 -24 -62', '#e2b772', 3.2)
+    // Neck, composed face, neat parted hair
+    q('M-11 -172 L-12 -150 4 -142 20 -150 16 -172Z', skin)
+    q('M-22 -194 Q-13 -215 11 -208 Q26 -202 27 -184 L36 -177 29 -171 26 -159 Q21 -151 6 -153 L-9 -160 -20 -174Z', skin)
+    q('M-25 -184 Q-32 -212 -8 -218 Q18 -222 32 -198 L22 -198 14 -192 2 -197 -12 -186 -18 -174Z', hair)
+    thread('M10 -183l11 -1 M15 -168h9', ink, 2.1)
+  }
+
+  function talaBody() {
+    // Highland rice-terrace runner (Tagapag-ani): clay-gold & slate-green rain-cape wrap, agile stance.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#bd845e'
+    const hair = '#242930'
+    // Rear arm + slate-green tunic
+    q('M-28 -140 Q-42 -128 -46 -108 L-66 -94 -88 -100 -92 -90 -68 -78 -42 -84 -24 -106Z', skin)
+    q('M-14 -158 L14 -158 36 -140 30 -78 -34 -74 -36 -138Z', '#496357')
+    // Clay-gold highland rain-cape wrap draped dynamically over shoulders
+    q('M-38 -156 Q-6 -172 30 -152 L44 -128 24 -112 -12 -106 -52 -108 -68 -124Z', '#cfa85f')
+    q('M-54 -116 L36 -120 42 -112 -58 -106Z', '#5e7a68')
+    thread('M-50 -111 L34 -115 M-46 -122 L32 -126', '#f2d99e', 1.7)
+    // Bound cloth waist wrap + trailing sash
+    q('M-32 -94 L30 -96 32 -84 -34 -80Z', '#9e623f')
+    q('M-28 -84 L-64 -68 -58 -56 -20 -76Z', '#d4b16a')
+    // Neck, sharp runner face, high wind-swept hair tie
+    q('M-9 -170 L-10 -148 3 -140 18 -148 13 -170Z', skin)
+    q('M-22 -194 Q-13 -214 9 -207 Q24 -202 25 -186 L34 -179 27 -174 25 -163 Q21 -154 8 -156 L-5 -164 -20 -168Z', skin)
+    q('M-25 -180 Q-38 -206 -14 -214 Q14 -225 30 -196 L19 -198 11 -191 0 -196 -11 -184 -18 -170Z', hair)
+    q('M-26 -196 Q-52 -214 -72 -194 Q-58 -182 -42 -186 Q-32 -188 -22 -182Z', hair)
+    thread('M-26 -196 L-34 -188', '#d4b16a', 3)
+    thread('M12 -183l10 1 M16 -169h8', ink, 2)
+  }
+
   function legs(name: FighterName, pose: Pose) {
-    const wide = name === 'Dangal' || name === 'Simo' ? 1.15 : 1
-    const blue = name === 'Lira' ? '#33576c' : '#514542'
-    const skin = name === 'Lira' ? '#c1865e' : '#ad7656'
+    const wide = name === 'Dangal' || name === 'Simo' || name === 'Belen' ? 1.15 : 1
+    const legColors: Partial<Record<FighterName, string>> = {
+      Lira: '#33576c',
+      Belen: '#32363b',
+      Kiko: '#2f4548',
+      Mina: '#3c4536',
+      Aris: '#3a3438',
+      Tala: '#425247',
+    }
+    const blue = legColors[name] ?? '#514542'
+    const skin = name === 'Lira' || name === 'Mina' ? '#c1865e' : '#ad7656'
     const stride = pose === 'strike' ? 24 : pose === 'step' ? -22 : 0
     const knee = pose === 'jump' ? -32 : 0
     const ankle = pose === 'jump' ? -13 : 0
@@ -272,10 +408,14 @@ export function createArt(density: number) {
       path(
         `M${-69 - stride} ${-12 + ankle}L${-48 - stride} ${-14 + ankle} ${-43 - stride} ${-4 + ankle}
         ${-50 - stride} ${1 + ankle} ${-73 - stride} ${1 + ankle}Z`,
-        skin,
+        name === 'Belen' ? '#463229' : skin,
       )
-      path(`M${56 + stride} -14L${72 + stride} -13 ${83 + stride} -5 ${81 + stride} 2 ${53 + stride} 2Z`, skin)
-      thread('M19 -57l10 14', '#a28b72', 1.8)
+      path(`M${56 + stride} -14L${72 + stride} -13 ${83 + stride} -5 ${81 + stride} 2 ${53 + stride} 2Z`, name === 'Belen' ? '#463229' : skin)
+      if (name === 'Tala') {
+        thread(`M${34 + stride * .6} -36l16 4 M${38 + stride * .7} -26l16 4`, '#d4b16a', 2.4)
+      } else {
+        thread('M19 -57l10 14', '#a28b72', 1.8)
+      }
     })
   }
 
@@ -298,6 +438,16 @@ export function createArt(density: number) {
     recover: [2, 6, 0.045],
   }
 
+  function drawFighterBody(name: FighterName) {
+    if (name === 'Belen') belenBody()
+    else if (name === 'Kiko') kikoBody()
+    else if (name === 'Mina') minaBody()
+    else if (name === 'Aris') arisBody()
+    else if (name === 'Tala') talaBody()
+    else if (name === 'Dangal' || name === 'Simo') dangalBody()
+    else liraBody()
+  }
+
   function sprite(name: FighterName, pose: Pose, ghost: boolean, minimumDensity: number) {
     const key = `${name}:${pose}:${ghost}`
     const density = artDensity(minimumDensity)
@@ -318,12 +468,32 @@ export function createArt(density: number) {
       const [x, y, lean] = poseShifts[pose]
       context.translate(x, y)
       context.transform(1, 0, -lean, 1, 0, 0)
-      if (name !== 'Dangal' && name !== 'Simo') liraBody()
-      else dangalBody()
+      drawFighterBody(name)
     }
     frames.set(key, { canvas, density })
     return canvas
   }
 
   return { harbor: scene.canvas, cell, sprite }
+}
+
+const portraitCache = new Map<FighterName, string>()
+
+/** Renders a crisp cropped komiks headshot data URL for fighters without painted .webp showcase art yet. */
+export function renderVectorPortrait(name: FighterName): string | null {
+  if (typeof document === 'undefined') return null
+  const cached = portraitCache.get(name)
+  if (cached) return cached
+  const art = createArt(2)
+  const full = art.sprite(name, 'ready', false, 2)
+  const out = document.createElement('canvas')
+  out.width = 160
+  out.height = 196
+  const ctx = out.getContext('2d')
+  if (!ctx) return null
+  // Crop cleanly around head, shoulders, and collar (sprite coords: x=147, head y~20..120 in 300x249 cell @ 2x)
+  ctx.drawImage(full, 155, 22, 275, 336, 0, 0, out.width, out.height)
+  const url = out.toDataURL('image/png')
+  portraitCache.set(name, url)
+  return url
 }

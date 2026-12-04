@@ -126,6 +126,51 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .56,
     guardBreaker: 'ability',
   },
+  // Belen: patient blacksmith counter-hitter crushing guards with Pukpok sa Palihan.
+  Belen: {
+    idealMin: 82,
+    idealMax: 124,
+    neutralPool: ['light', 'heavy', 'low', 'forward', 'ability', 'back'],
+    punishMove: 'heavy',
+    aggression: .50,
+    guardBreaker: 'ability',
+  },
+  // Kiko: river ferryman controlling mid-range with broad paddle swings and net casts.
+  Kiko: {
+    idealMin: 112,
+    idealMax: 174,
+    neutralPool: ['light', 'low', 'forward', 'back', 'heavy', 'ability'],
+    punishMove: 'forward',
+    aggression: .48,
+    guardBreaker: 'low',
+  },
+  // Mina: ultra-fast weaver darting in for 5f jabs, parries, and Balik-Sikdo punishes.
+  Mina: {
+    idealMin: 66,
+    idealMax: 104,
+    neutralPool: ['light', 'light', 'low', 'heavy', 'back', 'ability'],
+    punishMove: 'ability',
+    aggression: .78,
+    guardBreaker: 'low',
+  },
+  // Aris: disciplined town watchman baiting whiffs and punishing with long Ronda lunges.
+  Aris: {
+    idealMin: 90,
+    idealMax: 138,
+    neutralPool: ['light', 'forward', 'low', 'back', 'heavy', 'ability'],
+    punishMove: 'ability',
+    aggression: .58,
+    guardBreaker: 'low',
+  },
+  // Tala: agile highland runner pressuring with leaping overheads and rapid retreats.
+  Tala: {
+    idealMin: 76,
+    idealMax: 126,
+    neutralPool: ['light', 'forward', 'low', 'heavy', 'ability', 'back'],
+    punishMove: 'forward',
+    aggression: .80,
+    guardBreaker: 'heavy',
+  },
 }
 
 /** Fast deterministic [0, 1) hash so AI decisions vary organically without hidden mutable RNG. */

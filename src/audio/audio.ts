@@ -11,7 +11,7 @@ const ambienceProfiles = {
   plaza: { cutoff: 950, volume: .041 },
 } satisfies Record<StageId, { cutoff: number; volume: number }>
 
-export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum'
+export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole'
 
 export type HitLayer = {
   burstFreq: number
@@ -192,6 +192,128 @@ export const weaponAudioProfiles: Record<FighterName, WeaponAudioProfile> = {
       overtoneFrom: 336, overtoneTo: 238, overtoneDuration: .22, overtoneVolume: .11,
     },
     parryTint: { from: 1820, to: 1540 },
+  },
+  // Blacksmith forging hammer & iron tongs — metallic anvil clank + deep forge thud
+  Belen: {
+    timbre: 'hammer',
+    wind: { freq: 680, q: .75, duration: .145, volume: .17 },
+    lightHit: {
+      burstFreq: 1920, burstQ: 2.8, burstDuration: .062, burstVolume: .18,
+      toneFrom: 168, toneTo: 72, toneDuration: .115, toneVolume: .20, toneShape: 'triangle',
+      overtoneFrom: 1480, overtoneTo: 1210, overtoneDuration: .095, overtoneVolume: .07, overtoneShape: 'sine',
+    },
+    heavyHit: {
+      burstFreq: 1680, burstQ: 3.0, burstDuration: .095, burstVolume: .22,
+      toneFrom: 124, toneTo: 48, toneDuration: .19, toneVolume: .24, toneShape: 'triangle',
+      overtoneFrom: 2240, overtoneTo: 1820, overtoneDuration: .16, overtoneVolume: .085, overtoneShape: 'sine',
+    },
+    block: {
+      burstFreq: 2450, burstQ: 3.4, burstDuration: .075, burstVolume: .17,
+      toneFrom: 520, toneTo: 360, toneDuration: .09, toneVolume: .12, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 1480, burstQ: 2.6, burstDuration: .18, burstVolume: .22,
+      toneFrom: 118, toneTo: 42, toneDuration: .24, toneVolume: .22, toneShape: 'triangle',
+      overtoneFrom: 2150, overtoneTo: 1640, overtoneDuration: .22, overtoneVolume: .095,
+    },
+    parryTint: { from: 2120, to: 1810 },
+  },
+  // River ferryman wooden bangka paddle — wide flat-blade slap & net cast
+  Kiko: {
+    timbre: 'paddle',
+    wind: { freq: 860, q: .70, duration: .135, volume: .16 },
+    lightHit: {
+      burstFreq: 1080, burstQ: 1.25, burstDuration: .078, burstVolume: .19,
+      toneFrom: 265, toneTo: 125, toneDuration: .10, toneVolume: .18, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 840, burstQ: 1.15, burstDuration: .135, burstVolume: .22,
+      toneFrom: 205, toneTo: 86, toneDuration: .16, toneVolume: .22, toneShape: 'triangle',
+      secondaryBurstFreq: 1560, secondaryBurstQ: .85, secondaryBurstDuration: .065, secondaryBurstVolume: .12, secondaryBurstDelay: .018,
+    },
+    block: {
+      burstFreq: 1420, burstQ: 1.45, burstDuration: .072, burstVolume: .16,
+      toneFrom: 315, toneTo: 195, toneDuration: .085, toneVolume: .12, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 1280, burstQ: .65, burstDuration: .26, burstVolume: .20,
+      toneFrom: 295, toneTo: 140, toneDuration: .19, toneVolume: .13, toneShape: 'sine',
+      overtoneFrom: 520, overtoneTo: 310, overtoneDuration: .14, overtoneVolume: .06,
+    },
+    parryTint: { from: 1510, to: 1290 },
+  },
+  // Night-market weaver twin wooden shuttle-sticks — rapid high-Q double clack
+  Mina: {
+    timbre: 'shuttle',
+    wind: { freq: 1920, q: 1.35, duration: .082, volume: .13 },
+    lightHit: {
+      burstFreq: 2860, burstQ: 3.1, burstDuration: .042, burstVolume: .20,
+      toneFrom: 620, toneTo: 315, toneDuration: .062, toneVolume: .12, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 2640, burstQ: 2.9, burstDuration: .068, burstVolume: .22,
+      toneFrom: 495, toneTo: 205, toneDuration: .108, toneVolume: .16, toneShape: 'triangle',
+      secondaryBurstFreq: 3120, secondaryBurstQ: 3.2, secondaryBurstDuration: .038, secondaryBurstVolume: .14, secondaryBurstDelay: .028,
+    },
+    block: {
+      burstFreq: 2980, burstQ: 3.3, burstDuration: .046, burstVolume: .16,
+      toneFrom: 690, toneTo: 490, toneDuration: .058, toneVolume: .10, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 2740, burstQ: 2.7, burstDuration: .11, burstVolume: .21,
+      toneFrom: 560, toneTo: 240, toneDuration: .14, toneVolume: .15, toneShape: 'triangle',
+      overtoneFrom: 980, overtoneTo: 640, overtoneDuration: .12, overtoneVolume: .07,
+    },
+    parryTint: { from: 1960, to: 1680 },
+  },
+  // Town night watchman brass-capped nightstick — hardwood baton crack + brass ring
+  Aris: {
+    timbre: 'baton',
+    wind: { freq: 1260, q: .95, duration: .108, volume: .15 },
+    lightHit: {
+      burstFreq: 1640, burstQ: 2.0, burstDuration: .058, burstVolume: .19,
+      toneFrom: 350, toneTo: 165, toneDuration: .088, toneVolume: .17, toneShape: 'triangle',
+      overtoneFrom: 1760, overtoneTo: 1480, overtoneDuration: .072, overtoneVolume: .055, overtoneShape: 'sine',
+    },
+    heavyHit: {
+      burstFreq: 1380, burstQ: 1.9, burstDuration: .098, burstVolume: .22,
+      toneFrom: 275, toneTo: 112, toneDuration: .142, toneVolume: .21, toneShape: 'triangle',
+      overtoneFrom: 1940, overtoneTo: 1580, overtoneDuration: .115, overtoneVolume: .075, overtoneShape: 'sine',
+    },
+    block: {
+      burstFreq: 2120, burstQ: 2.5, burstDuration: .062, burstVolume: .17,
+      toneFrom: 440, toneTo: 295, toneDuration: .078, toneVolume: .12, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 1520, burstQ: 1.75, burstDuration: .17, burstVolume: .21,
+      toneFrom: 310, toneTo: 128, toneDuration: .17, toneVolume: .18, toneShape: 'triangle',
+      overtoneFrom: 1880, overtoneTo: 1420, overtoneDuration: .16, overtoneVolume: .08,
+    },
+    parryTint: { from: 1880, to: 1600 },
+  },
+  // Highland terrace runner curved bamboo harvesting pole — whistling whip & hollow snap
+  Tala: {
+    timbre: 'pole',
+    wind: { freq: 1860, q: 1.25, duration: .092, volume: .15 },
+    lightHit: {
+      burstFreq: 2180, burstQ: 1.95, burstDuration: .056, burstVolume: .19,
+      toneFrom: 465, toneTo: 225, toneDuration: .082, toneVolume: .14, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 1820, burstQ: 1.85, burstDuration: .102, burstVolume: .22,
+      toneFrom: 375, toneTo: 148, toneDuration: .132, toneVolume: .18, toneShape: 'triangle',
+      overtoneFrom: 740, overtoneTo: 480, overtoneDuration: .09, overtoneVolume: .065, overtoneShape: 'sine',
+    },
+    block: {
+      burstFreq: 2340, burstQ: 2.2, burstDuration: .056, burstVolume: .16,
+      toneFrom: 525, toneTo: 365, toneDuration: .068, toneVolume: .11, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 2050, burstQ: 1.05, burstDuration: .20, burstVolume: .20,
+      toneFrom: 485, toneTo: 220, toneDuration: .18, toneVolume: .14, toneShape: 'sine',
+      overtoneFrom: 820, overtoneTo: 510, overtoneDuration: .15, overtoneVolume: .06,
+    },
+    parryTint: { from: 1690, to: 1430 },
   },
 }
 

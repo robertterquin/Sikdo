@@ -163,6 +163,11 @@ kbd {
 .health[data-fighter="Sela"] { --meter-color: #8bb6a5; --portrait-ground: #495f58; }
 .health[data-fighter="Simo"] { --meter-color: #dcb477; --portrait-ground: #6f593e; }
 .health[data-fighter="Ines"] { --meter-color: #cba3c9; --portrait-ground: #65505f; }
+.health[data-fighter="Belen"] { --meter-color: #c97848; --portrait-ground: #684938; }
+.health[data-fighter="Kiko"] { --meter-color: #5e9e8b; --portrait-ground: #3e5c57; }
+.health[data-fighter="Mina"] { --meter-color: #93a96e; --portrait-ground: #4d5a42; }
+.health[data-fighter="Aris"] { --meter-color: #b97580; --portrait-ground: #5c4149; }
+.health[data-fighter="Tala"] { --meter-color: #d4b16a; --portrait-ground: #5a563d; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
 .portrait {
@@ -196,6 +201,9 @@ kbd {
 }
 .health[data-fighter="Ines"] .portrait::before {
   background: url("../assets/fighters/ines-showcase.webp") 33% 0 / 205% auto no-repeat;
+}
+.health[data-vector-portrait="true"] .portrait::before {
+  background: var(--portrait-img) center top / cover no-repeat;
 }
 .health--right .portrait::before { transform: scaleX(-1); }
 .health-label, .score-detail { display: flex; justify-content: space-between; gap: var(--space-2); }
@@ -832,7 +840,7 @@ kbd {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 10 / 11;
   min-block-size: 0;
   padding: 0;
   border: 1px solid #a0937780;
@@ -847,6 +855,11 @@ kbd {
 .fighter-select button[data-fighter="Sela"] { --portrait-ground: #495f58; }
 .fighter-select button[data-fighter="Simo"] { --portrait-ground: #6f593e; }
 .fighter-select button[data-fighter="Ines"] { --portrait-ground: #65505f; }
+.fighter-select button[data-fighter="Belen"] { --portrait-ground: #684938; }
+.fighter-select button[data-fighter="Kiko"] { --portrait-ground: #3e5c57; }
+.fighter-select button[data-fighter="Mina"] { --portrait-ground: #4d5a42; }
+.fighter-select button[data-fighter="Aris"] { --portrait-ground: #5c4149; }
+.fighter-select button[data-fighter="Tala"] { --portrait-ground: #5a563d; }
 .fighter-tile-art {
   position: absolute;
   inset: 0;
@@ -873,6 +886,9 @@ kbd {
 }
 .fighter-select button[data-fighter="Ines"] .fighter-tile-art::before {
   background: url("../assets/fighters/ines-showcase.webp") 33% 0 / 198% auto no-repeat;
+}
+.fighter-select button[data-vector-portrait="true"] .fighter-tile-art::before {
+  background: var(--portrait-img) center top / cover no-repeat;
 }
 .fighter-tile-art::after {
   position: absolute;
