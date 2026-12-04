@@ -1,126 +1,272 @@
+import {
+  cloudDark,
+  cloudWarm,
+  drawCanopySway,
+  drawFeatheredPatch,
+  drawWaveRegion,
+  makeRng,
+  mistLight,
+  TAU,
+  windGust,
+  wrap,
+} from './motion-helpers'
 import { camera } from './resolution'
 
 const { width, height } = camera
-const TAU = Math.PI * 2
-// These crops use the original harbor's camera coordinates and include water around each hull.
+const WIND_STRENGTH = 1.15
+
+const skyClip = new Path2D('M352 0 L1000 0 L1000 285 L285 285 L285 152 L352 138 Z')
+const fullWaterClip = new Path2D('M286 338 L1000 338 L1000 370 L955 370 L918 355 L884 453 L286 453 Z')
+const lowerWaterClip = new Path2D('M286 404 L594 406 L615 412 L904 412 L884 453 L286 453 Z')
+
 const boats = [
-  { x: 312, y: 345, width: 257, height: 65, phase: .4 },
-  { x: 589, y: 350, width: 322, height: 64, phase: 2.1 },
+  { x: 312, y: 344, w: 258, h: 66, phase: .4, heave: 2.6, roll: .018 },
+  { x: 588, y: 350, w: 322, h: 66, phase: 2.2, heave: 2.2, roll: .015 },
 ]
 
-// Keep distortion on the open water and leave the rope, stone, and boats sharp.
-const waterClip = new Path2D('M303 407 L592 408 L612 415 L914 415 L899 453 L303 453 Z')
-const stoneReflections = [89, 235, 487, 795]
+const capizWindows = [
+  [14, 115, 68, 76],
+  [114, 126, 70, 74],
+  [204, 138, 58, 70],
+] as const
 
-let seed = 461
-function random() {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-  return seed / 4294967296
-}
+const stoneReflections = [89, 134, 235, 487, 795]
 
-const rippleCenters = [[340, 429], [546, 436], [706, 421], [815, 442], [643, 449], [394, 418]]
+const rng = makeRng(461)
 
-const rainLayers = [
-  { color: '#93adba24', speed: 122, slant: .19, count: 60, length: 4.5 },
-  { color: '#bed2d440', speed: 255, slant: .24, count: 35, length: 8 },
+export const rainLayers = [
+  { color: 'rgba(154,180,194,0.22)', speed: 155, slant: .16, count: 95, length: 6, width: .65 },
+  { color: 'rgba(196,216,222,0.36)', speed: 275, slant: .21, count: 75, length: 11, width: .9 },
+  { color: 'rgba(222,238,242,0.48)', speed: 410, slant: .26, count: 35, length: 18, width: 1.25 },
 ].map(layer => ({
   ...layer,
   drops: Array.from({ length: layer.count }, () => ({
-    x: random() * (width + 50),
-    y: random() * (height + 32),
-    length: layer.length * (.65 + random() * .7),
-    speed: layer.speed * (.82 + random() * .36),
+    x: rng() * (width + 120),
+    y: rng() * (height + 60),
+    length: layer.length * (.65 + rng() * .7),
+    speed: layer.speed * (.85 + rng() * .35),
   })),
 }))
 
-let mist: HTMLCanvasElement | undefined
+const stoneSplashes = Array.from({ length: 26 }, () => ({
+  x: 15 + rng() * 965,
+  y: 465 + rng() * 88,
+  rate: .9 + rng() * .8,
+  phase: rng(),
+}))
 
-export function mistTexture() {
-  if (mist) return mist
-  mist = document.createElement('canvas')
-  mist.width = 192
-  mist.height = 48
-  const ctx = mist.getContext('2d')!
-  ctx.scale(1, .25)
-  const cloud = ctx.createRadialGradient(96, 96, 15, 96, 96, 96)
-  cloud.addColorStop(0, '#b0c9c460')
-  cloud.addColorStop(.45, '#b0c9c436')
-  cloud.addColorStop(1, '#b0c9c400')
-  ctx.fillStyle = cloud
-  ctx.fillRect(0, 0, 192, 192)
-  return mist
-}
+const waterRipples = Array.from({ length: 18 }, () => ({
+  x: 305 + rng() * 600,
+  y: 365 + rng() * 84,
+  rate: .55 + rng() * .45,
+  phase: rng(),
+}))
 
-function wrap(value: number, size: number) {
-  return ((value % size) + size) % size
-}
+const eaveDrips = Array.from({ length: 14 }, (_, i) => {
+  const u = (i + .3) / 14
+  return {
+    x: 12 + u * 326,
+    y0: 46 + u * 96,
+    y1: 462 + (i % 3) * 14,
+    rate: .45 + rng() * .45,
+    phase: rng(),
+  }
+})
 
 export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImageElement, seconds: number) {
   const sx = harbor.naturalWidth / width
   const sy = harbor.naturalHeight / height
-  ctx.save()
-  for (const boat of boats) {
-    const drift = Math.sin(seconds * .84 + boat.phase) * .8
-    const bob = Math.sin(seconds * 1.24 + boat.phase) * 1.2
-    ctx.drawImage(harbor, (boat.x - drift) * sx, (boat.y - bob) * sy, boat.width * sx, boat.height * sy,
-      boat.x, boat.y, boat.width, boat.height)
-  }
+  const gust = windGust(seconds, WIND_STRENGTH)
 
   ctx.save()
-  ctx.clip(waterClip)
-  for (let y = 407; y < 453; y += 4) {
-    const depth = (y - 407) / 46
-    const shift = Math.sin(y * .39 - seconds * 2.5) * (1 + depth * 1.7)
-    ctx.globalAlpha = .42 + depth * .23
-    ctx.drawImage(harbor, (298 - shift) * sx, y * sy, 625 * sx, 4 * sy, 298, y, 625, 4)
+
+  // Drifting monsoon clouds + occasional soft distant sheet lightning
+  ctx.save()
+  ctx.clip(skyClip)
+  const darkPuff = cloudDark()
+  const warmPuff = cloudWarm()
+  for (let i = 0; i < 5; i++) {
+    const speed = (6 + i * 3.5) * WIND_STRENGTH
+    const cx = wrap(i * 230 - seconds * speed, 1180) - 180
+    const cy = -18 + i * 34 + Math.sin(seconds * .25 + i) * 6
+    ctx.globalAlpha = .24 + .08 * Math.sin(seconds * .4 + i)
+    ctx.drawImage(i % 2 === 0 ? darkPuff : warmPuff, cx, cy, 420 + i * 35, 118)
+  }
+  const boltCycle = (seconds * .095) % 1
+  const flash = boltCycle > .94
+    ? Math.max(0, Math.sin(((boltCycle - .94) / .06) * Math.PI * 3)) * .22
+    : 0
+  if (flash > .01) {
+    const lg = ctx.createRadialGradient(730, 120, 15, 730, 140, 390)
+    lg.addColorStop(0, `rgba(225,238,255,${flash})`)
+    lg.addColorStop(.55, `rgba(170,196,225,${flash * .45})`)
+    lg.addColorStop(1, 'rgba(170,196,225,0)')
+    ctx.globalAlpha = 1
+    ctx.fillStyle = lg
+    ctx.fillRect(280, 0, 720, 290)
   }
   ctx.restore()
 
-  ctx.lineWidth = .7
-  for (const [index, x] of stoneReflections.entries()) {
-    const offset = index * 1.7
-    ctx.beginPath()
-    for (let stripe = 0; stripe < 5; stripe++) {
-      const y = 473 + stripe * 13 + Math.sin(seconds * 1.65 + stripe + offset) * 2
-      const shift = Math.sin(seconds * 1.15 - stripe * .9 + offset) * 4
-      const line = 3 + (1 + Math.cos(seconds * 2.1 + stripe + offset)) * (3 + stripe * .7)
-      ctx.moveTo(x + shift - line, y)
-      ctx.lineTo(x + shift + line, y)
+  // Subtle warm candle/lamp breathing in the three capiz windows
+  const glow = .06 + .045 * Math.sin(seconds * 2.7) + .025 * Math.sin(seconds * 6.1)
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  for (const [wx, wy, ww, wh] of capizWindows) {
+    const wg = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 8, wx + ww / 2, wy + wh / 2, ww * .95)
+    wg.addColorStop(0, `rgba(255,198,108,${glow * 1.4})`)
+    wg.addColorStop(1, 'rgba(255,170,70,0)')
+    ctx.fillStyle = wg
+    ctx.fillRect(wx - 20, wy - 20, ww + 40, wh + 40)
+  }
+  ctx.restore()
+
+  // Distant palm crown and foreground mooring ropes responding to gusts
+  drawCanopySway(ctx, harbor, [542, 244, 52, 46], seconds * 1.2, 4.2 * gust, .5, 'bottom')
+  drawWaveRegion(ctx, harbor, [880, 405, 36, 56], seconds, 2.5 * gust, .6, .08, 2.2, true, false)
+  drawWaveRegion(ctx, harbor, [956, 385, 44, 34], seconds, 1.8 * gust, 1.8 * gust, .09, 2.1, false, false)
+
+  // Upper river surface wave refraction
+  ctx.save()
+  ctx.clip(fullWaterClip)
+  for (let y = 340; y < 405; y += 3) {
+    const p = (y - 340) / 65
+    const shift = Math.sin(y * .45 - seconds * 2.6) * (.6 + p * 1.2) + Math.sin(y * .19 + seconds * 1.4) * .5
+    ctx.globalAlpha = .55
+    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 714 * sx, 3 * sy, 286, y, 714, 3)
+  }
+  ctx.restore()
+
+  // Buoyant rocking bangka boats with soft feathered edges and hull wake ripples
+  for (const boat of boats) {
+    const heave = (Math.sin(seconds * 1.45 + boat.phase) + .35 * Math.sin(seconds * 2.7 + boat.phase)) * boat.heave * 1.16
+    const swayX = Math.sin(seconds * .85 + boat.phase) * 2.2 * WIND_STRENGTH
+    const pitch = Math.cos(seconds * 1.45 + boat.phase - .5) * boat.roll * 1.275
+    drawFeatheredPatch(
+      ctx, harbor, boat.x, boat.y, boat.w, boat.h,
+      boat.x + swayX, boat.y + heave, boat.w, boat.h,
+      pitch, .5, .72, .14,
+    )
+
+    ctx.save()
+    ctx.strokeStyle = 'rgba(210,224,218,0.22)'
+    ctx.lineWidth = .9
+    for (let k = 0; k < 3; k++) {
+      const p = (seconds * .52 + boat.phase + k * .33) % 1
+      const ry = boat.y + boat.h - 4 + p * 12
+      const rw = boat.w * (.28 + p * .16)
+      ctx.globalAlpha = (1 - p) * .25
+      ctx.beginPath()
+      ctx.moveTo(boat.x + boat.w * .5 - rw, ry)
+      ctx.quadraticCurveTo(boat.x + boat.w * .5, ry + 2.2, boat.x + boat.w * .5 + rw, ry)
+      ctx.stroke()
     }
-    ctx.strokeStyle = '#f6c68e'
-    ctx.globalAlpha = .095 + Math.sin(seconds * 1.4 + offset) * .045
+    ctx.restore()
+  }
+
+  // Lower river cross-swell
+  ctx.save()
+  ctx.clip(lowerWaterClip)
+  for (let y = 404; y < 454; y += 3) {
+    const depth = (y - 404) / 50
+    const shift = Math.sin(y * .36 - seconds * 3.1) * (1.4 + depth * 2.6) + Math.cos(y * .21 + seconds * 1.9) * (.7 + depth)
+    ctx.globalAlpha = .65 + depth * .25
+    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 620 * sx, 3 * sy, 286, y, 620, 3)
+  }
+  ctx.restore()
+
+  // Expanding raindrop rings across the river surface
+  for (const ripple of waterRipples) {
+    const p = (seconds * ripple.rate + ripple.phase) % 1
+    const rad = 1.5 + p * 11
+    ctx.beginPath()
+    ctx.ellipse(ripple.x, ripple.y, rad, rad * .25, 0, 0, TAU)
+    ctx.lineWidth = .8
+    ctx.strokeStyle = `rgba(214,228,232,${(1 - p) * .34})`
     ctx.stroke()
   }
 
-  const haze = mistTexture()
-  ctx.globalAlpha = .37
-  ctx.drawImage(haze, 298 + Math.sin(seconds * .32) * 65, 294, 477, 71)
-  ctx.globalAlpha = .23
-  ctx.drawImage(haze, 638 + Math.sin(seconds * .23 + 1.8) * 70, 300, 405, 63)
-
-  ctx.globalAlpha = 1
-  for (const layer of rainLayers) {
+  // Shimmering wet cobblestone reflections on the quay
+  ctx.lineWidth = 1.1
+  for (const [index, x] of stoneReflections.entries()) {
+    const offset = index * 1.6
     ctx.beginPath()
-    ctx.lineWidth = layer.speed > 200 ? .85 : .6
+    for (let stripe = 0; stripe < 7; stripe++) {
+      const y = 468 + stripe * 12 + Math.sin(seconds * 2.1 + stripe + offset) * 1.8
+      const shift = Math.sin(seconds * 1.5 - stripe * .85 + offset) * 6
+      const half = 4 + (1 + Math.cos(seconds * 2.6 + stripe + offset)) * (4 + stripe * .8)
+      ctx.moveTo(x + shift - half, y)
+      ctx.lineTo(x + shift + half, y)
+    }
+    ctx.strokeStyle = 'rgba(255,204,132,0.19)'
+    ctx.stroke()
+  }
+
+  // Drifting river mist
+  ctx.save()
+  const haze = mistLight()
+  for (let i = 0; i < 3; i++) {
+    const mx = wrap(i * 360 - seconds * (14 + i * 7) * WIND_STRENGTH, 1250) - 240
+    ctx.globalAlpha = .28 + .08 * Math.sin(seconds * .4 + i)
+    ctx.drawImage(haze, mx, 282 + i * 16, 480, 76)
+  }
+  ctx.restore()
+
+  // Water droplets dripping from the corrugated roof overhang and splashing on the quay
+  for (const drip of eaveDrips) {
+    const p = (seconds * drip.rate + drip.phase) % 1
+    if (p < .78) {
+      const f = p / .78
+      const y = drip.y0 + f * f * (drip.y1 - drip.y0)
+      const x = drip.x - f * 12 * gust
+      ctx.strokeStyle = 'rgba(218,236,240,0.52)'
+      ctx.lineWidth = 1.1
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(x + 1.2, y - (4 + f * 9))
+      ctx.stroke()
+    } else {
+      const sp = (p - .78) / .22
+      const x = drip.x - 12 * gust
+      ctx.strokeStyle = `rgba(220,236,240,${(1 - sp) * .42})`
+      ctx.lineWidth = .8
+      ctx.beginPath()
+      ctx.ellipse(x, drip.y1, 2 + sp * 7, 1 + sp * 2, 0, 0, TAU)
+      ctx.stroke()
+    }
+  }
+
+  // Three depth planes of wind-gusting rain
+  const slantBoost = .75 + gust * .55
+  for (const layer of rainLayers) {
+    const slant = layer.slant * slantBoost
+    ctx.beginPath()
+    ctx.lineWidth = layer.width
     ctx.strokeStyle = layer.color
     for (const drop of layer.drops) {
-      const x = wrap(drop.x - seconds * drop.speed * layer.slant, width + 50) - 25
-      const y = wrap(drop.y + seconds * drop.speed, height + 32) - 16
+      const x = wrap(drop.x - seconds * drop.speed * slant, width + 120) - 60
+      const y = wrap(drop.y + seconds * drop.speed, height + 60) - 30
       ctx.moveTo(x, y)
-      ctx.lineTo(x - drop.length * layer.slant, y + drop.length)
+      ctx.lineTo(x - drop.length * slant, y + drop.length)
     }
     ctx.stroke()
   }
 
-  for (const [index, [x, y]] of rippleCenters.entries()) {
-    const phase = (seconds * (.57 + index * .06) + index * .39) % 1
-    const radius = 1.5 + phase * 8
+  // Cobblestone rain crown splashes
+  for (const sp of stoneSplashes) {
+    const p = (seconds * sp.rate + sp.phase) % 1
+    const r = 1 + p * 5.5
+    ctx.strokeStyle = `rgba(222,238,242,${(1 - p) * .45})`
+    ctx.lineWidth = .75
     ctx.beginPath()
-    ctx.ellipse(x, y, radius, radius * .23, 0, TAU * .08, TAU * .76)
-    ctx.lineWidth = .65
-    ctx.strokeStyle = '#cadece'
-    ctx.globalAlpha = (1 - phase) * .23
+    ctx.ellipse(sp.x, sp.y, r, r * .28, 0, 0, TAU)
     ctx.stroke()
+    if (p < .35) {
+      const lift = Math.sin((p / .35) * Math.PI) * 3.5
+      ctx.fillStyle = `rgba(235,246,248,${(1 - p / .35) * .55})`
+      ctx.fillRect(sp.x - r * .5, sp.y - lift, 1.1, 1.1)
+      ctx.fillRect(sp.x + r * .4, sp.y - lift * .8, 1.1, 1.1)
+    }
   }
+
   ctx.restore()
 }

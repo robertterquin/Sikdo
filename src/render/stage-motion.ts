@@ -1,121 +1,588 @@
-import { mistTexture } from './harbor-motion'
+import { rainLayers } from './harbor-motion'
+import {
+  cloudDark,
+  cloudWarm,
+  drawCanopySway,
+  drawDistantBird,
+  drawFeatheredPatch,
+  drawWaveRegion,
+  makeRng,
+  mistDawn,
+  TAU,
+  windGust,
+  wrap,
+  type Region,
+} from './motion-helpers'
 import { camera } from './resolution'
 import type { StageId } from '../game/stages'
 
-type HangingDetail = [left: number, top: number, width: number, height: number]
-const TAU = Math.PI * 2
-const marketLanterns: HangingDetail[] = [[102, 138, 61, 49], [888, 170, 65, 48], [239, 257, 41, 26], [933, 258, 33, 23]]
-const plazaFlags: HangingDetail[] = [
-  [478, 96, 43, 45], [523, 106, 45, 47], [574, 115, 47, 47], [625, 123, 40, 43],
-  [662, 122, 42, 43], [700, 121, 36, 35], [734, 116, 36, 42], [807, 103, 44, 47],
-  [854, 92, 52, 49], [902, 77, 47, 51], [950, 62, 46, 53],
+const { width, height } = camera
+const WIND_STRENGTH = 1.15
+
+// ==================== PAMILIHAN SA GABI (NIGHT MARKET) ====================
+const marketLanterns = [
+  { x: 98, y: 128, w: 70, h: 64, phase: .2, maxAng: .095, big: true },
+  { x: 235, y: 248, w: 48, h: 38, phase: 1.4, maxAng: .075, big: false },
+  { x: 394, y: 290, w: 34, h: 28, phase: 2.3, maxAng: .065, big: false },
+  { x: 525, y: 292, w: 32, h: 26, phase: 3.1, maxAng: .065, big: false },
+  { x: 886, y: 162, w: 70, h: 62, phase: .9, maxAng: .09, big: true },
+  { x: 929, y: 248, w: 42, h: 36, phase: 2.0, maxAng: .07, big: false },
 ]
 
-function sway(ctx: CanvasRenderingContext2D, art: HTMLImageElement, pieces: HangingDetail[], time: number, strength: number) {
-  const sx = art.naturalWidth / camera.width
-  const sy = art.naturalHeight / camera.height
-  const strip = 6
-  for (const [index, [x, y, width, height]] of pieces.entries()) {
-    const wind = strength * Math.sin(time * 1.42 - index * .72)
-    for (let offset = strip; offset < height; offset += strip) {
-      // Pin the top and taper the displacement back into the surrounding painting.
-      const progress = offset / height
-      const shift = wind * progress * Math.sin(Math.PI * progress)
-      const h = Math.min(strip, height - offset)
-      ctx.drawImage(art, (x - shift) * sx, (y + offset) * sy, width * sx, h * sy, x, y + offset, width, h)
-    }
-  }
-}
+const marketReflectionColumns = [85, 132, 242, 412, 540, 735, 916]
+
+const rngMarket = makeRng(902)
+const marketMoths = Array.from({ length: 10 }, (_, i) => ({
+  lamp: i < 5 ? 0 : 1,
+  radiusX: 12 + rngMarket() * 24,
+  radiusY: 7 + rngMarket() * 14,
+  speed: (rngMarket() > .5 ? 1 : -1) * (1.8 + rngMarket() * 2.2),
+  phase: rngMarket() * TAU,
+  size: .8 + rngMarket() * .9,
+}))
+
+const marketSplashes = Array.from({ length: 22 }, () => ({
+  x: 20 + rngMarket() * 960,
+  y: 446 + rngMarket() * 105,
+  rate: .85 + rngMarket() * .75,
+  phase: rngMarket(),
+}))
 
 function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
-  sway(ctx, art, marketLanterns, time, 4.6)
-  const width = camera.width + 38
-  ctx.lineWidth = .65
-  ctx.strokeStyle = '#c6d2ca37'
-  ctx.beginPath()
-  for (let i = 0; i < 78; i++) {
-    const speed = 130 + (i * 43) % 110
-    const x = width - ((width + (i * 181) % width + time * speed * .24) % width) - 19
-    const y = ((i * 113) % 590 + time * speed) % 590 - 15
-    const length = 4 + i % 7
-    ctx.moveTo(x, y)
-    ctx.lineTo(x - length * .24, y + length)
-  }
-  ctx.stroke()
+  const sx = art.naturalWidth / width
+  const sy = art.naturalHeight / height
+  const gust = windGust(time, WIND_STRENGTH)
 
-  ctx.strokeStyle = '#ffd7a4'
-  for (const [index, x] of [91, 244, 478, 720, 919].entries()) {
-    ctx.beginPath()
-    for (let i = 0; i < 6; i++) {
-      const phase = time * 2 + i * 1.7 + index
-      const y = 449 + i * 10 + Math.sin(phase) * 3
-      const shift = Math.sin(phase * .65) * 7
-      const half = 4 + (1 + Math.sin(phase)) * (4 + i)
-      ctx.moveTo(x + shift - half, y)
-      ctx.lineTo(x + shift + half, y)
-    }
-    ctx.globalAlpha = .13 + Math.sin(time * 1.3 - index * .72) * .06
-    ctx.stroke()
-  }
-}
-
-function drawTerraces(ctx: CanvasRenderingContext2D, time: number) {
-  const haze = mistTexture()
-  for (const [i, [x, y, width, height]] of [[80, 198, 350, 49], [274, 243, 396, 53], [430, 277, 295, 54], [631, 211, 253, 43]].entries()) {
-    ctx.globalAlpha = .38 + .12 * Math.sin(time * .34 + i * 2.3)
-    ctx.drawImage(haze, x + Math.sin(time * .22 + i * 1.67) * 57, y + Math.cos(time * .3 + i) * 5, width, height)
-  }
-
-  ctx.strokeStyle = '#c4d7d3'
-  ctx.lineWidth = .55
-  for (const [i, [x, y]] of [[147, 274], [200, 299], [232, 340], [307, 363], [413, 389], [486, 419], [681, 398], [748, 379], [872, 408]].entries()) {
-    const age = (time * (.31 + i * .035) + i * .43) % 1
-    const radius = 1 + age * 9
-    ctx.globalAlpha = (1 - age) * .32
-    ctx.beginPath()
-    ctx.ellipse(x, y, radius, radius * .23, 0, .2, TAU * .8)
-    ctx.stroke()
-  }
-}
-
-// Limit the textured motion to the drive wheel's visible face, clear of the axle and belt.
-const millSpokes = new Path2D('M929 278 Q949 270 971 299 L976 309 L950 310 L939 320 L949 336 L976 336 L975 364 L919 365 Q911 312 929 278 Z')
-
-function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
-  const sx = art.naturalWidth / camera.width
-  const sy = art.naturalHeight / camera.height
+  // Drifting night storm clouds
   ctx.save()
-  ctx.clip(millSpokes)
-  ctx.translate(945, 322)
-  ctx.scale(.62, 1)
-  ctx.rotate(Math.sin(time * .9) * .13)
-  ctx.scale(1 / .62, 1)
-  ctx.drawImage(art, 895 * sx, 251 * sy, 95 * sx, 126 * sy, -50, -71, 95, 126)
+  ctx.beginPath()
+  ctx.rect(240, 0, 760, 250)
+  ctx.clip()
+  const darkPuff = cloudDark()
+  const warmPuff = cloudWarm()
+  for (let i = 0; i < 4; i++) {
+    const cx = wrap(i * 270 - time * (5 + i * 3) * WIND_STRENGTH, 1200) - 200
+    ctx.globalAlpha = .22
+    ctx.drawImage(i % 2 ? warmPuff : darkPuff, cx, 10 + i * 38, 430, 105)
+  }
   ctx.restore()
 
-  ctx.fillStyle = '#ffe3a5'
-  for (let i = 0; i < 38; i++) {
-    const age = (time * (.075 + (i % 4) * .012) + i * .618) % 1
-    const depth = (i * .235) % 1
-    const y = 203 + age * 141
-    const x = 675 - age * 82 + (depth - .5) * (43 + age * 47) + 7 * Math.sin(time * .9 + i)
-    ctx.globalAlpha = Math.sin(age * Math.PI) * (.09 + depth * .31)
+  // Overhanging branches, distant palm, billowing canvas awnings, and hanging bananas
+  drawCanopySway(ctx, art, [165, 0, 240, 185], time * 1.15, 6.2 * gust, .2, 'top')
+  drawCanopySway(ctx, art, [0, 0, 180, 95], time * 1.1, 4.5 * gust, 1.3, 'top')
+  drawCanopySway(ctx, art, [470, 200, 48, 46], time * 1.3, 3.8 * gust, 2.0, 'bottom')
+  drawWaveRegion(ctx, art, [175, 195, 168, 72], time, 4.2 * gust, 1.8 * gust, .06, 2.5, true, false)
+  drawWaveRegion(ctx, art, [345, 258, 245, 52], time, 3.2 * gust, 1.4 * gust, .07, 2.2, true, false)
+  drawWaveRegion(ctx, art, [770, 185, 195, 100], time, 4.8 * gust, 2.0 * gust, .055, 2.35, true, false)
+  drawWaveRegion(ctx, art, [166, 252, 72, 52], time, 2.4 * gust, .4, .08, 1.9, true, false)
+
+  // Background night river shimmer and gentle boat bobbing
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(592, 294, 242, 82)
+  ctx.clip()
+  for (let y = 296; y < 375; y += 3) {
+    const shift = Math.sin(y * .42 - time * 2.8) * 1.8
+    ctx.globalAlpha = .65
+    ctx.drawImage(art, (592 - shift) * sx, y * sy, 242 * sx, 3 * sy, 592, y, 242, 3)
+  }
+  ctx.restore()
+  const boatBob = Math.sin(time * 1.5) * 1.5
+  drawFeatheredPatch(ctx, art, 600, 314, 196, 46, 600, 314 + boatBob, 196, 46, Math.cos(time * 1.5) * .012, .5, .7, .16)
+
+  // True pendulum-swinging hanging lanterns with synced warm halos
+  const swingShifts: number[] = []
+  for (const l of marketLanterns) {
+    const ang = (Math.sin(time * 1.65 + l.phase) + .35 * Math.sin(time * 2.9 + l.phase)) * l.maxAng * Math.min(1.5, .65 + gust * .65)
+    swingShifts.push(ang * 90)
+    drawFeatheredPatch(ctx, art, l.x, l.y, l.w, l.h, l.x, l.y, l.w, l.h, ang, .5, .05, .16)
+
+    const cx = l.x + l.w * .5 - Math.sin(ang) * l.h * .65
+    const cy = l.y + l.h * .62
+    const flicker = .18 + .05 * Math.sin(time * 4.5 + l.phase) + .03 * Math.sin(time * 9.3 + l.phase)
+    const r = l.big ? 92 : 46
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    const gr = ctx.createRadialGradient(cx, cy, 4, cx, cy, r)
+    gr.addColorStop(0, `rgba(255,210,126,${flicker * 1.35})`)
+    gr.addColorStop(.45, `rgba(255,172,78,${flicker * .55})`)
+    gr.addColorStop(1, 'rgba(255,150,60,0)')
+    ctx.fillStyle = gr
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+    ctx.restore()
+  }
+
+  // Orbiting moths around the two foreground hanging lanterns
+  const lampCenters: readonly [number, number][] = [
+    [133 - swingShifts[0] * .35, 174],
+    [920 - swingShifts[4] * .35, 204],
+  ]
+  ctx.fillStyle = 'rgba(255,232,175,0.78)'
+  for (const m of marketMoths) {
+    const [bx, by] = lampCenters[m.lamp]
+    const mx = bx + Math.cos(time * m.speed + m.phase) * m.radiusX + Math.sin(time * 4.1 + m.phase) * 4
+    const my = by + Math.sin(time * m.speed * 1.3 + m.phase) * m.radiusY
     ctx.beginPath()
-    ctx.arc(x, y, .35 + depth * .75, 0, TAU)
+    ctx.arc(mx, my, m.size, 0, TAU)
     ctx.fill()
+  }
+
+  // Swinging golden lantern reflections across the wet market stones
+  ctx.lineWidth = 1.25
+  for (const [idx, x] of marketReflectionColumns.entries()) {
+    const swing = (swingShifts[idx % swingShifts.length] ?? 0) * .8
+    ctx.beginPath()
+    for (let i = 0; i < 8; i++) {
+      const ph = time * 2.3 + i * 1.5 + idx
+      const y = 445 + i * 13 + Math.sin(ph) * 2.2
+      const sh = swing + Math.sin(ph * .7) * 8
+      const half = 5 + (1 + Math.sin(ph)) * (5 + i * 1.1)
+      ctx.moveTo(x + sh - half, y)
+      ctx.lineTo(x + sh + half, y)
+    }
+    ctx.strokeStyle = `rgba(255,205,130,${.14 + .06 * Math.sin(time * 1.8 + idx)})`
+    ctx.stroke()
+  }
+
+  // Two-layer wind-swept night rain and cobblestone crown splashes
+  const slantBoost = .75 + gust * .5
+  for (let li = 0; li < 2; li++) {
+    const layer = rainLayers[li]
+    const slant = layer.slant * slantBoost
+    ctx.beginPath()
+    ctx.lineWidth = layer.width
+    ctx.strokeStyle = li ? 'rgba(202,216,214,0.34)' : 'rgba(164,182,188,0.20)'
+    for (const drop of layer.drops) {
+      const x = wrap(drop.x - time * drop.speed * slant, width + 120) - 60
+      const y = wrap(drop.y + time * drop.speed, height + 60) - 30
+      ctx.moveTo(x, y)
+      ctx.lineTo(x - drop.length * slant, y + drop.length)
+    }
+    ctx.stroke()
+  }
+  for (const sp of marketSplashes) {
+    const p = (time * sp.rate + sp.phase) % 1
+    const r = 1.2 + p * 5.2
+    ctx.strokeStyle = `rgba(236,220,196,${(1 - p) * .36})`
+    ctx.lineWidth = .75
+    ctx.beginPath()
+    ctx.ellipse(sp.x, sp.y, r, r * .26, 0, 0, TAU)
+    ctx.stroke()
   }
 }
 
-function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
-  sway(ctx, art, plazaFlags, time * .73, 5.7)
-  ctx.fillStyle = '#262e28'
-  for (let i = 0; i < 22; i++) {
-    const x = 62 + i * 12 + Math.sin(i * 11 + time * .62) * 9
-    const y = 437 + (i * 17) % 63 + Math.sin(i * 2 + time * .85) * 5
-    ctx.globalAlpha = .047 + Math.sin(time * 1.1 + i) * .024
+// ==================== HAGDAN NG PALAYAN (RICE TERRACES) ====================
+const valleyFogBands = [
+  { y: 178, h: 58, w: 420, speed: 7, alpha: .34, off: 0 },
+  { y: 215, h: 68, w: 470, speed: 12, alpha: .42, off: 260 },
+  { y: 248, h: 64, w: 440, speed: 17, alpha: .38, off: 540 },
+  { y: 282, h: 58, w: 390, speed: 22, alpha: .30, off: 120 },
+  { y: 205, h: 54, w: 360, speed: 9.5, alpha: .32, off: 760 },
+]
+
+const paddyRipples: readonly [number, number][] = [
+  [147, 294], [202, 326], [238, 362], [312, 385], [412, 405], [486, 419], [681, 398], [748, 382], [872, 408],
+]
+
+function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+  const gust = windGust(time, WIND_STRENGTH)
+  const dawnPuff = mistDawn()
+  const warmPuff = cloudWarm()
+
+  // Drifting highland dawn clouds
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, width, 200)
+  ctx.clip()
+  for (let i = 0; i < 4; i++) {
+    const cx = wrap(i * 300 + time * (4 + i * 2.5) * WIND_STRENGTH, 1280) - 240
+    ctx.globalAlpha = .22
+    ctx.drawImage(i % 2 ? warmPuff : dawnPuff, cx, 8 + i * 32, 460, 92)
+  }
+  ctx.restore()
+
+  // Breathing dawn light warming the central valley notch
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  const dawnAlpha = .08 + .045 * Math.sin(time * .45)
+  const dg = ctx.createRadialGradient(575, 195, 15, 575, 220, 260)
+  dg.addColorStop(0, `rgba(255,214,174,${dawnAlpha * 1.4})`)
+  dg.addColorStop(.6, `rgba(195,212,228,${dawnAlpha * .5})`)
+  dg.addColorStop(1, 'rgba(195,212,228,0)')
+  ctx.fillStyle = dg
+  ctx.fillRect(300, 60, 560, 320)
+  ctx.restore()
+
+  // Multi-layer parallax valley fog rolling between mountain ridges
+  ctx.save()
+  for (const [i, fb] of valleyFogBands.entries()) {
+    const fx = wrap(fb.off + time * fb.speed * WIND_STRENGTH, 1380) - 340
+    const fy = fb.y + Math.sin(time * .35 + i) * 6
+    ctx.globalAlpha = fb.alpha * (.82 + .18 * Math.sin(time * .4 + i * 1.7))
+    ctx.drawImage(dawnPuff, fx, fy, fb.w, fb.h)
+  }
+  ctx.restore()
+
+  // Rice-stalk ripples, foreground edge grass, and flexing banana fronds
+  drawWaveRegion(ctx, art, [95, 290, 385, 135], time * 1.4, 2.4 * gust, .5, .08, 2.3, true, true)
+  drawWaveRegion(ctx, art, [615, 345, 340, 82], time * 1.4, 2.1 * gust, .4, .08, 2.1, true, true)
+  drawCanopySway(ctx, art, [120, 415, 860, 22], time * 1.6, 3.0 * gust, .9, 'bottom')
+  drawCanopySway(ctx, art, [0, 152, 72, 120], time * 1.15, 7.5 * gust, .1, 'bottom')
+  drawCanopySway(ctx, art, [0, 232, 112, 132], time * 1.05, 5.5 * gust, 1.4, 'bottom')
+
+  // Traveling wind-shimmer gust across flooded terraces
+  const waveFront = wrap(time * 115 * WIND_STRENGTH, 1250) - 125
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  const wg = ctx.createLinearGradient(waveFront - 90, 0, waveFront + 90, 0)
+  wg.addColorStop(0, 'rgba(205,228,236,0)')
+  wg.addColorStop(.5, 'rgba(205,228,236,0.115)')
+  wg.addColorStop(1, 'rgba(205,228,236,0)')
+  ctx.fillStyle = wg
+  ctx.fillRect(60, 290, 890, 140)
+  ctx.restore()
+
+  // Concentric flooded paddy water ripples
+  ctx.lineWidth = .7
+  for (const [i, [x, y]] of paddyRipples.entries()) {
+    const age = (time * (.36 + i * .04) + i * .43) % 1
+    const r = 1.5 + age * 11
+    ctx.strokeStyle = `rgba(210,232,235,${(1 - age) * .36})`
     ctx.beginPath()
-    ctx.ellipse(x, y, 7 + i % 9, 1.5 + i % 3, -.08, 0, TAU)
+    ctx.ellipse(x, y, r, r * .24, 0, 0, TAU)
+    ctx.stroke()
+  }
+
+  // Gliding highland swifts crossing the misty valley
+  ctx.strokeStyle = 'rgba(46,60,74,0.65)'
+  ctx.lineWidth = 1.25
+  for (let b = 0; b < 4; b++) {
+    const bx = wrap(b * 240 + time * (28 + b * 6), 1140) - 70
+    const by = 148 + b * 24 + Math.sin(time * 1.1 + b * 2) * 14
+    const flap = Math.sin(time * 6.5 + b * 1.9) * 3.2
+    drawDistantBird(ctx, bx, by, 4.5 + (b % 2) * 1.8, flap)
+  }
+}
+
+// ==================== BAKURAN NG GILINGAN (SUGAR MILL) ====================
+const millWheelClip = new Path2D()
+millWheelClip.ellipse(944, 319, 44, 62, -.04, 0, TAU)
+
+const millDrums = [
+  { x: 690, y: 263, w: 146, h: 42, dir: 1 },
+  { x: 690, y: 312, w: 146, h: 44, dir: -1 },
+]
+
+const rngMill = makeRng(314)
+const millDust = Array.from({ length: 78 }, () => ({
+  u: rngMill(),
+  depth: rngMill(),
+  speed: .055 + rngMill() * .06,
+  swirl: .6 + rngMill() * 1.1,
+  phase: rngMill() * TAU,
+}))
+
+function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+  const gust = windGust(time, WIND_STRENGTH)
+
+  // Drifting twilight clouds
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(140, 0, 860, 225)
+  ctx.clip()
+  const darkPuff = cloudDark()
+  const warmPuff = cloudWarm()
+  for (let i = 0; i < 4; i++) {
+    const cx = wrap(i * 260 + time * (5 + i * 2.5) * WIND_STRENGTH, 1220) - 210
+    ctx.globalAlpha = .2
+    ctx.drawImage(i % 2 ? warmPuff : darkPuff, cx, 8 + i * 38, 430, 96)
+  }
+  ctx.restore()
+
+  // Warm interior lamp glow in the left brick building's capiz window
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  const wgAlpha = .1 + .045 * Math.sin(time * 2.6) + .025 * Math.sin(time * 5.9)
+  const wg = ctx.createRadialGradient(88, 240, 8, 88, 240, 74)
+  wg.addColorStop(0, `rgba(255,198,108,${wgAlpha * 1.5})`)
+  wg.addColorStop(1, 'rgba(255,160,70,0)')
+  ctx.fillStyle = wg
+  ctx.fillRect(14, 165, 150, 150)
+  ctx.restore()
+
+  // Swaying skyline palm crowns
+  drawCanopySway(ctx, art, [240, 206, 52, 54], time * 1.15, 4.4 * gust, .3, 'bottom')
+  drawCanopySway(ctx, art, [284, 210, 52, 54], time * 1.1, 4.2 * gust, 1.5, 'bottom')
+  drawCanopySway(ctx, art, [328, 230, 44, 46], time * 1.25, 3.6 * gust, 2.7, 'bottom')
+
+  // Continuously rotating perspective-foreshortened flywheel
+  const theta = time * 1.05
+  ctx.save()
+  ctx.clip(millWheelClip)
+  ctx.translate(944, 319)
+  ctx.scale(.66, 1)
+  const wheelGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, 56)
+  wheelGrad.addColorStop(0, 'rgba(42,30,22,0.78)')
+  wheelGrad.addColorStop(.75, 'rgba(34,24,18,0.62)')
+  wheelGrad.addColorStop(1, 'rgba(28,18,12,0)')
+  ctx.fillStyle = wheelGrad
+  ctx.beginPath()
+  ctx.arc(0, 0, 52, 0, TAU)
+  ctx.fill()
+
+  ctx.rotate(theta)
+  for (let s = 0; s < 6; s++) {
+    ctx.save()
+    ctx.rotate((s / 6) * TAU)
+    ctx.fillStyle = '#4a3222'
+    ctx.fillRect(-5, -54, 10, 54)
+    ctx.fillStyle = 'rgba(186,132,84,0.45)'
+    ctx.fillRect(-4.5, -54, 3, 52)
+    ctx.restore()
+  }
+  ctx.strokeStyle = 'rgba(168,118,76,0.52)'
+  ctx.lineWidth = 5
+  ctx.beginPath()
+  ctx.arc(0, 0, 53, 0, TAU)
+  ctx.stroke()
+  ctx.fillStyle = '#5c3f2c'
+  ctx.beginPath()
+  ctx.arc(0, 0, 12, 0, TAU)
+  ctx.fill()
+  ctx.fillStyle = '#9e704c'
+  ctx.beginPath()
+  ctx.arc(-2, -2, 4.5, 0, TAU)
+  ctx.fill()
+  ctx.restore()
+
+  // Spinning upper pulley wheel
+  ctx.save()
+  ctx.translate(835, 214)
+  ctx.scale(.62, 1)
+  ctx.rotate(theta * 2.1)
+  ctx.strokeStyle = 'rgba(176,126,80,0.45)'
+  ctx.lineWidth = 2.2
+  for (let s = 0; s < 4; s++) {
+    const a = (s / 4) * TAU
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(Math.cos(a) * 18, Math.sin(a) * 18)
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  // Sliding drive belt grain bands synced to flywheel speed
+  ctx.save()
+  ctx.lineWidth = 7
+  ctx.strokeStyle = 'rgba(185,134,84,0.28)'
+  ctx.setLineDash([7, 13])
+  ctx.lineDashOffset = -time * 48
+  ctx.beginPath()
+  ctx.moveTo(845, 204)
+  ctx.lineTo(962, 268)
+  ctx.stroke()
+  ctx.lineDashOffset = time * 48
+  ctx.beginPath()
+  ctx.moveTo(838, 224)
+  ctx.lineTo(906, 326)
+  ctx.stroke()
+  ctx.restore()
+
+  // Rotating highlight bands rolling across the twin cane crushing drums
+  for (const d of millDrums) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(d.x, d.y, d.w, d.h)
+    ctx.clip()
+    for (let band = 0; band < 4; band++) {
+      const p = wrap(time * .42 * d.dir + band * .25, 1)
+      const y = d.y + p * d.h
+      const alpha = Math.sin(p * Math.PI) * .16
+      ctx.fillStyle = band % 2 === 0 ? `rgba(240,192,126,${alpha})` : `rgba(28,18,12,${alpha * 1.1})`
+      ctx.fillRect(d.x, y, d.w, 3.2)
+    }
+    ctx.restore()
+  }
+
+  // Shimmering volumetric sunbeams pouring through the roof slats
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  for (let r = 0; r < 3; r++) {
+    const pulse = .055 + .03 * Math.sin(time * .75 + r * 1.6)
+    const x0 = 642 + r * 34 + Math.sin(time * .3 + r) * 6
+    const grad = ctx.createLinearGradient(x0, 188, x0 - 110, 390)
+    grad.addColorStop(0, `rgba(255,214,138,${pulse * 1.6})`)
+    grad.addColorStop(.6, `rgba(255,196,112,${pulse})`)
+    grad.addColorStop(1, 'rgba(255,186,98,0)')
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.moveTo(x0, 188)
+    ctx.lineTo(x0 + 36, 188)
+    ctx.lineTo(x0 - 68, 395)
+    ctx.lineTo(x0 - 122, 395)
+    ctx.closePath()
     ctx.fill()
+  }
+  ctx.restore()
+
+  // Swirling golden bagasse dust motes caught in the light shafts
+  ctx.save()
+  ctx.fillStyle = '#ffe6aa'
+  for (const p of millDust) {
+    const age = (time * p.speed + p.u) % 1
+    const x = 695 - age * 125 + (p.depth - .5) * (58 + age * 65) + Math.sin(time * p.swirl + p.phase) * 11 * WIND_STRENGTH
+    const y = 192 + age * 185 + Math.cos(time * p.swirl * .8 + p.phase) * 6
+    ctx.globalAlpha = Math.sin(age * Math.PI) * (.14 + p.depth * .42)
+    ctx.beginPath()
+    ctx.arc(x, y, .5 + p.depth * 1.15, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
+
+  // Distant dusk birds crossing the horizon
+  ctx.strokeStyle = 'rgba(54,48,52,0.58)'
+  ctx.lineWidth = 1.2
+  for (let b = 0; b < 3; b++) {
+    const bx = wrap(b * 290 - time * (22 + b * 5), 1120) - 60
+    const by = 128 + b * 18 + Math.sin(time * 1.2 + b) * 8
+    const flap = Math.sin(time * 6.2 + b * 1.7) * 2.8
+    drawDistantBird(ctx, bx, by, 4.5, flap)
+  }
+}
+
+// ==================== PLASA NG BAYAN (FIESTA TOWN SQUARE) ====================
+const plazaStrings: readonly (readonly Region[])[] = [
+  // Foreground top banderita string
+  [
+    [434, 82, 44, 44], [478, 95, 44, 46], [523, 105, 46, 48], [574, 114, 48, 48],
+    [624, 121, 42, 44], [662, 121, 42, 44], [700, 120, 38, 38], [734, 115, 40, 44],
+    [805, 101, 46, 48], [852, 90, 52, 50], [901, 75, 48, 52], [949, 60, 48, 54],
+  ],
+  // Midground left-to-kiosk banderita string
+  [
+    [172, 158, 36, 36], [208, 174, 36, 36], [244, 192, 36, 36], [280, 208, 38, 36],
+    [314, 224, 38, 34], [352, 238, 36, 34], [392, 250, 36, 32], [430, 260, 36, 30],
+    [468, 268, 36, 30], [508, 276, 36, 28], [548, 282, 36, 28], [588, 286, 36, 26],
+    [628, 288, 36, 26], [668, 286, 38, 26],
+  ],
+  // Right kiosk-to-house banderita string
+  [
+    [784, 252, 34, 32], [818, 240, 34, 34], [852, 224, 36, 36],
+    [888, 206, 38, 38], [924, 186, 40, 40], [960, 166, 40, 42],
+  ],
+]
+
+const plazaWindows: readonly [number, number, number][] = [
+  [104, 255, 58], [182, 272, 48], [294, 312, 38], [344, 320, 34],
+]
+
+const rngPlaza = makeRng(771)
+const fallingLeaves = Array.from({ length: 12 }, () => ({
+  x0: 40 + rngPlaza() * 640,
+  y0: 40 + rngPlaza() * 165,
+  fallSpeed: 16 + rngPlaza() * 16,
+  drift: 18 + rngPlaza() * 26,
+  wobble: 1.5 + rngPlaza() * 1.8,
+  phase: rngPlaza() * TAU,
+  size: 2.2 + rngPlaza() * 2.4,
+  color: rngPlaza() > .45 ? '#7c8b47' : '#b28e48',
+}))
+
+function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+  const gust = windGust(time, WIND_STRENGTH)
+
+  // Soft golden-hour cloud drift
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(320, 145, 680, 170)
+  ctx.clip()
+  const warmPuff = cloudWarm()
+  for (let i = 0; i < 3; i++) {
+    const cx = wrap(i * 310 + time * (5 + i * 2) * WIND_STRENGTH, 1200) - 200
+    ctx.globalAlpha = .16
+    ctx.drawImage(warmPuff, cx, 155 + i * 26, 420, 82)
+  }
+  ctx.restore()
+
+  // Warm breathing glow in the bahay-na-bato capiz windows
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  const wGlow = .08 + .04 * Math.sin(time * 2.2)
+  for (const [wx, wy, r] of plazaWindows) {
+    const gr = ctx.createRadialGradient(wx, wy, 4, wx, wy, r)
+    gr.addColorStop(0, `rgba(255,204,118,${wGlow * 1.3})`)
+    gr.addColorStop(1, 'rgba(255,175,90,0)')
+    ctx.fillStyle = gr
+    ctx.fillRect(wx - r, wy - r, r * 2, r * 2)
+  }
+  ctx.restore()
+
+  // Rustling acacia canopy, swaying distant palms, and courtyard shrubs
+  drawCanopySway(ctx, art, [240, 0, 545, 195], time * 1.1, 5.8 * gust, .2, 'top')
+  drawCanopySway(ctx, art, [160, 120, 330, 145], time * 1.25, 4.5 * gust, 1.4, 'top')
+  drawCanopySway(ctx, art, [656, 212, 50, 58], time * 1.15, 4.2 * gust, .7, 'bottom')
+  drawCanopySway(ctx, art, [702, 202, 54, 62], time * 1.1, 4.6 * gust, 1.9, 'bottom')
+  drawCanopySway(ctx, art, [668, 355, 84, 58], time * 1.4, 2.4 * gust, .5, 'bottom')
+  drawCanopySway(ctx, art, [902, 354, 78, 58], time * 1.35, 2.4 * gust, 1.7, 'bottom')
+
+  // Traveling wind wave along all three fiesta banderita strings
+  for (const [sIdx, string] of plazaStrings.entries()) {
+    const amp = sIdx === 0 ? 7.2 : 4.2
+    for (const [fIdx, region] of string.entries()) {
+      const waveTime = time * 2.1 - fIdx * .42 - sIdx * .8
+      drawWaveRegion(ctx, art, region, waveTime, amp * gust, 1.5 * gust, .085, 1.65, true, false)
+    }
+  }
+
+  // Living dappled sunlight and moving acacia leaf shadows across flagstones
+  for (let i = 0; i < 18; i++) {
+    const sx0 = 35 + i * 24 + Math.sin(time * 1.05 + i * .9) * 14 * gust
+    const sy0 = 424 + (i * 23) % 108 + Math.cos(time * .9 + i * 1.3) * 5 * gust
+    ctx.fillStyle = `rgba(28,36,34,${.08 + .03 * Math.sin(time * 1.2 + i)})`
+    ctx.beginPath()
+    ctx.ellipse(sx0, sy0, 22 + (i % 4) * 11, 4.5 + (i % 3) * 2, -.06, 0, TAU)
+    ctx.fill()
+  }
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  for (let i = 0; i < 12; i++) {
+    const lx = 85 + i * 38 + Math.sin(time * 1.05 + i * 1.1) * 13 * gust
+    const ly = 432 + (i * 31) % 98 + Math.cos(time * .85 + i) * 4 * gust
+    const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 26 + (i % 3) * 9)
+    lg.addColorStop(0, `rgba(255,212,138,${.12 + .04 * Math.sin(time * 1.3 + i)})`)
+    lg.addColorStop(1, 'rgba(255,196,112,0)')
+    ctx.fillStyle = lg
+    ctx.beginPath()
+    ctx.ellipse(lx, ly, 28 + (i % 3) * 9, 8 + (i % 2) * 3, 0, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
+
+  // Detached acacia leaves drifting and tumbling slowly down in the breeze
+  for (const lf of fallingLeaves) {
+    const cycle = (time * (lf.fallSpeed / 360) + lf.phase / TAU) % 1
+    const lx = lf.x0 + cycle * lf.drift * 5.2 * WIND_STRENGTH + Math.sin(time * lf.wobble + lf.phase) * 24
+    const ly = lf.y0 + cycle * 420
+    const rot = Math.sin(time * lf.wobble * 1.3 + lf.phase) * 1.4
+    ctx.save()
+    ctx.translate(lx, ly)
+    ctx.rotate(rot)
+    ctx.fillStyle = lf.color
+    ctx.globalAlpha = Math.sin(cycle * Math.PI) * .82
+    ctx.beginPath()
+    ctx.ellipse(0, 0, lf.size, lf.size * .48, 0, 0, TAU)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  // Gliding evening swifts above the town square
+  ctx.strokeStyle = 'rgba(48,54,60,0.62)'
+  ctx.lineWidth = 1.2
+  for (let b = 0; b < 3; b++) {
+    const bx = wrap(b * 260 + time * (34 + b * 7), 1140) - 70
+    const by = 186 + b * 18 + Math.sin(time * 1.4 + b * 2.1) * 10
+    const flap = Math.sin(time * 7.2 + b * 1.6) * 2.6
+    drawDistantBird(ctx, bx, by, 4.5, flap)
   }
 }
 
@@ -123,7 +590,7 @@ export function drawStageMotion(ctx: CanvasRenderingContext2D, stage: Exclude<St
   ctx.save()
   switch (stage) {
     case 'market': drawMarket(ctx, art, time); break
-    case 'terraces': drawTerraces(ctx, time); break
+    case 'terraces': drawTerraces(ctx, art, time); break
     case 'mill': drawMill(ctx, art, time); break
     case 'plaza': drawPlaza(ctx, art, time); break
   }
