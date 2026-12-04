@@ -8,26 +8,20 @@
   </head>
   <body>
     <main id="game-view">
-      <header class="masthead" id="masthead" hidden>
-        <div>
-          <h1>Sikdo</h1>
-          <p>Filipino 2D fighter</p>
-        </div>
-        <div class="view-controls">
-          <p class="arena-name">Lumang Pantalan</p>
-          <button id="game-menu" type="button" aria-controls="round-overlay">Settings</button>
-        </div>
-      </header>
+      <span class="small-wordmark" id="small-wordmark" aria-hidden="true" hidden>Sikdo</span>
+      <button id="game-menu" type="button" aria-controls="round-overlay" hidden><span id="game-menu-label">Menu</span><kbd id="pause-key" aria-hidden="true">P</kbd></button>
 
       <section class="duel" aria-label="Sikdo duel">
         <div class="scoreboard" id="scoreboard" hidden>
           <div class="health">
+            <span class="portrait portrait--lira" aria-hidden="true"></span>
             <div class="health-label"><span id="left-name">Lira</span><span id="left-health">100</span></div>
             <div id="left-meter" class="meter meter--lira" role="meter" aria-label="Lira health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span></span></div>
             <div class="score-detail"><p class="charge" id="left-charge">Echo empty</p><span class="round-score" id="left-score"></span></div>
           </div>
           <div class="clock"><span id="round-number"></span><output id="timer" class="timer" aria-label="Seconds remaining" aria-live="off">60</output></div>
           <div class="health health--right">
+            <span class="portrait portrait--dangal" aria-hidden="true"></span>
             <div class="health-label"><span id="right-name">Dangal</span><span id="right-health">100</span></div>
             <div id="right-meter" class="meter meter--dangal" role="meter" aria-label="Dangal health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span></span></div>
             <div class="score-detail"><p class="charge" id="right-charge">Echo empty</p><span class="round-score" id="right-score"></span></div>
@@ -37,14 +31,14 @@
         <div class="stage">
           <canvas id="arena" width="1000" height="563" tabindex="0" aria-label="Lumang Pantalan fighting arena" aria-describedby="keyboard-controls"></canvas>
           <div id="fight-cue" class="fight-cue" aria-hidden="true" hidden></div>
-          <div class="round-overlay show-title" id="round-overlay">
+          <div class="round-overlay" id="round-overlay">
             <section class="round-card" aria-labelledby="title-wordmark">
               <h1 id="title-wordmark">Sikdo</h1>
               <h2 id="round-title" tabindex="-1" hidden></h2>
               <p id="round-detail"></p>
               <div id="faceoff-lines" class="faceoff-lines" hidden>
-                <p><strong>Lira</strong> <span lang="fil">“May liham akong kailangang maihatid.”</span></p>
-                <p><strong>Dangal</strong> <span lang="fil">“Sarado na ang pantalan.”</span></p>
+                <p data-fighter="Lira"><strong>Lira</strong><span lang="fil">“May liham akong kailangang maihatid.”</span></p>
+                <p data-fighter="Dangal"><strong>Dangal</strong><span lang="fil">“Sarado na ang pantalan.”</span></p>
               </div>
               <div id="fighter-select" class="fighter-select" hidden>
                 <button type="button" data-fighter="Lira">
@@ -54,10 +48,17 @@
                   <strong>Dangal</strong><span>Harbor guard · Long reach</span>
                 </button>
               </div>
+              <p id="result-score" class="result-score" hidden></p>
               <div id="settings-panel" class="settings-panel" hidden>
+                <nav id="settings-nav" class="settings-nav" aria-label="Settings categories">
+                  <button type="button" aria-controls="practice-controls" aria-pressed="false">Practice</button>
+                  <button type="button" aria-controls="display-controls" aria-pressed="false">Display</button>
+                  <button type="button" aria-controls="sound-controls" aria-pressed="false">Sound</button>
+                  <button type="button" aria-controls="keyboard-panel" aria-pressed="false">Keyboard and moves</button>
+                </nav>
                 <section id="practice-controls" class="settings-group" aria-labelledby="practice-heading" hidden>
                   <h3 id="practice-heading">Practice</h3>
-                  <div class="settings-select">
+                  <div class="settings-row">
                     <label for="practice-mode">Opponent</label>
                     <select id="practice-mode">
                       <option value="guided">Guided drill</option>
@@ -66,7 +67,7 @@
                       <option value="repeat">Repeat attack</option>
                     </select>
                   </div>
-                  <div id="practice-move-label" class="settings-select" hidden>
+                  <div id="practice-move-label" class="settings-row" hidden>
                     <label for="practice-move">Attack</label>
                     <select id="practice-move"></select>
                   </div>
@@ -75,20 +76,20 @@
                     <button id="reset" type="button">Reset practice</button>
                   </div>
                 </section>
-                <section class="settings-group" aria-labelledby="display-heading">
+                <section id="display-controls" class="settings-group" aria-labelledby="display-heading" hidden>
                   <h3 id="display-heading">Display</h3>
-                  <label><input id="hitboxes" type="checkbox" /> Show hitboxes</label>
-                  <label><input id="reduced-effects" type="checkbox" /> Reduced effects</label>
-                  <button id="fullscreen" type="button">Fullscreen</button>
+                  <label class="settings-row">Show hitboxes <input id="hitboxes" type="checkbox" /></label>
+                  <label class="settings-row">Reduced effects <input id="reduced-effects" type="checkbox" /></label>
+                  <div class="settings-row" id="fullscreen-row"><span>Screen mode</span><button id="fullscreen" type="button">Fullscreen</button></div>
                   <p id="fullscreen-note" role="status" hidden></p>
                 </section>
-                <section class="settings-group" aria-labelledby="sound-heading">
+                <section id="sound-controls" class="settings-group" aria-labelledby="sound-heading" hidden>
                   <h3 id="sound-heading">Sound</h3>
-                  <label><input id="combat-sound" type="checkbox" checked /> Combat sound</label>
-                  <label><input id="harbor-sound" type="checkbox" checked /> Harbor ambience</label>
+                  <label class="settings-row">Combat sound <input id="combat-sound" type="checkbox" checked /></label>
+                  <label class="settings-row">Harbor ambience <input id="harbor-sound" type="checkbox" checked /></label>
                 </section>
-                <details class="settings-group settings-controls">
-                  <summary>Keyboard and moves</summary>
+                <section id="keyboard-panel" class="settings-group" aria-labelledby="keyboard-heading" hidden>
+                  <h3 id="keyboard-heading">Keyboard and moves</h3>
                   <p id="keyboard-controls" class="keyboard-controls">
                     <span><kbd>A</kbd> <kbd>D</kbd> Move</span>
                     <span><kbd>W</kbd> Jump</span>
@@ -104,7 +105,7 @@
                     <dl id="moves"></dl>
                     <p id="combo"></p>
                   </div>
-                </details>
+                </section>
               </div>
               <div id="round-actions" class="round-actions"></div>
             </section>

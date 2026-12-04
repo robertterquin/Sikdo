@@ -1,6 +1,6 @@
 import { createArt, type Pose } from './art'
 import { arena, attackPhase, createRound, echoPosition, hurtbox, strikeZone, type Fighter, type Rect, type Round } from './combat'
-import { fighters } from './moves'
+import { fighters, type FighterName } from './moves'
 import { artDensity, camera } from './resolution'
 import { drawKomiksFighter, drawKomiksHarbor } from './komiks'
 
@@ -18,7 +18,12 @@ function fallbackArt(ctx: CanvasRenderingContext2D) {
 }
 const spriteScale = { Lira: 0.53, Dangal: 0.59 }
 
-type RenderOptions = { hitboxes: boolean; reduced: boolean; scene: 'title' | 'faceoff' | 'duel' }
+type RenderOptions = {
+  hitboxes: boolean
+  reduced: boolean
+  scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
+  featured?: FighterName | null
+}
 
 function poseFor(fighter: Fighter, tick: number): Pose {
   if (fighter.feedback?.kind === 'hit') return 'hurt'
@@ -132,8 +137,20 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
   ctx.save()
   ctx.translate(0, cameraOffset)
-  if (options.scene === 'title') drawTitleCast(ctx)
-  else drawCombatants(ctx, round, options)
+  if (options.scene === 'title' || options.scene === 'home') {
+    drawMenuCast(ctx, options.scene === 'title')
+  } else if (options.scene === 'faceoff') {
+    drawCharacter(ctx, { ...titleLira, x: arena.width * .21, lift: -198 }, 0, false, 4.25)
+    drawCharacter(ctx, { ...titleDangal, x: arena.width * .79, lift: -198 }, 0, false, 4.05)
+  } else if (options.scene === 'select' || options.scene === 'matchResult') {
+    const fighter = options.featured === 'Dangal' ? titleDangal : titleLira
+    const selection = options.scene === 'select'
+    drawCharacter(ctx, {
+      ...fighter, x: arena.width * (selection ? .69 : .29), lift: -48, facing: fighter.facing,
+    }, 0, false, 2.9)
+  } else {
+    drawCombatants(ctx, round, options)
+  }
   ctx.restore()
 }
 
@@ -148,7 +165,7 @@ const titleEcho: Fighter = {
   },
 }
 
-function drawTitleCast(ctx: CanvasRenderingContext2D) {
+function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean) {
   ctx.save()
   for (const fighter of [titleLira, titleDangal]) {
     ctx.beginPath()
@@ -156,14 +173,15 @@ function drawTitleCast(ctx: CanvasRenderingContext2D) {
     ctx.ellipse(fighter.x, arena.floor - fighter.lift, fighter.name === 'Lira' ? 80 : 98, 7, 0, 0, Math.PI * 2)
     ctx.fill()
   }
-  ctx.beginPath()
-  ctx.strokeStyle = '#d3b1f6a8'
-  ctx.lineWidth = 1.5
-  ctx.ellipse(titleEcho.x, arena.floor - titleEcho.lift + 1, 61, 7, 0, 0, Math.PI * 2)
-  ctx.stroke()
-
-  ctx.globalAlpha = .66
-  drawCharacter(ctx, titleEcho, 0, true, 2.05)
+  if (echo) {
+    ctx.beginPath()
+    ctx.strokeStyle = '#d3b1f6a8'
+    ctx.lineWidth = 1.5
+    ctx.ellipse(titleEcho.x, arena.floor - titleEcho.lift + 1, 61, 7, 0, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.globalAlpha = .66
+    drawCharacter(ctx, titleEcho, 0, true, 2.05)
+  }
   ctx.restore()
   drawCharacter(ctx, titleLira, 0, false, 2.12)
   drawCharacter(ctx, titleDangal, 0, false, 2.04)
@@ -175,13 +193,6 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
   }
 
   const roster = [round.player, round.opponent].sort((a, b) => a.x - b.x)
-  if (options.scene === 'faceoff') {
-    roster.forEach((fighter, index) => drawCharacter(ctx, {
-      ...fighter, x: index === 0 ? arena.width * .19 : arena.width * .81, lift: -32,
-    }, 0, false, 1.62))
-    return
-  }
-
   for (const fighter of roster) {
     const echo = fighter.echo
     const x = echoPosition(fighter)

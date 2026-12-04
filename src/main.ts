@@ -14,6 +14,10 @@ const fullscreenButton = get<HTMLButtonElement>('fullscreen')
 const fullscreenNote = get('fullscreen-note')
 const menuButton = get<HTMLButtonElement>('game-menu')
 const settingsPanel = get('settings-panel')
+const settingsNav = get('settings-nav')
+const categories = Array.from(settingsNav.querySelectorAll('button'))
+const [practiceCategory, displayCategory] = categories
+const faceoffLines = get('faceoff-lines')
 const arena = get<HTMLCanvasElement>('arena')
 const context = arena.getContext('2d')
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
@@ -63,7 +67,7 @@ const meters = {
 }
 
 type Screen = 'title' | 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
-type Action = [label: string, run: () => void]
+type Action = [label: string, run: () => void, description?: string]
 
 const held = new Set<string>()
 const pressed = new Set<string>()
@@ -77,13 +81,14 @@ const drillInstructions = {
   strike: '2 / 4 · Throw a strike with J or K to record it.',
   retreat: '3 / 4 · Move away from where you threw the strike.',
   echo: '4 / 4 · Press Space to replay the strike from its old spot.',
-  complete: 'Drill complete. Use Reset practice to run it again.',
+  complete: 'Drill complete · Reset practice in Settings to try again.',
 }
 
 let screen: Screen = 'title'
 let settingsFrom: Exclude<Screen, 'settings'> = 'title'
 let selection: 'match' | 'practice' = 'match'
 let selected: FighterName = 'Lira'
+let preview: FighterName = selected
 let match: Match | null = null
 let round = createRound(selected)
 let drill = startDrill()
@@ -102,10 +107,16 @@ function resetInput() {
 function showMessage(heading: string, description: string, buttons: Action[] = []) {
   title.textContent = heading
   detail.textContent = description
-  actions.replaceChildren(...buttons.map(([label, run]) => {
+  detail.hidden = !description
+  actions.replaceChildren(...buttons.map(([label, run, hint]) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.textContent = label
+    if (hint) {
+      const description = document.createElement('span')
+      description.textContent = hint
+      button.append(description)
+    }
     button.addEventListener('click', run)
     return button
   }))
@@ -135,7 +146,15 @@ function chooseFighter(mode = selection) {
   selection = mode
   match = null
   round = createRound(selected)
+  previewFighter(selected)
   showScreen('select')
+}
+
+function previewFighter(fighter: FighterName) {
+  preview = fighter
+  for (const choice of chooser.querySelectorAll('button')) {
+    choice.classList.toggle('previewing', choice.dataset.fighter === preview)
+  }
 }
 
 function setFighter(fighter: FighterName) {
@@ -195,6 +214,14 @@ function openSettings() {
   showScreen('settings')
 }
 
+function showSettingsCategory(active: HTMLButtonElement) {
+  for (const category of categories) {
+    const current = category === active
+    category.setAttribute('aria-pressed', String(current))
+    get(category.getAttribute('aria-controls')!).hidden = !current
+  }
+}
+
 function closeSettings() {
   showScreen(settingsFrom)
 }
@@ -220,10 +247,10 @@ function showRoundScore() {
     const score = meters[name].score
     const wins = match?.wins[name]
     if (wins === undefined) {
-      score.textContent = ''
-      score.removeAttribute('aria-label')
+      score.hidden = true
     } else {
-      score.textContent = '◆'.repeat(wins) + '◇'.repeat(2 - wins)
+      score.hidden = false
+      score.dataset.wins = String(wins)
       score.setAttribute('role', 'img')
       score.setAttribute('aria-label', `${name} rounds won: ${wins}`)
     }
@@ -234,33 +261,38 @@ function showScreen(next: Screen, focus = true) {
   screen = next
   resetInput()
   const titleScreen = screen === 'title'
-  const menu = titleScreen || screen === 'home' || screen === 'select' || screen === 'faceoff'
+  const preparing = screen === 'home' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
+  const inFight = screen === 'playing' || screen === 'countdown'
+  view.dataset.screen = screen
   wordmark.hidden = !titleScreen
   title.hidden = titleScreen
   title.parentElement!.setAttribute('aria-labelledby', titleScreen ? wordmark.id : title.id)
-  get('masthead').hidden = titleScreen
+  get('small-wordmark').hidden = !preparing
   get('title-location').hidden = !titleScreen
-  get('scoreboard').hidden = menu || settings
-  overlay.classList.toggle('show-title', titleScreen)
+  get('scoreboard').hidden = !inFight
   settingsPanel.hidden = !settings
-  overlay.classList.toggle('show-settings', settings)
-  get('practice-controls').hidden = !settings || !round.practice
-  if (settings && round.practice) showPracticeSettings()
+  if (settings) {
+    practiceCategory.hidden = !round.practice
+    showSettingsCategory(round.practice ? practiceCategory : displayCategory)
+    if (round.practice) showPracticeSettings()
+    showMoves()
+  }
   drillText.hidden = screen !== 'playing' || !round.practice || trainingMode() !== 'guided'
   if (!drillText.hidden) drillText.textContent = drillInstructions[drill.phase]
-  menuButton.hidden = settings || screen === 'paused'
-  menuButton.textContent = screen === 'playing' || screen === 'countdown' ? 'Menu' : 'Settings'
+  menuButton.hidden = !inFight && !preparing
+  get('game-menu-label').textContent = inFight ? 'Menu'
+    : screen === 'select' ? 'Back' : screen === 'faceoff' ? 'Change fighter' : 'Settings'
+  get('pause-key').hidden = !inFight
   overlay.hidden = screen === 'playing'
-  get('faceoff-lines').hidden = screen !== 'faceoff'
-  audio.setActive(screen === 'playing' || screen === 'countdown')
+  faceoffLines.hidden = screen !== 'faceoff'
+  get('result-score').hidden = screen !== 'matchResult'
+  audio.setActive(inFight)
   chooser.hidden = screen !== 'select'
   arena.tabIndex = screen === 'playing' ? 0 : -1
-  arena.parentElement!.dataset.menu = String(menu)
   showRoundScore()
-  if (settings) showMoves()
 
-  const goHome: Action = ['Main Menu', openMenu]
+  const goHome: Action = ['Main menu', openMenu]
   if (screen === 'playing') {
     if (focus) arena.focus({ preventScroll: true })
     return
@@ -270,15 +302,15 @@ function showScreen(next: Screen, focus = true) {
   } else if (titleScreen) {
     showMessage('Sikdo', '', [['Play', play], ['Settings', openSettings]])
   } else if (screen === 'home') {
-    showMessage('Choose a mode', 'Fight at Lumang Pantalan or practice Alingawngaw.', [
-      ['Quick Match', () => chooseFighter('match')], ['Practice', () => chooseFighter('practice')], ['Title screen', openTitle],
+    showMessage('Choose a mode', '', [
+      ['Quick Match', () => chooseFighter('match'), 'Fight the CPU at Lumang Pantalan'],
+      ['Practice', () => chooseFighter('practice'), 'Learn moves and try Alingawngaw'],
+      ['Title screen', openTitle],
     ])
   } else if (screen === 'select') {
-    showMessage('Choose your fighter', selection === 'match' ? 'The CPU plays the other fighter.' : 'Use either fighter in Practice.', [goHome])
+    showMessage('Choose your fighter', '')
   } else if (screen === 'faceoff') {
-    showMessage(selected + ' vs ' + round.opponent.name, 'Lumang Pantalan · First to two rounds', [
-      ['Begin Duel', startMatch], ['Change Fighter', () => chooseFighter('match')],
-    ])
+    showMessage(selected + ' vs ' + round.opponent.name, 'Lumang Pantalan', [['Begin duel', startMatch]])
   } else if (screen === 'practice') {
     const mode = trainingMode()
     const move = mode === 'repeat' ? (practiceMove.value as MoveId) : 'heavy'
@@ -296,7 +328,7 @@ function showScreen(next: Screen, focus = true) {
   } else if (screen === 'countdown') {
     showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), 'Round ' + match!.roundNumber)
   } else if (screen === 'paused') {
-    showMessage(round.practice ? 'Practice paused' : 'Match paused', 'Resume when you’re ready.', [
+    showMessage('Paused', '', [
       ['Resume', () => showScreen(pausedFrom)], ['Settings', openSettings], goHome,
     ])
   } else {
@@ -304,18 +336,23 @@ function showScreen(next: Screen, focus = true) {
     const reason = result.reason === 'knockout' ? 'Knockout' : 'Time expired'
     if (screen === 'matchResult') {
       const { wins, winner } = match!
-      showMessage(winner + ' wins the match', `Lira ${wins.Lira}–${wins.Dangal} Dangal · ${reason}`, [
-        ['Rematch', startMatch], ['Change Fighter', () => chooseFighter('match')], goHome,
+      const score = document.createElement('strong')
+      score.textContent = wins.Lira + '–' + wins.Dangal
+      get('result-score').replaceChildren('Lira', score, 'Dangal')
+      showMessage(winner + ' wins', 'Match result · ' + reason, [
+        ['Rematch', startMatch], ['Change fighter', () => chooseFighter('match')], goHome,
       ])
     } else {
       showMessage(result.winner ? result.winner + ' wins round ' + match!.roundNumber : 'Round drawn', reason, [
-        [result.winner ? 'Next Round' : 'Replay Round', continueMatch], goHome,
+        [result.winner ? 'Next round' : 'Replay round', continueMatch], goHome,
       ])
     }
   }
 
   if (!focus) return
-  const first = screen === 'select' ? chooser.querySelector('button') : actions.querySelector('button')
+  const first = screen === 'select'
+    ? chooser.querySelector<HTMLButtonElement>(`[data-fighter="${selected}"]`)
+    : actions.querySelector('button')
   const focusTarget = settings ? title : first ?? title
   focusTarget.focus({ preventScroll: true })
 }
@@ -329,12 +366,19 @@ function togglePause(focus = true) {
   }
 }
 
-chooser.addEventListener('click', (event) => {
-  const choice = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-fighter]')
-  if (choice?.dataset.fighter === 'Lira' || choice?.dataset.fighter === 'Dangal') setFighter(choice.dataset.fighter)
-})
+for (const choice of chooser.querySelectorAll('button')) {
+  const name = choice.dataset.fighter as FighterName
+  choice.addEventListener('pointerenter', () => previewFighter(name))
+  choice.addEventListener('focus', () => previewFighter(name))
+  choice.addEventListener('click', () => setFighter(name))
+}
+for (const category of categories) {
+  category.addEventListener('click', () => showSettingsCategory(category))
+}
 menuButton.addEventListener('click', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause()
+  else if (screen === 'select') openMenu()
+  else if (screen === 'faceoff') chooseFighter('match')
   else openSettings()
 })
 get('reset').addEventListener('click', preparePractice)
@@ -378,7 +422,7 @@ async function changeFullscreen(enter: boolean, restoreFocus: boolean) {
   }
 }
 
-fullscreenButton.hidden = !document.fullscreenEnabled
+get('fullscreen-row').hidden = !document.fullscreenEnabled
 document.addEventListener('fullscreenchange', updateFullscreen)
 fullscreenButton.addEventListener('click', () => {
   triedLaunchFullscreen = true
@@ -475,7 +519,9 @@ function renderFighter(fighter: Fighter) {
   if (text.textContent !== value) {
     text.textContent = value
     bar.setAttribute('aria-valuenow', value)
-    bar.querySelector('span')!.style.width = value + '%'
+    bar.style.setProperty('--health', value + '%')
+    text.classList.toggle('critical', fighter.health > 0 && fighter.health <= 25)
+    bar.classList.toggle('critical', fighter.health > 0 && fighter.health <= 25)
   }
   const ready = String(fighter.charge)
   if (charge.dataset.ready !== ready) {
@@ -505,11 +551,12 @@ function frame(now: number) {
     }
   }
 
+  const scene = screen === 'settings' ? settingsFrom : screen
   drawArena(canvas, round, {
     hitboxes: hitboxes.checked && screen === 'playing',
     reduced: preferences.reduced.checked,
-    scene: screen === 'title' ? 'title'
-      : screen === 'home' || screen === 'select' || screen === 'faceoff' ? 'faceoff' : 'duel',
+    scene: scene === 'title' || scene === 'home' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? scene : 'duel',
+    featured: scene === 'select' ? preview : match?.winner ?? round.result?.winner,
   })
   renderFighter(round.player)
   renderFighter(round.opponent)
