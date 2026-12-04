@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { arena, ATTACK_BUFFER_TICKS, attackPhase, createRound, echoLift, echoPosition, ECHO_CUE, idleInput, PARRY_LOCKOUT, secondsLeft, stepRound } from './combat'
-import { fighters } from './moves'
-import { freePracticeInput, practiceInput, startDrill, updateDrill } from './practice'
+import { arena, ATTACK_BUFFER_TICKS, attackPhase, createRound, echoLift, echoPosition, ECHO_CUE, idleInput, PARRY_LOCKOUT, secondsLeft, stepRound } from '../src/game/combat'
+import { fighters } from '../src/game/moves'
+import { freePracticeInput, practiceInput, startDrill, updateDrill } from '../src/game/practice'
 
 function advance(round: ReturnType<typeof createRound>, ticks: number) {
   const until = round.elapsed + ticks

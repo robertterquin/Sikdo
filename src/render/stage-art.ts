@@ -1,12 +1,12 @@
-import harbor from './assets/lumang-pantalan-komiks.webp'
-import market from './assets/pamilihan-sa-gabi-komiks.webp'
-import terraces from './assets/hagdan-ng-palayan-komiks.webp'
-import mill from './assets/bakuran-ng-gilingan-komiks.webp'
-import plaza from './assets/plasa-ng-bayan-komiks.webp'
+import harbor from '../assets/stages/lumang-pantalan-komiks.webp'
+import market from '../assets/stages/pamilihan-sa-gabi-komiks.webp'
+import terraces from '../assets/stages/hagdan-ng-palayan-komiks.webp'
+import mill from '../assets/stages/bakuran-ng-gilingan-komiks.webp'
+import plaza from '../assets/stages/plasa-ng-bayan-komiks.webp'
 import { drawHarborMotion } from './harbor-motion'
 import { camera } from './resolution'
 import { drawStageMotion } from './stage-motion'
-import { DEFAULT_STAGE, type StageId } from './stages'
+import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
 const sources = { harbor, market, terraces, mill, plaza }
 const cache = new Map<StageId, { image: HTMLImageElement; ready: Promise<boolean> }>()

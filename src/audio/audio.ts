@@ -1,6 +1,6 @@
-import type { FighterName } from './moves'
-import { footworkProfiles } from './footwork'
-import { DEFAULT_STAGE, type StageId } from './stages'
+import type { FighterName } from '../game/moves'
+import { footworkProfiles } from '../game/footwork'
+import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
 const ambienceProfiles = {
   harbor: { cutoff: 720, volume: .11 },

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { createRound, idleInput, stepRound } from './combat'
-import { footworkProfiles, movementPose, plantedStep } from './footwork'
-import { fighters, roster, type FighterName } from './moves'
+import { createRound, idleInput, stepRound } from '../src/game/combat'
+import { footworkProfiles, movementPose, plantedStep } from '../src/game/footwork'
+import { fighters, roster, type FighterName } from '../src/game/moves'
 
 it.each(roster)('gives %s a push, stride, pivot and brake without delaying movement', name => {
   const round = createRound(name)

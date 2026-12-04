@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
-import { createMatch, nextRound, scoreRound, type Match } from './match'
-import { freePracticeInput } from './practice'
-import { createRound, idleInput, stepRound } from './combat'
-import { fighters, type FighterName } from './moves'
-import { randomStage, stageIds } from './stages'
+import { createMatch, nextRound, scoreRound, type Match } from '../src/game/match'
+import { freePracticeInput } from '../src/game/practice'
+import { createRound, idleInput, stepRound } from '../src/game/combat'
+import { fighters, type FighterName } from '../src/game/moves'
+import { randomStage, stageIds } from '../src/game/stages'
 
 function endRound(match: Match, winner: FighterName | null) {
   match.round.result = { winner, reason: 'knockout' }

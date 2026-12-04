@@ -1,6 +1,6 @@
 import { mistTexture } from './harbor-motion'
 import { camera } from './resolution'
-import type { StageId } from './stages'
+import type { StageId } from '../game/stages'
 
 type HangingDetail = [left: number, top: number, width: number, height: number]
 const TAU = Math.PI * 2

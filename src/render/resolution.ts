@@ -1,4 +1,4 @@
-import { arena } from './combat'
+import { arena } from '../game/combat'
 
 // The canvas fits the 16:9 artwork. Combat stays in arena coordinates.
 export const camera = { width: arena.width, height: arena.width * 9 / 16 }

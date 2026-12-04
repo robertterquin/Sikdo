@@ -1,5 +1,5 @@
-import { arena } from './combat'
-import type { FighterName } from './moves'
+import { arena } from '../game/combat'
+import type { FighterName } from '../game/moves'
 import { artDensity } from './resolution'
 
 export type Pose = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | 'windup' | 'strike' | 'recover'

@@ -1,11 +1,11 @@
 import { createArt, type Pose } from './art'
-import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from './combat'
-import { fighters, type FighterName } from './moves'
-import { movementPose } from './footwork'
+import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
+import { fighters, type FighterName } from '../game/moves'
+import { movementPose } from '../game/footwork'
 import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase } from './komiks'
 import { drawStage } from './stage-art'
-import type { StageId } from './stages'
+import type { StageId } from '../game/stages'
 
 const ink = '#172834'
 const duelFighterScale = 1.35

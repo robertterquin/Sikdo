@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { artDensity, backingSize, camera, duelCamera } from './resolution'
+import { artDensity, backingSize, camera, duelCamera } from '../src/render/resolution'
 
 it('renders the full 16:9 arena at its actual physical pixel size', () => {
   expect(backingSize(800, 450, 2)).toEqual({ width: 1600, height: 900 })
