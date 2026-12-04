@@ -6,6 +6,8 @@ import { drawArena, type MovementSample } from './render'
 import { backingSize, camera } from './resolution'
 import { defaultRival, fighters, roster, type FighterName, type MoveId } from './moves'
 import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './practice'
+import { preloadStage } from './stage-art'
+import { DEFAULT_STAGE, randomStage, stageIds, stageNames, type StageId } from './stages'
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
 
@@ -59,6 +61,8 @@ const preferences = {
   ambience: get<HTMLInputElement>('harbor-sound'),
   reduced: get<HTMLInputElement>('reduced-effects'),
 }
+const practiceStageControl = get<HTMLSelectElement>('practice-stage')
+const practiceStageStatus = get('practice-stage-status')
 const practiceMode = get<HTMLSelectElement>('practice-mode')
 const practiceFighter = get<HTMLSelectElement>('practice-fighter')
 const practiceMove = get<HTMLSelectElement>('practice-move')
@@ -74,6 +78,7 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
 
 type Screen = 'title' | 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
+type StagePick = { stage: StageId | null; revealedAt: number }
 
 const held = new Set<string>()
 const pressed = new Set<string>()
@@ -100,6 +105,9 @@ let rival = defaultRival(selected)
 let choosingOpponent = false
 let preview: FighterName = selected
 let match: Match | null = null
+let stagePick: StagePick | null = null
+let practiceStage: StageId = DEFAULT_STAGE
+let practiceStageRequest = 0
 let round = createRound(selected)
 let drill = startDrill()
 let pausedFrom: 'playing' | 'countdown' = 'playing'
@@ -141,12 +149,14 @@ function showMessage(heading: string, description: string, buttons: Action[] = [
 
 function openMenu() {
   match = null
+  stagePick = null
   round = createRound(selected)
   showScreen('home')
 }
 
 function openTitle() {
   match = null
+  stagePick = null
   round = createRound(selected)
   showScreen('title')
 }
@@ -163,6 +173,7 @@ function chooseFighter(mode = selection) {
   selection = mode
   choosingOpponent = false
   match = null
+  stagePick = null
   round = createRound(selected)
   previewFighter(selected)
   showScreen('select')
@@ -202,6 +213,7 @@ function setFighter(fighter: FighterName) {
   rival = defaultRival(fighter)
   if (selection === 'match') {
     round = createRound(fighter, false, rival)
+    pickMatchStage()
     showScreen('faceoff')
   } else {
     practiceMode.value = 'guided'
@@ -211,8 +223,33 @@ function setFighter(fighter: FighterName) {
   }
 }
 
+function pickMatchStage() {
+  const stage = randomStage()
+  const pick: StagePick = { stage: null, revealedAt: 0 }
+  stagePick = pick
+  const pause = preferences.reduced.checked ? 0 : 320
+  void Promise.all([preloadStage(stage), new Promise(resolve => setTimeout(resolve, pause))]).then(([ready]) => {
+    if (stagePick !== pick) return
+    pick.stage = ready ? stage : DEFAULT_STAGE
+    pick.revealedAt = performance.now()
+    if (screen === 'faceoff') showPickedStage()
+  })
+}
+
+function showPickedStage() {
+  const stage = stagePick?.stage
+  detail.textContent = stage ? stageNames[stage] : 'Picking arena…'
+  detail.lang = stage ? 'fil' : 'en'
+  view.dataset.stagePending = String(!stage)
+  const begin = actions.querySelector('button')!
+  begin.disabled = !stage
+  if (stage && document.activeElement === title) begin.focus({ preventScroll: true })
+}
+
 function startMatch() {
-  match = createMatch(selected, rival)
+  const stage = match?.stage ?? stagePick?.stage
+  if (!stage) return
+  match = createMatch(selected, rival, stage)
   beginMatchRound()
 }
 
@@ -266,6 +303,11 @@ function showSettingsCategory(active: HTMLButtonElement) {
 }
 
 function closeSettings() {
+  if (practiceStageControl.value !== practiceStage) {
+    practiceStageRequest++
+    practiceStageControl.value = practiceStage
+    practiceStageStatus.textContent = ''
+  }
   showScreen(settingsFrom)
 }
 
@@ -335,8 +377,14 @@ function showScreen(next: Screen, focus = true) {
   get('pause-key').hidden = !inFight
   overlay.hidden = screen === 'playing'
   faceoffLines.hidden = screen !== 'faceoff'
+  if (screen === 'faceoff') detail.setAttribute('aria-live', 'polite')
+  else {
+    detail.removeAttribute('aria-live')
+    detail.removeAttribute('lang')
+    delete view.dataset.stagePending
+  }
   get('result-score').hidden = screen !== 'matchResult'
-  audio.setActive(inFight)
+  audio.setActive(inFight, round.practice ? practiceStage : match?.stage)
   chooser.hidden = screen !== 'select'
   arena.tabIndex = screen === 'playing' ? 0 : -1
   showRoundHud()
@@ -352,7 +400,7 @@ function showScreen(next: Screen, focus = true) {
     showMessage('Sikdo', '', [['Play', play], ['Settings', openSettings]])
   } else if (screen === 'home') {
     showMessage('Choose a mode', '', [
-      ['Quick Match', () => chooseFighter('match'), 'Fight the CPU at Lumang Pantalan'],
+      ['Quick Match', () => chooseFighter('match'), 'Fight the CPU in a random arena'],
       ['Practice', () => chooseFighter('practice'), 'Try jumps, moves, and Alingawngaw'],
       ['Title screen', openTitle],
     ])
@@ -373,9 +421,10 @@ function showScreen(next: Screen, focus = true) {
       line.append(label, quote)
       return line
     }))
-    showMessage(selected + ' vs ' + round.opponent.name, 'Lumang Pantalan', [
+    showMessage(selected + ' vs ' + round.opponent.name, 'Picking arena…', [
       ['Begin duel', startMatch], ['Change opponent', chooseOpponent],
     ])
+    showPickedStage()
   } else if (screen === 'practice') {
     const mode = trainingMode()
     const move = mode === 'repeat' ? (practiceMove.value as MoveId) : 'heavy'
@@ -420,7 +469,7 @@ function showScreen(next: Screen, focus = true) {
   const first = screen === 'select'
     ? chooser.querySelector<HTMLButtonElement>(`[data-fighter="${preview}"]`)
     : actions.querySelector('button')
-  const focusTarget = settings ? title : first ?? title
+  const focusTarget = settings || first?.disabled ? title : first ?? title
   focusTarget.focus({ preventScroll: true })
 }
 
@@ -458,6 +507,22 @@ menuButton.addEventListener('click', () => {
   else openSettings()
 })
 get('reset').addEventListener('click', preparePractice)
+for (const id of stageIds) {
+  const option = new Option(stageNames[id], id)
+  option.lang = 'fil'
+  practiceStageControl.add(option)
+}
+practiceStageControl.value = practiceStage
+practiceStageControl.addEventListener('change', async () => {
+  const stage = practiceStageControl.value as StageId
+  const request = ++practiceStageRequest
+  practiceStageStatus.textContent = 'Loading ' + stageNames[stage] + '…'
+  const ready = await preloadStage(stage)
+  if (request !== practiceStageRequest) return
+  if (ready) practiceStage = stage
+  else practiceStageControl.value = practiceStage
+  practiceStageStatus.textContent = ready ? '' : 'Could not load ' + stageNames[stage] + '. Select it again to retry.'
+})
 practiceMode.addEventListener('change', preparePractice)
 practiceFighter.addEventListener('change', () => {
   rival = practiceFighter.value as FighterName
@@ -669,9 +734,20 @@ function frame(now: number) {
   }
   lastWeatherFrame = now
   const scene = screen === 'settings' ? settingsFrom : screen
+  const stage = scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
+    : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
+  const reveal = !reduced && scene === 'faceoff' && stagePick?.stage
+    ? 1 - (1 - Math.max(0, Math.min(1, (now - stagePick.revealedAt) / 320))) ** 3
+    : 1
+  if (arena.dataset.stage !== stage) {
+    arena.dataset.stage = stage
+    arena.setAttribute('aria-label', stageNames[stage] + ' fighting arena')
+  }
   drawArena(canvas, round, {
     hitboxes: hitboxes.checked && screen === 'playing',
     reduced,
+    stage,
+    stageReveal: reveal,
     weatherTime: reduced ? undefined : weatherTime,
     motion: screen === 'playing' && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }

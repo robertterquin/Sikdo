@@ -3,14 +3,23 @@ import { createMatch, nextRound, scoreRound, type Match } from './match'
 import { freePracticeInput } from './practice'
 import { createRound, idleInput, stepRound } from './combat'
 import { fighters, type FighterName } from './moves'
+import { randomStage, stageIds } from './stages'
 
 function endRound(match: Match, winner: FighterName | null) {
   match.round.result = { winner, reason: 'knockout' }
   scoreRound(match)
 }
 
-it('scores a best-of-three match and starts a rematch with the same fighter and clean state', () => {
-  const match = createMatch('Dangal')
+it('gives each of the five arenas an equal share of the random draw', () => {
+  expect(new Set(stageIds).size).toBe(5)
+  for (const [index, id] of stageIds.entries()) {
+    expect(randomStage(() => index / stageIds.length)).toBe(id)
+    expect(randomStage(() => (index + .999) / stageIds.length)).toBe(id)
+  }
+})
+
+it('scores a best-of-three match and keeps the fighter and arena in a clean rematch', () => {
+  const match = createMatch('Dangal', 'Lira', 'terraces')
   endRound(match, 'Lira')
   scoreRound(match)
   expect(match.wins).toEqual({ Lira: 1, Dangal: 0 })
@@ -19,6 +28,7 @@ it('scores a best-of-three match and starts a rematch with the same fighter and 
   expect(match.status).toBe('betweenRounds')
   nextRound(match)
   expect(match.roundNumber).toBe(3)
+  expect(match.stage).toBe('terraces')
   endRound(match, 'Dangal')
   expect(match.status).toBe('finished')
   expect(match.winner).toBe('Dangal')
@@ -26,7 +36,8 @@ it('scores a best-of-three match and starts a rematch with the same fighter and 
   nextRound(match)
   expect(match.status).toBe('finished')
 
-  const rematch = createMatch(match.round.player.name)
+  const rematch = createMatch(match.round.player.name, match.round.opponent.name, match.stage)
+  expect(rematch.stage).toBe('terraces')
   expect(rematch.round.player.name).toBe('Dangal')
   expect(rematch.wins).toEqual({ Lira: 0, Dangal: 0 })
   expect(rematch.roundNumber).toBe(1)

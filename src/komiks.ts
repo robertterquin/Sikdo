@@ -1,9 +1,6 @@
 import { arena, type Fighter } from './combat'
 import { fighters, type FighterName, type GuardType } from './moves'
 import type { Pose } from './art'
-import { camera } from './resolution'
-import { drawHarborMotion } from './harbor-motion'
-import harborUrl from './assets/lumang-pantalan-komiks.webp'
 import liraUrl from './assets/lira-komiks.webp'
 import dangalUrl from './assets/dangal-komiks.webp'
 import liraShowcaseUrl from './assets/lira-showcase.webp'
@@ -99,7 +96,6 @@ function loadArt(url: string) {
   return image
 }
 
-const harbor = loadArt(harborUrl)
 const sheets = {
   Lira: loadArt(liraUrl), Dangal: loadArt(dangalUrl), Sela: loadArt(selaUrl), Simo: loadArt(simoUrl), Ines: loadArt(inesUrl),
 }
@@ -113,14 +109,6 @@ const showcase = {
 const showcaseEcho = { image: loadArt(echoShowcaseUrl), frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
 const spritePadding = 3
-
-export function drawKomiksHarbor(ctx: CanvasRenderingContext2D, weatherTime?: number) {
-  if (!harbor.complete || !harbor.naturalWidth) return false
-
-  ctx.drawImage(harbor, 0, 0, camera.width, camera.height)
-  if (weatherTime !== undefined) drawHarborMotion(ctx, harbor, weatherTime)
-  return true
-}
 
 function spriteFor(fighter: Fighter, pose: Pose): Sprite {
   if (fighter.attack && fighter.attack.age < 0) return fighter.attack.airborne ? 'jump' : 'ready'

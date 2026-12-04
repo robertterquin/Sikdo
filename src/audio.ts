@@ -1,4 +1,13 @@
 import type { FighterName } from './moves'
+import { DEFAULT_STAGE, type StageId } from './stages'
+
+const ambienceProfiles = {
+  harbor: { cutoff: 720, volume: .11 },
+  market: { cutoff: 1680, volume: .074 },
+  terraces: { cutoff: 460, volume: .048 },
+  mill: { cutoff: 180, volume: .089 },
+  plaza: { cutoff: 950, volume: .041 },
+} satisfies Record<StageId, { cutoff: number; volume: number }>
 
 type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'echo' | 'count' | 'fight' | 'finish' | 'step'
 
@@ -6,7 +15,9 @@ export class FightAudio {
   effects = true
   ambience = true
   private context: AudioContext | null = null
-  private shore: GainNode | null = null
+  private ambienceGain: GainNode | null = null
+  private ambienceFilter: BiquadFilterNode | null = null
+  private stage: StageId = DEFAULT_STAGE
   private noise: AudioBuffer | null = null
   private active = false
 
@@ -24,30 +35,34 @@ export class FightAudio {
         samples[i] = seed / 2147483648 - 1
       }
 
-      const water = context.createBufferSource()
-      water.buffer = this.noise
-      water.loop = true
+      const atmosphere = context.createBufferSource()
+      atmosphere.buffer = this.noise
+      atmosphere.loop = true
       const filter = context.createBiquadFilter()
       filter.type = 'lowpass'
-      filter.frequency.value = 720
-      this.shore = context.createGain()
-      this.shore.gain.value = 0
-      water.connect(filter).connect(this.shore).connect(context.destination)
-      water.start()
+      filter.frequency.value = ambienceProfiles[this.stage].cutoff
+      this.ambienceFilter = filter
+      this.ambienceGain = context.createGain()
+      this.ambienceGain.gain.value = 0
+      atmosphere.connect(filter).connect(this.ambienceGain).connect(context.destination)
+      atmosphere.start()
     }
     if (this.context.state === 'suspended') void this.context.resume().catch(() => {})
     this.levels()
   }
 
-  setActive(active: boolean) {
+  setActive(active: boolean, stage: StageId = DEFAULT_STAGE) {
     this.active = active
+    this.stage = stage
     this.levels()
   }
 
   levels() {
     const context = this.context
-    if (!context || !this.shore) return
-    this.shore.gain.setTargetAtTime(this.ambience && this.active ? .11 : 0, context.currentTime, .12)
+    if (!context || !this.ambienceGain) return
+    const profile = ambienceProfiles[this.stage]
+    this.ambienceFilter?.frequency.setTargetAtTime(profile.cutoff, context.currentTime, .12)
+    this.ambienceGain.gain.setTargetAtTime(this.ambience && this.active ? profile.volume : 0, context.currentTime, .12)
   }
 
   play(cue: Cue, fighter?: FighterName, heavyHit = false) {

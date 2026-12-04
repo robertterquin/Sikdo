@@ -1,6 +1,6 @@
 import { arena } from './combat'
 
-// The display camera keeps the whole painted harbor in view. Combat stays in arena coordinates.
+// The display camera keeps the whole painted backdrop in view. Combat stays in arena coordinates.
 export const camera = { width: arena.width, height: arena.width * 9 / 16 }
 export const MAX_RENDER_SCALE = 5.25
 

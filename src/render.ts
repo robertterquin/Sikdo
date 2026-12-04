@@ -2,7 +2,9 @@ import { createArt, type Pose } from './art'
 import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, LANDING_TICKS, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from './combat'
 import { fighters, type FighterName } from './moves'
 import { artDensity, camera } from './resolution'
-import { drawKomiksFighter, drawKomiksHarbor, drawKomiksShowcase } from './komiks'
+import { drawKomiksFighter, drawKomiksShowcase } from './komiks'
+import { drawStage } from './stage-art'
+import type { StageId } from './stages'
 
 const ink = '#172834'
 let sourceDensity = 0
@@ -22,6 +24,8 @@ export type MovementSample = Pick<Fighter, 'x' | 'lift' | 'stride'>
 type RenderOptions = {
   hitboxes: boolean
   reduced: boolean
+  stage: StageId
+  stageReveal: number
   weatherTime?: number
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
   featured?: FighterName | null
@@ -187,7 +191,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
 
 export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
   const cameraOffset = camera.height - arena.height
-  if (!drawKomiksHarbor(ctx, options.weatherTime)) {
+  if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal)) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)

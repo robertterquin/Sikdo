@@ -35,7 +35,7 @@ const rainLayers = [
 
 let mist: HTMLCanvasElement | undefined
 
-function mistTexture() {
+export function mistTexture() {
   if (mist) return mist
   mist = document.createElement('canvas')
   mist.width = 192

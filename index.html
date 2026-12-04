@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#172a30" />
-    <title>Sikdo | Lumang Pantalan</title>
+    <title>Sikdo</title>
   </head>
   <body>
     <main id="game-view">
@@ -53,6 +53,11 @@
                     <select id="practice-fighter"></select>
                   </div>
                   <div class="settings-row">
+                    <label for="practice-stage">Arena</label>
+                    <select id="practice-stage"></select>
+                  </div>
+                  <p id="practice-stage-status" role="status"></p>
+                  <div class="settings-row">
                     <label for="practice-mode">Opponent</label>
                     <select id="practice-mode">
                       <option value="guided">Guided drill</option>
@@ -80,7 +85,7 @@
                 <section id="sound-controls" class="settings-group" aria-labelledby="sound-heading" hidden>
                   <h3 id="sound-heading">Sound</h3>
                   <label class="settings-row">Combat sound <input id="combat-sound" type="checkbox" checked /></label>
-                  <label class="settings-row">Harbor ambience <input id="harbor-sound" type="checkbox" checked /></label>
+                  <label class="settings-row">Arena ambience <input id="harbor-sound" type="checkbox" checked /></label>
                 </section>
                 <section id="keyboard-panel" class="settings-group" aria-labelledby="keyboard-heading" hidden>
                   <h3 id="keyboard-heading">Keyboard and moves</h3>

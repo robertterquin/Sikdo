@@ -1,7 +1,9 @@
 import { createRound, type Round } from './combat'
 import type { FighterName } from './moves'
+import { DEFAULT_STAGE, type StageId } from './stages'
 
 export type Match = {
+  stage: StageId
   round: Round
   roundNumber: number
   wins: Partial<Record<FighterName, number>>
@@ -9,10 +11,10 @@ export type Match = {
   winner: FighterName | null
 }
 
-export function createMatch(fighter: FighterName, rival?: FighterName): Match {
+export function createMatch(fighter: FighterName, rival?: FighterName, stage: StageId = DEFAULT_STAGE): Match {
   const round = createRound(fighter, false, rival)
   return {
-    round, roundNumber: 1, wins: { [round.player.name]: 0, [round.opponent.name]: 0 }, status: 'playing', winner: null,
+    stage, round, roundNumber: 1, wins: { [round.player.name]: 0, [round.opponent.name]: 0 }, status: 'playing', winner: null,
   }
 }
 

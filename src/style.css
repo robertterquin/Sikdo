@@ -365,6 +365,9 @@ kbd {
   padding: 0 var(--gutter) calc(var(--frame-top) + var(--edge-y));
   background: linear-gradient(180deg, #11232962, transparent 28% 50%, #10242a45 68%, #10242af2);
 }
+[data-screen="faceoff"][data-stage-pending="true"] .round-overlay {
+  background: linear-gradient(180deg, #11232994, #10242a45 55%, #10242af2);
+}
 [data-screen="faceoff"] .round-card {
   width: 100%;
   display: grid;
@@ -469,7 +472,8 @@ kbd {
 .settings-row input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--gold); }
 .settings-row:has(select), .settings-actions { flex-wrap: wrap; }
 .settings-row select { min-width: min(100%, 10rem); margin-left: auto; }
-#fullscreen-note { margin-top: var(--space-2); color: var(--muted); font-size: .875rem; }
+#practice-stage-status:empty { margin: 0; }
+#practice-stage-status, #fullscreen-note { margin-top: var(--space-2); color: var(--muted); font-size: .875rem; }
 .keyboard-controls { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); color: var(--muted); font-size: .875rem; }
 .keyboard-controls > span { white-space: nowrap; }
 .move-list { margin-top: var(--space-5); }
