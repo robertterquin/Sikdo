@@ -13,6 +13,16 @@ import selaShowcaseUrl from '../assets/fighters/sela-showcase.webp'
 import simoShowcaseUrl from '../assets/fighters/simo-showcase.webp'
 import inesShowcaseUrl from '../assets/fighters/ines-showcase.webp'
 import echoShowcaseUrl from '../assets/fighters/lira-echo-showcase.webp'
+import belenUrl from '../assets/fighters/belen-komiks.webp'
+import belenShowcaseUrl from '../assets/fighters/belen-showcase.webp'
+import kikoUrl from '../assets/fighters/kiko-komiks.webp'
+import kikoShowcaseUrl from '../assets/fighters/kiko-showcase.webp'
+import minaUrl from '../assets/fighters/mina-komiks.webp'
+import minaShowcaseUrl from '../assets/fighters/mina-showcase.webp'
+import arisUrl from '../assets/fighters/aris-komiks.webp'
+import arisShowcaseUrl from '../assets/fighters/aris-showcase.webp'
+import talaUrl from '../assets/fighters/tala-komiks.webp'
+import talaShowcaseUrl from '../assets/fighters/tala-showcase.webp'
 
 export type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number]
 export type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
@@ -30,7 +40,7 @@ export type MultiFrameClip = {
 
 export type ClipSlot = 'idle' | 'walk'
 
-const frames: Partial<Record<FighterName, Record<Sprite, Frame>>> = {
+const frames: Record<FighterName, Record<Sprite, Frame>> = {
   Lira: {
     ready: [63, 20, 310, 317, 186],
     step: [465, 11, 683, 316, 566],
@@ -101,32 +111,117 @@ const frames: Partial<Record<FighterName, Record<Sprite, Frame>>> = {
     'windup-overhead': [772, 730, 1045, 1075, 900],
     'strike-overhead': [1122, 788, 1424, 1074, 1245],
   },
+  Belen: {
+    ready: [48, 26, 319, 349, 183],
+    step: [427, 23, 676, 352, 547],
+    crouch: [812, 68, 1028, 307, 924],
+    jump: [1179, 48, 1396, 328, 1238],
+    guard: [42, 400, 325, 727, 183],
+    hurt: [418, 404, 685, 723, 552],
+    'windup-mid': [771, 408, 1069, 719, 920],
+    'strike-mid': [1116, 407, 1459, 721, 1269],
+    'windup-low': [36, 789, 331, 1090, 183],
+    'strike-low': [386, 813, 718, 1067, 543],
+    'windup-overhead': [778, 765, 1061, 1115, 920],
+    'strike-overhead': [1130, 792, 1446, 1087, 1262],
+  },
+  Kiko: {
+    ready: [58, 24, 333, 344, 192],
+    step: [459, 22, 717, 345, 582],
+    crouch: [847, 72, 1112, 295, 985],
+    jump: [1251, 56, 1492, 311, 1317],
+    guard: [57, 389, 334, 714, 196],
+    hurt: [456, 394, 719, 710, 586],
+    'windup-mid': [823, 398, 1136, 705, 988],
+    'strike-mid': [1194, 400, 1550, 703, 1341],
+    'windup-low': [61, 772, 330, 1067, 196],
+    'strike-low': [406, 803, 770, 1037, 587],
+    'windup-overhead': [825, 748, 1135, 1092, 990],
+    'strike-overhead': [1212, 777, 1532, 1063, 1372],
+  },
+  Mina: {
+    ready: [52, 18, 315, 341, 184],
+    step: [431, 16, 673, 344, 550],
+    crouch: [813, 60, 1026, 300, 911],
+    jump: [1190, 56, 1386, 304, 1261],
+    guard: [54, 386, 314, 694, 184],
+    hurt: [428, 387, 676, 692, 552],
+    'windup-mid': [780, 391, 1060, 689, 920],
+    'strike-mid': [1117, 389, 1458, 690, 1258],
+    'windup-low': [49, 750, 319, 1050, 184],
+    'strike-low': [390, 779, 714, 1021, 547],
+    'windup-overhead': [780, 732, 1059, 1067, 919],
+    'strike-overhead': [1160, 757, 1415, 1043, 1280],
+  },
+  Aris: {
+    ready: [67, 25, 332, 342, 200],
+    step: [476, 24, 723, 343, 594],
+    crouch: [894, 69, 1105, 298, 1003],
+    jump: [1305, 65, 1494, 303, 1360],
+    guard: [59, 394, 340, 710, 199],
+    hurt: [470, 396, 730, 707, 600],
+    'windup-mid': [847, 398, 1152, 706, 1000],
+    'strike-mid': [1211, 399, 1588, 705, 1371],
+    'windup-low': [63, 770, 336, 1070, 199],
+    'strike-low': [426, 801, 773, 1039, 591],
+    'windup-overhead': [848, 750, 1151, 1090, 1000],
+    'strike-overhead': [1241, 782, 1558, 1058, 1379],
+  },
+  Tala: {
+    ready: [52, 23, 332, 336, 181],
+    step: [450, 18, 702, 342, 569],
+    crouch: [826, 65, 1093, 295, 979],
+    jump: [1218, 59, 1470, 301, 1297],
+    guard: [63, 381, 321, 699, 192],
+    hurt: [442, 387, 709, 693, 565],
+    'windup-mid': [806, 393, 1114, 686, 971],
+    'strike-mid': [1166, 392, 1521, 688, 1313],
+    'windup-low': [55, 757, 329, 1043, 192],
+    'strike-low': [399, 776, 752, 1024, 576],
+    'windup-overhead': [807, 731, 1113, 1069, 968],
+    'strike-overhead': [1191, 757, 1497, 1043, 1344],
+  },
 }
+
+const images = new Map<string, HTMLImageElement>()
 
 function loadArt(url: string) {
   if (typeof Image === 'undefined') return null
+  const cached = images.get(url)
+  if (cached) return cached
   const image = new Image()
   image.decoding = 'async'
   image.src = url
+  images.set(url, image)
   return image
 }
 
-const sheets: Partial<Record<FighterName, HTMLImageElement | null>> = {
-  Lira: loadArt(liraUrl),
-  Dangal: loadArt(dangalUrl),
-  Sela: loadArt(selaUrl),
-  Simo: loadArt(simoUrl),
-  Ines: loadArt(inesUrl),
+const sheets: Record<FighterName, string> = {
+  Lira: liraUrl,
+  Dangal: dangalUrl,
+  Sela: selaUrl,
+  Simo: simoUrl,
+  Ines: inesUrl,
+  Belen: belenUrl,
+  Kiko: kikoUrl,
+  Mina: minaUrl,
+  Aris: arisUrl,
+  Tala: talaUrl,
 }
 
-const showcase: Partial<Record<FighterName, { image: HTMLImageElement | null; frame: Frame; anchorX: number; anchorY: number }>> = {
-  Lira: { image: loadArt(liraShowcaseUrl), frame: frames.Lira!.guard, anchorX: .50, anchorY: .992 },
-  Dangal: { image: loadArt(dangalShowcaseUrl), frame: frames.Dangal!.ready, anchorX: .48, anchorY: .992 },
-  Sela: { image: loadArt(selaShowcaseUrl), frame: frames.Sela!.ready, anchorX: .46, anchorY: .997 },
-  Simo: { image: loadArt(simoShowcaseUrl), frame: frames.Simo!.ready, anchorX: .48, anchorY: .996 },
-  Ines: { image: loadArt(inesShowcaseUrl), frame: frames.Ines!.ready, anchorX: .50, anchorY: .997 },
+const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number; anchorY: number }> = {
+  Lira: { url: liraShowcaseUrl, frame: frames.Lira.guard, anchorX: .50, anchorY: .992 },
+  Dangal: { url: dangalShowcaseUrl, frame: frames.Dangal.ready, anchorX: .48, anchorY: .992 },
+  Sela: { url: selaShowcaseUrl, frame: frames.Sela.ready, anchorX: .46, anchorY: .997 },
+  Simo: { url: simoShowcaseUrl, frame: frames.Simo.ready, anchorX: .48, anchorY: .996 },
+  Ines: { url: inesShowcaseUrl, frame: frames.Ines.ready, anchorX: .50, anchorY: .997 },
+  Belen: { url: belenShowcaseUrl, frame: frames.Belen.ready, anchorX: 0.5, anchorY: 0.9963 },
+  Kiko: { url: kikoShowcaseUrl, frame: frames.Kiko.ready, anchorX: 0.495, anchorY: 0.9961 },
+  Mina: { url: minaShowcaseUrl, frame: frames.Mina.ready, anchorX: 0.5, anchorY: 0.9961 },
+  Aris: { url: arisShowcaseUrl, frame: frames.Aris.ready, anchorX: 0.5, anchorY: 0.9962 },
+  Tala: { url: talaShowcaseUrl, frame: frames.Tala.ready, anchorX: 0.4951, anchorY: 0.9962 },
 }
-const showcaseEcho = { image: loadArt(echoShowcaseUrl), frame: frames.Lira!['strike-mid'], anchorX: .40, anchorY: .988 }
+const showcaseEcho = { url: echoShowcaseUrl, frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 
 export function hasKomiksArt(name: FighterName): boolean {
   return Boolean(showcase[name])
@@ -302,14 +397,14 @@ export function drawKomiksShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean,
   rig: StanceRig = ZERO_RIG,
 ) {
-  const entry = ghost ? showcaseEcho : showcase[fighter.name]
-  const fighterFrames = frames[fighter.name]
-  if (!entry || !fighterFrames) return false
-  const { image, frame, anchorX, anchorY } = entry
+  const { url, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
+  const image = loadArt(url)
+  // Warm the combat sheet while the fighter is on the selection or face-off screen.
+  if (!ghost) loadArt(sheets[fighter.name])
   if (!image || !image.complete || !image.naturalWidth) return false
 
   // Match the sprite's stage height and foot anchor when loading the larger illustration.
-  const ready = fighterFrames.ready
+  const ready = frames[fighter.name].ready
   const height = fighters[fighter.name].height * (frame[3] - frame[1]) / (ready[3] - ready[1]) * figureScale
   const width = height * image.naturalWidth / image.naturalHeight
   const source = ghost ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image : image
@@ -343,9 +438,9 @@ export function drawKomiksFighter(
   reduced = false,
   rig: StanceRig = ZERO_RIG,
 ) {
-  const baseSheet = sheets[fighter.name]
+  const baseSheet = loadArt(sheets[fighter.name])
   const fighterFrames = frames[fighter.name]
-  if (!baseSheet || !fighterFrames || !baseSheet.complete || !baseSheet.naturalWidth) {
+  if (!baseSheet || !baseSheet.complete || !baseSheet.naturalWidth) {
     return drawKomiksShowcase(ctx, fighter, figureScale, false, rig)
   }
 

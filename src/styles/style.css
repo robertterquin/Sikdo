@@ -170,6 +170,11 @@ kbd {
 .health[data-fighter="Tala"] { --meter-color: #d4b16a; --portrait-ground: #5a563d; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
+[data-fighter="Belen"] { --painted-portrait: url("../assets/fighters/belen-portrait.webp") center top / cover no-repeat; }
+[data-fighter="Kiko"] { --painted-portrait: url("../assets/fighters/kiko-portrait.webp") center top / cover no-repeat; }
+[data-fighter="Mina"] { --painted-portrait: url("../assets/fighters/mina-portrait.webp") center top / cover no-repeat; }
+[data-fighter="Aris"] { --painted-portrait: url("../assets/fighters/aris-portrait.webp") center top / cover no-repeat; }
+[data-fighter="Tala"] { --painted-portrait: url("../assets/fighters/tala-portrait.webp") center top / cover no-repeat; }
 .portrait {
   position: relative;
   width: clamp(32px, 3.65vw, 58px);
@@ -184,7 +189,7 @@ kbd {
   position: absolute;
   inset: 0;
   content: "";
-  background: url("../assets/fighters/lira-showcase.webp") 51% 3.5% / 320% auto no-repeat;
+  background: var(--painted-portrait, url("../assets/fighters/lira-showcase.webp") 51% 3.5% / 320% auto no-repeat);
 }
 .health--right .portrait {
   grid-column: 2;
@@ -870,7 +875,7 @@ kbd {
   position: absolute;
   inset: 0;
   content: "";
-  background-repeat: no-repeat;
+  background: var(--painted-portrait, none);
 }
 .fighter-select button[data-fighter="Lira"] .fighter-tile-art::before {
   background: url("../assets/fighters/lira-showcase.webp") 51% 4% / 305% auto no-repeat;
