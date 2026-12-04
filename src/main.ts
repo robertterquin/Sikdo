@@ -1,8 +1,8 @@
 import './style.css'
-import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Fighter, type Input } from './combat'
+import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input } from './combat'
 import { createMatch, nextRound, scoreRound, type Match } from './match'
 import { FightAudio } from './audio'
-import { drawArena } from './render'
+import { drawArena, type MovementSample } from './render'
 import { backingSize, camera } from './resolution'
 import { fighters, type FighterName, type MoveId } from './moves'
 import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './practice'
@@ -76,7 +76,8 @@ type Action = [label: string, run: () => void, description?: string]
 
 const held = new Set<string>()
 const pressed = new Set<string>()
-const gameKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'Space'])
+let dashRequest: Direction | 0 = 0
+const gameKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'Space', 'ShiftLeft', 'ShiftRight'])
 const tickLength = 1000 / TICKS_PER_SECOND
 const moveKeys: Record<MoveId, string> = {
   light: 'J', low: 'S + J', heavy: 'K', forward: 'Toward + K', back: 'Away + K',
@@ -102,14 +103,17 @@ let pausedFrom: 'playing' | 'countdown' = 'playing'
 let countdown = 0
 let lastFrame: number | null = null
 let accumulated = 0
+let previousMotion: [MovementSample, MovementSample] | null = null
 
 function resetInput() {
   held.clear()
   pressed.clear()
+  dashRequest = 0
   round.player.bufferedAttack = null
   round.opponent.bufferedAttack = null
   accumulated = 0
   lastFrame = null
+  previousMotion = null
 }
 
 function showMessage(heading: string, description: string, buttons: Action[] = []) {
@@ -466,7 +470,14 @@ window.addEventListener('keydown', (event) => {
   const target = event.target as HTMLElement
   if (target.matches('select') || (event.code === 'Space' && target.matches('button, input, summary'))) return
   event.preventDefault()
-  if (!event.repeat && !held.has(event.code)) pressed.add(event.code)
+  if (!event.repeat && !held.has(event.code)) {
+    pressed.add(event.code)
+    const moving = event.code === 'KeyA' ? -1 : event.code === 'KeyD' ? 1 : 0
+    if (event.shiftKey && moving) dashRequest = moving
+    if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+      if (held.has('KeyA') !== held.has('KeyD')) dashRequest = held.has('KeyA') ? -1 : 1
+    }
+  }
   held.add(event.code)
 })
 window.addEventListener('keyup', (event) => held.delete(event.code))
@@ -488,8 +499,10 @@ function step() {
     }
     return
   }
+  const move = held.has('KeyA') === held.has('KeyD') ? 0 : held.has('KeyA') ? -1 : 1
   const input: Input = {
-    move: held.has('KeyA') === held.has('KeyD') ? 0 : held.has('KeyA') ? -1 : 1,
+    move,
+    dash: dashRequest,
     jump: pressed.has('KeyW'),
     crouch: held.has('KeyS'),
     guard: held.has('KeyL') || pressed.has('KeyL'),
@@ -505,16 +518,21 @@ function step() {
     pressed.delete('KeyK')
   } else {
     pressed.clear()
+    dashRequest = 0
   }
   const training = trainingMode()
   const opponent = frozen ? idleInput : !round.practice
     ? sparringInput(round)
     : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
   const roster = [round.player, round.opponent]
+  const sample = ({ x, lift, stride }: Fighter) => ({ x, lift, stride })
+  previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
   const before = roster.map((fighter) => ({
+    stride: fighter.stride, dashing: Boolean(fighter.dash),
     feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo,
   }))
   stepRound(round, input, opponent)
+  if (round.hitstop > 0) previousMotion = null
   roster.forEach((fighter, i) => {
     const previous = before[i]
     if (fighter.feedback && fighter.feedback !== previous.feedback) {
@@ -525,7 +543,9 @@ function step() {
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
       audio.play(fighter.attack?.move.projectile ? 'ability' : 'wind', fighter.name)
     }
-    if (!frozen && fighter.walking && round.elapsed % (fighter.name === 'Lira' ? 14 : 18) === 0) audio.play('step', fighter.name)
+    const stride = fighters[fighter.name].strideLength
+    const footfall = fighter.walking && Math.floor(fighter.stride / stride) > Math.floor(previous.stride / stride)
+    if (!frozen && (footfall || (fighter.dash && !previous.dashing))) audio.play('step', fighter.name)
   })
   if (!frozen && round.practice && training === 'guided') {
     const next = updateDrill(drill, round)
@@ -585,6 +605,9 @@ function frame(now: number) {
   drawArena(canvas, round, {
     hitboxes: hitboxes.checked && screen === 'playing',
     reduced: preferences.reduced.checked,
+    motion: screen === 'playing' && previousMotion
+      ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
+      : undefined,
     scene: scene === 'title' || scene === 'home' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? scene : 'duel',
     featured: scene === 'select' ? preview : match?.winner ?? round.result?.winner,
   })

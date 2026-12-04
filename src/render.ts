@@ -1,5 +1,5 @@
 import { createArt, type Pose } from './art'
-import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from './combat'
+import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, LANDING_TICKS, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from './combat'
 import { fighters, type FighterName } from './moves'
 import { artDensity, camera } from './resolution'
 import { drawKomiksFighter, drawKomiksHarbor, drawKomiksShowcase } from './komiks'
@@ -18,14 +18,17 @@ function fallbackArt(ctx: CanvasRenderingContext2D) {
 }
 const spriteScale = { Lira: 0.53, Dangal: 0.59 }
 
+export type MovementSample = Pick<Fighter, 'x' | 'lift' | 'stride'>
+
 type RenderOptions = {
   hitboxes: boolean
   reduced: boolean
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
   featured?: FighterName | null
+  motion?: { previous: [MovementSample, MovementSample]; progress: number }
 }
 
-function poseFor(fighter: Fighter, tick: number): Pose {
+function poseFor(fighter: Fighter): Pose {
   if (fighter.feedback?.kind === 'hit') return 'hurt'
   if (fighter.crouching) return 'crouch'
   if (fighter.guarding || fighter.parry > 0) return 'guard'
@@ -33,7 +36,8 @@ function poseFor(fighter: Fighter, tick: number): Pose {
   if (phase === 'recovery' && fighter.lift > 0) return 'jump'
   if (phase) return phase === 'active' ? 'strike' : phase === 'recovery' ? 'recover' : 'windup'
   if (fighter.lift > 0) return 'jump'
-  if (fighter.walking && Math.floor(tick / 6) % 2 === 1) return 'step'
+  if (fighter.dash) return 'step'
+  if (fighter.walking && (fighter.stride / fighters[fighter.name].strideLength) % 1 < .56) return 'step'
   return 'ready'
 }
 
@@ -48,9 +52,14 @@ function line(ctx: CanvasRenderingContext2D, points: [number, number][], color: 
   ctx.stroke()
 }
 
-function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: number, ghost: boolean, figureScale = 1) {
-  const pose = poseFor(fighter, tick)
-  if (drawKomiksFighter(ctx, fighter, pose, ghost, figureScale)) return
+function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, ghost: boolean, figureScale = 1) {
+  const pose = poseFor(fighter)
+  const gait = fighter.stride / fighters[fighter.name].strideLength
+  const lean = fighter.dash ? -fighter.dash.direction * .12 * Math.sin(Math.PI * fighter.dash.age / fighter.dash.duration)
+    : fighter.walking ? -.045 * fighter.lateralSpeed / fighters[fighter.name].speed : 0
+  const compression = fighter.landing > 0 ? .10 * fighter.landing / LANDING_TICKS
+    : fighter.walking ? .025 * Math.sin(Math.PI * (gait % 1)) : 0
+  if (drawKomiksFighter(ctx, fighter, pose, ghost, figureScale, lean, 1 - compression)) return
 
   const art = fallbackArt(ctx)
   const scale = spriteScale[fighter.name] * figureScale
@@ -62,6 +71,7 @@ function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: nu
 
   ctx.save()
   ctx.translate(fighter.x, foot)
+  ctx.transform(1, 0, lean, 1 - compression, 0, 0)
   ctx.scale(fighter.facing, 1)
   ctx.drawImage(sprite, -x * scale, -y * scale, width * scale, height * scale)
   ctx.scale(scale, scale)
@@ -216,7 +226,7 @@ const titleEcho: Fighter = {
 }
 
 function drawShowcase(ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false) {
-  if (!drawKomiksShowcase(ctx, fighter, scale, ghost)) drawCharacter(ctx, fighter, 0, ghost, scale)
+  if (!drawKomiksShowcase(ctx, fighter, scale, ghost)) drawCharacter(ctx, fighter, ghost, scale)
 }
 
 function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean) {
@@ -246,7 +256,17 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
     line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
   }
 
-  const roster = [round.player, round.opponent].sort((a, b) => a.lift - b.lift)
+  const roster = [round.player, round.opponent].map((fighter, index) => {
+    if (!options.motion || options.hitboxes) return fighter
+    const { previous, progress } = options.motion
+    const sample = previous[index]
+    return {
+      ...fighter,
+      x: sample.x + (fighter.x - sample.x) * progress,
+      lift: sample.lift + (fighter.lift - sample.lift) * progress,
+      stride: sample.stride + (fighter.stride - sample.stride) * progress,
+    }
+  }).sort((a, b) => a.lift - b.lift)
   for (const fighter of roster) {
     const echo = fighter.echo
     const x = echoPosition(fighter)
@@ -260,8 +280,8 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
     ctx.globalAlpha = options.reduced ? .71 : echo.age < 0 ? .49 : .79
     drawCharacter(ctx, {
       ...fighter, x, lift: echoLift(fighter), facing: echo.facing, attack: echo, guarding: false,
-      crouching: false, walking: false, parry: 0, feedback: null,
-    }, round.elapsed, true)
+      crouching: false, walking: false, dash: null, landing: 0, parry: 0, feedback: null,
+    }, true)
     ctx.restore()
   }
 
@@ -270,7 +290,7 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
     ctx.fillStyle = '#35453c88'
     ctx.ellipse(fighter.x, arena.floor + 3, fighters[fighter.name].width * .77, 5, 0, 0, Math.PI * 2)
     ctx.fill()
-    drawCharacter(ctx, fighter, round.elapsed, false)
+    drawCharacter(ctx, fighter, false)
     effects(ctx, fighter, options.reduced)
   }
   for (const fighter of roster) {

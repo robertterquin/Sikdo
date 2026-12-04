@@ -15,6 +15,7 @@ type Impact = 'hit' | 'block' | 'parry'
 
 export type Input = {
   move: Direction | 0
+  dash: Direction | 0
   jump: boolean
   crouch: boolean
   guard: boolean
@@ -25,6 +26,7 @@ export type Input = {
 
 const GRAVITY = 0.9
 const AIR_ATTACK_LANDING_RECOVERY = 6
+export const LANDING_TICKS = 6
 
 export type Strike = {
   move: Move
@@ -50,6 +52,10 @@ export type Fighter = {
   health: number
   crouching: boolean
   walking: boolean
+  lateralSpeed: number
+  stride: number
+  landing: number
+  dash: { direction: Direction; age: number; duration: number; back: boolean } | null
   guarding: boolean
   attack: ActiveStrike | null
   bufferedAttack: { move: MoveId; expiresAt: number } | null
@@ -74,12 +80,13 @@ export type Round = {
 }
 
 export const idleInput: Input = {
-  move: 0, jump: false, crouch: false, guard: false, guardPressed: false, attack: null, echo: false,
+  move: 0, dash: 0, jump: false, crouch: false, guard: false, guardPressed: false, attack: null, echo: false,
 }
 
 export function createRound(player: FighterName, practice = false): Round {
   const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
+    lateralSpeed: 0, stride: 0, landing: 0, dash: null,
     attack: null, bufferedAttack: null, projectile: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
     stun: 0, guardStun: false, feedback: null,
   })
@@ -180,12 +187,33 @@ function tickStrike(strike: ActiveStrike): boolean {
   return strike.age < strike.move.startup + strike.move.active + strike.move.recovery
 }
 
+function stepDash(fighter: Fighter, dash: NonNullable<Fighter['dash']>) {
+  const progress = (dash.age + .5) / dash.duration
+  const speed = fighters[fighter.name].dashSpeed * Math.sin(Math.PI * progress) * (dash.back ? .76 : 1)
+  fighter.x = withinArena(fighter.name, fighter.x + speed * dash.direction)
+  dash.age++
+}
+
+function moveLaterally(fighter: Fighter, direction: Direction | 0, airborne: boolean) {
+  const data = fighters[fighter.name]
+  const topSpeed = airborne ? data.airSpeed : data.speed
+  const target = topSpeed * direction
+  const maxChange = topSpeed * (direction ? .58 : .83)
+  const change = Math.max(-maxChange, Math.min(maxChange, target - fighter.lateralSpeed))
+  fighter.lateralSpeed += change
+  const x = withinArena(fighter.name, fighter.x + fighter.lateralSpeed)
+  if (x === fighter.x) fighter.lateralSpeed = 0
+  fighter.walking = !airborne && x !== fighter.x
+  fighter.x = x
+}
+
 function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
   const data = fighters[fighter.name]
   const toward = facingToward(fighter, opponentX)
   const grounded = fighter.lift === 0
   if (fighter.bufferedAttack && fighter.bufferedAttack.expiresAt < tick) fighter.bufferedAttack = null
   fighter.walking = false
+  if (fighter.landing > 0) fighter.landing--
   if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
   if (fighter.stun > 0 && --fighter.stun === 0) fighter.guardStun = false
   if (fighter.parryLockout > 0) fighter.parryLockout--
@@ -193,6 +221,12 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
   if (fighter.echo && (!tickStrike(fighter.echo) || (
     fighter.echo.airborne && fighter.echo.age >= 0 && echoLift(fighter) === 0
   ))) fighter.echo = null
+
+  if (fighter.dash && fighter.dash.age === fighter.dash.duration) fighter.dash = null
+  if (fighter.dash) {
+    stepDash(fighter, fighter.dash)
+    return
+  }
 
   if (fighter.attack) {
     const attack = fighter.attack
@@ -236,20 +270,28 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
       const airborne = !grounded || jumping
       if (strike && (strike === 'air') === airborne && (strike !== 'ability' || !fighter.projectile)) {
         beginStrike(fighter, strike, toward)
+      } else if (input.dash && !airborne && !fighter.crouching) {
+        const back = input.dash !== toward
+        fighter.lateralSpeed = 0
+        fighter.dash = { direction: input.dash, age: 0, duration: back ? 11 : 13, back }
+        stepDash(fighter, fighter.dash)
+        return
       }
     }
     const airborne = !grounded || fighter.velocity > 0
     if (!fighter.crouching && (airborne || !fighter.attack)) {
-      const speed = airborne ? data.airSpeed : data.speed
-      const x = withinArena(fighter.name, fighter.x + speed * input.move)
-      fighter.walking = !airborne && x !== fighter.x
-      fighter.x = x
+      moveLaterally(fighter, input.move, airborne)
+    } else {
+      fighter.lateralSpeed = 0
     }
+  } else {
+    fighter.lateralSpeed = 0
   }
   if (!grounded || fighter.velocity > 0) {
     fighter.lift = Math.max(0, fighter.lift + fighter.velocity)
     fighter.velocity = fighter.lift > 0 ? fighter.velocity - GRAVITY : 0
     if (fighter.lift === 0) {
+      fighter.landing = LANDING_TICKS
       if (fighter.bufferedAttack?.move === 'air') fighter.bufferedAttack = null
       if (fighter.attack?.airborne) {
         fighter.attack = null
@@ -266,9 +308,11 @@ function separateBodies(player: Fighter, opponent: Fighter, previousOrder: Direc
   const left = previousOrder === -1 ? player : opponent
   const right = previousOrder === -1 ? opponent : player
   const span = (a.width + b.width) / 2
-  // A grounded fighter holds their position when a jump has yet to clear them.
-  const middle = left.lift > 0 && right.lift === 0 ? right.x - span / 2
-    : right.lift > 0 && left.lift === 0 ? left.x + span / 2 : (left.x + right.x) / 2
+  // A dash or a jump stops at a grounded rival instead of dragging them along.
+  const leftCommitted = left.lift > 0 || Boolean(left.dash)
+  const rightCommitted = right.lift > 0 || Boolean(right.dash)
+  const middle = leftCommitted && !rightCommitted ? right.x - span / 2
+    : rightCommitted && !leftCommitted ? left.x + span / 2 : (left.x + right.x) / 2
   left.x = withinArena(left.name, middle - span / 2)
   right.x = withinArena(right.name, middle + span / 2)
   if (right.x - left.x < span) {
@@ -369,6 +413,8 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   const damage = contact.move.damage
   defender.health = Math.max(0, defender.health - (contact.echo ? Math.round(damage * 0.55) : damage))
   defender.attack = null
+  defender.dash = null
+  defender.lateralSpeed = 0
   defender.guarding = false
 }
 
@@ -389,6 +435,12 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   move(player, opponentX, playerInput, round.elapsed)
   move(opponent, playerX, opponentInput, round.elapsed)
   separateBodies(player, opponent, previousOrder)
+  for (const [fighter, start] of [[player, playerX], [opponent, opponentX]] as const) {
+    if (!fighter.walking) continue
+    const distance = Math.abs(fighter.x - start)
+    fighter.walking = distance > .001
+    if (fighter.walking) fighter.stride += distance
+  }
   advanceProjectile(player)
   advanceProjectile(opponent)
 
@@ -458,5 +510,6 @@ export function sparringInput(round: Round): Input {
       attack: choice === 'light' || choice === 'low' ? 'light' : 'heavy',
     }
   }
+  if (distance > reach + 70 && round.elapsed % 128 === 24) return { ...idleInput, dash: toward }
   return { ...idleInput, move: distance > reach - 18 ? toward : 0 }
 }

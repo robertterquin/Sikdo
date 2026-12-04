@@ -24,13 +24,15 @@ export const fighters: Record<FighterName, {
   width: number
   height: number
   speed: number
+  dashSpeed: number
+  strideLength: number
   jumpSpeed: number
   airSpeed: number
   color: string
   moves: Record<MoveId, Move>
 }> = {
   Lira: {
-    width: 50, height: 116, speed: 4.8, jumpSpeed: 17.4, airSpeed: 7.8, color: '#5c94ac',
+    width: 50, height: 116, speed: 4.8, dashSpeed: 13.4, strideLength: 47, jumpSpeed: 17.4, airSpeed: 7.8, color: '#5c94ac',
     moves: {
       light: { name: 'Quick Tap', guard: 'mid', startup: 6, active: 2, recovery: 9, reach: 86, damage: 7, combo: 'heavy', hitStun: 20 },
       low: { name: 'Low Sweep', guard: 'low', startup: 11, active: 3, recovery: 15, reach: 91, damage: 9 },
@@ -46,7 +48,7 @@ export const fighters: Record<FighterName, {
     },
   },
   Dangal: {
-    width: 65, height: 130, speed: 3.7, jumpSpeed: 16.4, airSpeed: 7.3, color: '#cb7858',
+    width: 65, height: 130, speed: 3.7, dashSpeed: 10.7, strideLength: 51, jumpSpeed: 16.4, airSpeed: 7.3, color: '#cb7858',
     moves: {
       light: { name: 'Staff Check', guard: 'mid', startup: 8, active: 3, recovery: 11, reach: 127, damage: 7, combo: 'forward', hitStun: 24 },
       low: { name: 'Dock Sweep', guard: 'low', startup: 15, active: 3, recovery: 20, reach: 136, damage: 11 },

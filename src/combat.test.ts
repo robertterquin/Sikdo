@@ -593,3 +593,86 @@ describe('hitstop and attack buffering', () => {
     expect(round.player.bufferedAttack).toBeNull()
   })
 })
+
+describe('ground movement and dashes', () => {
+  it('accelerates into a walk, brakes in two ticks, and times footwork by distance', () => {
+    const round = createRound('Lira')
+    const { player } = round
+    const walk = { ...idleInput, move: 1 } as const
+    const start = player.x
+    const topSpeed = fighters.Lira.speed
+
+    stepRound(round, walk)
+    expect(player.x - start).toBeGreaterThan(0)
+    expect(player.x - start).toBeLessThan(topSpeed)
+    stepRound(round, walk)
+    expect(player.lateralSpeed).toBe(topSpeed)
+    const beforeStop = player.x
+    stepRound(round, idleInput)
+    expect(player.x - beforeStop).toBeGreaterThan(0)
+    expect(player.x - beforeStop).toBeLessThan(topSpeed)
+    stepRound(round, idleInput)
+    expect(player.lateralSpeed).toBe(0)
+    expect(player.walking).toBe(false)
+    expect(player.stride).toBeCloseTo(player.x - start)
+  })
+
+  it('gives Lira a longer dash and lets either fighter backstep relative to the opponent', () => {
+    const forwardDistances = []
+    for (const name of ['Lira', 'Dangal'] as const) {
+      const round = createRound(name)
+      const initialX = round.player.x
+      stepRound(round, { ...idleInput, dash: 1 })
+      expect(round.player.dash?.back).toBe(false)
+      advance(round, 14)
+      expect(round.player.dash).toBeNull()
+      const forwardX = round.player.x
+      forwardDistances.push(forwardX - initialX)
+
+      stepRound(round, { ...idleInput, dash: -1 })
+      expect(round.player.dash?.back).toBe(true)
+      advance(round, 12)
+      expect(round.player.x).toBeLessThan(forwardX - 45)
+    }
+    expect(forwardDistances[0]).toBeGreaterThan(forwardDistances[1])
+  })
+
+  it('keeps a dash inside the arena and stops it at a planted opponent', () => {
+    const round = createRound('Dangal')
+    round.player.x = 420
+    round.opponent.x = 490
+    stepRound(round, { ...idleInput, dash: 1 })
+    advance(round, 14)
+    expect(round.opponent.x).toBe(490)
+    expect(round.player.x).toBe(432.5)
+
+    round.player.x = arena.left + fighters.Dangal.width / 2 + 5
+    stepRound(round, { ...idleInput, dash: -1 })
+    advance(round, 12)
+    expect(round.player.x).toBe(arena.left + fighters.Dangal.width / 2)
+  })
+
+  it('allows a clean hit to stop a dash even if guard is pressed during the movement', () => {
+    const round = inRange()
+    const attack = fighters.Dangal.moves.light
+    stepRound(round, idleInput, light)
+    advance(round, attack.startup - 2)
+    stepRound(round, { ...idleInput, dash: 1 })
+    expect(round.player.dash).not.toBeNull()
+    stepRound(round, guard)
+    expect(round.player.health).toBe(100 - attack.damage)
+    expect(round.player.dash).toBeNull()
+  })
+
+  it('limits dashes to the ground and gives an ordinary landing a short pose transition', () => {
+    const round = createRound('Lira')
+    stepRound(round, { ...idleInput, jump: true, dash: 1 })
+    expect(round.player.lift).toBeGreaterThan(0)
+    stepRound(round, { ...idleInput, dash: 1 })
+    expect(round.player.dash).toBeNull()
+    for (let tick = 0; tick < 50 && round.player.lift > 0; tick++) stepRound(round, idleInput)
+    expect(round.player.lift).toBe(0)
+    expect(round.player.landing).toBeGreaterThan(0)
+    expect(round.player.stun).toBe(0)
+  })
+})
