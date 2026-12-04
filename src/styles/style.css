@@ -74,6 +74,11 @@ kbd {
 #game-view::backdrop { background: var(--ink); }
 .duel, .stage, .stage canvas { position: absolute; inset: 0; }
 .stage canvas { width: 100%; height: 100%; object-fit: contain; }
+:is([data-screen="title"], [data-screen="home"]) .stage canvas { object-fit: cover; }
+#game-view:is([data-screen="title"], [data-screen="home"]) {
+  --frame: 100vw;
+  --frame-top: 0px;
+}
 .stage::after {
   position: absolute;
   inset: 0;
@@ -560,7 +565,7 @@ kbd {
 @media (max-aspect-ratio: 6 / 5) {
   #game-view { --frame-top: 0px; }
   .round-overlay { align-items: safe end; padding-bottom: max(var(--space-6), 8vh); }
-  [data-screen="title"] .round-overlay { align-items: safe start; padding-top: max(34px, calc(var(--arena-top, 0px) - 128px)); }
+  [data-screen="title"] .round-overlay { align-items: safe center; padding-top: calc(var(--edge-y) + 3.5rem); }
   [data-screen="title"] .round-card { margin: 0; }
   [data-screen="select"] .round-overlay, [data-screen="home"] .round-overlay {
     background: linear-gradient(0deg, #10232bf7, #10232bd9 27%, transparent 65%);

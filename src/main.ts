@@ -175,10 +175,7 @@ function openTitle() {
 }
 
 function play() {
-  if (!triedLaunchFullscreen) {
-    triedLaunchFullscreen = true
-    if (document.fullscreenElement !== view) void changeFullscreen(true, false)
-  }
+  tryLaunchFullscreen()
   openMenu()
 }
 
@@ -555,10 +552,16 @@ function updateFullscreen() {
   fullscreenButton.textContent = document.fullscreenElement === view ? 'Exit fullscreen' : 'Fullscreen'
 }
 
-async function changeFullscreen(enter: boolean, restoreFocus: boolean) {
+function tryLaunchFullscreen() {
+  if (triedLaunchFullscreen || document.fullscreenElement === view || !document.fullscreenEnabled) return
+  triedLaunchFullscreen = true
+  void changeFullscreen(true, false, true)
+}
+
+async function changeFullscreen(enter: boolean, restoreFocus: boolean, silent = false) {
   if (fullscreenButton.disabled) return
   fullscreenButton.disabled = true
-  fullscreenNote.hidden = true
+  if (!silent) fullscreenNote.hidden = true
   try {
     if (enter) {
       if (!document.fullscreenEnabled) throw new Error('Fullscreen unavailable.')
@@ -567,10 +570,12 @@ async function changeFullscreen(enter: boolean, restoreFocus: boolean) {
       await document.exitFullscreen()
     }
   } catch {
-    fullscreenNote.textContent = enter
-      ? 'Native fullscreen is unavailable here. Open Sikdo in a browser that allows it.'
-      : 'Press Escape to exit fullscreen.'
-    fullscreenNote.hidden = false
+    if (!silent) {
+      fullscreenNote.textContent = enter
+        ? 'Native fullscreen is unavailable here. Open Sikdo in a browser that allows it.'
+        : 'Press Escape to exit fullscreen.'
+      fullscreenNote.hidden = false
+    }
   } finally {
     updateFullscreen()
     fullscreenButton.disabled = false
@@ -808,8 +813,20 @@ for (const [key, input] of Object.entries(preferences)) {
 }
 audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
-window.addEventListener('pointerdown', () => audio.unlock(), { once: true })
-window.addEventListener('keydown', () => audio.unlock(), { once: true })
+const onFirstGesture = () => {
+  audio.unlock()
+  tryLaunchFullscreen()
+}
+window.addEventListener('pointerdown', onFirstGesture, { once: true })
+window.addEventListener('keydown', onFirstGesture, { once: true })
+if (document.fullscreenEnabled && document.fullscreenElement !== view) {
+  void view.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+    triedLaunchFullscreen = true
+    updateFullscreen()
+  }).catch(() => {
+    // Browsers normally require a user gesture; onFirstGesture will enter fullscreen automatically.
+  })
+}
 const titleStageButtons = stageIds.map(id => {
   const button = document.createElement('button')
   button.type = 'button'
