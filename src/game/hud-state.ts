@@ -6,15 +6,39 @@ export type DamageTrail = {
 
 export type ComboState = {
   count: number
+  damage: number
   active: boolean
   echo: boolean
   linger: number
   hitSeq: number
 }
 
+export type CalloutKind = 'parry' | 'counter' | 'echo' | 'block'
+
+export type CalloutState = {
+  kind: CalloutKind | null
+  label: string
+  remaining: number
+  seq: number
+}
+
 const TRAIL_HOLD_SECONDS = .34
 const TRAIL_DRAIN_PER_SECOND = 48
-const COMBO_LINGER_SECONDS = 1.15
+const COMBO_LINGER_SECONDS = 1.25
+
+export const CALLOUT_LABELS: Record<CalloutKind, string> = {
+  parry: 'Perfect parry',
+  counter: 'Counter',
+  echo: 'Alingawngaw',
+  block: 'Blocked',
+}
+
+export const CALLOUT_DURATIONS: Record<CalloutKind, number> = {
+  parry: .95,
+  counter: .85,
+  echo: 1.05,
+  block: .48,
+}
 
 export function createDamageTrail(health = 100): DamageTrail {
   return { current: health, trail: health, hold: 0 }
@@ -49,24 +73,28 @@ export function updateDamageTrail(state: DamageTrail, health: number, dtSeconds:
 }
 
 export function createComboState(): ComboState {
-  return { count: 0, active: false, echo: false, linger: 0, hitSeq: 0 }
+  return { count: 0, damage: 0, active: false, echo: false, linger: 0, hitSeq: 0 }
 }
 
 export function resetComboState(state: ComboState) {
   state.count = 0
+  state.damage = 0
   state.active = false
   state.echo = false
   state.linger = 0
 }
 
-/** Records a landed hit onto the defender and extends or starts the attacker's combo chain. */
-export function recordComboHit(state: ComboState, viaEcho: boolean) {
+/** Records a landed hit onto the defender, tracking hit count, total combo damage, and Echo involvement. */
+export function recordComboHit(state: ComboState, damage: number, viaEcho: boolean) {
+  const dealt = Math.max(0, Math.round(damage))
   if (!state.active) {
     state.count = 1
+    state.damage = dealt
     state.echo = viaEcho
     state.active = true
   } else {
     state.count += 1
+    state.damage += dealt
     if (viaEcho) state.echo = true
   }
   state.linger = COMBO_LINGER_SECONDS
@@ -80,7 +108,42 @@ export function updateComboState(state: ComboState, defenderInHitstun: boolean, 
     state.linger = Math.max(0, state.linger - dtSeconds)
     if (state.linger === 0) {
       state.count = 0
+      state.damage = 0
       state.echo = false
     }
+  }
+}
+
+export function createCalloutState(): CalloutState {
+  return { kind: null, label: '', remaining: 0, seq: 0 }
+}
+
+export function resetCalloutState(state: CalloutState) {
+  state.kind = null
+  state.label = ''
+  state.remaining = 0
+}
+
+const CALLOUT_PRIORITY: Record<CalloutKind, number> = {
+  block: 1,
+  counter: 2,
+  echo: 3,
+  parry: 4,
+}
+
+export function triggerCallout(state: CalloutState, kind: CalloutKind) {
+  if (state.kind && state.remaining > .18 && CALLOUT_PRIORITY[kind] < CALLOUT_PRIORITY[state.kind]) return
+  state.kind = kind
+  state.label = CALLOUT_LABELS[kind]
+  state.remaining = CALLOUT_DURATIONS[kind]
+  state.seq += 1
+}
+
+export function updateCalloutState(state: CalloutState, dtSeconds: number) {
+  if (state.remaining <= 0) return
+  state.remaining = Math.max(0, state.remaining - dtSeconds)
+  if (state.remaining === 0) {
+    state.kind = null
+    state.label = ''
   }
 }

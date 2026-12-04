@@ -3,11 +3,15 @@ import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRo
 import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, scoreRound, type Match } from './game/match'
 import {
+  createCalloutState,
   createComboState,
   createDamageTrail,
   recordComboHit,
+  resetCalloutState,
   resetComboState,
   resetDamageTrail,
+  triggerCallout,
+  updateCalloutState,
   updateComboState,
   updateDamageTrail,
 } from './game/hud-state'
@@ -72,7 +76,6 @@ const drillText = get('drill')
 const controlsHint = get('controls-hint')
 const controlsHintEcho = get('controls-hint-echo')
 const koBanner = get('ko-banner')
-const cue = get('fight-cue')
 const timer = get<HTMLOutputElement>('timer')
 const audio = new FightAudio()
 const preferences = {
@@ -98,9 +101,12 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   charge: get(side + '-charge'),
   score: get(side + '-score'),
   combo: get(side + '-combo'),
+  callout: get(side + '-callout'),
   trailState: createDamageTrail(),
   comboState: createComboState(),
+  calloutState: createCalloutState(),
   lastSeq: 0,
+  lastCalloutSeq: 0,
 }))
 
 type Screen = 'title' | 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
@@ -152,18 +158,20 @@ let weatherTime = 0
 let accumulated = 0
 let previousMotion: [MovementSample, MovementSample] | null = null
 let koFinish: { startedAt: number; duration: number; label: string } | null = null
-let counterCueTicks = 0
 
 function resetHudEffects() {
   koFinish = null
   koBanner.hidden = true
-  counterCueTicks = 0
   resetDamageTrail(playerMeter.trailState, round.player.health)
   resetDamageTrail(opponentMeter.trailState, round.opponent.health)
   resetComboState(playerMeter.comboState)
   resetComboState(opponentMeter.comboState)
+  resetCalloutState(playerMeter.calloutState)
+  resetCalloutState(opponentMeter.calloutState)
   playerMeter.combo.hidden = true
   opponentMeter.combo.hidden = true
+  playerMeter.callout.hidden = true
+  opponentMeter.callout.hidden = true
   playerMeter.bar.style.setProperty('--trail', round.player.health + '%')
   opponentMeter.bar.style.setProperty('--trail', round.opponent.health + '%')
 }
@@ -719,14 +727,14 @@ function step() {
   const sample = ({ x, lift, stride, velocity }: Fighter) => ({ x, lift, stride, velocity })
   previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
   const before = roster.map((fighter) => ({
-    stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
+    health: fighter.health, stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
     feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo,
   }))
   stepRound(round, input, opponent)
   if (round.hitstop > 0) previousMotion = null
-  if (counterCueTicks > 0) counterCueTicks--
   roster.forEach((fighter, i) => {
     const previous = before[i]
+    const defenderMeter = i === 0 ? playerMeter : opponentMeter
     const attackerIndex = i === 0 ? 1 : 0
     const attacker = roster[attackerIndex]
     const attackerMeter = attackerIndex === 0 ? playerMeter : opponentMeter
@@ -735,11 +743,24 @@ function step() {
       audio.play(kind, fighter.name, heavy)
       if (kind === 'hit') {
         const viaEcho = Boolean(attacker.echo && attackPhase(attacker.echo) === 'active')
-        recordComboHit(attackerMeter.comboState, viaEcho)
-        if (previous.phase === 'windup') counterCueTicks = 24
+        const delta = previous.health - fighter.health
+        const dealt = delta > 0
+          ? delta
+          : viaEcho
+            ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
+            : attacker.attack?.move.damage ?? 0
+        recordComboHit(attackerMeter.comboState, dealt, viaEcho)
+        if (previous.phase === 'windup') triggerCallout(attackerMeter.calloutState, 'counter')
+      } else if (kind === 'parry') {
+        triggerCallout(defenderMeter.calloutState, 'parry')
+      } else if (kind === 'block') {
+        triggerCallout(defenderMeter.calloutState, 'block')
       }
     }
-    if (fighter.echo && fighter.echo !== previous.echo) audio.play('echo', fighter.name)
+    if (fighter.echo && fighter.echo !== previous.echo) {
+      audio.play('echo', fighter.name)
+      triggerCallout(defenderMeter.calloutState, 'echo')
+    }
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
       audio.play(fighter.attack?.move.projectile ? 'ability' : 'wind', fighter.name)
     }
@@ -765,7 +786,6 @@ function step() {
       }
       koBanner.textContent = koFinish.label
       koBanner.hidden = false
-      cue.hidden = true
     } else {
       scoreRound(match)
       showScreen(match.status === 'finished' ? 'matchResult' : 'roundResult')
@@ -780,7 +800,7 @@ function renderFighter(
   dtSeconds: number,
   reduced: boolean,
 ) {
-  const { text, bar, charge, combo, trailState, comboState } = meter
+  const { text, bar, charge, combo, callout, trailState, comboState, calloutState } = meter
   const value = String(fighter.health)
   if (text.textContent !== value) {
     text.textContent = value
@@ -804,13 +824,29 @@ function renderFighter(
   combo.hidden = !showCombo
   if (showCombo) {
     combo.dataset.echo = String(comboState.echo)
+    const lingerPct = comboState.active ? 100 : Math.max(0, Math.min(100, (comboState.linger / 1.25) * 100))
+    combo.style.setProperty('--linger', lingerPct.toFixed(1) + '%')
     if (meter.lastSeq !== comboState.hitSeq) {
       meter.lastSeq = comboState.hitSeq
-      const strong = document.createElement('strong')
-      strong.textContent = String(comboState.count)
-      const label = document.createElement('span')
-      label.textContent = comboState.echo ? 'hits · Alingawngaw' : 'hits'
-      combo.replaceChildren(strong, label)
+      const head = document.createElement('div')
+      head.className = 'combo-head'
+      const count = document.createElement('strong')
+      count.className = 'combo-count'
+      count.textContent = String(comboState.count)
+      const meta = document.createElement('div')
+      meta.className = 'combo-meta'
+      const hits = document.createElement('span')
+      hits.className = 'combo-hits'
+      hits.textContent = comboState.echo ? 'Hits · Alingawngaw' : 'Hits'
+      const dmg = document.createElement('span')
+      dmg.className = 'combo-dmg'
+      dmg.textContent = comboState.damage + ' dmg'
+      meta.append(hits, dmg)
+      head.append(count, meta)
+      const meterBar = document.createElement('div')
+      meterBar.className = 'combo-bar'
+      meterBar.append(document.createElement('i'))
+      combo.replaceChildren(head, meterBar)
       if (!reduced) {
         combo.classList.remove('pop')
         void combo.offsetWidth
@@ -818,26 +854,22 @@ function renderFighter(
       }
     }
   }
-}
 
-function renderCue() {
-  if (koFinish) {
-    cue.hidden = true
-    return
+  updateCalloutState(calloutState, dtSeconds)
+  const showCallout = screen === 'playing' && !koFinish && Boolean(calloutState.kind)
+  callout.hidden = !showCallout
+  if (showCallout && calloutState.kind) {
+    if (meter.lastCalloutSeq !== calloutState.seq) {
+      meter.lastCalloutSeq = calloutState.seq
+      callout.dataset.kind = calloutState.kind
+      callout.textContent = calloutState.label
+      if (!reduced) {
+        callout.classList.remove('pop')
+        void callout.offsetWidth
+        callout.classList.add('pop')
+      }
+    }
   }
-  const player = round.player.feedback?.kind
-  const opponent = round.opponent.feedback?.kind
-  const kind = player === 'parry' || opponent === 'parry' ? 'parry'
-    : counterCueTicks > 0 ? 'counter'
-      : player === 'block' || opponent === 'block' ? 'block'
-        : round.player.echo || round.opponent.echo ? 'echo' : null
-  cue.hidden = screen !== 'playing' || !kind
-  if (cue.hidden || !kind) return
-  const label = kind === 'parry' ? 'Perfect parry'
-    : kind === 'counter' ? 'Counter'
-      : kind === 'block' ? 'Blocked' : 'Alingawngaw'
-  if (cue.textContent !== label) cue.textContent = label
-  if (cue.dataset.kind !== kind) cue.dataset.kind = kind
 }
 
 function frame(now: number) {
@@ -907,7 +939,6 @@ function frame(now: number) {
   renderFighter(round.opponent, round.player, opponentMeter, hudDt, reduced)
   controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden || Boolean(koFinish)
   controlsHintEcho.dataset.ready = String(round.player.charge)
-  renderCue()
   const time = round.practice ? '—' : String(secondsLeft(round))
   if (timer.value !== time) timer.value = time
   requestAnimationFrame(frame)

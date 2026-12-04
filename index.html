@@ -18,7 +18,6 @@
             <div class="health-label"><span id="left-name">Lira</span><span id="left-health">100</span></div>
             <div id="left-meter" class="meter" role="meter" aria-label="Lira health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="meter-trail" aria-hidden="true"></i><span></span></div>
             <div class="score-detail"><p class="charge" id="left-charge">Echo empty</p><span class="round-score" id="left-score"></span></div>
-            <p class="combo-counter" id="left-combo" aria-hidden="true" hidden></p>
           </div>
           <div class="clock"><span id="round-number"></span><output id="timer" class="timer" aria-label="Seconds remaining" aria-live="off">60</output></div>
           <div class="health health--right" id="right-hud" data-fighter="Dangal">
@@ -26,13 +25,19 @@
             <div class="health-label"><span id="right-name">Dangal</span><span id="right-health">100</span></div>
             <div id="right-meter" class="meter" role="meter" aria-label="Dangal health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="meter-trail" aria-hidden="true"></i><span></span></div>
             <div class="score-detail"><p class="charge" id="right-charge">Echo empty</p><span class="round-score" id="right-score"></span></div>
-            <p class="combo-counter" id="right-combo" aria-hidden="true" hidden></p>
           </div>
         </div>
 
         <div class="stage">
           <canvas id="arena" width="1000" height="563" tabindex="0" aria-label="Lumang Pantalan fighting arena" aria-describedby="keyboard-controls"></canvas>
-          <div id="fight-cue" class="fight-cue" aria-hidden="true" hidden></div>
+          <div class="combat-feed combat-feed--left" id="left-combat-feed" aria-hidden="true">
+            <div class="combo-counter" id="left-combo" hidden></div>
+            <p class="combat-callout" id="left-callout" hidden></p>
+          </div>
+          <div class="combat-feed combat-feed--right" id="right-combat-feed" aria-hidden="true">
+            <div class="combo-counter" id="right-combo" hidden></div>
+            <p class="combat-callout" id="right-callout" hidden></p>
+          </div>
           <div id="ko-banner" class="ko-banner" aria-hidden="true" hidden></div>
           <div class="round-overlay" id="round-overlay">
             <div class="title-topbar" id="title-topbar">
