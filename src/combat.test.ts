@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { arena, attackPhase, createRound, echoPosition, ECHO_CUE, idleInput, PARRY_LOCKOUT, secondsLeft, stepRound } from './combat'
+import { arena, attackPhase, createRound, echoLift, echoPosition, ECHO_CUE, idleInput, PARRY_LOCKOUT, secondsLeft, stepRound } from './combat'
 import { fighters } from './moves'
-import { practiceInput, startDrill, updateDrill } from './practice'
+import { freePracticeInput, practiceInput, startDrill, updateDrill } from './practice'
 
 function advance(round: ReturnType<typeof createRound>, ticks: number) {
   for (let step = 0; step < ticks; step++) stepRound(round, idleInput)
@@ -285,5 +285,109 @@ describe('Alingawngaw drill', () => {
     expect(drill.phase).toBe('complete')
     expect(echoPosition(round.player)).toBe(447)
     expect(round.player.charge).toBe(false)
+  })
+})
+
+describe('directional jumps and aerial skills', () => {
+  it.each([['Lira', 1], ['Lira', -1], ['Dangal', 1], ['Dangal', -1]] as const)(
+    'lets %s cross a standing opponent while jumping toward %s and turn to face them',
+    (name, direction) => {
+      const round = createRound(name)
+      round.player.x = 500 - direction * 70
+      round.opponent.x = 500
+      const toward = { ...idleInput, move: direction }
+      stepRound(round, { ...toward, jump: true })
+      for (let tick = 0; tick < 45; tick++) stepRound(round, toward)
+      expect(round.player.lift).toBe(0)
+      expect((round.player.x - round.opponent.x) * direction).toBeGreaterThan(57)
+      expect(round.opponent.x).toBe(500)
+      expect(round.player.facing).toBe(-direction)
+      expect(round.opponent.facing).toBe(direction)
+    },
+  )
+
+  it('resolves a crossover at the wall without overlapping or leaving the arena', () => {
+    const round = createRound('Lira')
+    round.opponent.x = arena.right - fighters.Dangal.width / 2
+    round.player.x = round.opponent.x - 70
+    const toward = { ...idleInput, move: 1 } as const
+    stepRound(round, { ...toward, jump: true })
+    for (let tick = 0; tick < 45; tick++) stepRound(round, toward)
+    expect(round.player.lift).toBe(0)
+    expect(round.player.x).toBeLessThanOrEqual(arena.right - fighters.Lira.width / 2)
+    expect(round.opponent.x).toBeLessThanOrEqual(arena.right - fighters.Dangal.width / 2)
+    expect(Math.abs(round.player.x - round.opponent.x)).toBeGreaterThanOrEqual(57.5)
+  })
+
+  it.each(['Lira', 'Dangal'] as const)('%s can hit a crouching opponent on descent and recover on landing', (name) => {
+    const round = createRound(name)
+    round.player.x = 450
+    round.opponent.x = 540
+    const lowGuard = { ...guard, crouch: true }
+    stepRound(round, { ...idleInput, jump: true }, lowGuard)
+    advance(round, 24)
+    stepRound(round, light, lowGuard)
+    const air = fighters[name].moves.air
+    expect(round.player.attack?.move).toBe(air)
+    for (let tick = 0; tick < air.startup + air.active && round.opponent.health === 100; tick++) {
+      stepRound(round, idleInput, lowGuard)
+    }
+    expect(round.player.lift).toBeGreaterThan(0)
+    expect(round.opponent.health).toBe(100 - air.damage)
+    for (let tick = 0; tick < 25 && round.player.lift > 0; tick++) stepRound(round, light)
+    expect(round.player.lift).toBe(0)
+    expect(round.player.attack).toBeNull()
+    expect(round.player.stun).toBeGreaterThan(0)
+    stepRound(round, light)
+    expect(round.player.attack).toBeNull()
+  })
+
+  it.each(['Lira', 'Dangal'] as const)('%s uses crouch + heavy to intercept a jump and cannot hit a grounded rival with it', (name) => {
+    const antiAir = { ...heavy, crouch: true } as const
+    for (const jumping of [false, true]) {
+      const round = createRound(name)
+      round.player.x = 450
+      round.opponent.x = 540
+      const move = fighters[name].moves.antiAir
+      stepRound(round, antiAir, { ...idleInput, jump: jumping })
+      expect(round.player.attack?.move).toBe(move)
+      advance(round, move.startup + move.active)
+      expect(round.opponent.health).toBe(jumping ? 100 - move.damage : 100)
+    }
+  })
+
+  it('replays an airborne strike from its original position and height after landing', () => {
+    const round = inRange()
+    const { player, opponent } = round
+    stepRound(round, { ...idleInput, jump: true })
+    advance(round, 24)
+    const lift = player.lift
+    stepRound(round, light)
+    const airStrike = player.latestStrike!
+    expect(airStrike.airborne?.lift).toBe(lift)
+    const air = fighters.Lira.moves.air
+    advance(round, 30)
+    expect(opponent.health).toBe(100 - air.damage)
+    const retreat = { ...idleInput, move: -1 } as const
+    for (let tick = 0; tick < 20; tick++) stepRound(round, retreat)
+    player.charge = true
+    stepRound(round, echo)
+    expect(player.charge).toBe(false)
+    expect(echoPosition(player)).toBe(airStrike.x)
+    expect(echoLift(player)).toBe(lift)
+    advance(round, ECHO_CUE + air.startup)
+    expect(echoLift(player)).toBeLessThan(lift)
+    expect(opponent.health).toBe(100 - air.damage - Math.round(air.damage * .55))
+    advance(round, 30)
+    expect(player.echo).toBeNull()
+  })
+
+  it('lets the practice opponent repeat its air attack and its anti-air', () => {
+    const round = inRange(true)
+    for (let tick = 0; tick <= 72; tick++) stepRound(round, idleInput, freePracticeInput(round, 'repeat', 'air'))
+    expect(round.opponent.latestStrike?.move).toBe(fighters.Dangal.moves.air)
+    const other = inRange(true)
+    for (let tick = 0; tick <= 46; tick++) stepRound(other, idleInput, freePracticeInput(other, 'repeat', 'antiAir'))
+    expect(other.opponent.latestStrike?.move).toBe(fighters.Dangal.moves.antiAir)
   })
 })

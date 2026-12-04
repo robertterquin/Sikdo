@@ -54,11 +54,17 @@ export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'gui
   const attack = moves[id]
   const toward = player.x < opponent.x ? -1 : 1
   const reach = attack.reach + (width + fighters[player.name].width) / 2 + (attack.travel ?? 0)
-  if (Math.abs(player.x - opponent.x) > reach - 15) return { ...idleInput, move: toward }
-  if (round.elapsed % 100 !== 45) return idleInput
+  const beat = round.elapsed % 100
+  const inRange = Math.abs(player.x - opponent.x) <= reach - 15
+  if (id === 'air' && opponent.lift > 0) {
+    return { ...idleInput, attack: beat === 71 ? 'light' : null }
+  }
+  if (!inRange) return { ...idleInput, move: toward }
+  if (beat !== 45) return idleInput
+  if (id === 'air') return { ...idleInput, jump: true }
   return {
     ...idleInput,
-    crouch: id === 'low',
+    crouch: id === 'low' || id === 'antiAir',
     move: id === 'forward' ? toward : id === 'back' ? toward === 1 ? -1 : 1 : 0,
     attack: id === 'light' || id === 'low' ? 'light' : 'heavy',
   }

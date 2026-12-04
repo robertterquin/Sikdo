@@ -76,6 +76,7 @@ const gameKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyJ', 'KeyK', 'KeyL'
 const tickLength = 1000 / TICKS_PER_SECOND
 const moveKeys: Record<MoveId, string> = {
   light: 'J', low: 'S + J', heavy: 'K', forward: 'Toward + K', back: 'Away + K',
+  air: 'J or K in the air', antiAir: 'S + K',
 }
 const drillInstructions = {
   parry: '1 / 4 · Parry the repeated strike. Time L just before impact.',
@@ -234,7 +235,7 @@ function showMoves() {
     const name = document.createElement('dt')
     const keys = document.createElement('dd')
     name.textContent = moves[id].name
-    keys.textContent = moveKeys[id] + ' · ' + moves[id].guard
+    keys.textContent = moveKeys[id] + ' · ' + (id === 'antiAir' ? 'anti-air' : moves[id].guard)
     return [name, keys]
   })
   get('moves').replaceChildren(...entries)
@@ -305,7 +306,7 @@ function showScreen(next: Screen, focus = true) {
   } else if (screen === 'home') {
     showMessage('Choose a mode', '', [
       ['Quick Match', () => chooseFighter('match'), 'Fight the CPU at Lumang Pantalan'],
-      ['Practice', () => chooseFighter('practice'), 'Learn moves and try Alingawngaw'],
+      ['Practice', () => chooseFighter('practice'), 'Try jumps, moves, and Alingawngaw'],
       ['Title screen', openTitle],
     ])
   } else if (screen === 'select') {

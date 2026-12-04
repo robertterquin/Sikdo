@@ -68,8 +68,11 @@ export function drawKomiksHarbor(ctx: CanvasRenderingContext2D) {
 }
 
 function spriteFor(fighter: Fighter, pose: Pose): Sprite {
-  if (fighter.attack && fighter.attack.age < 0) return 'ready'
-  if (pose === 'strike' || pose === 'windup') return `${pose}-${fighter.attack?.move.guard ?? 'mid'}`
+  if (fighter.attack && fighter.attack.age < 0) return fighter.attack.airborne ? 'jump' : 'ready'
+  if (pose === 'strike' || pose === 'windup') {
+    if (fighter.attack?.move.trajectory === 'antiAir') return 'windup-overhead'
+    return `${pose}-${fighter.attack?.move.guard ?? 'mid'}`
+  }
   return pose === 'recover' ? 'ready' : pose
 }
 

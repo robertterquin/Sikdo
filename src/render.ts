@@ -1,5 +1,5 @@
 import { createArt, type Pose } from './art'
-import { arena, attackPhase, createRound, echoPosition, hurtbox, strikeZone, type Fighter, type Rect, type Round } from './combat'
+import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, strikeZone, type Fighter, type Rect, type Round } from './combat'
 import { fighters, type FighterName } from './moves'
 import { artDensity, camera } from './resolution'
 import { drawKomiksFighter, drawKomiksHarbor, drawKomiksShowcase } from './komiks'
@@ -30,6 +30,7 @@ function poseFor(fighter: Fighter, tick: number): Pose {
   if (fighter.crouching) return 'crouch'
   if (fighter.guarding || fighter.parry > 0) return 'guard'
   const phase = attackPhase(fighter.attack)
+  if (phase === 'recovery' && fighter.lift > 0) return 'jump'
   if (phase) return phase === 'active' ? 'strike' : phase === 'recovery' ? 'recover' : 'windup'
   if (fighter.lift > 0) return 'jump'
   if (fighter.walking && Math.floor(tick / 6) % 2 === 1) return 'step'
@@ -67,7 +68,8 @@ function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: nu
 
   // The hand and weapon track the combat pose so a windup anticipates its contact height.
   const attack = fighter.attack
-  const guard = attack?.move.guard ?? 'mid'
+  const rising = attack?.move.trajectory === 'antiAir'
+  const guard = rising ? 'overhead' : attack?.move.guard ?? 'mid'
   const armHeight = isLira ? -134 : -145
   const shoulder: [number, number] = [pose === 'strike' ? 39 : 25, armHeight + (pose === 'crouch' ? 43 : 3)]
   const hands: Record<Pose, [number, number]> = {
@@ -77,9 +79,9 @@ function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: nu
     strike: [isLira ? 91 : 106, guard === 'low' ? -60 : guard === 'overhead' ? -127 : -121],
     recover: [64, -102],
   }
-  const hand = hands[pose]
+  const hand: [number, number] = rising && pose === 'strike' ? [56, -163] : hands[pose]
   const angle = pose === 'windup' ? (guard === 'low' ? .24 : -1.62)
-    : pose === 'strike' ? (guard === 'low' ? .06 : guard === 'overhead' ? .38 : -.05)
+    : pose === 'strike' ? (rising ? -1.08 : guard === 'low' ? .06 : guard === 'overhead' ? .38 : -.05)
     : pose === 'guard' ? -1.13 : isLira ? -.72 : -.13
   const front = isLira ? 75 : 153
   const rear = isLira ? 14 : 113
@@ -120,6 +122,15 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
     ctx.lineWidth = 2
     ctx.moveTo(front, y - 18)
     ctx.quadraticCurveTo(front + 24 * direction, y, front, y + 20)
+    ctx.stroke()
+  }
+  if (!reduced && fighter.attack?.move.trajectory === 'antiAir' && attackPhase(fighter.attack) === 'active') {
+    ctx.beginPath()
+    ctx.strokeStyle = fighter.name === 'Lira' ? '#98cedbd6' : '#efb78fd6'
+    ctx.lineWidth = 3
+    const arc = fighter.attack.move.reach * fighter.facing
+    ctx.moveTo(front + arc * .2, arena.floor - 134)
+    ctx.quadraticCurveTo(front + arc, arena.floor - 176, front + arc * .45, arena.floor - 214)
     ctx.stroke()
   }
   if (contact?.kind === 'parry') flash(ctx, front, y, '#ffdb80', reduced ? .54 : 1.2)
@@ -194,7 +205,7 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
     line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
   }
 
-  const roster = [round.player, round.opponent].sort((a, b) => a.x - b.x)
+  const roster = [round.player, round.opponent].sort((a, b) => a.lift - b.lift)
   for (const fighter of roster) {
     const echo = fighter.echo
     const x = echoPosition(fighter)
@@ -207,7 +218,7 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
     ctx.save()
     ctx.globalAlpha = options.reduced ? .71 : echo.age < 0 ? .49 : .79
     drawCharacter(ctx, {
-      ...fighter, x, lift: 0, facing: echo.facing, attack: echo, guarding: false,
+      ...fighter, x, lift: echoLift(fighter), facing: echo.facing, attack: echo, guarding: false,
       crouching: false, walking: false, parry: 0, feedback: null,
     }, round.elapsed, true)
     ctx.restore()
@@ -234,11 +245,11 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
   for (const fighter of roster) {
     drawBox(hurtbox(fighter), '#a0fff638', '#b2eee6')
     if (fighter.attack && attackPhase(fighter.attack) === 'active') {
-      drawBox(strikeZone(fighter.name, fighter.x, fighter.attack), '#ffb26b58', '#ffe19c')
+      drawBox(strikeZone(fighter.name, fighter.x, fighter.attack, fighter.lift), '#ffb26b58', '#ffe19c')
     }
     const x = echoPosition(fighter)
     if (fighter.echo && x !== null && attackPhase(fighter.echo) === 'active') {
-      drawBox(strikeZone(fighter.name, x, fighter.echo), '#dfb8ff58', '#f1dbff')
+      drawBox(strikeZone(fighter.name, x, fighter.echo, echoLift(fighter)), '#dfb8ff58', '#f1dbff')
     }
   }
 }
