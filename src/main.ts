@@ -3,6 +3,16 @@ import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRo
 import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, scoreRound, type Match } from './game/match'
 import {
+  advanceArcadeRun,
+  applyRunToRecord,
+  createArcadeRun,
+  currentArcadeBout,
+  loadArcadeRecord,
+  retryArcadeBout,
+  saveArcadeRecord,
+  type ArcadeRun,
+} from './game/arcade'
+import {
   createCalloutState,
   createComboState,
   createDamageTrail,
@@ -69,6 +79,10 @@ const titleFooter = get('title-footer')
 const titleStageName = get('title-stage-name')
 const titleStageMood = get('title-stage-mood')
 const titleStagesNav = get('title-stages')
+const arcadeLadder = get('arcade-ladder')
+const arcadeBoutLabel = get('arcade-bout-label')
+const arcadeSteps = get('arcade-steps')
+const arcadeStreakLabel = get('arcade-streak-label')
 const detail = get('round-detail')
 const actions = get('round-actions')
 const chooser = get('fighter-select')
@@ -132,12 +146,14 @@ const drillInstructions = {
 
 let screen: Screen = 'title'
 let settingsFrom: Exclude<Screen, 'settings'> = 'title'
-let selection: 'match' | 'practice' = 'match'
+let selection: 'arcade' | 'match' | 'practice' = 'match'
 let selected: FighterName = 'Lira'
 let rival = defaultRival(selected)
 let choosingOpponent = false
 let preview: FighterName = selected
 let match: Match | null = null
+let arcade: ArcadeRun | null = null
+let arcadeRecord = loadArcadeRecord()
 let stagePick: StagePick | null = null
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
@@ -207,6 +223,7 @@ function showMessage(heading: string, description: string, buttons: Action[] = [
 
 function openMenu() {
   match = null
+  arcade = null
   stagePick = null
   round = createRound(selected)
   showScreen('home')
@@ -214,6 +231,7 @@ function openMenu() {
 
 function openTitle() {
   match = null
+  arcade = null
   stagePick = null
   round = createRound(selected)
   showScreen('title')
@@ -228,6 +246,7 @@ function chooseFighter(mode = selection) {
   selection = mode
   choosingOpponent = false
   match = null
+  arcade = null
   stagePick = null
   round = createRound(selected)
   previewFighter(selected)
@@ -266,7 +285,10 @@ function setFighter(fighter: FighterName) {
   }
   selected = fighter
   rival = defaultRival(fighter)
-  if (selection === 'match') {
+  if (selection === 'arcade') {
+    arcade = createArcadeRun(fighter, cpuDifficulty)
+    openArcadeBout()
+  } else if (selection === 'match') {
     round = createRound(fighter, false, rival)
     pickMatchStage()
     showScreen('faceoff')
@@ -278,11 +300,56 @@ function setFighter(fighter: FighterName) {
   }
 }
 
-function pickMatchStage() {
-  const stage = randomStage()
+function openArcadeBout() {
+  if (!arcade) return
+  match = null
+  const bout = currentArcadeBout(arcade)
+  rival = bout.rival
+  round = createRound(arcade.player, false, bout.rival)
+  pickMatchStage(bout.stage)
+  showScreen('faceoff')
+}
+
+function retryCurrentArcadeBout() {
+  if (!arcade) return
+  arcade = retryArcadeBout(arcade)
+  startMatch()
+}
+
+function renderArcadeLadder() {
+  const run = arcade
+  const visible = Boolean(run) && (screen === 'faceoff' || screen === 'matchResult')
+  arcadeLadder.hidden = !visible
+  if (!visible || !run) return
+  const bout = currentArcadeBout(run)
+  const total = run.bouts.length
+  const cleared = run.status === 'cleared'
+  const advancing = screen === 'matchResult' && !cleared && match?.winner === run.player
+  arcadeLadder.dataset.final = String(cleared || bout.final)
+  const boutText = bout.final
+    ? `Final bout · ${run.index + 1} of ${total}`
+    : `Bout ${run.index + 1} of ${total}`
+  arcadeBoutLabel.textContent = cleared
+    ? `Gauntlet cleared · ${total} of ${total}`
+    : advancing ? `Next · ${boutText}` : boutText
+  arcadeStreakLabel.textContent = run.streak > 0
+    ? `Streak ${run.streak}`
+    : arcadeRecord.bestStreak > 0 ? `Best ${arcadeRecord.bestStreak}` : 'Streak 0'
+  arcadeSteps.replaceChildren(...run.bouts.map((entry, idx) => {
+    const li = document.createElement('li')
+    const state = cleared || idx < run.index ? 'done' : idx === run.index ? 'current' : 'upcoming'
+    li.dataset.state = state
+    li.title = `${idx + 1}. ${entry.rival} · ${stageNames[entry.stage]}`
+    li.append(document.createElement('span'))
+    return li
+  }))
+}
+
+function pickMatchStage(fixedStage?: StageId) {
+  const stage = fixedStage ?? randomStage()
   const pick: StagePick = { stage: null, revealedAt: 0 }
   stagePick = pick
-  const pause = preferences.reduced.checked ? 0 : 320
+  const pause = preferences.reduced.checked || fixedStage ? 0 : 320
   void Promise.all([preloadStage(stage), new Promise(resolve => setTimeout(resolve, pause))]).then(([ready]) => {
     if (stagePick !== pick) return
     pick.stage = ready ? stage : DEFAULT_STAGE
@@ -452,6 +519,7 @@ function showScreen(next: Screen, focus = true) {
   chooser.hidden = screen !== 'select'
   arena.tabIndex = screen === 'playing' ? 0 : -1
   showRoundHud()
+  renderArcadeLadder()
 
   const goHome: Action = ['Main menu', openMenu]
   if (screen === 'playing') {
@@ -463,14 +531,24 @@ function showScreen(next: Screen, focus = true) {
   } else if (titleScreen) {
     showMessage('Sikdo', 'Read the strike, parry the moment, and leave an Echo across the waters and towns of the islands.', [['Play', play], ['Settings', openSettings]])
   } else if (screen === 'home') {
+    const arcadeHint = arcadeRecord.clears > 0 || arcadeRecord.bestStreak > 0
+      ? `5-arena gauntlet · Best streak ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`
+      : 'Battle through all 5 Philippine arenas in sequence'
     showMessage('Choose a mode', '', [
+      ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint],
       ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU in a random arena`],
       ['Practice', () => chooseFighter('practice'), 'Try jumps, moves, and Alingawngaw'],
       ['Title screen', openTitle],
     ])
   } else if (screen === 'select') {
     for (const choice of chooser.querySelectorAll('button')) {
-      choice.hidden = choosingOpponent && choice.dataset.fighter === selected
+      const name = choice.dataset.fighter as FighterName
+      choice.hidden = choosingOpponent && name === selected
+      const roleSpan = choice.querySelector('span')
+      if (roleSpan) {
+        const clearedMark = selection === 'arcade' && arcadeRecord.clearedFighters.includes(name) ? ' · Arcade cleared' : ''
+        roleSpan.textContent = fighters[name].role + clearedMark
+      }
     }
     showMessage(choosingOpponent ? 'Choose opponent' : 'Choose your fighter', '')
   } else if (screen === 'faceoff') {
@@ -485,9 +563,9 @@ function showScreen(next: Screen, focus = true) {
       line.append(label, quote)
       return line
     }))
-    showMessage(selected + ' vs ' + round.opponent.name, 'Picking arena…', [
-      ['Begin duel', startMatch], ['Change opponent', chooseOpponent],
-    ])
+    showMessage(selected + ' vs ' + round.opponent.name, 'Picking arena…', arcade
+      ? [['Begin bout', startMatch], ['Change fighter', () => chooseFighter('arcade')]]
+      : [['Begin duel', startMatch], ['Change opponent', chooseOpponent]])
     showPickedStage()
   } else if (screen === 'practice') {
     const mode = trainingMode()
@@ -519,9 +597,35 @@ function showScreen(next: Screen, focus = true) {
       const opponent = round.opponent.name
       score.textContent = (wins[player] ?? 0) + '–' + (wins[opponent] ?? 0)
       get('result-score').replaceChildren(player, score, opponent)
-      showMessage(winner + ' wins', 'Match result · ' + reason, [
-        ['Rematch', startMatch], ['Change fighter', () => chooseFighter('match')], goHome,
-      ])
+      if (arcade) {
+        if (arcade.status === 'cleared') {
+          const runNote = arcade.continues === 0
+            ? 'Undefeated'
+            : `${arcade.continues} ${arcade.continues === 1 ? 'retry' : 'retries'}`
+          showMessage(
+            'Arcade cleared',
+            `${player} conquered all ${arcade.bouts.length} arenas · ${runNote} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`,
+            [['New Arcade run', () => setFighter(player)], ['Change fighter', () => chooseFighter('arcade')], goHome],
+          )
+        } else if (winner === player) {
+          showMessage(
+            player + ' advances',
+            `Bout ${arcade.index} of ${arcade.bouts.length} cleared · Streak ${arcade.streak}`,
+            [['Next bout', openArcadeBout], goHome],
+          )
+        } else {
+          const bout = currentArcadeBout(arcade)
+          showMessage(
+            winner + ' stops the run',
+            `Bout ${arcade.index + 1} of ${arcade.bouts.length} · ${stageNames[bout.stage]}`,
+            [['Retry bout', retryCurrentArcadeBout], ['Restart ladder', () => setFighter(player)], goHome],
+          )
+        }
+      } else {
+        showMessage(winner + ' wins', 'Match result · ' + reason, [
+          ['Rematch', startMatch], ['Change fighter', () => chooseFighter('match')], goHome,
+        ])
+      }
     } else {
       showMessage(result.winner ? result.winner + ' wins round ' + match!.roundNumber : 'Round drawn', reason, [
         [result.winner ? 'Next round' : 'Replay round', continueMatch], goHome,
@@ -567,7 +671,7 @@ for (const category of categories) {
 menuButton.addEventListener('click', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause()
   else if (screen === 'select') backFromSelection()
-  else if (screen === 'faceoff') chooseFighter('match')
+  else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
   else openSettings()
 })
 get('reset').addEventListener('click', preparePractice)
@@ -660,7 +764,7 @@ window.addEventListener('keydown', (event) => {
     if (screen === 'settings') closeSettings()
     else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
     else if (screen === 'select') backFromSelection()
-    else if (screen === 'faceoff') chooseFighter('match')
+    else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
     else if (screen === 'home') openTitle()
     else if (screen !== 'title') openMenu()
     return
@@ -721,7 +825,7 @@ function step() {
   }
   const training = trainingMode()
   const opponent = frozen ? idleInput : !round.practice
-    ? sparringInput(round, cpuDifficulty)
+    ? sparringInput(round, arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty)
     : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
   const roster = [round.player, round.opponent]
   const sample = ({ x, lift, stride, velocity }: Fighter) => ({ x, lift, stride, velocity })
@@ -787,10 +891,20 @@ function step() {
       koBanner.textContent = koFinish.label
       koBanner.hidden = false
     } else {
-      scoreRound(match)
-      showScreen(match.status === 'finished' ? 'matchResult' : 'roundResult')
+      completeRound()
     }
   }
+}
+
+function completeRound() {
+  if (!match) return
+  scoreRound(match)
+  if (match.status === 'finished' && arcade && match.winner === arcade.player) {
+    arcade = advanceArcadeRun(arcade)
+    arcadeRecord = applyRunToRecord(arcadeRecord, arcade)
+    saveArcadeRecord(arcadeRecord)
+  }
+  showScreen(match.status === 'finished' ? 'matchResult' : 'roundResult')
 }
 
 function renderFighter(
@@ -880,8 +994,7 @@ function frame(now: number) {
     if (elapsedKo >= koFinish.duration) {
       koFinish = null
       koBanner.hidden = true
-      scoreRound(match)
-      showScreen(match.status === 'finished' ? 'matchResult' : 'roundResult')
+      completeRound()
     }
   }
   if (screen === 'playing' || screen === 'countdown') {
@@ -1014,8 +1127,8 @@ function setCpuDifficulty(next: Difficulty, persist = true) {
     try { localStorage.setItem('sikdo:difficulty', next) } catch { /* session only */ }
   }
   if (screen === 'home') {
-    const hint = actions.querySelector('button span')
-    if (hint) hint.textContent = `Fight ${difficultyLabels[cpuDifficulty]} CPU in a random arena`
+    const quickMatchHint = actions.querySelectorAll('button span')[1]
+    if (quickMatchHint) quickMatchHint.textContent = `Fight ${difficultyLabels[cpuDifficulty]} CPU in a random arena`
   }
 }
 
