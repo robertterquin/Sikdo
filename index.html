@@ -8,7 +8,7 @@
   </head>
   <body>
     <main id="game-view">
-      <header class="masthead">
+      <header class="masthead" id="masthead" hidden>
         <div>
           <h1>Sikdo</h1>
           <p>Filipino 2D fighter</p>
@@ -37,9 +37,10 @@
         <div class="stage">
           <canvas id="arena" width="1000" height="563" tabindex="0" aria-label="Lumang Pantalan fighting arena" aria-describedby="keyboard-controls"></canvas>
           <div id="fight-cue" class="fight-cue" aria-hidden="true" hidden></div>
-          <div class="round-overlay" id="round-overlay">
-            <section class="round-card" aria-labelledby="round-title">
-              <h2 id="round-title" tabindex="-1">Sikdo</h2>
+          <div class="round-overlay show-title" id="round-overlay">
+            <section class="round-card" aria-labelledby="title-wordmark">
+              <h1 id="title-wordmark">Sikdo</h1>
+              <h2 id="round-title" tabindex="-1" hidden></h2>
               <p id="round-detail"></p>
               <div id="faceoff-lines" class="faceoff-lines" hidden>
                 <p><strong>Lira</strong> <span lang="fil">“May liham akong kailangang maihatid.”</span></p>
@@ -107,6 +108,7 @@
               </div>
               <div id="round-actions" class="round-actions"></div>
             </section>
+            <p id="title-location">Lumang Pantalan</p>
           </div>
         </div>
       </section>

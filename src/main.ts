@@ -41,6 +41,7 @@ function resizeArena() {
 const hitboxes = get<HTMLInputElement>('hitboxes')
 const overlay = get('round-overlay')
 const title = get('round-title')
+const wordmark = get('title-wordmark')
 const detail = get('round-detail')
 const actions = get('round-actions')
 const chooser = get('fighter-select')
@@ -61,7 +62,7 @@ const meters = {
   Dangal: { text: get('right-health'), bar: get('right-meter'), charge: get('right-charge'), score: get('right-score') },
 }
 
-type Screen = 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
+type Screen = 'title' | 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void]
 
 const held = new Set<string>()
@@ -79,8 +80,8 @@ const drillInstructions = {
   complete: 'Drill complete. Use Reset practice to run it again.',
 }
 
-let screen: Screen = 'home'
-let settingsFrom: Exclude<Screen, 'settings'> = 'home'
+let screen: Screen = 'title'
+let settingsFrom: Exclude<Screen, 'settings'> = 'title'
 let selection: 'match' | 'practice' = 'match'
 let selected: FighterName = 'Lira'
 let match: Match | null = null
@@ -116,12 +117,18 @@ function openMenu() {
   showScreen('home')
 }
 
-function launchMode(mode: typeof selection) {
+function openTitle() {
+  match = null
+  round = createRound(selected)
+  showScreen('title')
+}
+
+function play() {
   if (!triedLaunchFullscreen) {
     triedLaunchFullscreen = true
     if (document.fullscreenElement !== view) void changeFullscreen(true, false)
   }
-  chooseFighter(mode)
+  openMenu()
 }
 
 function chooseFighter(mode = selection) {
@@ -226,9 +233,16 @@ function showRoundScore() {
 function showScreen(next: Screen, focus = true) {
   screen = next
   resetInput()
-  const menu = screen === 'home' || screen === 'select' || screen === 'faceoff'
+  const titleScreen = screen === 'title'
+  const menu = titleScreen || screen === 'home' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
+  wordmark.hidden = !titleScreen
+  title.hidden = titleScreen
+  title.parentElement!.setAttribute('aria-labelledby', titleScreen ? wordmark.id : title.id)
+  get('masthead').hidden = titleScreen
+  get('title-location').hidden = !titleScreen
   get('scoreboard').hidden = menu || settings
+  overlay.classList.toggle('show-title', titleScreen)
   settingsPanel.hidden = !settings
   overlay.classList.toggle('show-settings', settings)
   get('practice-controls').hidden = !settings || !round.practice
@@ -253,9 +267,11 @@ function showScreen(next: Screen, focus = true) {
   }
   if (settings) {
     showMessage('Settings', '', [['Back', closeSettings]])
+  } else if (titleScreen) {
+    showMessage('Sikdo', '', [['Play', play], ['Settings', openSettings]])
   } else if (screen === 'home') {
     showMessage('Choose a mode', 'Fight at Lumang Pantalan or practice Alingawngaw.', [
-      ['Quick Match', () => launchMode('match')], ['Practice', () => launchMode('practice')],
+      ['Quick Match', () => chooseFighter('match')], ['Practice', () => chooseFighter('practice')], ['Title screen', openTitle],
     ])
   } else if (screen === 'select') {
     showMessage('Choose your fighter', selection === 'match' ? 'The CPU plays the other fighter.' : 'Use either fighter in Practice.', [goHome])
@@ -370,6 +386,11 @@ fullscreenButton.addEventListener('click', () => {
 })
 
 window.addEventListener('keydown', (event) => {
+  if (screen === 'title' && event.code === 'Enter' && event.target === document.body && !event.repeat) {
+    event.preventDefault()
+    play()
+    return
+  }
   if (event.code === 'KeyP' || event.code === 'Escape') {
     if ((event.target as HTMLElement).matches('select') || event.repeat) return
     if (event.code === 'Escape' && document.fullscreenElement === view) return
@@ -378,7 +399,8 @@ window.addEventListener('keydown', (event) => {
     if (screen === 'settings') closeSettings()
     else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
     else if (screen === 'faceoff') chooseFighter('match')
-    else if (screen !== 'home') openMenu()
+    else if (screen === 'home') openTitle()
+    else if (screen !== 'title') openMenu()
     return
   }
   if (screen !== 'playing' || event.altKey || event.ctrlKey || event.metaKey || !gameKeys.has(event.code)) return
@@ -486,7 +508,8 @@ function frame(now: number) {
   drawArena(canvas, round, {
     hitboxes: hitboxes.checked && screen === 'playing',
     reduced: preferences.reduced.checked,
-    faceoff: screen === 'home' || screen === 'select' || screen === 'faceoff',
+    scene: screen === 'title' ? 'title'
+      : screen === 'home' || screen === 'select' || screen === 'faceoff' ? 'faceoff' : 'duel',
   })
   renderFighter(round.player)
   renderFighter(round.opponent)
@@ -516,5 +539,5 @@ audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true })
 window.addEventListener('keydown', () => audio.unlock(), { once: true })
-showScreen('home', false)
+showScreen('title', false)
 requestAnimationFrame(frame)

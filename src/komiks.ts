@@ -82,7 +82,7 @@ function tintEcho(sheet: HTMLImageElement, frame: Frame, x: number, y: number, w
 }
 
 export function drawKomiksFighter(
-  ctx: CanvasRenderingContext2D, fighter: Fighter, pose: Pose, ghost: boolean, portrait: boolean,
+  ctx: CanvasRenderingContext2D, fighter: Fighter, pose: Pose, ghost: boolean, figureScale: number,
 ) {
   const sheet = sheets[fighter.name]
   if (!sheet.complete || !sheet.naturalWidth) return false
@@ -92,7 +92,7 @@ export function drawKomiksFighter(
   const w = endX - x + spritePadding * 2
   const h = bottom - y + spritePadding * 2
   const ready = frames[fighter.name].ready
-  const scale = fighters[fighter.name].height / (ready[3] - ready[1]) * (portrait ? 1.62 : 1)
+  const scale = fighters[fighter.name].height / (ready[3] - ready[1]) * figureScale
   const left = (x - footCenter - spritePadding) * scale
   const top = (y - bottom - spritePadding) * scale
   const tinted = ghost ? tintEcho(sheet, frame, x - spritePadding, y - spritePadding, w, h) : null

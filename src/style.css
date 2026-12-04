@@ -399,3 +399,98 @@ body { overflow: hidden; }
 @media (max-width: 410px) {
   .settings-panel { grid-template-columns: 1fr; }
 }
+
+.stage:has(.show-title) { background: #13262d; }
+
+.round-overlay.show-title {
+  display: block;
+  padding: 0;
+  background:
+    linear-gradient(90deg, #10232bf5 0%, #13262dd9 26%, #17272d53 43%, #13232900 59%),
+    linear-gradient(180deg, #12232a00 70%, #101e2490 100%);
+}
+
+.stage[data-menu="true"] .show-title .round-card {
+  position: absolute;
+  top: calc(var(--arena-top, 0px) + var(--arena-width, 100vw) * .18);
+  left: max(22px, calc((100% - var(--arena-width, 100vw)) / 2 + var(--arena-width, 100vw) * .061));
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+.show-title #title-wordmark {
+  margin: 0;
+  color: #f1dcb0;
+  font-family: "Avenir Next Condensed", "Avenir Next", sans-serif;
+  font-size: clamp(78px, calc(var(--arena-width, 100vw) * .14), 224px);
+  font-weight: 900;
+  letter-spacing: -0.042em;
+  line-height: .76;
+}
+
+.show-title #round-detail:empty { display: none; }
+
+.show-title .round-actions {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  gap: 9px;
+  margin: clamp(26px, calc(var(--arena-width, 100vw) * .048), 77px) 0 0 6px;
+}
+
+.show-title .round-actions > button:first-child {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  width: clamp(136px, 13.5vw, 216px);
+  min-height: 54px;
+  border-color: transparent;
+  background: #e9b56e;
+  font-size: 20px;
+}
+
+.show-title .round-actions > button:first-child::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: rotate(45deg);
+}
+
+.show-title .round-actions > button:first-child:hover { background: var(--gold); }
+
+.show-title .round-actions > button + button {
+  padding: 7px 0;
+  border-color: transparent;
+  background: transparent;
+  color: #f1dcb0;
+  font-size: 18px;
+}
+
+.show-title .round-actions > button + button:hover { text-decoration: underline; }
+
+#title-location {
+  position: absolute;
+  right: max(16px, calc((100% - var(--arena-width, 100vw)) / 2 + var(--arena-width, 100vw) * .047));
+  bottom: calc(var(--arena-top, 0px) + var(--arena-width, 100vw) * .028);
+  margin: 0;
+  color: #f1dcb0;
+  font-size: clamp(13px, 1.1vw, 17px);
+}
+
+@media (max-aspect-ratio: 6 / 5) {
+  .stage[data-menu="true"] .show-title .round-card { top: max(36px, calc(var(--arena-top, 0px) - 85px)); }
+  #title-location { bottom: max(14px, calc(var(--arena-top, 0px) - 30px)); }
+}
+
+@media (max-height: 440px) {
+  .show-title #title-wordmark { font-size: clamp(62px, 21vh, 93px); }
+  .show-title .round-actions { margin-top: 19px; }
+  .show-title .round-actions > button:first-child { min-height: 42px; }
+}

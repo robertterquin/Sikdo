@@ -1,5 +1,5 @@
 import { createArt, type Pose } from './art'
-import { arena, attackPhase, echoPosition, hurtbox, strikeZone, type Fighter, type Rect, type Round } from './combat'
+import { arena, attackPhase, createRound, echoPosition, hurtbox, strikeZone, type Fighter, type Rect, type Round } from './combat'
 import { fighters } from './moves'
 import { artDensity, camera } from './resolution'
 import { drawKomiksFighter, drawKomiksHarbor } from './komiks'
@@ -18,7 +18,7 @@ function fallbackArt(ctx: CanvasRenderingContext2D) {
 }
 const spriteScale = { Lira: 0.53, Dangal: 0.59 }
 
-type RenderOptions = { hitboxes: boolean; reduced: boolean; faceoff: boolean }
+type RenderOptions = { hitboxes: boolean; reduced: boolean; scene: 'title' | 'faceoff' | 'duel' }
 
 function poseFor(fighter: Fighter, tick: number): Pose {
   if (fighter.feedback?.kind === 'hit') return 'hurt'
@@ -42,12 +42,12 @@ function line(ctx: CanvasRenderingContext2D, points: [number, number][], color: 
   ctx.stroke()
 }
 
-function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: number, ghost: boolean, portrait = false) {
+function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: number, ghost: boolean, figureScale = 1) {
   const pose = poseFor(fighter, tick)
-  if (drawKomiksFighter(ctx, fighter, pose, ghost, portrait)) return
+  if (drawKomiksFighter(ctx, fighter, pose, ghost, figureScale)) return
 
   const art = fallbackArt(ctx)
-  const scale = spriteScale[fighter.name] * (portrait ? 1.62 : 1)
+  const scale = spriteScale[fighter.name] * figureScale
   const sprite = art.sprite(fighter.name, pose, ghost, ctx.getTransform().a * scale)
   const { width, height, x, y } = art.cell
   const foot = arena.floor - fighter.lift
@@ -132,8 +132,41 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
   ctx.save()
   ctx.translate(0, cameraOffset)
-  drawCombatants(ctx, round, options)
+  if (options.scene === 'title') drawTitleCast(ctx)
+  else drawCombatants(ctx, round, options)
   ctx.restore()
+}
+
+const titleFighters = createRound('Lira')
+const titleLira = { ...titleFighters.player, x: 491, lift: -18, guarding: true }
+const titleDangal = { ...titleFighters.opponent, x: 856, lift: -19 }
+const titleEcho: Fighter = {
+  ...titleFighters.player, x: 634, lift: -18,
+  attack: {
+    move: fighters.Lira.moves.light, x: 634, facing: 1,
+    age: fighters.Lira.moves.light.startup, contact: null, comboQueued: false,
+  },
+}
+
+function drawTitleCast(ctx: CanvasRenderingContext2D) {
+  ctx.save()
+  for (const fighter of [titleLira, titleDangal]) {
+    ctx.beginPath()
+    ctx.fillStyle = '#17262b68'
+    ctx.ellipse(fighter.x, arena.floor - fighter.lift, fighter.name === 'Lira' ? 80 : 98, 7, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.beginPath()
+  ctx.strokeStyle = '#d3b1f6a8'
+  ctx.lineWidth = 1.5
+  ctx.ellipse(titleEcho.x, arena.floor - titleEcho.lift + 1, 61, 7, 0, 0, Math.PI * 2)
+  ctx.stroke()
+
+  ctx.globalAlpha = .66
+  drawCharacter(ctx, titleEcho, 0, true, 2.05)
+  ctx.restore()
+  drawCharacter(ctx, titleLira, 0, false, 2.12)
+  drawCharacter(ctx, titleDangal, 0, false, 2.04)
 }
 
 function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
@@ -142,10 +175,10 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
   }
 
   const roster = [round.player, round.opponent].sort((a, b) => a.x - b.x)
-  if (options.faceoff) {
+  if (options.scene === 'faceoff') {
     roster.forEach((fighter, index) => drawCharacter(ctx, {
       ...fighter, x: index === 0 ? arena.width * .19 : arena.width * .81, lift: -32,
-    }, 0, false, true))
+    }, 0, false, 1.62))
     return
   }
 
