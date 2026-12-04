@@ -167,3 +167,29 @@ Run an early test with five people if available. Watch them play one round befor
 | Art production outpaces combat tuning | Approve one exchange and one stage frame first. Produce the rest of the sprite set after the required poses and timing are clear. |
 
 **Approve before implementation:** two playable fighters, one harbor arena, desktop keyboard for the first playtest, Quick Match against the CPU, and Practice. Approve the Echo’s recorded position and facing, its one-charge limit, and its use of the original guard type. The provisional dash input, frame values, damage, arena width, and CPU reaction delay belong to playtesting. The title, character names, and arena names are working names until the presentation is approved.
+
+## Roster expansion plan (5 → 10 fighters)
+
+All additional fighters stay grounded in Sikdo’s interconnected Philippine river-port and town world, matching the existing cast’s visual grammar: practical weathered working clothes (rolled-sleeve wrap tunics, dark charcoal cropped trousers, woven *hablon* sashes or aprons, leather sandals), muted earthy komiks pigments, realistic human proportions, and everyday trade tools as weapons.
+
+### Current playable roster (5)
+
+| Fighter | Trade | Home arena | Weapon | Core playstyle |
+|---|---|---|---|---|
+| **Lira** | Port courier | Lumang Pantalan | Arnis baton | Fast close-range rushdown + wind projectile |
+| **Dangal** | Harbor guard | Lumang Pantalan | Watchman bamboo staff | Long-reach spacing & defensive anchor |
+| **Sela** | Boatwright | Pamilihan sa Gabi | Caulking wooden mallet | Agile mid-range footwork & forward pressure |
+| **Simo** | Dock porter | Bakuran ng Gilingan | Wrapped fists | Heavyweight close-range grappler (`Karga` throw) |
+| **Ines** | Procession drummer | Plasa ng Bayan | Fiesta drum & mallets | Delayed-timing rhythm mixups & overhead control |
+
+### Approved next five fighters (for art production & implementation)
+
+| Fighter | Trade | Home arena | Weapon | Palette & costume notes | Archetype & signature ability (`I`) |
+|---|---|---|---|---|---|
+| **Belen** | Sugar-mill blacksmith (*Panday*) | Bakuran ng Gilingan | Short forging hammer & iron tongs | Charcoal linen rolled-sleeve tunic, heavy scorched leather apron, burnt-copper sash | Heavy counter-hitter — **Pukpok sa Palihan** (high-impact downward guard-crusher) |
+| **Kiko** | River ferryman (*Bankero*) | Lumang Pantalan | Wooden *bangka* paddle & coiled net | Muted sea-pine wrap shirt, sun-weathered waist tie, optional rolled cuff trousers | Mid-range pull & sweep zoner — **Hila ng Lambat** (weighted net snare that tugs rivals in) |
+| **Mina** | Night-market weaver (*Manghahabi*) | Pamilihan sa Gabi | Twin smooth wooden shuttle-sticks | Muted moss-olive wrap blouse, long woven *hablon* loom sash, braided bun with wooden pin | Parry & counter-stance specialist — **Balik-Sikdo** (cross-stick counter stance) |
+| **Aris** | Town night watchman (*Sereno*) | Plasa ng Bayan | Brass-capped nightstick & lantern hook | Bone-cream *camisa de chino*, muted wine-brown vest, braided leather belt | Precision whiff-punisher — **Ronda** (long lunging hook-strike that catches startups) |
+| **Tala** | Highland rice-terrace runner (*Tagapag-ani*) | Hagdan ng Palayan | Curved wooden harvesting pole | Muted clay-gold & slate-green rain-cape wrap, bound calves, light agile stance | Aerial & mobility specialist — **Bugso ng Hangin** (diagonal air-vault leaving an airborne Echo) |
+
+**Art production reference:** Generate each fighter’s `*-showcase.webp` and 12-pose `*-komiks.webp` sprite sheet using `lira-showcase.webp` and `dangal-showcase.webp` as direct style references so line weight, shading, skin warmth, and weathered fabric textures match seamlessly across all 10 fighters.
