@@ -105,6 +105,8 @@ let drill = startDrill()
 let pausedFrom: 'playing' | 'countdown' = 'playing'
 let countdown = 0
 let lastFrame: number | null = null
+let lastWeatherFrame: number | null = null
+let weatherTime = 0
 let accumulated = 0
 let previousMotion: [MovementSample, MovementSample] | null = null
 
@@ -661,10 +663,16 @@ function frame(now: number) {
     }
   }
 
+  const reduced = preferences.reduced.checked
+  if (!reduced && screen !== 'paused' && screen !== 'settings' && !document.hidden && lastWeatherFrame !== null) {
+    weatherTime += Math.min(50, now - lastWeatherFrame) / 1000
+  }
+  lastWeatherFrame = now
   const scene = screen === 'settings' ? settingsFrom : screen
   drawArena(canvas, round, {
     hitboxes: hitboxes.checked && screen === 'playing',
-    reduced: preferences.reduced.checked,
+    reduced,
+    weatherTime: reduced ? undefined : weatherTime,
     motion: screen === 'playing' && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
       : undefined,

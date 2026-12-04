@@ -22,6 +22,7 @@ export type MovementSample = Pick<Fighter, 'x' | 'lift' | 'stride'>
 type RenderOptions = {
   hitboxes: boolean
   reduced: boolean
+  weatherTime?: number
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
   featured?: FighterName | null
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
@@ -186,7 +187,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
 
 export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
   const cameraOffset = camera.height - arena.height
-  if (!drawKomiksHarbor(ctx)) {
+  if (!drawKomiksHarbor(ctx, options.weatherTime)) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
