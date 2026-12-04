@@ -7,6 +7,7 @@ import { drawStage } from './stage-art'
 import type { StageId } from './stages'
 
 const ink = '#172834'
+const duelFighterScale = 1.25
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined
 
@@ -153,15 +154,17 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, r
 
 function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boolean) {
   const contact = fighter.feedback
-  const front = fighter.x + fighter.facing * (fighters[fighter.name].width / 2 + 12)
-  const y = arena.floor - fighter.lift - (fighter.crouching ? 49 : 79)
+  const frontOffset = fighter.facing * (fighters[fighter.name].width / 2 + 12)
+  const front = fighter.x + frontOffset
+  const guardFront = fighter.x + frontOffset * duelFighterScale
+  const y = arena.floor - fighter.lift - (fighter.crouching ? 49 : 79) * duelFighterScale
   if (fighter.guarding || fighter.parry > 0) {
     const direction = fighter.facing
     ctx.beginPath()
     ctx.strokeStyle = '#e3eee0'
     ctx.lineWidth = 2
-    ctx.moveTo(front, y - 18)
-    ctx.quadraticCurveTo(front + 24 * direction, y, front, y + 20)
+    ctx.moveTo(guardFront, y - 18)
+    ctx.quadraticCurveTo(guardFront + 24 * direction, y, guardFront, y + 20)
     ctx.stroke()
   }
   if (!reduced && fighter.attack?.move.trajectory === 'antiAir' && attackPhase(fighter.attack) === 'active') {
@@ -179,11 +182,11 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
     flash(ctx, front, height, fighter.name === 'Lira' ? '#a9e8ea' : '#efb57b', .38)
   }
   if (contact?.kind === 'parry' && contact.ticks > 5) {
-    flash(ctx, front, y, '#ffdb80', reduced ? .54 : 1.15)
+    flash(ctx, guardFront, y, '#ffdb80', reduced ? .54 : 1.15)
   } else if (contact?.kind === 'block' && contact.ticks > 5) {
     const direction = fighter.facing
     const span = reduced ? 10 : 18
-    line(ctx, [[front, y - span], [front + span * direction, y], [front, y + span]], '#bce7ef', reduced ? 2 : 3)
+    line(ctx, [[guardFront, y - span], [guardFront + span * direction, y], [guardFront, y + span]], '#bce7ef', reduced ? 2 : 3)
   } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 7) {
     flash(ctx, fighter.x, y, contact.heavy ? '#ffc388' : '#f6e4bd', contact.heavy ? 1.15 : .63)
   }
@@ -280,23 +283,23 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
     ctx.beginPath()
     ctx.strokeStyle = '#efd8ff'
     ctx.lineWidth = 3
-    ctx.ellipse(x, arena.floor + 3, fighters[fighter.name].width * .88, 8, 0, 0, Math.PI * 2)
+    ctx.ellipse(x, arena.floor + 3, fighters[fighter.name].width * .88 * duelFighterScale, 8 * duelFighterScale, 0, 0, Math.PI * 2)
     ctx.stroke()
     ctx.save()
     ctx.globalAlpha = options.reduced ? .71 : echo.age < 0 ? .49 : .79
     drawCharacter(ctx, {
       ...fighter, x, lift: echoLift(fighter), facing: echo.facing, attack: echo, guarding: false,
       crouching: false, walking: false, dash: null, landing: 0, parry: 0, feedback: null,
-    }, true)
+    }, true, duelFighterScale)
     ctx.restore()
   }
 
   for (const fighter of roster) {
     ctx.beginPath()
     ctx.fillStyle = '#35453c88'
-    ctx.ellipse(fighter.x, arena.floor + 3, fighters[fighter.name].width * .77, 5, 0, 0, Math.PI * 2)
+    ctx.ellipse(fighter.x, arena.floor + 3, fighters[fighter.name].width * .77 * duelFighterScale, 5 * duelFighterScale, 0, 0, Math.PI * 2)
     ctx.fill()
-    drawCharacter(ctx, fighter, false)
+    drawCharacter(ctx, fighter, false, duelFighterScale)
     effects(ctx, fighter, options.reduced)
   }
   for (const fighter of roster) {
