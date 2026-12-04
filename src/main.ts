@@ -25,7 +25,7 @@ import {
   updateComboState,
   updateDamageTrail,
 } from './game/hud-state'
-import { FightAudio } from './audio/audio'
+import { FightAudio, isDecisiveRound } from './audio/audio'
 import { drawArena, type MovementSample } from './render/render'
 import { backingSize, camera } from './render/resolution'
 import { defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
@@ -552,6 +552,17 @@ function showRoundHud() {
   }
 }
 
+function updateTensionAudio() {
+  const isFinalArcadeBout = Boolean(arcade && currentArcadeBout(arcade).final)
+  const active = screen === 'playing' && !round.practice && !koFinish && isDecisiveRound(match, isFinalArcadeBout)
+  const urgent = active && (
+    round.player.health <= 30 ||
+    round.opponent.health <= 30 ||
+    secondsLeft(round) <= 15
+  )
+  audio.setTension(active, urgent)
+}
+
 function showScreen(next: Screen, focus = true) {
   screen = next
   resetInput()
@@ -595,6 +606,7 @@ function showScreen(next: Screen, focus = true) {
   }
   get('result-score').hidden = screen !== 'matchResult'
   audio.setActive(inFight, round.practice ? practiceStage : match?.stage)
+  updateTensionAudio()
   difficultyPicker.hidden = screen !== 'home'
   fighterPreview.hidden = screen !== 'select'
   chooser.hidden = screen !== 'select'
@@ -991,7 +1003,7 @@ function step() {
     const attackerMeter = attackerIndex === 0 ? playerMeter : opponentMeter
     if (fighter.feedback && fighter.feedback !== previous.feedback) {
       const { kind, heavy } = fighter.feedback
-      audio.play(kind, fighter.name, heavy)
+      audio.play(kind, kind === 'parry' ? fighter.name : attacker.name, heavy)
       if (kind === 'hit') {
         const viaEcho = Boolean(attacker.echo && attackPhase(attacker.echo) === 'active')
         const delta = previous.health - fighter.health
@@ -1013,7 +1025,8 @@ function step() {
       triggerCallout(defenderMeter.calloutState, 'echo')
     }
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
-      audio.play(fighter.attack?.move.projectile ? 'ability' : 'wind', fighter.name)
+      const isAbility = fighter.attack?.move === fighters[fighter.name].moves.ability
+      audio.play(isAbility ? 'ability' : 'wind', fighter.name)
     }
     if (!frozen && fighter.landing > previous.landing) audio.play('land', fighter.name)
     else if (!frozen) {
@@ -1037,9 +1050,12 @@ function step() {
       }
       koBanner.textContent = koFinish.label
       koBanner.hidden = false
+      updateTensionAudio()
     } else {
       completeRound()
     }
+  } else {
+    updateTensionAudio()
   }
 }
 

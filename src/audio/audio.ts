@@ -1,4 +1,5 @@
 import type { FighterName } from '../game/moves'
+import type { Match } from '../game/match'
 import { footworkProfiles } from '../game/footwork'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
@@ -10,6 +11,219 @@ const ambienceProfiles = {
   plaza: { cutoff: 950, volume: .041 },
 } satisfies Record<StageId, { cutoff: number; volume: number }>
 
+export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum'
+
+export type HitLayer = {
+  burstFreq: number
+  burstQ: number
+  burstDuration: number
+  burstVolume: number
+  toneFrom: number
+  toneTo: number
+  toneDuration: number
+  toneVolume: number
+  toneShape: OscillatorType
+  overtoneFrom?: number
+  overtoneTo?: number
+  overtoneDuration?: number
+  overtoneVolume?: number
+  overtoneShape?: OscillatorType
+  secondaryBurstFreq?: number
+  secondaryBurstQ?: number
+  secondaryBurstDuration?: number
+  secondaryBurstVolume?: number
+  secondaryBurstDelay?: number
+}
+
+export type WeaponAudioProfile = {
+  timbre: WeaponTimbre
+  wind: { freq: number; q: number; duration: number; volume: number }
+  lightHit: HitLayer
+  heavyHit: HitLayer
+  block: {
+    burstFreq: number
+    burstQ: number
+    burstDuration: number
+    burstVolume: number
+    toneFrom: number
+    toneTo: number
+    toneDuration: number
+    toneVolume: number
+    toneShape: OscillatorType
+  }
+  ability: {
+    burstFreq: number
+    burstQ: number
+    burstDuration: number
+    burstVolume: number
+    toneFrom: number
+    toneTo: number
+    toneDuration: number
+    toneVolume: number
+    toneShape: OscillatorType
+    overtoneFrom?: number
+    overtoneTo?: number
+    overtoneDuration?: number
+    overtoneVolume?: number
+  }
+  parryTint: { from: number; to: number }
+}
+
+export const weaponAudioProfiles: Record<FighterName, WeaponAudioProfile> = {
+  // Crisp dry rattan stick (yantok) snap and crack
+  Lira: {
+    timbre: 'rattan',
+    wind: { freq: 1680, q: 1.1, duration: .095, volume: .14 },
+    lightHit: {
+      burstFreq: 2420, burstQ: 2.3, burstDuration: .052, burstVolume: .21,
+      toneFrom: 540, toneTo: 255, toneDuration: .072, toneVolume: .13, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 2150, burstQ: 2.1, burstDuration: .09, burstVolume: .23,
+      toneFrom: 430, toneTo: 155, toneDuration: .12, toneVolume: .17, toneShape: 'triangle',
+      secondaryBurstFreq: 2850, secondaryBurstQ: 2.6, secondaryBurstDuration: .045, secondaryBurstVolume: .13, secondaryBurstDelay: .022,
+    },
+    block: {
+      burstFreq: 2680, burstQ: 2.6, burstDuration: .055, burstVolume: .16,
+      toneFrom: 610, toneTo: 420, toneDuration: .065, toneVolume: .10, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 2180, burstQ: .85, burstDuration: .19, burstVolume: .19,
+      toneFrom: 440, toneTo: 265, toneDuration: .20, toneVolume: .12, toneShape: 'sine',
+      overtoneFrom: 660, overtoneTo: 420, overtoneDuration: .17, overtoneVolume: .05,
+    },
+    parryTint: { from: 1740, to: 1490 },
+  },
+  // Heavy hardwood harbor staff (tukod) deep thud
+  Dangal: {
+    timbre: 'staff',
+    wind: { freq: 560, q: .65, duration: .165, volume: .18 },
+    lightHit: {
+      burstFreq: 720, burstQ: .9, burstDuration: .09, burstVolume: .19,
+      toneFrom: 148, toneTo: 68, toneDuration: .12, toneVolume: .20, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 470, burstQ: .85, burstDuration: .155, burstVolume: .23,
+      toneFrom: 108, toneTo: 42, toneDuration: .20, toneVolume: .24, toneShape: 'triangle',
+      overtoneFrom: 216, overtoneTo: 92, overtoneDuration: .14, overtoneVolume: .09, overtoneShape: 'sine',
+    },
+    block: {
+      burstFreq: 1120, burstQ: 1.1, burstDuration: .085, burstVolume: .18,
+      toneFrom: 225, toneTo: 122, toneDuration: .11, toneVolume: .14, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 450, burstQ: .55, burstDuration: .32, burstVolume: .21,
+      toneFrom: 146, toneTo: 50, toneDuration: .24, toneVolume: .16, toneShape: 'triangle',
+      overtoneFrom: 96, overtoneTo: 42, overtoneDuration: .26, overtoneVolume: .10,
+    },
+    parryTint: { from: 1380, to: 1180 },
+  },
+  // Dense boatwright hardwood mallet (maso) hollow knock & thump
+  Sela: {
+    timbre: 'mallet',
+    wind: { freq: 1160, q: .9, duration: .115, volume: .15 },
+    lightHit: {
+      burstFreq: 1280, burstQ: 1.85, burstDuration: .068, burstVolume: .18,
+      toneFrom: 330, toneTo: 175, toneDuration: .095, toneVolume: .18, toneShape: 'triangle',
+      overtoneFrom: 560, overtoneTo: 410, overtoneDuration: .06, overtoneVolume: .06, overtoneShape: 'sine',
+    },
+    heavyHit: {
+      burstFreq: 960, burstQ: 1.75, burstDuration: .115, burstVolume: .22,
+      toneFrom: 255, toneTo: 118, toneDuration: .155, toneVolume: .22, toneShape: 'triangle',
+      overtoneFrom: 495, overtoneTo: 320, overtoneDuration: .095, overtoneVolume: .09, overtoneShape: 'sine',
+    },
+    block: {
+      burstFreq: 1680, burstQ: 2.1, burstDuration: .068, burstVolume: .16,
+      toneFrom: 375, toneTo: 245, toneDuration: .085, toneVolume: .12, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 920, burstQ: 1.15, burstDuration: .22, burstVolume: .19,
+      toneFrom: 245, toneTo: 105, toneDuration: .18, toneVolume: .15, toneShape: 'triangle',
+      overtoneFrom: 460, overtoneTo: 280, overtoneDuration: .13, overtoneVolume: .07,
+    },
+    parryTint: { from: 1580, to: 1340 },
+  },
+  // Bare-hand dock porter palm slap & heavy shoulder thud
+  Simo: {
+    timbre: 'barehand',
+    wind: { freq: 780, q: .55, duration: .11, volume: .16 },
+    lightHit: {
+      burstFreq: 860, burstQ: .55, burstDuration: .075, burstVolume: .20,
+      toneFrom: 132, toneTo: 58, toneDuration: .11, toneVolume: .20, toneShape: 'sine',
+      secondaryBurstFreq: 1480, secondaryBurstQ: .7, secondaryBurstDuration: .032, secondaryBurstVolume: .12,
+    },
+    heavyHit: {
+      burstFreq: 610, burstQ: .5, burstDuration: .125, burstVolume: .23,
+      toneFrom: 98, toneTo: 37, toneDuration: .19, toneVolume: .25, toneShape: 'sine',
+      secondaryBurstFreq: 1280, secondaryBurstQ: .65, secondaryBurstDuration: .042, secondaryBurstVolume: .13,
+    },
+    block: {
+      burstFreq: 980, burstQ: .65, burstDuration: .075, burstVolume: .17,
+      toneFrom: 175, toneTo: 92, toneDuration: .095, toneVolume: .14, toneShape: 'sine',
+    },
+    ability: {
+      burstFreq: 380, burstQ: .5, burstDuration: .26, burstVolume: .23,
+      toneFrom: 112, toneTo: 35, toneDuration: .26, toneVolume: .22, toneShape: 'sine',
+      overtoneFrom: 180, overtoneTo: 74, overtoneDuration: .16, overtoneVolume: .08,
+    },
+    parryTint: { from: 1440, to: 1210 },
+  },
+  // Procession drummer (tambol) resonant skin drum beat
+  Ines: {
+    timbre: 'drum',
+    wind: { freq: 1440, q: 1.0, duration: .10, volume: .14 },
+    lightHit: {
+      burstFreq: 1860, burstQ: 1.9, burstDuration: .048, burstVolume: .14,
+      toneFrom: 245, toneTo: 142, toneDuration: .155, toneVolume: .21, toneShape: 'sine',
+      overtoneFrom: 430, overtoneTo: 315, overtoneDuration: .105, overtoneVolume: .08, overtoneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 1620, burstQ: 1.85, burstDuration: .068, burstVolume: .17,
+      toneFrom: 192, toneTo: 98, toneDuration: .245, toneVolume: .24, toneShape: 'sine',
+      overtoneFrom: 375, overtoneTo: 268, overtoneDuration: .15, overtoneVolume: .10, overtoneShape: 'triangle',
+    },
+    block: {
+      burstFreq: 2150, burstQ: 2.35, burstDuration: .055, burstVolume: .15,
+      toneFrom: 465, toneTo: 325, toneDuration: .085, toneVolume: .12, toneShape: 'sine',
+    },
+    ability: {
+      burstFreq: 1750, burstQ: 1.8, burstDuration: .11, burstVolume: .17,
+      toneFrom: 168, toneTo: 82, toneDuration: .30, toneVolume: .23, toneShape: 'sine',
+      overtoneFrom: 336, overtoneTo: 238, overtoneDuration: .22, overtoneVolume: .11,
+    },
+    parryTint: { from: 1820, to: 1540 },
+  },
+}
+
+export type TensionBeat =
+  | { kind: 'drum'; from: number; to: number; duration: number; volume: number }
+  | { kind: 'stick'; freq: number; q: number; duration: number; volume: number }
+
+export const TENSION_PATTERN_STEPS = 8
+
+export function isDecisiveRound(match: Match | null, isArcadeFinalBout = false): boolean {
+  if (!match || match.status !== 'playing') return false
+  const winCounts = Object.values(match.wins).filter((wins): wins is number => typeof wins === 'number')
+  const tiedAtMatchPoint = winCounts.filter(wins => wins >= 1).length >= 2
+  const arcadeMatchPoint = isArcadeFinalBout && winCounts.some(wins => wins >= 1)
+  return tiedAtMatchPoint || arcadeMatchPoint
+}
+
+export function tensionStepIntervalMs(urgent: boolean): number {
+  return urgent ? 245 : 272
+}
+
+export function tensionPatternStep(step: number, urgent: boolean): TensionBeat[] {
+  const slot = ((step % TENSION_PATTERN_STEPS) + TENSION_PATTERN_STEPS) % TENSION_PATTERN_STEPS
+  if (slot === 0) return [{ kind: 'drum', from: 112, to: 56, duration: .16, volume: .068 }]
+  if (slot === 2) return [{ kind: 'stick', freq: 1680, q: 4.5, duration: .032, volume: .022 }]
+  if (slot === 3) return [{ kind: 'drum', from: 138, to: 82, duration: .11, volume: .036 }]
+  if (slot === 5) return [{ kind: 'stick', freq: 1940, q: 4.8, duration: .03, volume: .026 }]
+  if (slot === 6) return [{ kind: 'drum', from: 120, to: 62, duration: .14, volume: .052 }]
+  if (slot === 7 && urgent) return [{ kind: 'stick', freq: 2240, q: 5.0, duration: .028, volume: .024 }]
+  return []
+}
+
 type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'echo' | 'count' | 'fight' | 'finish' | 'step' | 'land'
 
 export class FightAudio {
@@ -18,9 +232,14 @@ export class FightAudio {
   private context: AudioContext | null = null
   private ambienceGain: GainNode | null = null
   private ambienceFilter: BiquadFilterNode | null = null
+  private tensionGain: GainNode | null = null
   private stage: StageId = DEFAULT_STAGE
   private noise: AudioBuffer | null = null
   private active = false
+  private tension = false
+  private tensionUrgent = false
+  private tensionStep = 0
+  private tensionTimer: number | null = null
 
   unlock() {
     if (!this.effects && !this.ambience) return
@@ -47,6 +266,10 @@ export class FightAudio {
       this.ambienceGain.gain.value = 0
       atmosphere.connect(filter).connect(this.ambienceGain).connect(context.destination)
       atmosphere.start()
+
+      this.tensionGain = context.createGain()
+      this.tensionGain.gain.value = 0
+      this.tensionGain.connect(context.destination)
     }
     if (this.context.state === 'suspended') void this.context.resume().catch(() => {})
     this.levels()
@@ -55,33 +278,69 @@ export class FightAudio {
   setActive(active: boolean, stage: StageId = DEFAULT_STAGE) {
     this.active = active
     this.stage = stage
+    if (!active) {
+      this.tension = false
+      this.tensionUrgent = false
+    }
     this.levels()
+  }
+
+  setTension(active: boolean, urgent = false) {
+    const changed = this.tension !== active || this.tensionUrgent !== urgent
+    this.tension = active
+    this.tensionUrgent = urgent
+    if (changed) this.levels()
   }
 
   levels() {
     const context = this.context
-    if (!context || !this.ambienceGain) return
-    const profile = ambienceProfiles[this.stage]
-    this.ambienceFilter?.frequency.setTargetAtTime(profile.cutoff, context.currentTime, .12)
-    this.ambienceGain.gain.setTargetAtTime(this.ambience && this.active ? profile.volume : 0, context.currentTime, .12)
+    const shouldPulse = this.ambience && this.active && this.tension
+    if (context && this.ambienceGain) {
+      const profile = ambienceProfiles[this.stage]
+      this.ambienceFilter?.frequency.setTargetAtTime(profile.cutoff, context.currentTime, .12)
+      this.ambienceGain.gain.setTargetAtTime(this.ambience && this.active ? profile.volume : 0, context.currentTime, .12)
+      this.tensionGain?.gain.setTargetAtTime(shouldPulse ? 1 : 0, context.currentTime, shouldPulse ? .18 : .14)
+    }
+    this.syncTensionLoop(shouldPulse)
   }
 
   play(cue: Cue, fighter?: FighterName, heavyHit = false) {
     if (!this.effects || this.context?.state !== 'running') return
-    if (cue === 'wind') this.burst(fighter === 'Dangal' ? 720 : 1350, .13, .17)
-    else if (cue === 'ability') {
-      const heavy = fighter === 'Dangal'
-      this.burst(heavy ? 510 : 2050, heavy ? .32 : .18, .2)
-      this.tone(heavy ? 150 : 420, heavy ? 55 : 240, .21, .13, 'triangle')
+    const profile = weaponAudioProfiles[fighter ?? 'Lira']
+
+    if (cue === 'wind') {
+      const { freq, q, duration, volume } = profile.wind
+      this.burst(freq, duration, volume, q)
+    } else if (cue === 'ability') {
+      const a = profile.ability
+      this.burst(a.burstFreq, a.burstDuration, a.burstVolume, a.burstQ)
+      this.tone(a.toneFrom, a.toneTo, a.toneDuration, a.toneVolume, a.toneShape)
+      if (a.overtoneFrom && a.overtoneTo && a.overtoneDuration && a.overtoneVolume) {
+        this.tone(a.overtoneFrom, a.overtoneTo, a.overtoneDuration, a.overtoneVolume, 'sine')
+      }
     } else if (cue === 'hit') {
-      this.burst(heavyHit ? 620 : 1080, heavyHit ? .14 : .08, .21)
-      this.tone(heavyHit ? 112 : 175, heavyHit ? 47 : 95, heavyHit ? .18 : .1, .2, 'triangle')
+      const hit = heavyHit ? profile.heavyHit : profile.lightHit
+      this.burst(hit.burstFreq, hit.burstDuration, hit.burstVolume, hit.burstQ)
+      this.tone(hit.toneFrom, hit.toneTo, hit.toneDuration, hit.toneVolume, hit.toneShape)
+      if (hit.overtoneFrom && hit.overtoneTo && hit.overtoneDuration && hit.overtoneVolume) {
+        this.tone(hit.overtoneFrom, hit.overtoneTo, hit.overtoneDuration, hit.overtoneVolume, hit.overtoneShape ?? 'sine')
+      }
+      if (hit.secondaryBurstFreq && hit.secondaryBurstDuration && hit.secondaryBurstVolume) {
+        this.burst(
+          hit.secondaryBurstFreq,
+          hit.secondaryBurstDuration,
+          hit.secondaryBurstVolume,
+          hit.secondaryBurstQ ?? .8,
+          hit.secondaryBurstDelay ?? 0,
+        )
+      }
     } else if (cue === 'block') {
-      this.burst(1820, .07, .16)
-      this.tone(320, 210, .09, .11, 'triangle')
+      const b = profile.block
+      this.burst(b.burstFreq, b.burstDuration, b.burstVolume, b.burstQ)
+      this.tone(b.toneFrom, b.toneTo, b.toneDuration, b.toneVolume, b.toneShape)
     } else if (cue === 'parry') {
       this.tone(1110, 940, .2, .19, 'triangle')
-      this.tone(1665, 1410, .3, .08, 'sine')
+      this.tone(profile.parryTint.from, profile.parryTint.to, .28, .085, 'sine')
     } else if (cue === 'echo') {
       this.tone(205, 480, .29, .16, 'sine')
       this.tone(310, 620, .27, .07, 'triangle')
@@ -97,38 +356,90 @@ export class FightAudio {
     }
   }
 
-  private tone(from: number, to: number, duration: number, volume: number, shape: OscillatorType) {
+  private syncTensionLoop(shouldPulse: boolean) {
+    if (!shouldPulse) {
+      if (this.tensionTimer !== null) {
+        window.clearTimeout(this.tensionTimer)
+        this.tensionTimer = null
+      }
+      this.tensionStep = 0
+      return
+    }
+    if (this.tensionTimer !== null) return
+    const tick = () => {
+      if (!this.ambience || !this.active || !this.tension) {
+        this.tensionTimer = null
+        return
+      }
+      if (this.context?.state === 'running' && this.tensionGain) {
+        const beats = tensionPatternStep(this.tensionStep, this.tensionUrgent)
+        for (const beat of beats) {
+          if (beat.kind === 'drum') {
+            this.tone(beat.from, beat.to, beat.duration, beat.volume, 'sine', 0, this.tensionGain)
+          } else {
+            this.burst(beat.freq, beat.duration, beat.volume, beat.q, 0, this.tensionGain)
+          }
+        }
+        this.tensionStep = (this.tensionStep + 1) % TENSION_PATTERN_STEPS
+      }
+      this.tensionTimer = window.setTimeout(tick, tensionStepIntervalMs(this.tensionUrgent))
+    }
+    tick()
+  }
+
+  private tone(
+    from: number,
+    to: number,
+    duration: number,
+    volume: number,
+    shape: OscillatorType,
+    delay = 0,
+    destination?: AudioNode,
+  ) {
     const context = this.context!
-    const now = context.currentTime
+    const now = context.currentTime + delay
     const oscillator = context.createOscillator()
     oscillator.type = shape
     oscillator.frequency.setValueAtTime(from, now)
     oscillator.frequency.exponentialRampToValueAtTime(to, now + duration)
-    const envelope = this.envelope(context, now, volume, duration)
+    const envelope = this.envelope(context, now, volume, duration, destination)
     oscillator.connect(envelope)
     oscillator.start(now)
     oscillator.stop(now + duration)
   }
 
-  private burst(frequency: number, duration: number, volume: number) {
+  private burst(
+    frequency: number,
+    duration: number,
+    volume: number,
+    q = .65,
+    delay = 0,
+    destination?: AudioNode,
+  ) {
     const context = this.context!
-    const now = context.currentTime
+    const now = context.currentTime + delay
     const source = context.createBufferSource()
     source.buffer = this.noise
     const filter = context.createBiquadFilter()
     filter.type = 'bandpass'
     filter.frequency.value = frequency
-    filter.Q.value = .65
-    source.connect(filter).connect(this.envelope(context, now, volume, duration))
+    filter.Q.value = q
+    source.connect(filter).connect(this.envelope(context, now, volume, duration, destination))
     source.start(now, 0, duration)
   }
 
-  private envelope(context: AudioContext, now: number, volume: number, duration: number) {
+  private envelope(
+    context: AudioContext,
+    now: number,
+    volume: number,
+    duration: number,
+    destination: AudioNode = context.destination,
+  ) {
     const envelope = context.createGain()
     envelope.gain.setValueAtTime(.0001, now)
     envelope.gain.exponentialRampToValueAtTime(volume, now + .009)
     envelope.gain.exponentialRampToValueAtTime(.0001, now + duration)
-    envelope.connect(context.destination)
+    envelope.connect(destination)
     return envelope
   }
 }
