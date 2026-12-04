@@ -8,7 +8,7 @@ import { camera } from './resolution'
 import { drawStageMotion } from './stage-motion'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
-const sources = { harbor, market, terraces, mill, plaza }
+export const stageSources: Record<StageId, string> = { harbor, market, terraces, mill, plaza }
 const cache = new Map<StageId, { image: HTMLImageElement; ready: Promise<boolean> }>()
 
 export function preloadStage(stage: StageId): Promise<boolean> {
@@ -17,7 +17,7 @@ export function preloadStage(stage: StageId): Promise<boolean> {
 
   const image = new Image()
   image.decoding = 'async'
-  image.src = sources[stage]
+  image.src = stageSources[stage]
   const ready = image.decode().then(() => true, () => {
     cache.delete(stage)
     return false

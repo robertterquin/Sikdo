@@ -31,7 +31,8 @@ import { backingSize, camera } from './render/resolution'
 import { defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './game/practice'
 import { plantedStep } from './game/footwork'
-import { preloadStage } from './render/stage-art'
+import { moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
+import { preloadStage, stageSources } from './render/stage-art'
 import { DEFAULT_STAGE, randomStage, stageIds, stageMoods, stageNames, type StageId } from './game/stages'
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
@@ -86,6 +87,14 @@ const arcadeStreakLabel = get('arcade-streak-label')
 const detail = get('round-detail')
 const actions = get('round-actions')
 const chooser = get('fighter-select')
+const fighterPreview = get('fighter-preview')
+const previewName = get('preview-name')
+const previewRole = get('preview-role')
+const previewBadge = get('preview-badge')
+const previewQuote = get('preview-quote')
+const arenaPicker = get('arena-picker')
+const arenaPickerValue = get('arena-picker-value')
+const arenaOptions = get('arena-options')
 const drillText = get('drill')
 const controlsHint = get('controls-hint')
 const controlsHintEcho = get('controls-hint-echo')
@@ -155,6 +164,11 @@ let match: Match | null = null
 let arcade: ArcadeRun | null = null
 let arcadeRecord = loadArcadeRecord()
 let stagePick: StagePick | null = null
+let matchArenaChoice: ArenaChoice = 'random'
+let practiceArenaChoice: ArenaChoice = DEFAULT_STAGE
+let selectStage: StageId = DEFAULT_STAGE
+let selectPreviousStage: StageId = DEFAULT_STAGE
+let selectStageChangedAt = 0
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
 let cpuDifficulty: Difficulty = 'normal'
@@ -249,19 +263,77 @@ function chooseFighter(mode = selection) {
   arcade = null
   stagePick = null
   round = createRound(selected)
+  if (mode === 'practice') practiceArenaChoice = practiceStage
+  syncSelectStage(false)
   previewFighter(selected)
   showScreen('select')
 }
 
 function previewFighter(fighter: FighterName) {
   preview = fighter
+  const profile = fighters[fighter]
+  fighterPreview.style.setProperty('--fighter-color', profile.color)
+  previewName.textContent = fighter
+  previewRole.textContent = profile.role
+  previewQuote.textContent = '“' + profile.quote + '”'
+  previewBadge.hidden = selection !== 'arcade' || !arcadeRecord.clearedFighters.includes(fighter)
   for (const choice of chooser.querySelectorAll('button')) {
     choice.classList.toggle('previewing', choice.dataset.fighter === preview)
   }
 }
 
+function activeArenaChoice(): ArenaChoice {
+  return selection === 'practice' ? practiceArenaChoice : matchArenaChoice
+}
+
+function setSelectStage(next: StageId, animate = true) {
+  if (next !== selectStage) {
+    selectPreviousStage = animate ? selectStage : next
+    selectStage = next
+    selectStageChangedAt = animate ? performance.now() : 0
+  }
+  void preloadStage(next)
+}
+
+function syncSelectStage(animate = true) {
+  if (selection === 'arcade') {
+    setSelectStage(DEFAULT_STAGE, animate)
+    return
+  }
+  const choice = activeArenaChoice()
+  setSelectStage(choice === 'random' ? DEFAULT_STAGE : choice, animate)
+}
+
+function renderArenaPicker() {
+  const show = screen === 'select' && selection !== 'arcade'
+  arenaPicker.hidden = !show
+  if (!show) return
+  const current = activeArenaChoice()
+  arenaPickerValue.textContent = current === 'random'
+    ? 'Random · Any Philippine arena'
+    : `${stageNames[current]} · ${stageMoods[current]}`
+  for (const button of arenaOptions.querySelectorAll<HTMLButtonElement>('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.stage === current))
+  }
+}
+
+function selectArena(choice: ArenaChoice) {
+  if (selection === 'practice') {
+    practiceArenaChoice = choice
+    if (choice !== 'random') {
+      practiceStage = choice
+      practiceStageControl.value = choice
+    }
+  } else {
+    matchArenaChoice = choice
+  }
+  syncSelectStage(true)
+  renderArenaPicker()
+}
+
 function chooseOpponent() {
   choosingOpponent = true
+  syncSelectStage(false)
   previewFighter(rival)
   showScreen('select')
 }
@@ -269,6 +341,9 @@ function chooseOpponent() {
 function backFromSelection() {
   if (choosingOpponent) {
     choosingOpponent = false
+    if (matchArenaChoice !== 'random' && stagePick?.stage !== matchArenaChoice) {
+      pickMatchStage(matchArenaChoice)
+    }
     showScreen('faceoff')
   } else {
     openMenu()
@@ -280,6 +355,7 @@ function setFighter(fighter: FighterName) {
     choosingOpponent = false
     rival = fighter
     round = createRound(selected, false, rival)
+    pickMatchStage(matchArenaChoice === 'random' ? undefined : matchArenaChoice)
     showScreen('faceoff')
     return
   }
@@ -290,9 +366,13 @@ function setFighter(fighter: FighterName) {
     openArcadeBout()
   } else if (selection === 'match') {
     round = createRound(fighter, false, rival)
-    pickMatchStage()
+    pickMatchStage(matchArenaChoice === 'random' ? undefined : matchArenaChoice)
     showScreen('faceoff')
   } else {
+    const resolvedStage = resolveArenaChoice(practiceArenaChoice)
+    practiceStage = resolvedStage
+    practiceStageControl.value = resolvedStage
+    void preloadStage(resolvedStage)
     practiceMode.value = 'guided'
     practiceFighter.replaceChildren(...roster.filter(name => name !== selected).map(name => new Option(name, name)))
     practiceFighter.value = rival
@@ -516,10 +596,12 @@ function showScreen(next: Screen, focus = true) {
   get('result-score').hidden = screen !== 'matchResult'
   audio.setActive(inFight, round.practice ? practiceStage : match?.stage)
   difficultyPicker.hidden = screen !== 'home'
+  fighterPreview.hidden = screen !== 'select'
   chooser.hidden = screen !== 'select'
   arena.tabIndex = screen === 'playing' ? 0 : -1
   showRoundHud()
   renderArcadeLadder()
+  renderArenaPicker()
 
   const goHome: Action = ['Main menu', openMenu]
   if (screen === 'playing') {
@@ -536,7 +618,7 @@ function showScreen(next: Screen, focus = true) {
       : 'Battle through all 5 Philippine arenas in sequence'
     showMessage('Choose a mode', '', [
       ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint],
-      ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU in a random arena`],
+      ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`],
       ['Practice', () => chooseFighter('practice'), 'Try jumps, moves, and Alingawngaw'],
       ['Title screen', openTitle],
     ])
@@ -544,13 +626,16 @@ function showScreen(next: Screen, focus = true) {
     for (const choice of chooser.querySelectorAll('button')) {
       const name = choice.dataset.fighter as FighterName
       choice.hidden = choosingOpponent && name === selected
-      const roleSpan = choice.querySelector('span')
-      if (roleSpan) {
-        const clearedMark = selection === 'arcade' && arcadeRecord.clearedFighters.includes(name) ? ' · Arcade cleared' : ''
-        roleSpan.textContent = fighters[name].role + clearedMark
+      const clearMark = choice.querySelector<HTMLElement>('.fighter-tile-clear')
+      if (clearMark) {
+        clearMark.hidden = selection !== 'arcade' || !arcadeRecord.clearedFighters.includes(name)
       }
     }
-    showMessage(choosingOpponent ? 'Choose opponent' : 'Choose your fighter', '')
+    previewFighter(preview)
+    const selectDetail = selection === 'arcade'
+      ? '5-arena gauntlet · Lumang Pantalan to Plasa ng Bayan'
+      : ''
+    showMessage(choosingOpponent ? 'Choose opponent' : 'Choose your fighter', selectDetail)
   } else if (screen === 'faceoff') {
     faceoffLines.replaceChildren(...[round.player.name, round.opponent.name].map(name => {
       const line = document.createElement('p')
@@ -650,20 +735,82 @@ function togglePause(focus = true) {
   }
 }
 
+const shortStageNames: Record<StageId, string> = {
+  harbor: 'Pantalan',
+  market: 'Pamilihan',
+  terraces: 'Palayan',
+  mill: 'Gilingan',
+  plaza: 'Plasa',
+}
+
 for (const name of roster) {
   const choice = document.createElement('button')
+  const art = document.createElement('span')
+  const clearMark = document.createElement('span')
   const label = document.createElement('strong')
-  const role = document.createElement('span')
   choice.type = 'button'
   choice.dataset.fighter = name
   choice.style.setProperty('--fighter-color', fighters[name].color)
+  choice.setAttribute('aria-label', `${name} — ${fighters[name].role}`)
+  art.className = 'fighter-tile-art'
+  art.setAttribute('aria-hidden', 'true')
+  clearMark.className = 'fighter-tile-clear'
+  clearMark.setAttribute('aria-hidden', 'true')
+  clearMark.title = 'Arcade cleared'
+  clearMark.hidden = true
+  label.className = 'fighter-tile-name'
   label.textContent = name
-  role.textContent = fighters[name].role
-  choice.append(label, role)
+  choice.append(art, clearMark, label)
   choice.addEventListener('pointerenter', () => previewFighter(name))
   choice.addEventListener('focus', () => previewFighter(name))
   choice.addEventListener('click', () => setFighter(name))
   chooser.append(choice)
+}
+
+chooser.addEventListener('keydown', (event) => {
+  const directions: Record<string, GridDirection | undefined> = {
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
+    ArrowUp: 'up',
+    ArrowDown: 'down',
+  }
+  const direction = directions[event.key]
+  if (!direction) return
+  const visible = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button')).filter(b => !b.hidden)
+  const currentIndex = visible.indexOf(document.activeElement as HTMLButtonElement)
+  if (currentIndex === -1) return
+  event.preventDefault()
+  const firstTop = visible[0].offsetTop
+  let columns = 0
+  for (const button of visible) {
+    if (button.offsetTop === firstTop) columns++
+    else break
+  }
+  const nextIndex = moveGridFocus(visible.length, currentIndex, Math.max(1, columns), direction)
+  visible[nextIndex]?.focus()
+})
+
+const arenaChoices: ArenaChoice[] = ['random', ...stageIds]
+for (const choice of arenaChoices) {
+  const button = document.createElement('button')
+  const span = document.createElement('span')
+  button.type = 'button'
+  button.dataset.stage = choice
+  button.setAttribute('aria-pressed', 'false')
+  if (choice === 'random') {
+    span.textContent = 'Random'
+    button.title = 'Random — any Philippine arena'
+    button.setAttribute('aria-label', 'Random arena')
+  } else {
+    span.textContent = shortStageNames[choice]
+    span.lang = 'fil'
+    button.style.setProperty('--stage-thumb', `url("${stageSources[choice]}")`)
+    button.title = `${stageNames[choice]} — ${stageMoods[choice]}`
+    button.setAttribute('aria-label', `${stageNames[choice]} — ${stageMoods[choice]}`)
+  }
+  button.addEventListener('click', () => selectArena(choice))
+  button.append(span)
+  arenaOptions.append(button)
 }
 for (const category of categories) {
   category.addEventListener('click', () => showSettingsCategory(category))
@@ -1021,14 +1168,19 @@ function frame(now: number) {
     setTitleStage(stageIds[nextIndex], now)
   }
   const stage = worldBackdrop ? titleStage
-    : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
-      : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
-  const previousStage = worldBackdrop ? titlePreviousStage : DEFAULT_STAGE
+    : scene === 'select' ? selectStage
+      : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
+        : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
+  const previousStage = worldBackdrop ? titlePreviousStage
+    : scene === 'select' ? selectPreviousStage
+      : DEFAULT_STAGE
   const reveal = !reduced && worldBackdrop && titleStage !== titlePreviousStage
     ? 1 - (1 - Math.max(0, Math.min(1, (now - titleStageChangedAt) / TITLE_FADE_MS))) ** 3
-    : !reduced && scene === 'faceoff' && stagePick?.stage
-      ? 1 - (1 - Math.max(0, Math.min(1, (now - stagePick.revealedAt) / 320))) ** 3
-      : 1
+    : !reduced && scene === 'select' && selectStage !== selectPreviousStage && selectStageChangedAt > 0
+      ? 1 - (1 - Math.max(0, Math.min(1, (now - selectStageChangedAt) / 320))) ** 3
+      : !reduced && scene === 'faceoff' && stagePick?.stage
+        ? 1 - (1 - Math.max(0, Math.min(1, (now - stagePick.revealedAt) / 320))) ** 3
+        : 1
   if (arena.dataset.stage !== stage) {
     arena.dataset.stage = stage
     arena.setAttribute('aria-label', stageNames[stage] + ' fighting arena')
@@ -1128,7 +1280,7 @@ function setCpuDifficulty(next: Difficulty, persist = true) {
   }
   if (screen === 'home') {
     const quickMatchHint = actions.querySelectorAll('button span')[1]
-    if (quickMatchHint) quickMatchHint.textContent = `Fight ${difficultyLabels[cpuDifficulty]} CPU in a random arena`
+    if (quickMatchHint) quickMatchHint.textContent = `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`
   }
 }
 

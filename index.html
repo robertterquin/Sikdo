@@ -64,7 +64,22 @@
                   <button type="button" data-difficulty="fierce" aria-pressed="false">Fierce</button>
                 </div>
               </div>
-              <div id="fighter-select" class="fighter-select" hidden></div>
+              <div id="fighter-preview" class="fighter-preview" hidden>
+                <div class="fighter-preview-head">
+                  <strong id="preview-name">Lira</strong>
+                  <span id="preview-role"></span>
+                  <span id="preview-badge" class="preview-badge" hidden>Arcade cleared</span>
+                </div>
+                <p id="preview-quote" lang="fil"></p>
+              </div>
+              <div id="fighter-select" class="fighter-select" role="group" aria-label="Fighters" hidden></div>
+              <div id="arena-picker" class="arena-picker" role="group" aria-labelledby="arena-picker-label" hidden>
+                <div class="arena-picker-head">
+                  <span id="arena-picker-label" class="arena-picker-label">Arena</span>
+                  <span id="arena-picker-value" class="arena-picker-value">Random · Any Philippine arena</span>
+                </div>
+                <div id="arena-options" class="arena-options"></div>
+              </div>
               <p id="result-score" class="result-score" hidden></p>
               <div id="settings-panel" class="settings-panel" hidden>
                 <nav id="settings-nav" class="settings-nav" aria-label="Settings categories">
