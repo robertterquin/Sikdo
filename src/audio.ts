@@ -1,4 +1,5 @@
 import type { FighterName } from './moves'
+import { footworkProfiles } from './footwork'
 import { DEFAULT_STAGE, type StageId } from './stages'
 
 const ambienceProfiles = {
@@ -9,7 +10,7 @@ const ambienceProfiles = {
   plaza: { cutoff: 950, volume: .041 },
 } satisfies Record<StageId, { cutoff: number; volume: number }>
 
-type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'echo' | 'count' | 'fight' | 'finish' | 'step'
+type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'echo' | 'count' | 'fight' | 'finish' | 'step' | 'land'
 
 export class FightAudio {
   effects = true
@@ -87,7 +88,13 @@ export class FightAudio {
     } else if (cue === 'count') this.tone(395, 360, .18, .11, 'triangle')
     else if (cue === 'fight') this.tone(610, 520, .25, .11, 'triangle')
     else if (cue === 'finish') this.tone(225, 123, .25, .17, 'triangle')
-    else this.burst(fighter === 'Dangal' ? 460 : 620, .07, .1)
+    else if (fighter) {
+      const weight = footworkProfiles[fighter].landing.compression
+      if (cue === 'land') {
+        this.burst(720 - weight * 1650, .11, weight * .79)
+        this.tone(110 - weight * 120, 49, .11, weight * .40, 'triangle')
+      } else this.burst(845 - weight * 2100, .065, weight * .55)
+    }
   }
 
   private tone(from: number, to: number, duration: number, volume: number, shape: OscillatorType) {

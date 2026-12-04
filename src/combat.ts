@@ -1,4 +1,5 @@
 import { defaultRival, fighters, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
+import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 
 export const TICKS_PER_SECOND = 60
 export const MAX_HEALTH = 100
@@ -27,7 +28,6 @@ export type Input = {
 const GRAVITY = 0.9
 const AIR_ATTACK_LANDING_RECOVERY = 6
 const THROW_TRAVEL_TICKS = 10
-export const LANDING_TICKS = 6
 
 export type Strike = {
   move: Move
@@ -56,6 +56,7 @@ export type Fighter = {
   lateralSpeed: number
   stride: number
   landing: number
+  footwork: Footwork | null
   dash: { direction: Direction; age: number; duration: number; back: boolean } | null
   guarding: boolean
   attack: ActiveStrike | null
@@ -88,7 +89,7 @@ export const idleInput: Input = {
 export function createRound(player: FighterName, practice = false, rival = defaultRival(player)): Round {
   const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
-    lateralSpeed: 0, stride: 0, landing: 0, dash: null,
+    lateralSpeed: 0, stride: 0, landing: 0, footwork: null, dash: null,
     attack: null, bufferedAttack: null, projectile: null, thrown: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
     stun: 0, guardStun: false, feedback: null,
   })
@@ -297,7 +298,7 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
     fighter.lift = Math.max(0, fighter.lift + fighter.velocity)
     fighter.velocity = fighter.lift > 0 ? fighter.velocity - GRAVITY : 0
     if (fighter.lift === 0) {
-      fighter.landing = LANDING_TICKS
+      fighter.landing = footworkProfiles[fighter.name].landing.ticks
       if (fighter.bufferedAttack?.move === 'air') fighter.bufferedAttack = null
       if (fighter.attack?.airborne) {
         fighter.attack = null
@@ -446,6 +447,7 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   const playerX = player.x
   const opponentX = opponent.x
   const previousOrder = playerX <= opponentX ? -1 : 1
+  const previous = [player, opponent].map(({ facing, stride, dash }) => ({ facing, stride, dash: dash?.direction }))
   move(player, opponentX, playerInput, round.elapsed)
   move(opponent, playerX, opponentInput, round.elapsed)
   separateBodies(player, opponent, previousOrder)
@@ -464,6 +466,9 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   applyContact(round, player, opponent, playerContact)
   applyContact(round, opponent, player, opponentContact)
 
+  const [oldPlayer, oldOpponent] = previous
+  updateFootwork(player, playerInput, oldPlayer.stride, oldPlayer.facing, oldPlayer.dash)
+  updateFootwork(opponent, opponentInput, oldOpponent.stride, oldOpponent.facing, oldOpponent.dash)
   round.elapsed++
   if (round.practice) {
     if (player.health === 0) player.health = MAX_HEALTH

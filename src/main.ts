@@ -6,6 +6,7 @@ import { drawArena, type MovementSample } from './render'
 import { backingSize, camera } from './resolution'
 import { defaultRival, fighters, roster, type FighterName, type MoveId } from './moves'
 import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './practice'
+import { plantedStep } from './footwork'
 import { preloadStage } from './stage-art'
 import { DEFAULT_STAGE, randomStage, stageIds, stageNames, type StageId } from './stages'
 
@@ -652,10 +653,10 @@ function step() {
     ? sparringInput(round)
     : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
   const roster = [round.player, round.opponent]
-  const sample = ({ x, lift, stride }: Fighter) => ({ x, lift, stride })
+  const sample = ({ x, lift, stride, velocity }: Fighter) => ({ x, lift, stride, velocity })
   previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
   const before = roster.map((fighter) => ({
-    stride: fighter.stride, dashing: Boolean(fighter.dash),
+    stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
     feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo,
   }))
   stepRound(round, input, opponent)
@@ -670,9 +671,12 @@ function step() {
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
       audio.play(fighter.attack?.move.projectile ? 'ability' : 'wind', fighter.name)
     }
-    const stride = fighters[fighter.name].strideLength
-    const footfall = fighter.walking && Math.floor(fighter.stride / stride) > Math.floor(previous.stride / stride)
-    if (!frozen && (footfall || (fighter.dash && !previous.dashing))) audio.play('step', fighter.name)
+    if (!frozen && fighter.landing > previous.landing) audio.play('land', fighter.name)
+    else if (!frozen) {
+      const dash = fighter.dash
+      const dashPlant = dash && dash.age === Math.ceil(dash.duration * .79) && dash.age !== previous.dashAge
+      if (dashPlant || plantedStep(fighter, previous.footwork, previous.stride)) audio.play('step', fighter.name)
+    }
   })
   if (!frozen && round.practice && training === 'guided') {
     const next = updateDrill(drill, round)

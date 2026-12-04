@@ -154,7 +154,7 @@ export function drawKomiksShowcase(ctx: CanvasRenderingContext2D, fighter: Fight
 
 export function drawKomiksFighter(
   ctx: CanvasRenderingContext2D, fighter: Fighter, pose: Pose, ghost: boolean, figureScale: number,
-  lean: number, heightScale: number,
+  lean: number, heightScale: number, widthScale: number, offset: number,
 ) {
   const sheet = sheets[fighter.name]
   if (!sheet.complete || !sheet.naturalWidth) return drawKomiksShowcase(ctx, fighter, figureScale, false)
@@ -171,7 +171,7 @@ export function drawKomiksFighter(
 
   ctx.save()
   ctx.translate(fighter.x, arena.floor - fighter.lift)
-  ctx.transform(1, 0, lean, heightScale, 0, 0)
+  ctx.transform(widthScale, 0, lean, heightScale, offset, 0)
   ctx.scale(fighter.facing, 1)
   if (tinted) {
     ctx.drawImage(tinted, left, top, w * scale, h * scale)
