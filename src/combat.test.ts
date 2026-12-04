@@ -391,3 +391,115 @@ describe('directional jumps and aerial skills', () => {
     expect(other.opponent.latestStrike?.move).toBe(fighters.Dangal.moves.antiAir)
   })
 })
+
+describe('ranged abilities', () => {
+  const ability = { ...idleInput, attack: 'ability' } as const
+
+  it.each(['Lira', 'Dangal'] as const)('%s launches a single projectile that reaches the other fighter from starting distance', (name) => {
+    const round = createRound(name)
+    const { player, opponent } = round
+    const move = fighters[name].moves.ability
+    const origin = player.x
+    stepRound(round, ability)
+    advance(round, move.startup - 1)
+    expect(player.projectile).toBeNull()
+    expect(opponent.health).toBe(100)
+
+    advance(round, 1)
+    const shot = player.projectile!
+    const launchX = shot.x
+    expect(shot.facing * (launchX - origin)).toBeGreaterThan(0)
+    advance(round, 1)
+    expect(shot.x).toBe(launchX + shot.facing * shot.profile.speed)
+    expect(opponent.health).toBe(100)
+
+    advance(round, 60)
+    expect(player.projectile).toBeNull()
+    expect(opponent.health).toBe(100 - move.damage)
+  })
+
+  it('requires crouch guard against Harbor Surge and lets a timed jump clear it', () => {
+    const move = fighters.Dangal.moves.ability
+    for (const crouch of [false, true]) {
+      const round = createRound('Dangal')
+      stepRound(round, ability, { ...guard, crouch })
+      for (let tick = 0; tick < 65; tick++) stepRound(round, idleInput, { ...guard, crouch })
+      expect(round.opponent.health).toBe(crouch ? 100 : 100 - move.damage)
+    }
+
+    const jumping = createRound('Dangal')
+    stepRound(jumping, ability)
+    advance(jumping, move.startup + 21)
+    stepRound(jumping, idleInput, { ...idleInput, jump: true })
+    advance(jumping, 60)
+    expect(jumping.opponent.health).toBe(100)
+  })
+
+  it('lets a projectile earn a parry charge without changing the distant caster’s recovery', () => {
+    const round = createRound('Lira')
+    const { player, opponent } = round
+    stepRound(round, ability)
+    advance(round, fighters.Lira.moves.ability.startup)
+    const shot = player.projectile!
+    const parryDistance = shot.profile.speed + (shot.profile.width + fighters.Dangal.width) / 2
+    for (let tick = 0; tick < 30 && opponent.x - shot.x > parryDistance; tick++) stepRound(round, idleInput)
+    expect(opponent.x - shot.x).toBeLessThanOrEqual(parryDistance)
+    const cast = player.attack
+    stepRound(round, idleInput, parry)
+    expect(player.attack).toBe(cast)
+    expect(player.projectile).toBeNull()
+    expect(opponent.charge).toBe(true)
+    expect(opponent.health).toBe(100)
+  })
+
+  it('keeps the previous Echo recording and prevents an airborne cast', () => {
+    const round = createRound('Lira')
+    const { player, opponent } = round
+    opponent.x = 580
+    stepRound(round, light)
+    const recorded = player.latestStrike
+    advance(round, 20)
+    stepRound(round, ability)
+    advance(round, 80)
+    expect(player.latestStrike).toBe(recorded)
+
+    stepRound(round, { ...idleInput, jump: true })
+    stepRound(round, ability)
+    expect(player.attack).toBeNull()
+    expect(player.projectile).toBeNull()
+
+    advance(round, 45)
+    player.charge = true
+    stepRound(round, echo)
+    expect(player.echo?.move).toBe(fighters.Lira.moves.light)
+  })
+
+  it('expires out of range and permits only one projectile per fighter in flight', () => {
+    const round = createRound('Dangal')
+    round.player.x = 800
+    round.opponent.x = 150
+    const move = fighters.Dangal.moves.ability
+    stepRound(round, ability)
+    advance(round, move.startup)
+    const shot = round.player.projectile
+    expect(shot).not.toBeNull()
+
+    for (let tick = 0; tick < move.active + move.recovery; tick++) stepRound(round, ability)
+    expect(round.player.projectile).toBe(shot)
+    expect(round.player.attack).toBeNull()
+
+    advance(round, 12)
+    expect(round.player.projectile).toBeNull()
+    expect(round.opponent.health).toBe(100)
+    stepRound(round, ability)
+    expect(round.player.attack?.move).toBe(move)
+  })
+
+  it('lets the practice opponent repeat its ranged ability', () => {
+    const round = createRound('Lira', true)
+    round.player.x = 300
+    round.opponent.x = 620
+    for (let tick = 0; tick < 120; tick++) stepRound(round, idleInput, freePracticeInput(round, 'repeat', 'ability'))
+    expect(round.player.health).toBe(100 - fighters.Dangal.moves.ability.damage)
+  })
+})

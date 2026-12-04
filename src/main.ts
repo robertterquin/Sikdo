@@ -72,11 +72,11 @@ type Action = [label: string, run: () => void, description?: string]
 
 const held = new Set<string>()
 const pressed = new Set<string>()
-const gameKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyJ', 'KeyK', 'KeyL', 'Space'])
+const gameKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'Space'])
 const tickLength = 1000 / TICKS_PER_SECOND
 const moveKeys: Record<MoveId, string> = {
   light: 'J', low: 'S + J', heavy: 'K', forward: 'Toward + K', back: 'Away + K',
-  air: 'J or K in the air', antiAir: 'S + K',
+  air: 'J or K in the air', antiAir: 'S + K', ability: 'I'
 }
 const drillInstructions = {
   parry: '1 / 4 · Parry the repeated strike. Time L just before impact.',
@@ -481,7 +481,7 @@ function step() {
     crouch: held.has('KeyS'),
     guard: held.has('KeyL') || pressed.has('KeyL'),
     guardPressed: pressed.has('KeyL'),
-    attack: pressed.has('KeyJ') ? 'light' : pressed.has('KeyK') ? 'heavy' : null,
+    attack: pressed.has('KeyI') ? 'ability' : pressed.has('KeyJ') ? 'light' : pressed.has('KeyK') ? 'heavy' : null,
     echo: pressed.has('Space'),
   }
   pressed.clear()
@@ -499,7 +499,7 @@ function step() {
     if (fighter.feedback && fighter.feedback !== previous.feedback) audio.play(fighter.feedback.kind, fighter.name)
     if (fighter.echo && fighter.echo !== previous.echo) audio.play('echo', fighter.name)
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
-      audio.play('wind', fighter.name)
+      audio.play(fighter.attack?.move.projectile ? 'ability' : 'wind', fighter.name)
     }
     if (fighter.walking && round.elapsed % (fighter.name === 'Lira' ? 14 : 18) === 0) audio.play('step', fighter.name)
   })

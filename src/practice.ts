@@ -46,7 +46,8 @@ export type PracticeMode = 'guided' | 'stand' | 'guard' | 'repeat'
 export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'guided'>, id: MoveId): Input {
   if (mode === 'stand') return idleInput
   if (mode === 'guard') {
-    return { ...idleInput, guard: true, crouch: round.player.attack?.move.guard === 'low' }
+    const threat = round.player.projectile?.move ?? round.player.attack?.move
+    return { ...idleInput, guard: true, crouch: threat?.guard === 'low' }
   }
 
   const { player, opponent } = round
@@ -62,6 +63,7 @@ export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'gui
   if (!inRange) return { ...idleInput, move: toward }
   if (beat !== 45) return idleInput
   if (id === 'air') return { ...idleInput, jump: true }
+  if (id === 'ability') return { ...idleInput, attack: 'ability' }
   return {
     ...idleInput,
     crouch: id === 'low' || id === 'antiAir',

@@ -1,6 +1,6 @@
 import type { FighterName } from './moves'
 
-type Cue = 'wind' | 'hit' | 'block' | 'parry' | 'echo' | 'count' | 'fight' | 'finish' | 'step'
+type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'echo' | 'count' | 'fight' | 'finish' | 'step'
 
 export class FightAudio {
   effects = true
@@ -53,7 +53,11 @@ export class FightAudio {
   play(cue: Cue, fighter?: FighterName) {
     if (!this.effects || this.context?.state !== 'running') return
     if (cue === 'wind') this.burst(fighter === 'Dangal' ? 720 : 1350, .13, .17)
-    else if (cue === 'hit') {
+    else if (cue === 'ability') {
+      const heavy = fighter === 'Dangal'
+      this.burst(heavy ? 510 : 2050, heavy ? .32 : .18, .2)
+      this.tone(heavy ? 150 : 420, heavy ? 55 : 240, .21, .13, 'triangle')
+    } else if (cue === 'hit') {
       this.burst(840, .11, .21)
       this.tone(118, 56, .14, .2, 'triangle')
     } else if (cue === 'block') {

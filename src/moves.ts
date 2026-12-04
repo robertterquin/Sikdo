@@ -1,5 +1,7 @@
-export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir'
+export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability'
 export type GuardType = 'mid' | 'low' | 'overhead'
+
+export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
 export type Move = {
   name: string
@@ -13,6 +15,7 @@ export type Move = {
   combo?: 'heavy' | 'forward'
   hitStun?: number
   trajectory?: 'air' | 'antiAir'
+  projectile?: ProjectileProfile
 }
 
 export type FighterName = 'Lira' | 'Dangal'
@@ -36,6 +39,10 @@ export const fighters: Record<FighterName, {
       back: { name: 'Slipstrike', guard: 'mid', startup: 17, active: 3, recovery: 19, reach: 113, damage: 12, travel: -34 },
       air: { name: 'Crosswind', guard: 'overhead', trajectory: 'air', startup: 5, active: 7, recovery: 10, reach: 66, damage: 10 },
       antiAir: { name: 'Rising Tap', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 4, recovery: 16, reach: 65, damage: 12 },
+      ability: {
+        name: 'Wind Dispatch', guard: 'mid', startup: 13, active: 4, recovery: 25, reach: 455, damage: 11,
+        projectile: { speed: 16, width: 44, height: 22, altitude: 85 },
+      },
     },
   },
   Dangal: {
@@ -48,6 +55,10 @@ export const fighters: Record<FighterName, {
       back: { name: 'Return Swing', guard: 'mid', startup: 19, active: 3, recovery: 22, reach: 157, damage: 15, travel: -37 },
       air: { name: 'Falling Beam', guard: 'overhead', trajectory: 'air', startup: 9, active: 7, recovery: 14, reach: 103, damage: 15 },
       antiAir: { name: 'Tidebreaker', guard: 'mid', trajectory: 'antiAir', startup: 11, active: 5, recovery: 21, reach: 111, damage: 16 },
+      ability: {
+        name: 'Harbor Surge', guard: 'low', startup: 25, active: 5, recovery: 32, reach: 390, damage: 16,
+        projectile: { speed: 9, width: 57, height: 28, altitude: 28 },
+      },
     },
   },
 }

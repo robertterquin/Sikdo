@@ -1,5 +1,5 @@
 import { createArt, type Pose } from './art'
-import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, strikeZone, type Fighter, type Rect, type Round } from './combat'
+import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from './combat'
 import { fighters, type FighterName } from './moves'
 import { artDensity, camera } from './resolution'
 import { drawKomiksFighter, drawKomiksHarbor, drawKomiksShowcase } from './komiks'
@@ -111,6 +111,29 @@ function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: strin
   ctx.restore()
 }
 
+const dispatchShape = new Path2D('M-30 6 Q-5 -13 22 -3 L12 5 Q-5 12 -26 10 L-12 2Z')
+const surgeShape = new Path2D('M-32 12 Q-17 7 -11 -7 L-3 -3 Q5 -15 18 -12 L29 4 Q13 13 -32 12Z')
+
+function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, reduced: boolean) {
+  const { x, facing, profile } = projectile
+  const low = projectile.move.guard === 'low'
+  ctx.save()
+  ctx.translate(x, arena.floor - profile.altitude)
+  ctx.scale(facing, 1)
+  ctx.fillStyle = low ? '#bf744b' : '#649cad'
+  ctx.strokeStyle = low ? '#ffcf99' : '#cef3f4'
+  ctx.lineWidth = 2
+  const shape = low ? surgeShape : dispatchShape
+  ctx.fill(shape)
+  ctx.stroke(shape)
+  if (!reduced) {
+    const streak = low ? '#e1a575be' : '#a9e8eacf'
+    line(ctx, [[-40, 9], [-25, 5], [-7, 2]], streak, 2.5)
+    line(ctx, [[-53, low ? 15 : -3], [-34, low ? 15 : -5]], streak, 1.5)
+  }
+  ctx.restore()
+}
+
 function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boolean) {
   const contact = fighter.feedback
   const front = fighter.x + fighter.facing * (fighters[fighter.name].width / 2 + 12)
@@ -132,6 +155,11 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
     ctx.moveTo(front + arc * .2, arena.floor - 134)
     ctx.quadraticCurveTo(front + arc, arena.floor - 176, front + arc * .45, arena.floor - 214)
     ctx.stroke()
+  }
+  const cast = fighter.attack
+  if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && attackPhase(cast) === 'windup') {
+    const height = arena.floor - cast.move.projectile.altitude
+    flash(ctx, front, height, fighter.name === 'Lira' ? '#a9e8ea' : '#efb57b', .38)
   }
   if (contact?.kind === 'parry') flash(ctx, front, y, '#ffdb80', reduced ? .54 : 1.2)
   else if (contact?.kind === 'block') flash(ctx, front, y, '#e1ede4', reduced ? .4 : .72)
@@ -232,6 +260,9 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
     drawCharacter(ctx, fighter, round.elapsed, false)
     effects(ctx, fighter, options.reduced)
   }
+  for (const fighter of roster) {
+    if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.reduced)
+  }
   if (!options.hitboxes) return
 
   const drawBox = (rect: Rect, fill: string, stroke: string) => {
@@ -244,9 +275,10 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
   }
   for (const fighter of roster) {
     drawBox(hurtbox(fighter), '#a0fff638', '#b2eee6')
-    if (fighter.attack && attackPhase(fighter.attack) === 'active') {
+    if (fighter.attack && !fighter.attack.move.projectile && attackPhase(fighter.attack) === 'active') {
       drawBox(strikeZone(fighter.name, fighter.x, fighter.attack, fighter.lift), '#ffb26b58', '#ffe19c')
     }
+    if (fighter.projectile) drawBox(projectileBox(fighter.projectile), '#ffb26b58', '#ffe19c')
     const x = echoPosition(fighter)
     if (fighter.echo && x !== null && attackPhase(fighter.echo) === 'active') {
       drawBox(strikeZone(fighter.name, x, fighter.echo, echoLift(fighter)), '#dfb8ff58', '#f1dbff')
