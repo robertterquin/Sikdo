@@ -16,21 +16,24 @@
           <div class="health" id="left-hud" data-fighter="Lira">
             <span class="portrait" aria-hidden="true"></span>
             <div class="health-label"><span id="left-name">Lira</span><span id="left-health">100</span></div>
-            <div id="left-meter" class="meter" role="meter" aria-label="Lira health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span></span></div>
+            <div id="left-meter" class="meter" role="meter" aria-label="Lira health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="meter-trail" aria-hidden="true"></i><span></span></div>
             <div class="score-detail"><p class="charge" id="left-charge">Echo empty</p><span class="round-score" id="left-score"></span></div>
+            <p class="combo-counter" id="left-combo" aria-hidden="true" hidden></p>
           </div>
           <div class="clock"><span id="round-number"></span><output id="timer" class="timer" aria-label="Seconds remaining" aria-live="off">60</output></div>
           <div class="health health--right" id="right-hud" data-fighter="Dangal">
             <span class="portrait" aria-hidden="true"></span>
             <div class="health-label"><span id="right-name">Dangal</span><span id="right-health">100</span></div>
-            <div id="right-meter" class="meter" role="meter" aria-label="Dangal health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span></span></div>
+            <div id="right-meter" class="meter" role="meter" aria-label="Dangal health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="meter-trail" aria-hidden="true"></i><span></span></div>
             <div class="score-detail"><p class="charge" id="right-charge">Echo empty</p><span class="round-score" id="right-score"></span></div>
+            <p class="combo-counter" id="right-combo" aria-hidden="true" hidden></p>
           </div>
         </div>
 
         <div class="stage">
           <canvas id="arena" width="1000" height="563" tabindex="0" aria-label="Lumang Pantalan fighting arena" aria-describedby="keyboard-controls"></canvas>
           <div id="fight-cue" class="fight-cue" aria-hidden="true" hidden></div>
+          <div id="ko-banner" class="ko-banner" aria-hidden="true" hidden></div>
           <div class="round-overlay" id="round-overlay">
             <div class="title-topbar" id="title-topbar">
               <p id="title-location" class="title-location">
@@ -84,6 +87,7 @@
                 <section id="display-controls" class="settings-group" aria-labelledby="display-heading" hidden>
                   <h3 id="display-heading">Display</h3>
                   <label class="settings-row">Show hitboxes <input id="hitboxes" type="checkbox" /></label>
+                  <label class="settings-row">Show controls hint <input id="controls-hint-toggle" type="checkbox" checked /></label>
                   <label class="settings-row">Reduced effects <input id="reduced-effects" type="checkbox" /></label>
                   <div class="settings-row" id="fullscreen-row"><span>Screen mode</span><button id="fullscreen" type="button">Fullscreen</button></div>
                   <p id="fullscreen-note" role="status" hidden></p>
@@ -125,6 +129,16 @@
         </div>
       </section>
 
+      <p id="controls-hint" class="controls-hint" aria-hidden="true" hidden>
+        <span><kbd>A</kbd><kbd>D</kbd> Move</span>
+        <span><kbd>W</kbd> Jump</span>
+        <span><kbd>S</kbd> Crouch</span>
+        <span><kbd>J</kbd> Light</span>
+        <span><kbd>K</kbd> Heavy</span>
+        <span><kbd>L</kbd> Guard / Parry</span>
+        <span><kbd>I</kbd> Ability</span>
+        <span id="controls-hint-echo"><kbd>Space</kbd> Echo</span>
+      </p>
       <p id="drill" class="drill" role="status" hidden></p>
     </main>
     <script type="module" src="/src/main.ts"></script>

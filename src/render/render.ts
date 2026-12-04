@@ -38,6 +38,7 @@ type RenderOptions = {
   previousStage?: StageId
   stageReveal: number
   weatherTime?: number
+  koProgress?: number
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
   featured?: FighterName | null
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
@@ -248,10 +249,16 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
   ctx.save()
   if (roster && !options.reduced) {
-    const { zoom, left, top } = duelCamera(roster[0].x, roster[1].x)
+    const { zoom: baseZoom, left, top } = duelCamera(roster[0].x, roster[1].x)
+    const koEase = options.koProgress ? 1 - (1 - Math.min(1, options.koProgress)) ** 3 : 0
+    const zoom = baseZoom * (1 + koEase * .065)
+    const cx = left + camera.width / (2 * baseZoom)
+    const cy = top + camera.height / (2 * baseZoom)
+    const adjustedLeft = cx - camera.width / (2 * zoom)
+    const adjustedTop = cy - camera.height / (2 * zoom)
     const shake = impactCameraShake(round, options.reduced)
     ctx.scale(zoom, zoom)
-    ctx.translate(-left + shake.x, -top + shake.y)
+    ctx.translate(-adjustedLeft + shake.x, -adjustedTop + shake.y)
   } else if ((options.scene === 'title' || options.scene === 'home') && !options.reduced) {
     // Gentle atmospheric panorama drift across the living Philippine world.
     const drift = .5 - .5 * Math.cos(animTime * .24)
@@ -285,6 +292,27 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     drawCombatants(ctx, round, roster, options, animTime, dt)
   }
   ctx.restore()
+
+  // Crisp komiks dramatic finish lighting during slow-mo K.O. (no neon or glow clutter).
+  if (options.koProgress !== undefined && !options.reduced) {
+    const p = Math.max(0, Math.min(1, options.koProgress))
+    ctx.save()
+    if (p < .24) {
+      const flashAlpha = Math.sin((p / .24) * Math.PI) * .34
+      ctx.fillStyle = `rgba(241,223,186,${flashAlpha})`
+      ctx.fillRect(0, 0, camera.width, camera.height)
+    }
+    const vignette = Math.sin(Math.min(1, p * 1.15) * Math.PI * .5) * .34
+    const gr = ctx.createRadialGradient(
+      camera.width * .5, camera.height * .5, camera.width * .24,
+      camera.width * .5, camera.height * .5, camera.width * .66,
+    )
+    gr.addColorStop(0, 'rgba(16,35,41,0)')
+    gr.addColorStop(1, `rgba(16,35,41,${vignette})`)
+    ctx.fillStyle = gr
+    ctx.fillRect(0, 0, camera.width, camera.height)
+    ctx.restore()
+  }
 }
 
 const showcaseTemplate = createRound('Lira').player
