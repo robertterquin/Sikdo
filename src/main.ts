@@ -12,8 +12,8 @@ const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getEle
 const view = get('game-view')
 const fullscreenButton = get<HTMLButtonElement>('fullscreen')
 const fullscreenNote = get('fullscreen-note')
-const fullscreenHelp = get<HTMLButtonElement>('fullscreen-help')
-const playHelp = get('play-help')
+const menuButton = get<HTMLButtonElement>('game-menu')
+const settingsPanel = get('settings-panel')
 const arena = get<HTMLCanvasElement>('arena')
 const context = arena.getContext('2d')
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
@@ -44,7 +44,6 @@ const title = get('round-title')
 const detail = get('round-detail')
 const actions = get('round-actions')
 const chooser = get('fighter-select')
-const pauseButton = get<HTMLButtonElement>('pause')
 const drillText = get('drill')
 const cue = get('fight-cue')
 const timer = get<HTMLOutputElement>('timer')
@@ -62,7 +61,7 @@ const meters = {
   Dangal: { text: get('right-health'), bar: get('right-meter'), charge: get('right-charge'), score: get('right-score') },
 }
 
-type Screen = 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult'
+type Screen = 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void]
 
 const held = new Set<string>()
@@ -81,6 +80,7 @@ const drillInstructions = {
 }
 
 let screen: Screen = 'home'
+let settingsFrom: Exclude<Screen, 'settings'> = 'home'
 let selection: 'match' | 'practice' = 'match'
 let selected: FighterName = 'Lira'
 let match: Match | null = null
@@ -172,7 +172,24 @@ function preparePractice() {
   const previous = practiceMove.value || 'heavy'
   practiceMove.replaceChildren(...(Object.keys(moveKeys) as MoveId[]).map((id) => new Option(moves[id].name, id)))
   practiceMove.value = previous
-  showScreen('practice')
+  if (screen === 'settings') showPracticeSettings()
+  else showScreen('practice')
+}
+
+function showPracticeSettings() {
+  const guided = trainingMode() === 'guided'
+  get('practice-move-label').hidden = trainingMode() !== 'repeat'
+  chargeButton.disabled = guided || round.player.charge
+}
+
+function openSettings() {
+  if (screen === 'settings') return
+  settingsFrom = screen
+  showScreen('settings')
+}
+
+function closeSettings() {
+  showScreen(settingsFrom)
 }
 
 function showMoves() {
@@ -188,7 +205,6 @@ function showMoves() {
   get('moves').replaceChildren(...entries)
   const followup = moves.light.combo!
   get('combo').textContent = 'Combo · Land ' + moves.light.name + ', then press ' + moveKeys[followup] + ' as it connects.'
-  get('player-label').textContent = 'Playing as ' + selected
 }
 
 function showRoundScore() {
@@ -211,17 +227,16 @@ function showScreen(next: Screen, focus = true) {
   screen = next
   resetInput()
   const menu = screen === 'home' || screen === 'select' || screen === 'faceoff'
-  const controls = !menu && screen !== 'matchResult' && screen !== 'roundResult'
-  get('scoreboard').hidden = menu
-  get('bench').hidden = !controls
-  get('keyboard-controls').hidden = menu
-  get('move-guide').hidden = menu
-  get('practice-controls').hidden = !round.practice || menu
-  get('practice-move-label').hidden = trainingMode() !== 'repeat'
-  drillText.hidden = !round.practice || trainingMode() !== 'guided' || menu
+  const settings = screen === 'settings'
+  get('scoreboard').hidden = menu || settings
+  settingsPanel.hidden = !settings
+  overlay.classList.toggle('show-settings', settings)
+  get('practice-controls').hidden = !settings || !round.practice
+  if (settings && round.practice) showPracticeSettings()
+  drillText.hidden = screen !== 'playing' || !round.practice || trainingMode() !== 'guided'
   if (!drillText.hidden) drillText.textContent = drillInstructions[drill.phase]
-  pauseButton.disabled = screen !== 'playing' && screen !== 'paused' && screen !== 'countdown'
-  pauseButton.textContent = screen === 'paused' ? 'Resume' : 'Pause'
+  menuButton.hidden = settings || screen === 'paused'
+  menuButton.textContent = screen === 'playing' || screen === 'countdown' ? 'Menu' : 'Settings'
   overlay.hidden = screen === 'playing'
   get('faceoff-lines').hidden = screen !== 'faceoff'
   audio.setActive(screen === 'playing' || screen === 'countdown')
@@ -229,14 +244,16 @@ function showScreen(next: Screen, focus = true) {
   arena.tabIndex = screen === 'playing' ? 0 : -1
   arena.parentElement!.dataset.menu = String(menu)
   showRoundScore()
-  if (!menu) showMoves()
+  if (settings) showMoves()
 
   const goHome: Action = ['Main Menu', openMenu]
   if (screen === 'playing') {
     if (focus) arena.focus({ preventScroll: true })
     return
   }
-  if (screen === 'home') {
+  if (settings) {
+    showMessage('Settings', '', [['Back', closeSettings]])
+  } else if (screen === 'home') {
     showMessage('Choose a mode', 'Fight at Lumang Pantalan or practice Alingawngaw.', [
       ['Quick Match', () => launchMode('match')], ['Practice', () => launchMode('practice')],
     ])
@@ -257,13 +274,14 @@ function showScreen(next: Screen, focus = true) {
     }
     showMessage(mode === 'guided' ? 'Practice Alingawngaw' : 'Free Practice', descriptions[mode], [
       [mode === 'guided' ? 'Start drill' : 'Start practice', () => showScreen('playing')],
+      ['Practice setup', openSettings],
       ['Change Fighter', () => chooseFighter('practice')],
     ])
   } else if (screen === 'countdown') {
     showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), 'Round ' + match!.roundNumber)
   } else if (screen === 'paused') {
     showMessage(round.practice ? 'Practice paused' : 'Match paused', 'Resume when you’re ready.', [
-      ['Resume', () => showScreen(pausedFrom)], goHome,
+      ['Resume', () => showScreen(pausedFrom)], ['Settings', openSettings], goHome,
     ])
   } else {
     const result = round.result!
@@ -282,7 +300,7 @@ function showScreen(next: Screen, focus = true) {
 
   if (!focus) return
   const first = screen === 'select' ? chooser.querySelector('button') : actions.querySelector('button')
-  const focusTarget = first ?? title
+  const focusTarget = settings ? title : first ?? title
   focusTarget.focus({ preventScroll: true })
 }
 
@@ -299,28 +317,18 @@ chooser.addEventListener('click', (event) => {
   const choice = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-fighter]')
   if (choice?.dataset.fighter === 'Lira' || choice?.dataset.fighter === 'Dangal') setFighter(choice.dataset.fighter)
 })
-pauseButton.addEventListener('click', () => togglePause())
-get('main-menu').addEventListener('click', openMenu)
+menuButton.addEventListener('click', () => {
+  if (screen === 'playing' || screen === 'countdown') togglePause()
+  else openSettings()
+})
 get('reset').addEventListener('click', preparePractice)
 practiceMode.addEventListener('change', preparePractice)
 practiceMove.addEventListener('change', preparePractice)
 chargeButton.addEventListener('click', () => {
   if (round.practice && trainingMode() !== 'guided') {
     round.player.charge = true
-    if (screen === 'playing') arena.focus()
+    showPracticeSettings()
   }
-})
-
-function showFullscreenHelp(open: boolean) {
-  playHelp.toggleAttribute('data-open', open)
-  fullscreenHelp.setAttribute('aria-expanded', String(open))
-}
-
-fullscreenHelp.addEventListener('click', () => {
-  const open = !playHelp.hasAttribute('data-open')
-  showFullscreenHelp(open)
-  if (open) playHelp.querySelector<HTMLElement>('details:not([hidden]) > summary')?.focus({ preventScroll: true })
-  else if (screen === 'playing') arena.focus({ preventScroll: true })
 })
 
 function updateFullscreen() {
@@ -362,18 +370,13 @@ fullscreenButton.addEventListener('click', () => {
 })
 
 window.addEventListener('keydown', (event) => {
-  if (event.code === 'Escape') {
-    if (playHelp.hasAttribute('data-open') && playHelp.contains(document.activeElement)) {
-      event.preventDefault()
-      showFullscreenHelp(false)
-      fullscreenHelp.focus({ preventScroll: true })
-      return
-    }
-    if (document.fullscreenElement === view) return
-    if (event.target instanceof HTMLSelectElement && screen !== 'paused') return
-    if (event.repeat) return
+  if (event.code === 'KeyP' || event.code === 'Escape') {
+    if ((event.target as HTMLElement).matches('select') || event.repeat) return
+    if (event.code === 'Escape' && document.fullscreenElement === view) return
+    if (event.code === 'KeyP' && screen !== 'playing' && screen !== 'countdown' && screen !== 'paused') return
     event.preventDefault()
-    if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
+    if (screen === 'settings') closeSettings()
+    else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
     else if (screen === 'faceoff') chooseFighter('match')
     else if (screen !== 'home') openMenu()
     return
@@ -488,7 +491,6 @@ function frame(now: number) {
   renderFighter(round.player)
   renderFighter(round.opponent)
   renderCue()
-  if (round.practice) chargeButton.disabled = trainingMode() === 'guided' || round.player.charge
   const time = round.practice ? '—' : String(secondsLeft(round))
   if (timer.value !== time) timer.value = time
   requestAnimationFrame(frame)

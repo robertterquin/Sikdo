@@ -14,9 +14,7 @@
 
 body { margin: 0; }
 
-.masthead,
-.bench,
-.bench-actions {
+.masthead {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -141,18 +139,6 @@ canvas:focus-visible { outline-offset: -3px; }
   color: var(--ink);
 }
 
-.bench {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.bench-actions { flex-wrap: wrap; }
-#player-label { font-weight: 700; }
-.hitbox-toggle { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; cursor: pointer; }
-.hitbox-toggle input { accent-color: var(--gold); }
-
 .keyboard-controls {
   display: flex;
   flex-wrap: wrap;
@@ -176,7 +162,6 @@ kbd {
 
 @media (max-width: 540px) {
   .arena-name { font-size: 0.82rem; }
-  .bench, .bench-actions { gap: 8px; }
 }
 
 .charge {
@@ -211,17 +196,7 @@ kbd {
 }
 .fight-cue[data-echo="true"] { color: #f0d8ff; }
 
-.drill {
-  margin: 10px 0 0;
-  padding: 7px 10px;
-  border: 1px solid #817094;
-  color: #f0d8ff;
-  font-size: 0.9rem;
-}
-
 .move-list { margin-top: 12px; }
-.move-list summary { cursor: pointer; width: fit-content; font-weight: 700; }
-.move-list summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .move-list dl {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -285,15 +260,6 @@ kbd {
 .fighter-select [data-fighter="Lira"] { border-top: 3px solid #7fc0d2; }
 .fighter-select [data-fighter="Dangal"] { border-top: 3px solid #ec9a73; }
 
-.practice-controls {
-  display: flex;
-  gap: 10px 13px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-.practice-controls label { display: flex; align-items: center; gap: 6px; font-size: 0.86rem; }
-
 select {
   border: 1px solid var(--border);
   border-radius: 2px;
@@ -311,12 +277,6 @@ select:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 }
 .faceoff-lines p { margin: 4px 0; }
 .faceoff-lines strong { color: #f1c27e; margin-right: 5px; }
-
-.presentation { margin-top: 10px; }
-.presentation summary { width: fit-content; cursor: pointer; color: var(--muted); }
-.presentation-options { display: flex; flex-wrap: wrap; gap: 9px 18px; padding-top: 6px; }
-.presentation-options label { display: inline-flex; align-items: center; gap: 6px; font-size: .87rem; }
-.presentation-options input { accent-color: var(--gold); }
 
 .masthead h1 { color: #f4dfad; }
 .round-overlay { background: rgb(23 42 48 / 35%); }
@@ -365,44 +325,11 @@ body { overflow: hidden; }
 }
 
 .round-overlay { align-items: safe center; overflow-y: auto; }
-.duel-tools {
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 0;
-  padding: 0 clamp(10px, 1.8vw, 25px);
-  background: #132329e6;
-}
-.duel-tools:has(> :not([hidden])) { border-top: 1px solid #58706b9c; }
-.bench { padding-block: 5px; }
-.duel-tools .practice-controls { margin: 0; padding-block: 5px; }
-.duel-tools .drill { margin: 0 0 5px; padding-block: 3px; }
-.presentation { margin-top: 6px; }
-
 @media (max-width: 560px) {
   .view-controls { gap: 5px 9px; }
   .view-controls .arena-name { display: none; }
   .scoreboard { width: min(var(--arena-width, 100%), calc(100% - 16px)); }
 }
-
-#play-help {
-  display: none;
-  position: absolute;
-  top: 48px;
-  right: clamp(10px, 2vw, 28px);
-  z-index: 4;
-  width: min(400px, calc(100% - 20px));
-  max-height: calc(100dvh - 64px);
-  overflow-y: auto;
-  padding: 11px 14px;
-  border: 1px solid var(--border);
-  background: var(--ink);
-  box-shadow: 0 6px 26px #14212580;
-}
-
-#fullscreen-note { color: var(--muted); font-size: 0.82rem; }
-
-#play-help[data-open] { display: block; }
-#play-help > :first-child { margin-top: 0; }
 
 #game-view:fullscreen {
   width: 100%;
@@ -410,4 +337,65 @@ body { overflow: hidden; }
 }
 
 #game-view::backdrop { background: #132329; }
-#fullscreen-note { max-width: 250px; }
+
+
+.drill {
+  position: absolute;
+  z-index: 2;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid #817094;
+  background: #172a30e6;
+  color: #f0d8ff;
+  font-size: .9rem;
+  text-align: center;
+}
+
+.show-settings {
+  z-index: 4;
+  padding: 14px;
+  background: #0d1c22ba;
+}
+.show-settings .round-card {
+  width: min(560px, 100%);
+  border-color: var(--border);
+  text-align: left;
+}
+.show-settings #round-detail:empty { display: none; }
+.show-settings .round-actions { justify-content: flex-start; margin-top: 17px; }
+
+.settings-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 20px;
+  margin-top: 15px;
+}
+.settings-group {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 7px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+.settings-group h3 { margin: 0 0 3px; font-size: .94rem; }
+.settings-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .87rem;
+}
+.settings-group input { accent-color: var(--gold); }
+.settings-select, .settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+#practice-controls, .settings-controls { grid-column: 1 / -1; }
+.settings-controls summary { cursor: pointer; font-weight: 700; }
+.settings-controls summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+#fullscreen-note { margin: 0; max-width: 250px; font-size: .8rem; }
+@media (max-width: 410px) {
+  .settings-panel { grid-template-columns: 1fr; }
+}

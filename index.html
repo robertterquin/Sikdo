@@ -15,9 +15,7 @@
         </div>
         <div class="view-controls">
           <p class="arena-name">Lumang Pantalan</p>
-          <button id="fullscreen-help" type="button" aria-controls="play-help" aria-expanded="false">Controls and settings</button>
-          <button id="fullscreen" type="button">Fullscreen</button>
-          <span id="fullscreen-note" role="status" hidden></span>
+          <button id="game-menu" type="button" aria-controls="round-overlay">Settings</button>
         </div>
       </header>
 
@@ -55,63 +53,65 @@
                   <strong>Dangal</strong><span>Harbor guard · Long reach</span>
                 </button>
               </div>
+              <div id="settings-panel" class="settings-panel" hidden>
+                <section id="practice-controls" class="settings-group" aria-labelledby="practice-heading" hidden>
+                  <h3 id="practice-heading">Practice</h3>
+                  <div class="settings-select">
+                    <label for="practice-mode">Opponent</label>
+                    <select id="practice-mode">
+                      <option value="guided">Guided drill</option>
+                      <option value="stand">Stand</option>
+                      <option value="guard">Guard</option>
+                      <option value="repeat">Repeat attack</option>
+                    </select>
+                  </div>
+                  <div id="practice-move-label" class="settings-select" hidden>
+                    <label for="practice-move">Attack</label>
+                    <select id="practice-move"></select>
+                  </div>
+                  <div class="settings-actions">
+                    <button id="charge" type="button">Give Echo charge</button>
+                    <button id="reset" type="button">Reset practice</button>
+                  </div>
+                </section>
+                <section class="settings-group" aria-labelledby="display-heading">
+                  <h3 id="display-heading">Display</h3>
+                  <label><input id="hitboxes" type="checkbox" /> Show hitboxes</label>
+                  <label><input id="reduced-effects" type="checkbox" /> Reduced effects</label>
+                  <button id="fullscreen" type="button">Fullscreen</button>
+                  <p id="fullscreen-note" role="status" hidden></p>
+                </section>
+                <section class="settings-group" aria-labelledby="sound-heading">
+                  <h3 id="sound-heading">Sound</h3>
+                  <label><input id="combat-sound" type="checkbox" checked /> Combat sound</label>
+                  <label><input id="harbor-sound" type="checkbox" checked /> Harbor ambience</label>
+                </section>
+                <details class="settings-group settings-controls">
+                  <summary>Keyboard and moves</summary>
+                  <p id="keyboard-controls" class="keyboard-controls">
+                    <span><kbd>A</kbd> <kbd>D</kbd> Move</span>
+                    <span><kbd>W</kbd> Jump</span>
+                    <span><kbd>S</kbd> Crouch</span>
+                    <span><kbd>J</kbd> Light</span>
+                    <span><kbd>K</kbd> Heavy</span>
+                    <span><kbd>L</kbd> Guard or parry</span>
+                    <span><kbd>Space</kbd> Echo</span>
+                    <span><kbd>P</kbd> Pause</span>
+                  </p>
+                  <div class="move-list" id="move-guide">
+                    <h3 id="move-heading">Lira’s moves</h3>
+                    <dl id="moves"></dl>
+                    <p id="combo"></p>
+                  </div>
+                </details>
+              </div>
               <div id="round-actions" class="round-actions"></div>
             </section>
           </div>
         </div>
       </section>
 
-      <div class="duel-tools">
-        <div class="bench" id="bench" hidden>
-          <span id="player-label">Playing as Lira</span>
-          <div class="bench-actions">
-            <label class="hitbox-toggle"><input id="hitboxes" type="checkbox" /> Show hitboxes</label>
-            <button id="pause" type="button">Pause</button>
-            <button id="main-menu" type="button">Main menu</button>
-          </div>
-        </div>
-        <section id="practice-controls" class="practice-controls" aria-label="Practice controls" hidden>
-          <label>Opponent
-            <select id="practice-mode">
-              <option value="guided">Guided drill</option>
-              <option value="stand">Stand</option>
-              <option value="guard">Guard</option>
-              <option value="repeat">Repeat attack</option>
-            </select>
-          </label>
-          <label id="practice-move-label" hidden>Attack <select id="practice-move"></select></label>
-          <button id="charge" type="button">Give Echo charge</button>
-          <button id="reset" type="button">Reset practice</button>
-        </section>
-        <p id="drill" class="drill" role="status" hidden></p>
-
-      </div>
-
-      <div id="play-help">
-        <p id="keyboard-controls" class="keyboard-controls" hidden>
-          <span><kbd>A</kbd> <kbd>D</kbd> Move</span>
-          <span><kbd>W</kbd> Jump</span>
-          <span><kbd>S</kbd> Crouch</span>
-          <span><kbd>J</kbd> Light</span>
-          <span><kbd>K</kbd> Heavy</span>
-          <span><kbd>L</kbd> Guard or parry</span>
-          <span><kbd>Space</kbd> Echo</span>
-          <span><kbd>Esc</kbd> Pause</span>
-        </p>
-        <details class="move-list" id="move-guide" hidden>
-          <summary id="move-heading">Lira’s moves</summary>
-          <dl id="moves"></dl>
-          <p id="combo"></p>
-        </details>
-        <details class="presentation">
-          <summary>Sound and effects</summary>
-          <div class="presentation-options">
-            <label><input id="combat-sound" type="checkbox" checked /> Combat sound</label>
-            <label><input id="harbor-sound" type="checkbox" checked /> Harbor ambience</label>
-            <label><input id="reduced-effects" type="checkbox" /> Reduced effects</label>
-          </div>
-        </details>
-      </div>
+      <p id="drill" class="drill" role="status" hidden></p>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
