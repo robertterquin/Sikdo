@@ -2,7 +2,7 @@ import { createArt, type Pose } from './art'
 import { arena, attackPhase, createRound, echoPosition, hurtbox, strikeZone, type Fighter, type Rect, type Round } from './combat'
 import { fighters, type FighterName } from './moves'
 import { artDensity, camera } from './resolution'
-import { drawKomiksFighter, drawKomiksHarbor } from './komiks'
+import { drawKomiksFighter, drawKomiksHarbor, drawKomiksShowcase } from './komiks'
 
 const ink = '#172834'
 let sourceDensity = 0
@@ -140,14 +140,12 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   if (options.scene === 'title' || options.scene === 'home') {
     drawMenuCast(ctx, options.scene === 'title')
   } else if (options.scene === 'faceoff') {
-    drawCharacter(ctx, { ...titleLira, x: arena.width * .21, lift: -198 }, 0, false, 4.25)
-    drawCharacter(ctx, { ...titleDangal, x: arena.width * .79, lift: -198 }, 0, false, 4.05)
+    drawShowcase(ctx, { ...titleLira, x: arena.width * .21, lift: -198 }, 4.25)
+    drawShowcase(ctx, { ...titleDangal, x: arena.width * .79, lift: -198 }, 4.05)
   } else if (options.scene === 'select' || options.scene === 'matchResult') {
     const fighter = options.featured === 'Dangal' ? titleDangal : titleLira
     const selection = options.scene === 'select'
-    drawCharacter(ctx, {
-      ...fighter, x: arena.width * (selection ? .69 : .29), lift: -48, facing: fighter.facing,
-    }, 0, false, 2.9)
+    drawShowcase(ctx, { ...fighter, x: arena.width * (selection ? .69 : .29), lift: -48 }, 2.9)
   } else {
     drawCombatants(ctx, round, options)
   }
@@ -165,6 +163,10 @@ const titleEcho: Fighter = {
   },
 }
 
+function drawShowcase(ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false) {
+  if (!drawKomiksShowcase(ctx, fighter, scale, ghost)) drawCharacter(ctx, fighter, 0, ghost, scale)
+}
+
 function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean) {
   ctx.save()
   for (const fighter of [titleLira, titleDangal]) {
@@ -180,11 +182,11 @@ function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean) {
     ctx.ellipse(titleEcho.x, arena.floor - titleEcho.lift + 1, 61, 7, 0, 0, Math.PI * 2)
     ctx.stroke()
     ctx.globalAlpha = .66
-    drawCharacter(ctx, titleEcho, 0, true, 2.05)
+    drawShowcase(ctx, titleEcho, 2.05, true)
   }
   ctx.restore()
-  drawCharacter(ctx, titleLira, 0, false, 2.12)
-  drawCharacter(ctx, titleDangal, 0, false, 2.04)
+  drawShowcase(ctx, titleLira, 2.12)
+  drawShowcase(ctx, titleDangal, 2.04)
 }
 
 function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {

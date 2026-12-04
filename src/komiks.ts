@@ -5,6 +5,9 @@ import { camera } from './resolution'
 import harborUrl from './assets/lumang-pantalan-komiks.webp'
 import liraUrl from './assets/lira-komiks.webp'
 import dangalUrl from './assets/dangal-komiks.webp'
+import liraShowcaseUrl from './assets/lira-showcase.webp'
+import dangalShowcaseUrl from './assets/dangal-showcase.webp'
+import echoShowcaseUrl from './assets/lira-echo-showcase.webp'
 
 type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number]
 type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
@@ -49,7 +52,12 @@ function loadArt(url: string) {
 
 const harbor = loadArt(harborUrl)
 const sheets = { Lira: loadArt(liraUrl), Dangal: loadArt(dangalUrl) }
-const echoes = new Map<Frame, HTMLCanvasElement>()
+const showcase = {
+  Lira: { image: loadArt(liraShowcaseUrl), frame: frames.Lira.guard, anchorX: .50, anchorY: .992 },
+  Dangal: { image: loadArt(dangalShowcaseUrl), frame: frames.Dangal.ready, anchorX: .48, anchorY: .992 },
+}
+const showcaseEcho = { image: loadArt(echoShowcaseUrl), frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
+const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
 const spritePadding = 3
 
 export function drawKomiksHarbor(ctx: CanvasRenderingContext2D) {
@@ -65,8 +73,8 @@ function spriteFor(fighter: Fighter, pose: Pose): Sprite {
   return pose === 'recover' ? 'ready' : pose
 }
 
-function tintEcho(sheet: HTMLImageElement, frame: Frame, x: number, y: number, w: number, h: number) {
-  const existing = echoes.get(frame)
+function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const existing = echoes.get(key)
   if (existing) return existing
   const sprite = document.createElement('canvas')
   sprite.width = w
@@ -77,8 +85,25 @@ function tintEcho(sheet: HTMLImageElement, frame: Frame, x: number, y: number, w
   ctx.globalCompositeOperation = 'source-atop'
   ctx.fillStyle = '#c6a1fcba'
   ctx.fillRect(0, 0, w, h)
-  echoes.set(frame, sprite)
+  echoes.set(key, sprite)
   return sprite
+}
+
+export function drawKomiksShowcase(ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean) {
+  const { image, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
+  if (!image.complete || !image.naturalWidth) return false
+
+  // Match the sprite's stage height and foot anchor when loading the larger illustration.
+  const ready = frames[fighter.name].ready
+  const height = fighters[fighter.name].height * (frame[3] - frame[1]) / (ready[3] - ready[1]) * figureScale
+  const width = height * image.naturalWidth / image.naturalHeight
+  const source = ghost ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image : image
+  ctx.save()
+  ctx.translate(fighter.x, arena.floor - fighter.lift)
+  ctx.scale(fighter.facing, 1)
+  ctx.drawImage(source, -width * anchorX, -height * anchorY, width, height)
+  ctx.restore()
+  return true
 }
 
 export function drawKomiksFighter(
