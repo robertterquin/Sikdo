@@ -135,7 +135,10 @@ function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: num
   return sprite
 }
 
-export function drawKomiksShowcase(ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean) {
+export function drawKomiksShowcase(
+  ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean,
+  breath = 0, lean = 0,
+) {
   const { image, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
   if (!image.complete || !image.naturalWidth) return false
 
@@ -146,6 +149,7 @@ export function drawKomiksShowcase(ctx: CanvasRenderingContext2D, fighter: Fight
   const source = ghost ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image : image
   ctx.save()
   ctx.translate(fighter.x, arena.floor - fighter.lift)
+  ctx.transform(1 - breath * .35, 0, lean, 1 + breath, 0, 0)
   ctx.scale(fighter.facing, 1)
   ctx.drawImage(source, -width * anchorX, -height * anchorY, width, height)
   ctx.restore()
@@ -155,28 +159,40 @@ export function drawKomiksShowcase(ctx: CanvasRenderingContext2D, fighter: Fight
 export function drawKomiksFighter(
   ctx: CanvasRenderingContext2D, fighter: Fighter, pose: Pose, ghost: boolean, figureScale: number,
   lean: number, heightScale: number, widthScale: number, offset: number,
+  tilt = 0, liftOffset = 0, blendPose: Pose | null = null, blendAlpha = 0,
 ) {
   const sheet = sheets[fighter.name]
   if (!sheet.complete || !sheet.naturalWidth) return drawKomiksShowcase(ctx, fighter, figureScale, false)
 
-  const frame = frames[fighter.name][spriteFor(fighter, pose)]
-  const [x, y, endX, bottom, footCenter] = frame
-  const w = endX - x + spritePadding * 2
-  const h = bottom - y + spritePadding * 2
   const ready = frames[fighter.name].ready
   const scale = fighters[fighter.name].height / (ready[3] - ready[1]) * figureScale
-  const left = (x - footCenter - spritePadding) * scale
-  const top = (y - bottom - spritePadding) * scale
-  const tinted = ghost ? tintEcho(sheet, frame, x - spritePadding, y - spritePadding, w, h) : null
+
+  const drawFrame = (targetPose: Pose, alphaMultiplier = 1) => {
+    const frame = frames[fighter.name][spriteFor(fighter, targetPose)]
+    const [x, y, endX, bottom, footCenter] = frame
+    const w = endX - x + spritePadding * 2
+    const h = bottom - y + spritePadding * 2
+    const left = (x - footCenter - spritePadding) * scale
+    const top = (y - bottom - spritePadding) * scale
+    const tinted = ghost ? tintEcho(sheet, frame, x - spritePadding, y - spritePadding, w, h) : null
+    if (alphaMultiplier < 1) ctx.globalAlpha *= alphaMultiplier
+    if (tinted) {
+      ctx.drawImage(tinted, left, top, w * scale, h * scale)
+    } else {
+      ctx.drawImage(sheet, x - spritePadding, y - spritePadding, w, h, left, top, w * scale, h * scale)
+    }
+  }
 
   ctx.save()
-  ctx.translate(fighter.x, arena.floor - fighter.lift)
+  ctx.translate(fighter.x, arena.floor - fighter.lift - liftOffset)
+  if (tilt) ctx.rotate(tilt)
   ctx.transform(widthScale, 0, lean, heightScale, offset, 0)
   ctx.scale(fighter.facing, 1)
-  if (tinted) {
-    ctx.drawImage(tinted, left, top, w * scale, h * scale)
-  } else {
-    ctx.drawImage(sheet, x - spritePadding, y - spritePadding, w, h, left, top, w * scale, h * scale)
+  drawFrame(pose, blendPose && blendAlpha > .01 ? 1 - blendAlpha * .45 : 1)
+  if (blendPose && blendAlpha > .01) {
+    ctx.save()
+    drawFrame(blendPose, blendAlpha)
+    ctx.restore()
   }
   ctx.restore()
   return true

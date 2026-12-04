@@ -1,7 +1,13 @@
 import { createArt, type Pose } from './art'
 import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
 import { fighters, type FighterName } from '../game/moves'
-import { movementPose } from '../game/footwork'
+import {
+  computeFighterMotion,
+  drawStrikeArc,
+  idleProfiles,
+  impactCameraShake,
+  updateAndDrawFighterDust,
+} from './fighter-motion'
 import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase } from './komiks'
 import { drawStage } from './stage-art'
@@ -11,6 +17,7 @@ const ink = '#172834'
 const duelFighterScale = 1.35
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined
+let lastRenderTime = 0
 
 function fallbackArt(ctx: CanvasRenderingContext2D) {
   const density = artDensity(ctx.getTransform().a)
@@ -34,15 +41,6 @@ type RenderOptions = {
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
 }
 
-function combatPose(fighter: Fighter): Pose | undefined {
-  if (fighter.feedback?.kind === 'hit') return 'hurt'
-  if (fighter.crouching) return 'crouch'
-  if (fighter.guarding || fighter.parry > 0) return 'guard'
-  const phase = attackPhase(fighter.attack)
-  if (phase === 'recovery' && fighter.lift > 0) return 'jump'
-  if (phase) return phase === 'active' ? 'strike' : phase === 'recovery' ? 'recover' : 'windup'
-}
-
 function line(ctx: CanvasRenderingContext2D, points: [number, number][], color: string, width: number) {
   ctx.strokeStyle = color
   ctx.lineWidth = width
@@ -54,23 +52,53 @@ function line(ctx: CanvasRenderingContext2D, points: [number, number][], color: 
   ctx.stroke()
 }
 
-function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, ghost: boolean, figureScale = 1, fraction = 1, reduced = false) {
-  const combat = combatPose(fighter)
-  const { pose, lean, height: heightScale, width: widthScale, offset } = combat
-    ? { pose: combat, lean: 0, height: 1, width: 1, offset: 0 }
-    : movementPose(fighter, fraction, reduced)
-  if (drawKomiksFighter(ctx, fighter, pose, ghost, figureScale, lean, heightScale, widthScale, offset)) return
+function drawCharacter(
+  ctx: CanvasRenderingContext2D,
+  fighter: Fighter,
+  ghost: boolean,
+  figureScale = 1,
+  fraction = 1,
+  reduced = false,
+  timeSeconds = 0,
+  hitstop = 0,
+  phaseOffset = 0,
+) {
+  const motion = computeFighterMotion(fighter, timeSeconds, fraction, reduced, hitstop, phaseOffset)
+  const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, blendPose, blendAlpha } = motion
+  const positioned = hitShakeX || hitShakeY
+    ? { ...fighter, x: fighter.x + hitShakeX, lift: fighter.lift - hitShakeY }
+    : fighter
+
+  // Subtle Tekken-style speed-trail afterimages during fast dash bursts.
+  if (!ghost && !reduced && fighter.dash && fighter.dash.age >= 2 && fighter.dash.age <= fighter.dash.duration - 2) {
+    const dir = fighter.dash.direction
+    for (const [step, alpha] of [[18, .22], [34, .11]] as const) {
+      ctx.save()
+      ctx.globalAlpha *= alpha
+      drawKomiksFighter(
+        ctx, { ...positioned, x: positioned.x - dir * step }, pose, false, figureScale,
+        lean, heightScale, widthScale, offset, tilt, liftOffset,
+      )
+      ctx.restore()
+    }
+  }
+
+  if (drawKomiksFighter(
+    ctx, positioned, pose, ghost, figureScale,
+    lean, heightScale, widthScale, offset, tilt, liftOffset, blendPose, blendAlpha,
+  )) return
 
   const art = fallbackArt(ctx)
   const scale = fighters[fighter.name].height / 220 * figureScale
   const sprite = art.sprite(fighter.name, pose, ghost, ctx.getTransform().a * scale)
   const { width, height, x, y } = art.cell
-  const foot = arena.floor - fighter.lift
+  const foot = arena.floor - positioned.lift - liftOffset
   const isLira = fighter.name !== 'Dangal' && fighter.name !== 'Simo'
   const inkColor = ghost ? '#57426a' : ink
 
   ctx.save()
-  ctx.translate(fighter.x, foot)
+  ctx.translate(positioned.x, foot)
+  if (tilt) ctx.rotate(tilt)
   ctx.transform(widthScale, 0, lean, heightScale, offset, 0)
   ctx.scale(fighter.facing, 1)
   ctx.drawImage(sprite, -x * scale, -y * scale, width * scale, height * scale)
@@ -178,24 +206,48 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
   }
   if (contact?.kind === 'parry' && contact.ticks > 5) {
     flash(ctx, guardFront, y, '#ffdb80', reduced ? .54 : 1.15)
+    if (!reduced) {
+      const p = 1 - (contact.ticks - 5) / 7
+      ctx.save()
+      ctx.strokeStyle = `rgba(255,236,168,${(1 - p) * .75})`
+      ctx.lineWidth = 2.4
+      ctx.beginPath()
+      ctx.arc(guardFront, y, 16 + p * 38, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
   } else if (contact?.kind === 'block' && contact.ticks > 5) {
     const direction = fighter.facing
     const span = reduced ? 10 : 18
     line(ctx, [[guardFront, y - span], [guardFront + span * direction, y], [guardFront, y + span]], '#bce7ef', reduced ? 2 : 3)
-  } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 7) {
-    flash(ctx, fighter.x, y, contact.heavy ? '#ffc388' : '#f6e4bd', contact.heavy ? 1.15 : .63)
+  } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 6) {
+    flash(ctx, fighter.x, y, contact.heavy ? '#ffc388' : '#f6e4bd', contact.heavy ? 1.25 : .68)
+    if (contact.heavy) {
+      const p = 1 - (contact.ticks - 6) / 6
+      ctx.save()
+      ctx.strokeStyle = `rgba(255,212,158,${(1 - p) * .68})`
+      ctx.lineWidth = 2.2
+      ctx.beginPath()
+      ctx.ellipse(fighter.x, y, 14 + p * 34, 10 + p * 24, 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
   }
 }
 
 export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
   const cameraOffset = camera.height - arena.height
   const roster = options.scene === 'duel' ? renderFighters(round, options) : null
+  const animTime = options.weatherTime ?? round.elapsed / 60
+  const dt = Math.max(0, Math.min(.05, animTime - lastRenderTime || 1 / 60))
+  lastRenderTime = animTime
 
   ctx.save()
   if (roster && !options.reduced) {
     const { zoom, left, top } = duelCamera(roster[0].x, roster[1].x)
+    const shake = impactCameraShake(round, options.reduced)
     ctx.scale(zoom, zoom)
-    ctx.translate(-left, -top)
+    ctx.translate(-left + shake.x, -top + shake.y)
   }
   if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal)) {
     ctx.fillStyle = '#b7aa8b'
@@ -205,12 +257,12 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
   ctx.translate(0, cameraOffset)
   if (options.scene === 'title' || options.scene === 'home') {
-    drawMenuCast(ctx, options.scene === 'title')
+    drawMenuCast(ctx, options.scene === 'title', animTime, options.reduced)
   } else if (options.scene === 'faceoff') {
-    for (const [fighter, position] of [[round.player, .21], [round.opponent, .79]] as const) {
+    for (const [index, [fighter, position]] of ([[round.player, .21], [round.opponent, .79]] as const).entries()) {
       drawShowcase(ctx, {
         ...fighter, x: arena.width * position, lift: -198, guarding: fighter.name === 'Lira',
-      }, fighter.name === 'Lira' ? 4.25 : 4.05)
+      }, fighter.name === 'Lira' ? 4.25 : 4.05, false, animTime, options.reduced, index * 1.9)
     }
   } else if (options.scene === 'select' || options.scene === 'matchResult') {
     const name = options.featured ?? round.player.name
@@ -218,9 +270,9 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     drawShowcase(ctx, {
       ...titleLira, name, x: arena.width * (selection ? .69 : .29), lift: -48,
       facing: selection && name !== 'Lira' ? -1 : 1,
-    }, 2.9)
+    }, 2.9, false, animTime, options.reduced)
   } else if (roster) {
-    drawCombatants(ctx, roster, options)
+    drawCombatants(ctx, round, roster, options, animTime, dt)
   }
   ctx.restore()
 }
@@ -236,11 +288,19 @@ const titleEcho: Fighter = {
   },
 }
 
-function drawShowcase(ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false) {
-  if (!drawKomiksShowcase(ctx, fighter, scale, ghost)) drawCharacter(ctx, fighter, ghost, scale)
+function drawShowcase(
+  ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false,
+  timeSeconds = 0, reduced = false, phaseOffset = 0,
+) {
+  const profile = idleProfiles[fighter.name]
+  const breath = reduced || ghost ? 0 : Math.sin(timeSeconds * profile.cadence * Math.PI * .75 + phaseOffset) * profile.breath * .65
+  const lean = reduced || ghost ? 0 : Math.sin(timeSeconds * profile.cadence * Math.PI * .38 + phaseOffset + .9) * profile.rock * .45
+  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, breath, lean)) {
+    drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset)
+  }
 }
 
-function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean) {
+function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean, timeSeconds: number, reduced: boolean) {
   ctx.save()
   for (const fighter of [titleLira, titleDangal]) {
     ctx.beginPath()
@@ -255,11 +315,11 @@ function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean) {
     ctx.ellipse(titleEcho.x, arena.floor - titleEcho.lift + 1, 61, 7, 0, 0, Math.PI * 2)
     ctx.stroke()
     ctx.globalAlpha = .66
-    drawShowcase(ctx, titleEcho, 2.05, true)
+    drawShowcase(ctx, titleEcho, 2.05, true, timeSeconds, reduced)
   }
   ctx.restore()
-  drawShowcase(ctx, titleLira, 2.12)
-  drawShowcase(ctx, titleDangal, 2.04)
+  drawShowcase(ctx, titleLira, 2.12, false, timeSeconds, reduced, 0)
+  drawShowcase(ctx, titleDangal, 2.04, false, timeSeconds, reduced, 2.1)
 }
 
 function renderFighters(round: Round, options: RenderOptions) {
@@ -277,7 +337,14 @@ function renderFighters(round: Round, options: RenderOptions) {
   }).sort((a, b) => a.lift - b.lift)
 }
 
-function drawCombatants(ctx: CanvasRenderingContext2D, roster: Fighter[], options: RenderOptions) {
+function drawCombatants(
+  ctx: CanvasRenderingContext2D,
+  round: Round,
+  roster: Fighter[],
+  options: RenderOptions,
+  timeSeconds: number,
+  dtSeconds: number,
+) {
   for (const edge of [arena.left, arena.right]) {
     line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
   }
@@ -296,16 +363,36 @@ function drawCombatants(ctx: CanvasRenderingContext2D, roster: Fighter[], option
     drawCharacter(ctx, {
       ...fighter, x, lift: echoLift(fighter), facing: echo.facing, attack: echo, guarding: false,
       crouching: false, walking: false, dash: null, landing: 0, parry: 0, feedback: null,
-    }, true, duelFighterScale)
+    }, true, duelFighterScale, options.motion?.progress ?? 1, options.reduced, timeSeconds, 0, 1.3)
     ctx.restore()
   }
 
+  updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced)
+
   for (const fighter of roster) {
+    const isPlayer = fighter.name === round.player.name && fighter.facing === round.player.facing
+    const phaseOffset = isPlayer ? 0 : 2.15
+    // Height- and stance-reactive ground shadow (shrinks & softens as the fighter jumps).
+    const airFactor = Math.max(.38, 1 - fighter.lift / 260)
+    const crouchWide = fighter.crouching || fighter.landing > 0 ? 1.12 : 1
+    ctx.save()
     ctx.beginPath()
-    ctx.fillStyle = '#35453c88'
-    ctx.ellipse(fighter.x, arena.floor + 3, fighters[fighter.name].width * .77 * duelFighterScale, 5 * duelFighterScale, 0, 0, Math.PI * 2)
+    ctx.fillStyle = `rgba(34,48,40,${.56 * airFactor})`
+    ctx.ellipse(
+      fighter.x,
+      arena.floor + 3,
+      fighters[fighter.name].width * .79 * duelFighterScale * airFactor * crouchWide,
+      5.5 * duelFighterScale * airFactor,
+      0, 0, Math.PI * 2,
+    )
     ctx.fill()
-    drawCharacter(ctx, fighter, false, duelFighterScale, options.motion?.progress, options.reduced)
+    ctx.restore()
+
+    drawCharacter(
+      ctx, fighter, false, duelFighterScale,
+      options.motion?.progress ?? 1, options.reduced, timeSeconds, round.hitstop, phaseOffset,
+    )
+    drawStrikeArc(ctx, fighter, duelFighterScale, options.motion?.progress ?? 1, options.reduced)
     effects(ctx, fighter, options.reduced)
   }
   for (const fighter of roster) {
