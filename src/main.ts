@@ -1,5 +1,6 @@
 import './styles/style.css'
 import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input } from './game/combat'
+import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, scoreRound, type Match } from './game/match'
 import {
   createComboState,
@@ -86,6 +87,9 @@ const practiceMode = get<HTMLSelectElement>('practice-mode')
 const practiceFighter = get<HTMLSelectElement>('practice-fighter')
 const practiceMove = get<HTMLSelectElement>('practice-move')
 const chargeButton = get<HTMLButtonElement>('charge')
+const difficultyPicker = get('difficulty-picker')
+const difficultyButtons = Array.from(difficultyPicker.querySelectorAll<HTMLButtonElement>('button[data-difficulty]'))
+const cpuDifficultySelect = get<HTMLSelectElement>('cpu-difficulty')
 const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   panel: get(side + '-hud'),
   name: get(side + '-name'),
@@ -131,6 +135,7 @@ let match: Match | null = null
 let stagePick: StagePick | null = null
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
+let cpuDifficulty: Difficulty = 'normal'
 const TITLE_ROTATE_MS = 6500
 const TITLE_FADE_MS = 900
 let titleStage: StageId = DEFAULT_STAGE
@@ -435,6 +440,7 @@ function showScreen(next: Screen, focus = true) {
   }
   get('result-score').hidden = screen !== 'matchResult'
   audio.setActive(inFight, round.practice ? practiceStage : match?.stage)
+  difficultyPicker.hidden = screen !== 'home'
   chooser.hidden = screen !== 'select'
   arena.tabIndex = screen === 'playing' ? 0 : -1
   showRoundHud()
@@ -450,7 +456,7 @@ function showScreen(next: Screen, focus = true) {
     showMessage('Sikdo', 'Read the strike, parry the moment, and leave an Echo across the waters and towns of the islands.', [['Play', play], ['Settings', openSettings]])
   } else if (screen === 'home') {
     showMessage('Choose a mode', '', [
-      ['Quick Match', () => chooseFighter('match'), 'Fight the CPU in a random arena'],
+      ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU in a random arena`],
       ['Practice', () => chooseFighter('practice'), 'Try jumps, moves, and Alingawngaw'],
       ['Title screen', openTitle],
     ])
@@ -707,7 +713,7 @@ function step() {
   }
   const training = trainingMode()
   const opponent = frozen ? idleInput : !round.practice
-    ? sparringInput(round)
+    ? sparringInput(round, cpuDifficulty)
     : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
   const roster = [round.player, round.opponent]
   const sample = ({ x, lift, stride, velocity }: Fighter) => ({ x, lift, stride, velocity })
@@ -966,6 +972,32 @@ function setTitleStage(next: StageId, now = performance.now()) {
   const upcoming = stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
   void preloadStage(upcoming)
 }
+
+function setCpuDifficulty(next: Difficulty, persist = true) {
+  cpuDifficulty = next
+  cpuDifficultySelect.value = next
+  for (const button of difficultyButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.difficulty === next))
+  }
+  if (persist) {
+    try { localStorage.setItem('sikdo:difficulty', next) } catch { /* session only */ }
+  }
+  if (screen === 'home') {
+    const hint = actions.querySelector('button span')
+    if (hint) hint.textContent = `Fight ${difficultyLabels[cpuDifficulty]} CPU in a random arena`
+  }
+}
+
+for (const button of difficultyButtons) {
+  button.addEventListener('click', () => setCpuDifficulty(button.dataset.difficulty as Difficulty))
+}
+cpuDifficultySelect.addEventListener('change', () => setCpuDifficulty(cpuDifficultySelect.value as Difficulty))
+try {
+  const savedDifficulty = localStorage.getItem('sikdo:difficulty')
+  if (savedDifficulty === 'easy' || savedDifficulty === 'normal' || savedDifficulty === 'fierce') {
+    setCpuDifficulty(savedDifficulty, false)
+  }
+} catch { /* session only */ }
 
 setTitleStage(DEFAULT_STAGE)
 showScreen('title', false)

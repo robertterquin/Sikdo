@@ -1,0 +1,313 @@
+import {
+  attackPhase,
+  hurtbox,
+  idleInput,
+  strikeZone,
+  type Direction,
+  type Fighter,
+  type Input,
+  type Round,
+} from './combat'
+import { fighters, type FighterName, type Move, type MoveId } from './moves'
+
+export type Difficulty = 'easy' | 'normal' | 'fierce'
+
+export const difficultyLabels: Record<Difficulty, string> = {
+  easy: 'Easy',
+  normal: 'Normal',
+  fierce: 'Fierce',
+}
+
+type DifficultyConfig = {
+  reactionTicks: number
+  guardRate: number
+  parryRate: number
+  comboRate: number
+  punishRate: number
+  antiAirRate: number
+  attackInterval: number
+  dashRate: number
+  echoRate: number
+}
+
+const difficultyConfigs: Record<Difficulty, DifficultyConfig> = {
+  easy: {
+    reactionTicks: 21,
+    guardRate: .32,
+    parryRate: 0,
+    comboRate: .24,
+    punishRate: .18,
+    antiAirRate: .22,
+    attackInterval: 54,
+    dashRate: .18,
+    echoRate: .30,
+  },
+  normal: {
+    reactionTicks: 12,
+    guardRate: .64,
+    parryRate: .16,
+    comboRate: .70,
+    punishRate: .58,
+    antiAirRate: .56,
+    attackInterval: 34,
+    dashRate: .42,
+    echoRate: .72,
+  },
+  fierce: {
+    reactionTicks: 7,
+    guardRate: .84,
+    parryRate: .36,
+    comboRate: .94,
+    punishRate: .88,
+    antiAirRate: .84,
+    attackInterval: 21,
+    dashRate: .68,
+    echoRate: .92,
+  },
+}
+
+type Archetype = {
+  /** Preferred combat spacing band (min..max center-to-center distance). */
+  idealMin: number
+  idealMax: number
+  /** Weighted move preferences in neutral range. */
+  neutralPool: readonly MoveId[]
+  /** Preferred punish move when catching an opponent's whiffed recovery. */
+  punishMove: MoveId
+  /** Aggressiveness bias (higher = presses forward & dashes more; lower = holds space & baits). */
+  aggression: number
+  /** Prefers command throw / ability against blocking opponents when close. */
+  guardBreaker: MoveId
+}
+
+export const archetypes: Record<FighterName, Archetype> = {
+  // Lira: close-range rushdown + Wind Dispatch from afar.
+  Lira: {
+    idealMin: 74,
+    idealMax: 112,
+    neutralPool: ['light', 'light', 'low', 'forward', 'heavy', 'back'],
+    punishMove: 'light',
+    aggression: .82,
+    guardBreaker: 'low',
+  },
+  // Dangal: long staff spacing, Harbor Drop overheads, and Harbor Surge waves.
+  Dangal: {
+    idealMin: 124,
+    idealMax: 186,
+    neutralPool: ['light', 'forward', 'low', 'heavy', 'back', 'light'],
+    punishMove: 'forward',
+    aggression: .44,
+    guardBreaker: 'heavy',
+  },
+  // Sela: agile mid-range footsies, shimmies, Plank Break overheads, and Alon sweeps.
+  Sela: {
+    idealMin: 92,
+    idealMax: 142,
+    neutralPool: ['light', 'low', 'back', 'forward', 'heavy', 'ability'],
+    punishMove: 'forward',
+    aggression: .64,
+    guardBreaker: 'heavy',
+  },
+  // Simo: patient heavyweight grappler fishing for Karga throws & Palm Check combos.
+  Simo: {
+    idealMin: 56,
+    idealMax: 94,
+    neutralPool: ['light', 'ability', 'low', 'heavy', 'forward', 'ability'],
+    punishMove: 'ability',
+    aggression: .76,
+    guardBreaker: 'ability',
+  },
+  // Ines: rhythm mixups alternating fast beats, lows, and delayed overheads.
+  Ines: {
+    idealMin: 100,
+    idealMax: 152,
+    neutralPool: ['light', 'low', 'heavy', 'forward', 'ability', 'back'],
+    punishMove: 'light',
+    aggression: .56,
+    guardBreaker: 'ability',
+  },
+}
+
+/** Fast deterministic [0, 1) hash so AI decisions vary organically without hidden mutable RNG. */
+function roll(seed: number): number {
+  let x = (seed ^ 0x9e3779b9) >>> 0
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296
+}
+
+function overlaps(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+}
+
+function moveReach(attacker: Fighter, defender: Fighter, move: Move) {
+  return move.reach + (fighters[attacker.name].width + fighters[defender.name].width) / 2 + Math.max(0, move.travel ?? 0)
+}
+
+function inputForMove(id: MoveId, toward: Direction): Input {
+  if (id === 'ability') return { ...idleInput, attack: 'ability' }
+  if (id === 'low') return { ...idleInput, crouch: true, attack: 'light' }
+  if (id === 'antiAir') return { ...idleInput, crouch: true, attack: 'heavy' }
+  if (id === 'forward') return { ...idleInput, move: toward, attack: 'heavy' }
+  if (id === 'back') return { ...idleInput, move: (toward === 1 ? -1 : 1), attack: 'heavy' }
+  if (id === 'light') return { ...idleInput, attack: 'light' }
+  return { ...idleInput, attack: 'heavy' }
+}
+
+/**
+ * Archetype-aware CPU sparring AI with selectable difficulty (Easy / Normal / Fierce).
+ * Obeys the exact same movement, startup, guard, parry, and Echo rules as a human player.
+ */
+export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal'): Input {
+  const { opponent: cpu, player } = round
+  const config = difficultyConfigs[difficulty]
+  const data = fighters[cpu.name]
+  const style = archetypes[cpu.name]
+  const toward: Direction = player.x > cpu.x ? 1 : -1
+  const away: Direction = toward === 1 ? -1 : 1
+  const distance = Math.abs(player.x - cpu.x)
+  const bucket = Math.floor(round.elapsed / 14)
+  const decisionSeed = bucket * 31 + Math.round(distance) * 7 + cpu.health * 13
+
+  // 1. Combo confirm: if the CPU just landed a combo-able light strike, chain the follow-up!
+  if (cpu.attack && cpu.attack.contact === 'hit' && cpu.attack.move.combo && !cpu.attack.comboQueued) {
+    const comboRoll = roll(round.elapsed * 17 + cpu.attack.age * 5)
+    if (comboRoll < config.comboRate) {
+      return inputForMove(cpu.attack.move.combo, toward)
+    }
+  }
+
+  // 2. Active threat defense: guard or time a parry against incoming strikes & projectiles.
+  const incomingProjectile = player.projectile
+  if (
+    incomingProjectile
+    && (cpu.x - incomingProjectile.x) * incomingProjectile.facing > 0
+    && Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 8
+  ) {
+    const projSeed = Math.floor(incomingProjectile.remaining / 12) + round.elapsed
+    if (roll(projSeed * 19) < config.guardRate) {
+      const wantParry = Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 3
+        && roll(projSeed * 29) < config.parryRate
+      return {
+        ...idleInput,
+        guard: true,
+        guardPressed: wantParry,
+        crouch: incomingProjectile.move.guard === 'low',
+      }
+    }
+  }
+
+  const threat = player.attack
+  if (!cpu.attack && threat && attackPhase(threat) !== 'recovery') {
+    const threatReach = moveReach(player, cpu, threat.move) + 14
+    const reactAt = Math.min(config.reactionTicks, Math.max(4, threat.move.startup - 2))
+    if (distance <= threatReach && threat.age >= reactAt) {
+      const defendSeed = Math.round(threat.x) * 11 + threat.move.startup * 37
+      if (roll(defendSeed) < config.guardRate) {
+        // Attempt a crisp perfect parry right before active frame 1 on telegraphed moves.
+        const nearImpact = threat.age === Math.max(reactAt, threat.move.startup - 2)
+        const wantParry = nearImpact && threat.move.startup >= 12 && roll(defendSeed + 101) < config.parryRate
+        return {
+          ...idleInput,
+          guard: true,
+          guardPressed: wantParry,
+          crouch: threat.move.guard === 'low',
+        }
+      }
+    }
+  }
+
+  // 3. Smart Alingawngaw (Echo) trigger when the player steps into the recorded strike zone.
+  const saved = cpu.latestStrike
+  if (cpu.charge && saved && !cpu.echo && round.elapsed % 10 === 0) {
+    const echoX = saved.x + (saved.move.travel ?? 0) * saved.facing
+    const hitsNow = overlaps(strikeZone(cpu.name, echoX, saved), hurtbox(player))
+    if (hitsNow && roll(decisionSeed + 53) < config.echoRate) {
+      return { ...idleInput, echo: true }
+    }
+  }
+
+  // 4. Anti-air check against reckless jump-ins.
+  const antiAir = data.moves.antiAir
+  const antiAirReach = moveReach(cpu, player, antiAir)
+  if (player.lift > 32 && player.velocity > -2 && distance <= antiAirReach && round.elapsed % 8 === 0) {
+    if (roll(decisionSeed + 71) < config.antiAirRate) {
+      return inputForMove('antiAir', toward)
+    }
+  }
+
+  // 5. Whiff punish: catch a player stuck in recovery frames inside punish range!
+  if (
+    !cpu.attack
+    && player.attack
+    && attackPhase(player.attack) === 'recovery'
+    && player.attack.contact !== 'hit'
+    && player.lift < 16
+  ) {
+    const punish = data.moves[style.punishMove]
+    if (distance <= moveReach(cpu, player, punish) && roll(decisionSeed + 89) < config.punishRate) {
+      return inputForMove(style.punishMove, toward)
+    }
+  }
+
+  // 6. Ranged ability poke (for projectile fighters like Lira & Dangal when spaced out).
+  const ability = data.moves.ability
+  if (ability.projectile && distance > 205 && distance < ability.reach - 20 && player.lift < 20) {
+    if (round.elapsed % Math.max(48, config.attackInterval * 2) === 16 && roll(decisionSeed + 41) < .68) {
+      return { ...idleInput, attack: 'ability' }
+    }
+  }
+
+  // 7. Attack cadence & guard-breaking mixups inside fighting range.
+  const readyBeat = round.elapsed % config.attackInterval === Math.floor(roll(bucket * 13) * 7)
+  if (readyBeat && player.lift < 42) {
+    // Crack turtling players with the fighter's signature guard-breaker (throw / overhead / low).
+    if (player.guarding) {
+      const breaker = data.moves[style.guardBreaker]
+      if (distance <= moveReach(cpu, player, breaker) + 10) {
+        return inputForMove(style.guardBreaker, toward)
+      }
+    }
+
+    // Choose a weighted move from the fighter's archetype pool that actually reaches.
+    const startIdx = Math.floor(roll(decisionSeed + 17) * style.neutralPool.length)
+    for (let offset = 0; offset < style.neutralPool.length; offset++) {
+      const candidate = style.neutralPool[(startIdx + offset) % style.neutralPool.length]
+      const move = data.moves[candidate]
+      if (move.projectile) continue
+      const reach = moveReach(cpu, player, move)
+      // Avoid throwing Simo's point-blank Karga grab unless actually in grab range.
+      if (move.throwDistance && distance > reach) continue
+      if (distance <= reach) {
+        return inputForMove(candidate, toward)
+      }
+    }
+  }
+
+  // 8. Archetype footsies: dash in, advance into ideal range, shimmy, or back-step when crowded!
+  if (distance > style.idealMax + 65 && round.elapsed % 28 === 12) {
+    if (roll(decisionSeed + 61) < config.dashRate * style.aggression + .12) {
+      return { ...idleInput, dash: toward }
+    }
+  }
+
+  if (distance > style.idealMax) {
+    return { ...idleInput, move: toward }
+  }
+
+  if (distance < style.idealMin) {
+    // Zoners & footsie fighters step or backdash out when crowded; rushdown/grapplers hold ground.
+    if (roll(decisionSeed + 97) > style.aggression) {
+      if (distance < style.idealMin - 18 && roll(decisionSeed + 109) < config.dashRate * .45) {
+        return { ...idleInput, dash: away }
+      }
+      return { ...idleInput, move: away }
+    }
+  }
+
+  // Natural micro-footsie shimmy inside preferred range instead of standing frozen.
+  const shimmy = roll(Math.floor(round.elapsed / 22) * 43 + cpu.health)
+  if (shimmy < .30) return { ...idleInput, move: toward }
+  if (shimmy < .52 && style.aggression < .72) return { ...idleInput, move: away }
+  return idleInput
+}

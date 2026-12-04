@@ -46,6 +46,14 @@
               <h2 id="round-title" tabindex="-1" hidden></h2>
               <p id="round-detail"></p>
               <div id="faceoff-lines" class="faceoff-lines" hidden></div>
+              <div id="difficulty-picker" class="difficulty-picker" role="group" aria-label="CPU difficulty" hidden>
+                <span class="difficulty-label">CPU difficulty</span>
+                <div class="difficulty-options">
+                  <button type="button" data-difficulty="easy" aria-pressed="false">Easy</button>
+                  <button type="button" data-difficulty="normal" aria-pressed="true">Normal</button>
+                  <button type="button" data-difficulty="fierce" aria-pressed="false">Fierce</button>
+                </div>
+              </div>
               <div id="fighter-select" class="fighter-select" hidden></div>
               <p id="result-score" class="result-score" hidden></p>
               <div id="settings-panel" class="settings-panel" hidden>
@@ -86,6 +94,14 @@
                 </section>
                 <section id="display-controls" class="settings-group" aria-labelledby="display-heading" hidden>
                   <h3 id="display-heading">Display</h3>
+                  <div class="settings-row">
+                    <label for="cpu-difficulty">CPU difficulty</label>
+                    <select id="cpu-difficulty">
+                      <option value="easy">Easy</option>
+                      <option value="normal" selected>Normal</option>
+                      <option value="fierce">Fierce</option>
+                    </select>
+                  </div>
                   <label class="settings-row">Show hitboxes <input id="hitboxes" type="checkbox" /></label>
                   <label class="settings-row">Show controls hint <input id="controls-hint-toggle" type="checkbox" checked /></label>
                   <label class="settings-row">Reduced effects <input id="reduced-effects" type="checkbox" /></label>

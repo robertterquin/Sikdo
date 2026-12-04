@@ -1,5 +1,6 @@
 import { defaultRival, fighters, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
+import { computeCpuInput, type Difficulty } from './ai'
 
 export const TICKS_PER_SECOND = 60
 export const MAX_HEALTH = 100
@@ -482,56 +483,6 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   }
 }
 
-const cpuMoves = ['light', 'heavy', 'low', 'forward'] as const
-
-export function sparringInput(round: Round): Input {
-  const { opponent, player } = round
-  const data = fighters[opponent.name]
-  const choice = cpuMoves[Math.floor(round.elapsed / 64) % cpuMoves.length]
-  const move = data.moves[choice]
-  const toward = player.x > opponent.x ? 1 : -1
-  const reach = move.reach + (data.width + fighters[player.name].width) / 2 + (move.travel ?? 0)
-  const distance = Math.abs(player.x - opponent.x)
-
-  const threat = player.attack
-  const reaction = opponent.name === 'Dangal' ? 16 : 15
-  if (!opponent.attack && threat && distance <= reach && Math.floor(round.elapsed / 64) % 3 === 1 &&
-      threat.age >= reaction && attackPhase(threat) !== 'recovery') {
-    return { ...idleInput, guard: true, guardPressed: threat.age === reaction, crouch: threat.move.guard === 'low' }
-  }
-
-  const saved = opponent.latestStrike
-  const echo = opponent.charge && saved && !opponent.echo && round.elapsed % 64 === 18 &&
-    overlaps(strikeZone(opponent.name, saved.x + (saved.move.travel ?? 0) * saved.facing, saved), hurtbox(player))
-  if (echo) return { ...idleInput, echo: true }
-
-  const antiAir = data.moves.antiAir
-  const antiAirReach = antiAir.reach + (data.width + fighters[player.name].width) / 2
-  if (player.lift > 35 && player.velocity > 0 && distance <= antiAirReach && round.elapsed % 24 === 0) {
-    return { ...idleInput, crouch: true, attack: 'heavy' }
-  }
-
-  const incoming = player.projectile
-  if (incoming && (opponent.x - incoming.x) * incoming.facing > 0 &&
-      Math.abs(opponent.x - incoming.x) <= incoming.profile.speed * 7 &&
-      Math.floor(round.elapsed / 80) % 3 !== 0) {
-    return { ...idleInput, guard: true, crouch: incoming.move.guard === 'low' }
-  }
-  const ability = data.moves.ability
-  const abilityRange = ability.reach + (data.width + fighters[player.name].width) / 2 + (ability.travel ?? 0)
-  const canUseAbility = ability.projectile ? distance > 215 && distance < ability.reach : distance <= abilityRange
-  if (canUseAbility && player.lift < 20 && round.elapsed % 140 === 38) {
-    return { ...idleInput, attack: 'ability' }
-  }
-
-  if (distance <= reach && player.lift < 45 && round.elapsed % 64 === 30) {
-    return {
-      ...idleInput,
-      move: choice === 'forward' ? toward : 0,
-      crouch: choice === 'low',
-      attack: choice === 'light' || choice === 'low' ? 'light' : 'heavy',
-    }
-  }
-  if (distance > reach + 70 && round.elapsed % 128 === 24) return { ...idleInput, dash: toward }
-  return { ...idleInput, move: distance > reach - 18 ? toward : 0 }
+export function sparringInput(round: Round, difficulty: Difficulty = 'normal'): Input {
+  return computeCpuInput(round, difficulty)
 }
