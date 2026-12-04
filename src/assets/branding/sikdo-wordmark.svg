@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 0 578 160" role="img" aria-labelledby="name">
+  <title id="name">Sikdo</title>
+  <g fill="#f1dfba" transform="matrix(1 0 -.09 1 14 0)">
+    <path d="M106 7l-5 37H79l2-15H47q-7 0-11 5l-3 5v13l8 7h43l21 18v58l-19 17H1l4-38h23l-2 15h40l9-8v-14l-9-8H28L5 79V27L23 7Z"/>
+    <path d="M121 7h66l-3 23h-18v98h21l-3 24h-69l3-24h18V30h-19Z"/>
+    <path d="M198 7h30v61l47-61h36l-51 67 32 49h-11l7 11h11l12 18h-36l-41-65-6 9v56h-30Z"/>
+    <path fill-rule="evenodd" d="M320 7h64q13 0 22 8l22 21v87l-19 20q-9 9-22 9h-67ZM350 31v97h31l17-15V47l-17-16Z"/>
+    <path fill-rule="evenodd" d="M462 6h65q10 0 17 7l15 15v100l-15 16q-8 9-19 9h-61q-10 0-18-8l-12-13V27l12-13q7-8 16-8Zm9 25-9 10v77l10 11h48l11-12V42l-10-11Z"/>
+  </g>
+</svg>

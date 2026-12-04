@@ -4,11 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#172a30" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
     <title>Sikdo</title>
   </head>
   <body>
     <main id="game-view">
-      <span class="small-wordmark" id="small-wordmark" aria-hidden="true" hidden>Sikdo</span>
+      <span class="small-wordmark" id="small-wordmark" aria-hidden="true" hidden>
+        <img src="./src/assets/branding/sikdo-wordmark.svg" width="578" height="160" alt="" />
+      </span>
       <span class="match-ping" id="match-ping" aria-live="off" hidden></span>
       <button id="game-menu" type="button" aria-controls="round-overlay" hidden><span id="game-menu-label">Menu</span><kbd id="pause-key" aria-hidden="true">P</kbd></button>
 
@@ -58,7 +62,9 @@
               <span id="online-ping-tag">Connecting…</span>
             </div>
             <section class="round-card" aria-labelledby="title-wordmark">
-              <h1 id="title-wordmark">Sikdo</h1>
+              <h1 id="title-wordmark">
+                <img src="./src/assets/branding/sikdo-wordmark.svg" width="578" height="160" alt="Sikdo" />
+              </h1>
               <h2 id="round-title" tabindex="-1" hidden></h2>
               <p id="round-detail"></p>
               <div id="faceoff-lines" class="faceoff-lines" hidden></div>

@@ -97,8 +97,13 @@ kbd {
 }
 .small-wordmark {
   left: var(--gutter);
-  font: 900 clamp(23px, 2vw, 32px)/1 var(--display);
-  letter-spacing: -.035em;
+  width: clamp(64px, 7.4vw, 108px);
+}
+.small-wordmark img,
+#title-wordmark img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 #game-menu {
   right: var(--gutter);
@@ -465,10 +470,8 @@ kbd {
   background: linear-gradient(90deg, #10232be6, #10232b94 30%, #10232b1f 58%, transparent 100%),
     linear-gradient(0deg, #101c22d4, transparent 32%);
 }
-#title-wordmark {
-  font: 900 clamp(78px, calc(var(--frame) * .135), 216px)/.78 var(--display);
-  letter-spacing: -.04em;
-  text-shadow: 0 8px 28px #0a1418b8;
+#title-wordmark img {
+  filter: drop-shadow(0 4px 8px #07161bb3);
 }
 [data-screen="title"] .round-card { width: min(100%, 440px); margin-top: -2vh; }
 [data-screen="title"] #round-detail {
@@ -1201,7 +1204,7 @@ kbd {
   [data-screen="title"] .round-overlay { padding-top: var(--space-4); }
   .round-card h2 { font-size: clamp(32px, 11vh, 52px); }
   [data-screen="title"] .round-card { margin-top: 0; }
-  #title-wordmark { font-size: clamp(64px, 23vh, 118px); }
+  #title-wordmark { width: min(100%, 59vh); }
   :is([data-screen="paused"], [data-screen="home"]) .round-actions { margin-top: var(--space-3); }
   .fighter-preview, .fighter-select, .arena-picker { margin-top: var(--space-2); }
   .fighter-select button { aspect-ratio: 1 / 1; }
