@@ -1,21 +1,23 @@
 import { arena } from './combat'
 import type { FighterName } from './moves'
+import { artDensity } from './resolution'
 
-export const poses = ['ready', 'step', 'crouch', 'jump', 'guard', 'hurt', 'windup', 'strike', 'recover'] as const
-export type Pose = (typeof poses)[number]
+export type Pose = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | 'windup' | 'strike' | 'recover'
 const cell = { width: 300, height: 249, x: 147, y: 239 }
 
-function surface(width: number, height: number) {
+function surface(width: number, height: number, density: number) {
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  canvas.width = Math.round(width * density)
+  canvas.height = Math.round(height * density)
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Sikdo requires Canvas 2D.')
+  context.scale(canvas.width / width, canvas.height / height)
   return { canvas, context }
 }
 
-export function createArt() {
-  const scene = surface(arena.width, arena.height)
+export function createArt(density: number) {
+  const scene = surface(arena.width, arena.height, density)
+  const frames = new Map<string, { canvas: HTMLCanvasElement; density: number }>()
   let g = scene.context
   const ink = '#172834'
   const rust = '#b34e36'
@@ -284,44 +286,44 @@ export function createArt() {
   iloiloPort()
   g.restore()
 
-  function sheet(name: FighterName) {
-    const { canvas, context } = surface(cell.width * poses.length, cell.height)
-    g = context
-
-    poses.forEach((pose, index) => {
-      context.save()
-      context.beginPath()
-      context.rect(index * cell.width, 0, cell.width, cell.height)
-      context.clip()
-      context.translate(cell.x + index * cell.width, cell.y)
-      legs(name, pose)
-      // The legs stay planted while the torso leans into a strike or a recoil.
-      const poseShift = {
-        ready: [0, 0, 0],
-        step: [5, 3, 0.025],
-        crouch: [9, 44, 0.05],
-        jump: [3, -3, -0.04],
-        guard: [-2, 9, -0.055],
-        hurt: [-8, 5, -0.12],
-        windup: [-7, 6, -0.085],
-        strike: [9, 2, 0.11],
-        recover: [2, 6, 0.045],
-      }[pose]
-      context.translate(poseShift[0], poseShift[1])
-      context.transform(1, 0, -poseShift[2], 1, 0, 0)
-      if (name === 'Lira') liraBody()
-      else dangalBody()
-      context.restore()
-    })
-
-    const ghost = surface(canvas.width, canvas.height)
-    ghost.context.drawImage(canvas, 0, 0)
-    ghost.context.globalCompositeOperation = 'source-atop'
-    ghost.context.fillStyle = '#caa4ff88'
-    ghost.context.fillRect(0, 0, canvas.width, canvas.height)
-    return { canvas, ghost: ghost.canvas }
+  const poseShifts: Record<Pose, [number, number, number]> = {
+    ready: [0, 0, 0],
+    step: [5, 3, 0.025],
+    crouch: [9, 44, 0.05],
+    jump: [3, -3, -0.04],
+    guard: [-2, 9, -0.055],
+    hurt: [-8, 5, -0.12],
+    windup: [-7, 6, -0.085],
+    strike: [9, 2, 0.11],
+    recover: [2, 6, 0.045],
   }
 
-  const sheets = { Lira: sheet('Lira'), Dangal: sheet('Dangal') }
-  return { harbor: scene.canvas, cell, sheets }
+  function sprite(name: FighterName, pose: Pose, ghost: boolean, minimumDensity: number) {
+    const key = `${name}:${pose}:${ghost}`
+    const density = artDensity(minimumDensity)
+    const cached = frames.get(key)
+    if (cached && cached.density >= density) return cached.canvas
+
+    const { canvas, context } = surface(cell.width, cell.height, density)
+    if (ghost) {
+      context.drawImage(sprite(name, pose, false, density), 0, 0, cell.width, cell.height)
+      context.globalCompositeOperation = 'source-atop'
+      context.fillStyle = '#caa4ff88'
+      context.fillRect(0, 0, cell.width, cell.height)
+    } else {
+      g = context
+      context.translate(cell.x, cell.y)
+      legs(name, pose)
+      // The legs stay planted while the torso leans into a strike or a recoil.
+      const [x, y, lean] = poseShifts[pose]
+      context.translate(x, y)
+      context.transform(1, 0, -lean, 1, 0, 0)
+      if (name === 'Lira') liraBody()
+      else dangalBody()
+    }
+    frames.set(key, { canvas, density })
+    return canvas
+  }
+
+  return { harbor: scene.canvas, cell, sprite }
 }

@@ -3,6 +3,7 @@ import { attackPhase, createRound, secondsLeft, sparringInput, stepRound, TICKS_
 import { createMatch, nextRound, scoreRound, type Match } from './match'
 import { FightAudio } from './audio'
 import { drawArena } from './render'
+import { backingSize, camera } from './resolution'
 import { fighters, type FighterName, type MoveId } from './moves'
 import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './practice'
 
@@ -10,10 +11,28 @@ const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getEle
 
 const view = get('game-view')
 const fullscreenButton = get<HTMLButtonElement>('fullscreen')
+const fullscreenNote = get('fullscreen-note')
+const fullscreenHelp = get<HTMLButtonElement>('fullscreen-help')
+const playHelp = get('play-help')
 const arena = get<HTMLCanvasElement>('arena')
 const context = arena.getContext('2d')
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
 const canvas = context
+let needsResize = true
+let pixelRatio = 0
+new ResizeObserver(() => { needsResize = true }).observe(arena)
+
+function resizeArena() {
+  const { width: cssWidth, height: cssHeight } = arena.getBoundingClientRect()
+  pixelRatio = window.devicePixelRatio || 1
+  needsResize = false
+  if (cssWidth === 0 || cssHeight === 0) return
+
+  const { width, height } = backingSize(cssWidth, cssHeight, pixelRatio)
+  if (arena.width !== width) arena.width = width
+  if (arena.height !== height) arena.height = height
+  canvas.setTransform(width / camera.width, 0, 0, height / camera.height, 0, 0)
+}
 const hitboxes = get<HTMLInputElement>('hitboxes')
 const overlay = get('round-overlay')
 const title = get('round-title')
@@ -279,25 +298,34 @@ chargeButton.addEventListener('click', () => {
   }
 })
 
-function updateFullscreen() {
-  if (document.fullscreenElement === view) view.dataset.fullscreen = 'native'
-  else if (view.dataset.fullscreen === 'native') delete view.dataset.fullscreen
-  fullscreenButton.textContent = view.dataset.fullscreen ? 'Exit fullscreen' : 'Fullscreen'
+function showFullscreenHelp(open: boolean) {
+  playHelp.toggleAttribute('data-open', open)
+  fullscreenHelp.setAttribute('aria-expanded', String(open))
 }
 
+fullscreenHelp.addEventListener('click', () => {
+  const open = !playHelp.hasAttribute('data-open')
+  showFullscreenHelp(open)
+  if (open) playHelp.querySelector<HTMLElement>('details:not([hidden]) > summary')?.focus({ preventScroll: true })
+  else if (screen === 'playing') arena.focus({ preventScroll: true })
+})
+
+function updateFullscreen() {
+  fullscreenButton.textContent = document.fullscreenElement === view ? 'Exit fullscreen' : 'Fullscreen'
+}
+
+fullscreenButton.hidden = !document.fullscreenEnabled
 document.addEventListener('fullscreenchange', updateFullscreen)
 fullscreenButton.addEventListener('click', async () => {
-  if (fullscreenButton.disabled) return
   fullscreenButton.disabled = true
-  const exiting = Boolean(view.dataset.fullscreen)
+  fullscreenNote.hidden = true
+  const exiting = document.fullscreenElement === view
   try {
-    if (document.fullscreenElement === view) await document.exitFullscreen()
-    else if (exiting) delete view.dataset.fullscreen
-    else if (document.fullscreenEnabled) await view.requestFullscreen()
-    else view.dataset.fullscreen = 'viewport'
+    if (exiting) await document.exitFullscreen()
+    else await view.requestFullscreen()
   } catch {
-    // Embedded browsers can reject native fullscreen. Expand within the window.
-    if (!exiting) view.dataset.fullscreen = 'viewport'
+    fullscreenNote.textContent = exiting ? 'Press Escape to exit fullscreen.' : 'This browser is keeping the game in its window.'
+    fullscreenNote.hidden = false
   } finally {
     updateFullscreen()
     fullscreenButton.disabled = false
@@ -308,12 +336,10 @@ fullscreenButton.addEventListener('click', async () => {
 
 window.addEventListener('keydown', (event) => {
   if (event.code === 'Escape') {
-    if (view.dataset.fullscreen === 'viewport') {
+    if (playHelp.hasAttribute('data-open') && playHelp.contains(document.activeElement)) {
       event.preventDefault()
-      delete view.dataset.fullscreen
-      updateFullscreen()
-      if (screen === 'playing') arena.focus({ preventScroll: true })
-      else fullscreenButton.focus({ preventScroll: true })
+      showFullscreenHelp(false)
+      fullscreenHelp.focus({ preventScroll: true })
       return
     }
     if (document.fullscreenElement === view) return
@@ -417,6 +443,7 @@ function renderCue() {
 }
 
 function frame(now: number) {
+  if (needsResize || pixelRatio !== (window.devicePixelRatio || 1)) resizeArena()
   if (screen === 'playing' || screen === 'countdown') {
     accumulated += lastFrame === null ? 0 : Math.min(100, now - lastFrame)
     lastFrame = now

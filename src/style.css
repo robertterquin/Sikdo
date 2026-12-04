@@ -14,12 +14,6 @@
 
 body { margin: 0; }
 
-main {
-  width: min(1088px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 24px 0;
-}
-
 .masthead,
 .bench,
 .bench-actions {
@@ -29,36 +23,48 @@ main {
 }
 
 .masthead {
-  align-items: end;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
   justify-content: space-between;
-  padding-bottom: 14px;
+  padding: 8px clamp(9px, 1.8vw, 25px);
+  background: #132329e6;
 }
 
 .masthead h1 {
   margin: 0;
   font-family: "Avenir Next Condensed", "Arial Narrow", sans-serif;
-  font-size: clamp(44px, 7vw, 72px);
+  font-size: 32px;
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 0.88;
 }
 
 .masthead p { margin: 7px 0 0; }
-.masthead h1 + p { color: var(--muted); font-size: 0.88rem; }
+.masthead h1 + p { display: none; }
 .arena-name { font-weight: 650; }
 
 .duel {
-  border: 1px solid var(--border);
+  display: flex;
+  flex: 1 0 215px;
+  flex-direction: column;
   background: var(--ink);
 }
 
 .scoreboard {
+  position: absolute;
+  z-index: 1;
+  top: 51px;
+  left: 50%;
+  width: min(1250px, calc(100% - 28px));
+  transform: translateX(-50%);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: clamp(10px, 4vw, 48px);
-  padding: 10px clamp(12px, 3vw, 32px) 13px;
-  border-bottom: 1px solid var(--border);
+  padding: 7px clamp(10px, 2vw, 24px);
+  border: 1px solid #58706b9c;
+  background: #172a30e6;
 }
 
 .health-label {
@@ -87,14 +93,7 @@ main {
   line-height: 1;
 }
 
-.stage { position: relative; }
-
-canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #cab893;
-}
+canvas { display: block; }
 
 .round-overlay {
   position: absolute;
@@ -176,7 +175,6 @@ kbd {
 }
 
 @media (max-width: 540px) {
-  main { width: calc(100% - 24px); padding-top: 16px; }
   .arena-name { font-size: 0.82rem; }
   .bench, .bench-actions { gap: 8px; }
 }
@@ -201,7 +199,7 @@ kbd {
 
 .fight-cue {
   position: absolute;
-  top: 9%;
+  top: max(122px, 19%);
   left: 50%;
   transform: translateX(-50%);
   padding: 3px 10px;
@@ -335,45 +333,29 @@ select:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .view-controls .arena-name { margin: 0; text-align: right; }
 #fullscreen { white-space: nowrap; }
 
-body:has(#game-view[data-fullscreen="viewport"]) { overflow: hidden; }
+body { overflow: hidden; }
 
-#game-view[data-fullscreen] {
+#game-view {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100vh;
   height: 100dvh;
-  max-width: none;
   margin: 0;
-  padding: 9px clamp(10px, 2vw, 28px);
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   background: #132329;
 }
 
-#game-view[data-fullscreen="viewport"] {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-}
-
-#game-view[data-fullscreen] > :not(.duel) { flex: none; }
-#game-view[data-fullscreen] .masthead { align-items: center; padding-bottom: 8px; }
-#game-view[data-fullscreen] .masthead h1 { font-size: 32px; }
-#game-view[data-fullscreen] .masthead h1 + p { display: none; }
-
-#game-view[data-fullscreen] .duel {
-  display: flex;
-  flex: 1 0 215px;
-  flex-direction: column;
-}
-
-#game-view[data-fullscreen] .stage {
+.stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   background: #172a30;
 }
 
-#game-view[data-fullscreen] .stage canvas {
+.stage canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -382,10 +364,42 @@ body:has(#game-view[data-fullscreen="viewport"]) { overflow: hidden; }
   background: transparent;
 }
 
-#game-view[data-fullscreen] .round-overlay { align-items: safe center; overflow-y: auto; }
-#game-view[data-fullscreen] .bench { padding-block: 7px; }
-#game-view[data-fullscreen] .presentation { margin-top: 6px; }
-
-@media (max-width: 475px) {
-  .view-controls { gap: 5px 9px; }
+.round-overlay { align-items: safe center; overflow-y: auto; }
+.duel-tools {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: 0 clamp(10px, 1.8vw, 25px);
+  background: #132329e6;
 }
+.duel-tools:has(> :not([hidden])) { border-top: 1px solid #58706b9c; }
+.bench { padding-block: 5px; }
+.duel-tools .practice-controls { margin: 0; padding-block: 5px; }
+.duel-tools .drill { margin: 0 0 5px; padding-block: 3px; }
+.presentation { margin-top: 6px; }
+
+@media (max-width: 560px) {
+  .view-controls { gap: 5px 9px; }
+  .view-controls .arena-name { display: none; }
+  .scoreboard { width: calc(100% - 16px); }
+}
+
+#play-help {
+  display: none;
+  position: absolute;
+  top: 48px;
+  right: clamp(10px, 2vw, 28px);
+  z-index: 4;
+  width: min(400px, calc(100% - 20px));
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  background: var(--ink);
+  box-shadow: 0 6px 26px #14212580;
+}
+
+#fullscreen-note { color: var(--muted); font-size: 0.82rem; }
+
+#play-help[data-open] { display: block; }
+#play-help > :first-child { margin-top: 0; }

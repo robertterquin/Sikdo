@@ -1,9 +1,21 @@
-import { createArt, poses, type Pose } from './art'
+import { createArt, type Pose } from './art'
 import { arena, attackPhase, echoPosition, hurtbox, strikeZone, type Fighter, type Rect, type Round } from './combat'
 import { fighters } from './moves'
+import { artDensity, camera } from './resolution'
+import { drawKomiksFighter, drawKomiksHarbor } from './komiks'
 
 const ink = '#172834'
-const art = createArt()
+let sourceDensity = 0
+let fallback: ReturnType<typeof createArt> | undefined
+
+function fallbackArt(ctx: CanvasRenderingContext2D) {
+  const density = artDensity(ctx.getTransform().a)
+  if (!fallback || density !== sourceDensity) {
+    sourceDensity = density
+    fallback = createArt(density)
+  }
+  return fallback
+}
 const spriteScale = { Lira: 0.53, Dangal: 0.59 }
 
 type RenderOptions = { hitboxes: boolean; reduced: boolean; faceoff: boolean }
@@ -32,8 +44,11 @@ function line(ctx: CanvasRenderingContext2D, points: [number, number][], color: 
 
 function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: number, ghost: boolean, portrait = false) {
   const pose = poseFor(fighter, tick)
-  const sheet = art.sheets[fighter.name]
+  if (drawKomiksFighter(ctx, fighter, pose, ghost, portrait)) return
+
+  const art = fallbackArt(ctx)
   const scale = spriteScale[fighter.name] * (portrait ? 1.62 : 1)
+  const sprite = art.sprite(fighter.name, pose, ghost, ctx.getTransform().a * scale)
   const { width, height, x, y } = art.cell
   const foot = arena.floor - fighter.lift
   const isLira = fighter.name === 'Lira'
@@ -42,8 +57,7 @@ function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, tick: nu
   ctx.save()
   ctx.translate(fighter.x, foot)
   ctx.scale(fighter.facing, 1)
-  ctx.drawImage(ghost ? sheet.ghost : sheet.canvas, poses.indexOf(pose) * width, 0, width, height,
-    -x * scale, -y * scale, width * scale, height * scale)
+  ctx.drawImage(sprite, -x * scale, -y * scale, width * scale, height * scale)
   ctx.scale(scale, scale)
 
   // The hand and weapon track the combat pose so a windup anticipates its contact height.
@@ -109,7 +123,20 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
 }
 
 export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
-  ctx.drawImage(art.harbor, 0, 0)
+  const cameraOffset = camera.height - arena.height
+  if (!drawKomiksHarbor(ctx)) {
+    ctx.fillStyle = '#b7aa8b'
+    ctx.fillRect(0, 0, camera.width, camera.height)
+    ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
+  }
+
+  ctx.save()
+  ctx.translate(0, cameraOffset)
+  drawCombatants(ctx, round, options)
+  ctx.restore()
+}
+
+function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
   for (const edge of [arena.left, arena.right]) {
     line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
   }
