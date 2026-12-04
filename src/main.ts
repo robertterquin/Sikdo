@@ -55,7 +55,6 @@ const titleFooter = get('title-footer')
 const titleStageName = get('title-stage-name')
 const titleStageMood = get('title-stage-mood')
 const titleStagesNav = get('title-stages')
-const titleNextArena = get<HTMLButtonElement>('title-next-arena')
 const detail = get('round-detail')
 const actions = get('round-actions')
 const chooser = get('fighter-select')
@@ -115,8 +114,8 @@ let match: Match | null = null
 let stagePick: StagePick | null = null
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
-const TITLE_ROTATE_MS = 9000
-const TITLE_FADE_MS = 720
+const TITLE_ROTATE_MS = 6500
+const TITLE_FADE_MS = 900
 let titleStage: StageId = DEFAULT_STAGE
 let titlePreviousStage: StageId = DEFAULT_STAGE
 let titleStageChangedAt = 0
@@ -854,11 +853,6 @@ function setTitleStage(next: StageId, now = performance.now()) {
   const upcoming = stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
   void preloadStage(upcoming)
 }
-
-titleNextArena.addEventListener('click', () => {
-  const next = stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
-  setTitleStage(next)
-})
 
 setTitleStage(DEFAULT_STAGE)
 showScreen('title', false)
