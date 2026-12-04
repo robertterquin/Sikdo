@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { artDensity, backingSize } from './resolution'
+import { artDensity, backingSize, camera, duelCamera } from './resolution'
 
 it('renders the full 16:9 arena at its actual physical pixel size', () => {
   expect(backingSize(800, 450, 2)).toEqual({ width: 1600, height: 900 })
@@ -19,4 +19,27 @@ it('rasterizes art at or above the required density within the drawing limit', (
   expect(artDensity(1.74)).toBe(2)
   expect(artDensity(3.8)).toBe(4)
   expect(artDensity(5.25)).toBe(5.25)
+})
+
+it('frames nearby fighters closely and keeps the floor in view', () => {
+  const view = duelCamera(330, 670)
+  expect(view.zoom).toBe(1.26)
+  expect(view.left + camera.width / view.zoom / 2).toBeCloseTo(500)
+  expect((camera.height - view.top) * view.zoom).toBeCloseTo(camera.height)
+})
+
+it('keeps the close view inside the artwork at either edge', () => {
+  expect(duelCamera(90, 190).left).toBe(0)
+  const right = duelCamera(810, 910)
+  expect(right.left + camera.width / right.zoom).toBeCloseTo(camera.width)
+})
+
+it('widens the view as the fighters separate or switch sides', () => {
+  const view = duelCamera(145, 805)
+  expect(view.zoom).toBeGreaterThan(1)
+  expect(view.zoom).toBeLessThan(1.26)
+  expect(view.left).toBeLessThan(145)
+  expect(view.left + camera.width / view.zoom).toBeGreaterThan(805)
+  expect(duelCamera(805, 145)).toEqual(view)
+  expect(duelCamera(90, 910)).toEqual({ zoom: 1, left: 0, top: 0 })
 })

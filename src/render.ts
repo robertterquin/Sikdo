@@ -1,13 +1,13 @@
 import { createArt, type Pose } from './art'
 import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, LANDING_TICKS, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from './combat'
 import { fighters, type FighterName } from './moves'
-import { artDensity, camera } from './resolution'
+import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase } from './komiks'
 import { drawStage } from './stage-art'
 import type { StageId } from './stages'
 
 const ink = '#172834'
-const duelFighterScale = 1.25
+const duelFighterScale = 1.35
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined
 
@@ -194,13 +194,20 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
 
 export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
   const cameraOffset = camera.height - arena.height
+  const roster = options.scene === 'duel' ? renderFighters(round, options) : null
+
+  ctx.save()
+  if (roster && !options.reduced) {
+    const { zoom, left, top } = duelCamera(roster[0].x, roster[1].x)
+    ctx.scale(zoom, zoom)
+    ctx.translate(-left, -top)
+  }
   if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal)) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
   }
 
-  ctx.save()
   ctx.translate(0, cameraOffset)
   if (options.scene === 'title' || options.scene === 'home') {
     drawMenuCast(ctx, options.scene === 'title')
@@ -217,8 +224,8 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
       ...titleLira, name, x: arena.width * (selection ? .69 : .29), lift: -48,
       facing: selection && name !== 'Lira' ? -1 : 1,
     }, 2.9)
-  } else {
-    drawCombatants(ctx, round, options)
+  } else if (roster) {
+    drawCombatants(ctx, roster, options)
   }
   ctx.restore()
 }
@@ -260,12 +267,8 @@ function drawMenuCast(ctx: CanvasRenderingContext2D, echo: boolean) {
   drawShowcase(ctx, titleDangal, 2.04)
 }
 
-function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
-  for (const edge of [arena.left, arena.right]) {
-    line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
-  }
-
-  const roster = [round.player, round.opponent].map((fighter, index) => {
+function renderFighters(round: Round, options: RenderOptions) {
+  return [round.player, round.opponent].map((fighter, index) => {
     if (!options.motion || options.hitboxes) return fighter
     const { previous, progress } = options.motion
     const sample = previous[index]
@@ -276,6 +279,13 @@ function drawCombatants(ctx: CanvasRenderingContext2D, round: Round, options: Re
       stride: sample.stride + (fighter.stride - sample.stride) * progress,
     }
   }).sort((a, b) => a.lift - b.lift)
+}
+
+function drawCombatants(ctx: CanvasRenderingContext2D, roster: Fighter[], options: RenderOptions) {
+  for (const edge of [arena.left, arena.right]) {
+    line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
+  }
+
   for (const fighter of roster) {
     const echo = fighter.echo
     const x = echoPosition(fighter)

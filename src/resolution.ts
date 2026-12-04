@@ -1,8 +1,20 @@
 import { arena } from './combat'
 
-// The display camera keeps the whole painted backdrop in view. Combat stays in arena coordinates.
+// The canvas fits the 16:9 artwork. Combat stays in arena coordinates.
 export const camera = { width: arena.width, height: arena.width * 9 / 16 }
 export const MAX_RENDER_SCALE = 5.25
+
+export function duelCamera(playerX: number, opponentX: number) {
+  // Leave room for wide stances and weapons as the fighters spread apart.
+  const requiredWidth = Math.abs(playerX - opponentX) + 240
+  const zoom = Math.max(1, Math.min(1.26, camera.width / requiredWidth))
+  const visibleWidth = camera.width / zoom
+  const center = (playerX + opponentX) / 2
+  const left = Math.max(0, Math.min(center - visibleWidth / 2, camera.width - visibleWidth))
+
+  // Anchor the bottom edge so the closer view uses less of the sky.
+  return { zoom, left, top: camera.height - camera.height / zoom }
+}
 
 export function backingSize(cssWidth: number, cssHeight: number, deviceScale: number) {
   const fit = Math.min(cssWidth / camera.width, cssHeight / camera.height)
