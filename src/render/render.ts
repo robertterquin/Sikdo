@@ -3,9 +3,11 @@ import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, proje
 import { fighters, type FighterName } from '../game/moves'
 import {
   computeFighterMotion,
+  computeNaturalStance,
   drawStrikeArc,
   impactCameraShake,
   updateAndDrawFighterDust,
+  ZERO_RIG,
 } from './fighter-motion'
 import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase } from './komiks'
@@ -61,9 +63,11 @@ function drawCharacter(
   timeSeconds = 0,
   hitstop = 0,
   phaseOffset = 0,
+  slot = 'p',
+  dtSeconds = 1 / 60,
 ) {
-  const motion = computeFighterMotion(fighter, fraction, reduced, hitstop)
-  const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, blendPose, blendAlpha } = motion
+  const motion = computeFighterMotion(fighter, timeSeconds, fraction, reduced, hitstop, phaseOffset, slot, dtSeconds)
+  const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, rig } = motion
   const positioned = hitShakeX || hitShakeY
     ? { ...fighter, x: fighter.x + hitShakeX, lift: fighter.lift - hitShakeY }
     : fighter
@@ -76,7 +80,7 @@ function drawCharacter(
       ctx.globalAlpha *= alpha
       drawKomiksFighter(
         ctx, { ...positioned, x: positioned.x - dir * step }, pose, false, figureScale,
-        lean, heightScale, widthScale, offset, tilt, liftOffset, null, 0, timeSeconds, phaseOffset, reduced,
+        lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig,
       )
       ctx.restore()
     }
@@ -84,7 +88,7 @@ function drawCharacter(
 
   if (drawKomiksFighter(
     ctx, positioned, pose, ghost, figureScale,
-    lean, heightScale, widthScale, offset, tilt, liftOffset, blendPose, blendAlpha, timeSeconds, phaseOffset, reduced,
+    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig,
   )) return
 
   const art = fallbackArt(ctx)
@@ -291,7 +295,10 @@ function drawShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false,
   timeSeconds = 0, reduced = false, phaseOffset = 0,
 ) {
-  if (!drawKomiksShowcase(ctx, fighter, scale, ghost)) {
+  const rig = reduced || ghost
+    ? ZERO_RIG
+    : computeNaturalStance(fighter.name, timeSeconds, phaseOffset, .7)
+  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig)) {
     drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset)
   }
 }
@@ -366,7 +373,7 @@ function drawCombatants(
   updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced)
 
   for (const fighter of roster) {
-    const isPlayer = fighter.name === round.player.name && fighter.facing === round.player.facing
+    const isPlayer = fighter.name === round.player.name
     const phaseOffset = isPlayer ? 0 : 2.15
     // Height- and stance-reactive ground shadow (shrinks & softens as the fighter jumps).
     const airFactor = Math.max(.38, 1 - fighter.lift / 260)
@@ -387,6 +394,7 @@ function drawCombatants(
     drawCharacter(
       ctx, fighter, false, duelFighterScale,
       options.motion?.progress ?? 1, options.reduced, timeSeconds, round.hitstop, phaseOffset,
+      isPlayer ? 'p' : 'o', dtSeconds,
     )
     drawStrikeArc(ctx, fighter, duelFighterScale, options.motion?.progress ?? 1, options.reduced)
     effects(ctx, fighter, options.reduced)

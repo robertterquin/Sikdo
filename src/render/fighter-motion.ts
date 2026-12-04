@@ -1,7 +1,26 @@
 import { arena, attackPhase, type Direction, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, movementPose } from '../game/footwork'
-import { fighters } from '../game/moves'
+import { fighters, type FighterName } from '../game/moves'
 import type { Pose } from './art'
+
+/**
+ * Rigid-upper-body / planted-foot lower-leg articulation:
+ * - Feet stay 100% locked to the ground.
+ * - Knees & shins (bottom ~30% of sprite) flex cleanly to absorb hipShiftX and kneeDrop.
+ * - Everything from the hips up (torso, arms, head, weapons) moves as ONE rigid solid piece
+ *   so straight weapons and faces NEVER warp like rubber, while weight genuinely shifts from
+ *   foot to foot like a real martial artist.
+ */
+export type StanceRig = {
+  /** Horizontal hip weight shift in sprite-local pixels (+ = forward toward opponent). */
+  hipShiftX: number
+  /** Vertical knee-flex drop in sprite-local pixels (+ = drops down toward floor). */
+  kneeDrop: number
+  /** Subtle rigid upper-body pitch around the hips in radians (+ = leans forward). */
+  upperPitch: number
+}
+
+export const ZERO_RIG: StanceRig = { hipShiftX: 0, kneeDrop: 0, upperPitch: 0 }
 
 export type FighterTransform = {
   pose: Pose
@@ -13,8 +32,34 @@ export type FighterTransform = {
   liftOffset: number
   hitShakeX: number
   hitShakeY: number
-  blendPose: Pose | null
-  blendAlpha: number
+  rig: StanceRig
+}
+
+type StanceProfile = {
+  /** Base martial-arts rhythm in cycles per second (Tekken / boxing footwork tempo). */
+  tempo: number
+  /** Horizontal weight shift between rear and lead foot (px). */
+  weightShift: number
+  /** Real knee-bend drop amplitude (px). */
+  kneeFlex: number
+  /** Subtle solid upper-body counter-pitch around the hips (rad). */
+  pitch: number
+  /** Seconds between subtle natural weight-reset / feint accents. */
+  feintPeriod: number
+}
+
+/** Per-fighter grounded martial-arts stance cadence (distinct weight & rhythm per character). */
+export const stanceProfiles: Record<FighterName, StanceProfile> = {
+  // Lira: quick, springy eskrima / boxer weight shift on the balls of her feet.
+  Lira: { tempo: 1.38, weightShift: 7.2, kneeFlex: 6.0, pitch: .028, feintPeriod: 3.8 },
+  // Dangal: deliberate, heavy harbor-guard stance with deep rooted weight transfer.
+  Dangal: { tempo: .88, weightShift: 5.0, kneeFlex: 4.4, pitch: .018, feintPeriod: 5.0 },
+  // Sela: agile low-hip boatwright weave shifting smoothly front-to-back.
+  Sela: { tempo: 1.22, weightShift: 7.8, kneeFlex: 6.4, pitch: .030, feintPeriod: 4.2 },
+  // Simo: broad heavyweight grappler with slow, heavy shoulder roll & deep knee settle.
+  Simo: { tempo: .78, weightShift: 5.6, kneeFlex: 5.0, pitch: .022, feintPeriod: 5.4 },
+  // Ines: crisp syncopated drummer's bounce with tight forward-ready poise.
+  Ines: { tempo: 1.30, weightShift: 6.4, kneeFlex: 5.6, pitch: .024, feintPeriod: 3.6 },
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
@@ -31,22 +76,98 @@ export function combatPose(fighter: Fighter): Pose | undefined {
 }
 
 /**
- * Computes solid-body combat & movement transforms (anticipation windup, explosive strike lunge,
- * follow-through recovery, hit-recoil & hitstop vibration, guard brace, parry deflection, and
- * airborne/dash pitch) without stretching or distorting crisp komiks sprites while standing idle.
+ * Computes natural human standing weight-transfer over planted feet:
+ * - Asymmetric knee bounce (crisp dip into the knees, elastic rebound — real boxing/Tekken rhythm).
+ * - Half-tempo front-to-back weight shift between lead and rear leg.
+ * - Periodic subtle forward shoulder feint / weight reset every ~4–5s so idle never feels robotic.
+ */
+export function computeNaturalStance(
+  name: FighterName,
+  timeSeconds: number,
+  phaseOffset = 0,
+  strength = 1,
+): StanceRig {
+  if (strength <= 0) return ZERO_RIG
+  const p = stanceProfiles[name]
+  const beat = timeSeconds * p.tempo * Math.PI * 2 + phaseOffset
+
+  // Asymmetric martial-arts knee rhythm: crisp sink on the downbeat, buoyant rise on the upbeat.
+  const rawDip = .5 - .5 * Math.cos(beat)
+  const kneeDip = Math.pow(rawDip, 1.35)
+
+  // Slower natural weight transfer between rear foot and lead foot (1 full shift per 2 knee beats).
+  const shiftWave = Math.sin(beat * .5 + .3)
+
+  // Subtle organic micro-feint every ~4-5 seconds (real fighter checking distance & balance).
+  const cycle = (timeSeconds + phaseOffset * 1.4) / p.feintPeriod
+  const frac = cycle - Math.floor(cycle)
+  const feint = frac > .78 && frac < .95
+    ? Math.sin(((frac - .78) / .17) * Math.PI)
+    : 0
+
+  return {
+    hipShiftX: (shiftWave * p.weightShift + feint * 5.8) * strength,
+    kneeDrop: (kneeDip * p.kneeFlex + feint * 3.2) * strength,
+    upperPitch: (Math.sin(beat * .5 - .25) * p.pitch + feint * .026) * strength,
+  }
+}
+
+// Smooth visual transition memory (100% cosmetic — zero gameplay input delay) so crouch drops
+// and guard raises ease into place instead of teleporting in 1 frame.
+type TransitionState = {
+  crouching: boolean
+  guarding: boolean
+  crouchAge: number
+  guardAge: number
+}
+const transitions = new Map<string, TransitionState>()
+
+function sampleTransition(slot: string, crouching: boolean, guarding: boolean, dt: number) {
+  const prev = transitions.get(slot)
+  if (!prev) {
+    const init = { crouching, guarding, crouchAge: 1, guardAge: 1 }
+    transitions.set(slot, init)
+    return init
+  }
+  if (prev.crouching !== crouching) {
+    prev.crouching = crouching
+    prev.crouchAge = 0
+  } else {
+    prev.crouchAge = Math.min(1, prev.crouchAge + dt / .10)
+  }
+  if (prev.guarding !== guarding) {
+    prev.guarding = guarding
+    prev.guardAge = 0
+  } else {
+    prev.guardAge = Math.min(1, prev.guardAge + dt / .085)
+  }
+  return prev
+}
+
+/**
+ * Computes natural solid-body fighter motion across all states:
+ * - Standing neutral: real planted-foot knee flex & front-to-back weight transfer (zero rubber warping).
+ * - Walking: inverted-pendulum human gait bounce + stride lean.
+ * - Crouching & Guarding: smooth knee-drop / brace entry + grounded tension.
+ * - Attacks & Hits: anticipation coil, explosive forward lunge, hit-recoil stagger & hitstop vibration.
  */
 export function computeFighterMotion(
   fighter: Fighter,
+  timeSeconds: number,
   fraction: number,
   reduced: boolean,
   hitstop: number,
+  phaseOffset = 0,
+  slot = 'p',
+  dtSeconds = 1 / 60,
 ): FighterTransform {
-  const strength = reduced ? .38 : 1
+  const strength = reduced ? .35 : 1
   const footProfile = footworkProfiles[fighter.name]
   const facing = fighter.facing
   const combat = combatPose(fighter)
+  const trans = sampleTransition(slot, fighter.crouching, fighter.guarding, dtSeconds)
 
-  // High-frequency hitstop micro-vibration (classic MK / Tekken impact freeze shudder).
+  // High-frequency hitstop micro-vibration on landed blows & parries.
   let hitShakeX = 0
   let hitShakeY = 0
   if (!reduced && hitstop > 0 && fighter.feedback) {
@@ -58,29 +179,32 @@ export function computeFighterMotion(
     hitShakeY = ((hitstop % 3) - 1) * amp * .28
   }
 
-  // 1. Hit reaction / throw recoil
+  // 1. Hit reaction / throw recoil: crisp torso snap-back while planted knees absorb the impact.
   if (combat === 'hurt') {
     const ticks = fighter.feedback?.ticks ?? 6
     const heavy = Boolean(fighter.feedback?.heavy || fighter.thrown)
     const decay = clamp(ticks / 12, 0, 1)
     const whip = easeOutCubic(decay)
-    const throwSpin = fighter.thrown ? -facing * .12 * strength : 0
+    const throwSpin = fighter.thrown ? -facing * .14 * strength : 0
     return {
       pose: 'hurt',
-      lean: facing * (heavy ? .12 : .075) * whip * strength,
-      tilt: -facing * (heavy ? .06 : .032) * whip * strength + throwSpin,
+      lean: 0,
+      tilt: throwSpin,
       height: 1,
       width: 1,
-      offset: -facing * (heavy ? 9 : 5) * whip * strength,
+      offset: -facing * (heavy ? 8 : 4.5) * whip * strength,
       liftOffset: heavy ? Math.sin(decay * Math.PI) * 3.5 * strength : 0,
       hitShakeX,
       hitShakeY,
-      blendPose: null,
-      blendAlpha: 0,
+      rig: {
+        hipShiftX: -(heavy ? 9 : 5) * whip * strength,
+        kneeDrop: (heavy ? 7 : 4) * whip * strength,
+        upperPitch: -(heavy ? .12 : .065) * whip * strength,
+      },
     }
   }
 
-  // 2. Combat attacks: Windup anticipation -> Active strike lunge -> Follow-through recovery
+  // 2. Combat attacks: Solid anticipation coil -> Explosive forward lunge -> Follow-through settle.
   if (fighter.attack && (combat === 'windup' || combat === 'strike' || combat === 'recover')) {
     const { move, age } = fighter.attack
     const heavyMove = move.damage >= 12 || move.guard === 'overhead'
@@ -89,18 +213,23 @@ export function computeFighterMotion(
     if (combat === 'windup') {
       const p = clamp((age + fraction) / Math.max(1, move.startup), 0, 1)
       const coil = p < .78 ? Math.sin((p / .78) * Math.PI * .5) : Math.cos(((p - .78) / .22) * Math.PI * .65)
+      const isLow = move.guard === 'low'
+      const isOverhead = move.guard === 'overhead' || move.trajectory === 'antiAir'
       return {
         pose: 'windup',
-        lean: facing * .07 * weight * coil * strength,
-        tilt: -facing * .03 * weight * coil * strength,
+        lean: 0,
+        tilt: 0,
         height: 1,
         width: 1,
-        offset: -facing * (heavyMove ? 6.5 : 3.5) * coil * strength,
+        offset: -facing * (heavyMove ? 5 : 2.5) * coil * strength,
         liftOffset: 0,
         hitShakeX,
         hitShakeY,
-        blendPose: null,
-        blendAlpha: 0,
+        rig: {
+          hipShiftX: -7.5 * weight * coil * strength,
+          kneeDrop: (isLow ? 8 : isOverhead ? 3 : 5.5) * weight * Math.max(0, coil) * strength,
+          upperPitch: -(isOverhead ? .085 : .06) * weight * coil * strength,
+        },
       }
     }
 
@@ -110,19 +239,23 @@ export function computeFighterMotion(
       const drive = .45 + .55 * snap
       const isOverhead = move.guard === 'overhead'
       const isAntiAir = move.trajectory === 'antiAir'
+      const isLow = move.guard === 'low'
       const isAir = move.trajectory === 'air'
       return {
         pose: 'strike',
-        lean: -facing * (.075 + (heavyMove ? .035 : 0)) * drive * strength,
-        tilt: facing * (isOverhead ? .055 : isAntiAir ? -.045 : isAir ? .06 : .03) * weight * drive * strength,
+        lean: 0,
+        tilt: isAir ? facing * .065 * drive * strength : 0,
         height: 1,
         width: 1,
-        offset: facing * (heavyMove ? 10 : 5.5) * (.35 + .65 * snap) * strength,
-        liftOffset: isAntiAir ? 4 * snap * strength : 0,
+        offset: facing * (heavyMove ? 9 : 5) * (.35 + .65 * snap) * strength,
+        liftOffset: isAntiAir ? 4.5 * snap * strength : 0,
         hitShakeX,
         hitShakeY,
-        blendPose: null,
-        blendAlpha: 0,
+        rig: isAir ? ZERO_RIG : {
+          hipShiftX: 8.5 * weight * drive * strength,
+          kneeDrop: (isLow ? 7 : isAntiAir ? -2 : 4) * snap * strength,
+          upperPitch: (isOverhead ? .095 : isAntiAir ? -.065 : .06) * weight * drive * strength,
+        },
       }
     }
 
@@ -130,20 +263,23 @@ export function computeFighterMotion(
     const carry = 1 - easeOutCubic(p)
     return {
       pose: 'recover',
-      lean: -facing * .045 * weight * carry * strength,
-      tilt: facing * .02 * weight * carry * strength,
+      lean: 0,
+      tilt: 0,
       height: 1,
       width: 1,
-      offset: facing * (heavyMove ? 5 : 2.8) * carry * strength,
+      offset: facing * (heavyMove ? 4.5 : 2.5) * carry * strength,
       liftOffset: 0,
       hitShakeX,
       hitShakeY,
-      blendPose: p < .34 && !reduced ? 'strike' : null,
-      blendAlpha: p < .34 && !reduced ? (1 - p / .34) * .45 : 0,
+      rig: {
+        hipShiftX: 5.5 * weight * carry * strength,
+        kneeDrop: (3.5 * carry + Math.sin(p * Math.PI) * 2.2) * strength,
+        upperPitch: .04 * weight * carry * strength,
+      },
     }
   }
 
-  // 3. Guard & Parry
+  // 3. Guard & Parry (smooth brace settle, crisp block absorption, sharp forward parry snap)
   if (combat === 'guard') {
     const isParryFlash = fighter.feedback?.kind === 'parry' || fighter.parry > 0
     const isBlockRecoil = fighter.feedback?.kind === 'block'
@@ -153,16 +289,19 @@ export function computeFighterMotion(
       const snap = fighter.feedback?.kind === 'parry' ? easeOutCubic(feedbackDecay) : fighter.parry / 4
       return {
         pose: 'guard',
-        lean: -facing * .055 * snap * strength,
-        tilt: facing * .032 * snap * strength,
+        lean: 0,
+        tilt: 0,
         height: 1,
         width: 1,
-        offset: facing * 5.5 * snap * strength,
+        offset: facing * 5 * snap * strength,
         liftOffset: 0,
         hitShakeX,
         hitShakeY,
-        blendPose: null,
-        blendAlpha: 0,
+        rig: {
+          hipShiftX: 7 * snap * strength,
+          kneeDrop: -1.5 * snap * strength,
+          upperPitch: .055 * snap * strength,
+        },
       }
     }
 
@@ -171,19 +310,24 @@ export function computeFighterMotion(
       const heavy = Boolean(fighter.feedback?.heavy)
       return {
         pose: 'guard',
-        lean: facing * (heavy ? .07 : .04) * brace * strength,
-        tilt: -facing * (heavy ? .028 : .016) * brace * strength,
+        lean: 0,
+        tilt: 0,
         height: 1,
         width: 1,
-        offset: -facing * (heavy ? 6.5 : 3.5) * brace * strength,
+        offset: -facing * (heavy ? 6 : 3.5) * brace * strength,
         liftOffset: 0,
         hitShakeX,
         hitShakeY,
-        blendPose: null,
-        blendAlpha: 0,
+        rig: {
+          hipShiftX: -(heavy ? 7 : 4) * brace * strength,
+          kneeDrop: (heavy ? 8 : 5) * brace * strength,
+          upperPitch: -(heavy ? .055 : .03) * brace * strength,
+        },
       }
     }
 
+    const settle = 1 - easeOutCubic(trans.guardAge)
+    const subtle = computeNaturalStance(fighter.name, timeSeconds, phaseOffset, strength * .45)
     return {
       pose: 'guard',
       lean: 0,
@@ -194,13 +338,18 @@ export function computeFighterMotion(
       liftOffset: 0,
       hitShakeX,
       hitShakeY,
-      blendPose: null,
-      blendAlpha: 0,
+      rig: {
+        hipShiftX: subtle.hipShiftX - settle * 3 * strength,
+        kneeDrop: subtle.kneeDrop + (2.5 + settle * 4) * strength,
+        upperPitch: subtle.upperPitch - settle * .02 * strength,
+      },
     }
   }
 
-  // 4. Crouch
+  // 4. Crouch (smooth eased knee drop into low stance + subtle tense weight shift)
   if (combat === 'crouch') {
+    const dropIn = 1 - easeOutCubic(trans.crouchAge)
+    const low = computeNaturalStance(fighter.name, timeSeconds, phaseOffset, strength * .45)
     return {
       pose: 'crouch',
       lean: 0,
@@ -208,15 +357,18 @@ export function computeFighterMotion(
       height: 1,
       width: 1,
       offset: 0,
-      liftOffset: 0,
+      liftOffset: dropIn * 14 * strength,
       hitShakeX,
       hitShakeY,
-      blendPose: null,
-      blendAlpha: 0,
+      rig: {
+        hipShiftX: low.hipShiftX + 2 * strength,
+        kneeDrop: low.kneeDrop,
+        upperPitch: low.upperPitch + .018 * strength,
+      },
     }
   }
 
-  // 5. Footwork, Dash, Jump, Landing & Crisp Neutral Stance
+  // 5. Footwork, Dash, Jump, Landing & Natural Grounded Standing Stance
   const base = movementPose(fighter, fraction, reduced)
 
   if (fighter.lift > 0) {
@@ -229,47 +381,80 @@ export function computeFighterMotion(
       liftOffset: 0,
       hitShakeX,
       hitShakeY,
-      blendPose: null,
-      blendAlpha: 0,
+      rig: ZERO_RIG,
     }
   }
 
   if (fighter.dash) {
     const p = clamp((fighter.dash.age - 1 + fraction) / fighter.dash.duration, 0, 1)
     const drive = Math.sin(Math.PI * p)
-    const dashTilt = fighter.dash.direction * (fighter.dash.back ? .035 : .065) * drive * strength
+    const forward = fighter.dash.direction === facing ? 1 : -1
     return {
       ...base,
-      tilt: dashTilt,
+      lean: 0,
+      tilt: 0,
+      height: 1,
+      width: 1,
       liftOffset: fighter.dash.back ? drive * 3 * strength : 0,
       hitShakeX,
       hitShakeY,
-      blendPose: null,
-      blendAlpha: 0,
+      rig: {
+        hipShiftX: forward * (fighter.dash.back ? 6 : 11) * drive * strength,
+        kneeDrop: 6.5 * drive * strength,
+        upperPitch: forward * (fighter.dash.back ? .04 : .085) * drive * strength,
+      },
     }
   }
 
+  // Walking gait: real inverted-pendulum human walk bounce (rises on passing, drops on foot contact)
+  // + natural forward/back lean over the planted foot.
   if (fighter.footwork && fighter.footwork.phase === 'gait') {
-    const tilt = fighter.footwork.direction * footProfile.lean * .2 * strength
+    const length = fighters[fighter.name].strideLength
+    const dist = Math.max(0, fighter.stride - fighter.footwork.origin)
+    const phase = (dist % length) / length
+    const forward = fighter.footwork.direction === facing ? 1 : -1
+    // Human gait drops at contact (phase ~0 / ~0.5) and rises smoothly while passing over stance leg.
+    const stepDrop = (1 - Math.sin(phase * Math.PI)) * 5.2 * strength
     return {
       ...base,
-      tilt,
+      lean: 0,
+      tilt: 0,
+      height: 1,
+      width: 1,
       liftOffset: 0,
       hitShakeX,
       hitShakeY,
-      blendPose: null,
-      blendAlpha: 0,
+      rig: {
+        hipShiftX: (forward * 4.5 + Math.sin(phase * Math.PI * 2) * 2.5) * strength,
+        kneeDrop: stepDrop,
+        upperPitch: forward * (.038 + footProfile.lean * .25) * strength,
+      },
     }
   }
 
+  // Standing neutral (or settling from landing/brake/stand-up):
+  // Real human planted-foot weight transfer & knee bounce, ZERO rubbery stretching!
+  const idleFactor = fighter.landing > 0 || fighter.footwork ? .35 : 1
+  const stance = computeNaturalStance(fighter.name, timeSeconds, phaseOffset, strength * idleFactor)
+  const standUpDip = !fighter.crouching ? (1 - easeOutCubic(trans.crouchAge)) * 11 * strength : 0
+  const landingDip = fighter.landing > 0
+    ? easeOutCubic(fighter.landing / footProfile.landing.ticks) * (footProfile.landing.compression * 68) * strength
+    : 0
   return {
-    ...base,
+    pose: base.pose,
+    lean: base.lean * .4,
     tilt: 0,
+    height: 1,
+    width: 1,
+    offset: base.offset,
     liftOffset: 0,
     hitShakeX,
     hitShakeY,
-    blendPose: null,
-    blendAlpha: 0,
+    rig: {
+      hipShiftX: stance.hipShiftX,
+      kneeDrop: stance.kneeDrop + landingDip + standUpDip,
+      upperPitch: stance.upperPitch,
+    },
   }
 }
 
@@ -346,6 +531,7 @@ export function updateAndDrawFighterDust(
   if (round.elapsed < lastRoundElapsed) {
     dustPool.length = 0
     lastSnapshots.clear()
+    transitions.clear()
   }
   lastRoundElapsed = round.elapsed
   if (reduced) {

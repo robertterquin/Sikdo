@@ -1,6 +1,7 @@
 import { arena, type Fighter } from '../game/combat'
 import { fighters, type FighterName, type GuardType } from '../game/moves'
 import type { Pose } from './art'
+import { ZERO_RIG, type StanceRig } from './fighter-motion'
 import liraUrl from '../assets/fighters/lira-komiks.webp'
 import dangalUrl from '../assets/fighters/dangal-komiks.webp'
 import liraShowcaseUrl from '../assets/fighters/lira-showcase.webp'
@@ -207,8 +208,95 @@ function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: num
   return sprite
 }
 
+const HIP_SPLIT = .68
+const ANKLE_LOCK = .93
+const LEG_STRIPS = 10
+
+function hasRigMotion(rig: StanceRig) {
+  return Math.abs(rig.hipShiftX) + Math.abs(rig.kneeDrop) + Math.abs(rig.upperPitch) > .02
+}
+
+/**
+ * Draws a fighter with planted feet and a 100% rigid upper body:
+ * - Sandals (bottom 7%) stay glued to the arena floor.
+ * - Shins & knees (68%..93%) smoothly shear/compress to connect the planted feet to the moving hips.
+ * - Hips, torso, head, arms, and straight weapons (0%..68%) render in a single rigid drawImage call
+ *   pivoting cleanly around the hip joint — zero jelly warping, zero double-exposed ghosting.
+ */
+function drawRiggedSprite(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  srcX: number,
+  srcY: number,
+  srcW: number,
+  srcH: number,
+  destX: number,
+  destY: number,
+  destW: number,
+  destH: number,
+  rig: StanceRig,
+  scale: number,
+) {
+  if (!hasRigMotion(rig)) {
+    ctx.drawImage(source, srcX, srcY, srcW, srcH, destX, destY, destW, destH)
+    return
+  }
+
+  const dxHip = rig.hipShiftX * scale
+  const dyHip = rig.kneeDrop * scale
+  const lowerSrcTop = srcY + srcH * HIP_SPLIT
+  const lowerSrcH = srcH * (1 - HIP_SPLIT)
+  const lowerDestTop = destY + destH * HIP_SPLIT
+  const lowerDestH = destH * (1 - HIP_SPLIT)
+
+  // 1. Lower legs (knees -> shins -> planted feet on floor)
+  const stripSrcH = lowerSrcH / LEG_STRIPS
+  const stripDestH = lowerDestH / LEG_STRIPS
+  const legWeight = (v: number) => {
+    if (v >= ANKLE_LOCK) return 0
+    if (v <= HIP_SPLIT) return 1
+    const t = (ANKLE_LOCK - v) / (ANKLE_LOCK - HIP_SPLIT)
+    return t * t * (3 - 2 * t)
+  }
+
+  for (let i = 0; i < LEG_STRIPS; i++) {
+    const v0 = HIP_SPLIT + (i / LEG_STRIPS) * (1 - HIP_SPLIT)
+    const v1 = HIP_SPLIT + ((i + 1) / LEG_STRIPS) * (1 - HIP_SPLIT)
+    const w0 = legWeight(v0)
+    const w1 = legWeight(v1)
+    const wMid = (w0 + w1) * .5
+    const y0 = lowerDestTop + i * stripDestH + dyHip * w0
+    const y1 = lowerDestTop + (i + 1) * stripDestH + dyHip * w1
+    const dh = Math.max(.5, y1 - y0 + (i < LEG_STRIPS - 1 ? .6 : 0))
+    ctx.drawImage(
+      source,
+      srcX, lowerSrcTop + i * stripSrcH, srcW, stripSrcH,
+      destX + dxHip * wMid, y0, destW, dh,
+    )
+  }
+
+  // 2. Solid rigid upper body (hips -> torso -> arms -> weapons -> head) pivoting cleanly at the hips
+  const seamOverlapSrc = Math.min(4, srcH * .015)
+  const seamOverlapDest = seamOverlapSrc * (destH / srcH)
+  const upperSrcH = srcH * HIP_SPLIT + seamOverlapSrc
+  const upperDestH = destH * HIP_SPLIT + seamOverlapDest
+  const hipPivotX = dxHip
+  const hipPivotY = lowerDestTop + dyHip
+
+  ctx.save()
+  ctx.translate(hipPivotX, hipPivotY)
+  if (rig.upperPitch) ctx.rotate(rig.upperPitch)
+  ctx.drawImage(
+    source,
+    srcX, srcY, srcW, upperSrcH,
+    destX, -destH * HIP_SPLIT, destW, upperDestH,
+  )
+  ctx.restore()
+}
+
 export function drawKomiksShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean,
+  rig: StanceRig = ZERO_RIG,
 ) {
   const { image, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
   if (!image || !image.complete || !image.naturalWidth) return false
@@ -218,10 +306,15 @@ export function drawKomiksShowcase(
   const height = fighters[fighter.name].height * (frame[3] - frame[1]) / (ready[3] - ready[1]) * figureScale
   const width = height * image.naturalWidth / image.naturalHeight
   const source = ghost ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image : image
+  const scale = height / 280
   ctx.save()
   ctx.translate(fighter.x, arena.floor - fighter.lift)
   ctx.scale(fighter.facing, 1)
-  ctx.drawImage(source, -width * anchorX, -height * anchorY, width, height)
+  drawRiggedSprite(
+    ctx, source, 0, 0, image.naturalWidth, image.naturalHeight,
+    -width * anchorX, -height * anchorY, width, height,
+    ghost ? ZERO_RIG : rig, scale,
+  )
   ctx.restore()
   return true
 }
@@ -238,15 +331,14 @@ export function drawKomiksFighter(
   offset: number,
   tilt = 0,
   liftOffset = 0,
-  blendPose: Pose | null = null,
-  blendAlpha = 0,
   timeSeconds = 0,
   phaseOffset = 0,
   reduced = false,
+  rig: StanceRig = ZERO_RIG,
 ) {
   const baseSheet = sheets[fighter.name]
   if (!baseSheet || !baseSheet.complete || !baseSheet.naturalWidth) {
-    return drawKomiksShowcase(ctx, fighter, figureScale, false)
+    return drawKomiksShowcase(ctx, fighter, figureScale, false, rig)
   }
 
   const ready = frames[fighter.name].ready
@@ -256,7 +348,7 @@ export function drawKomiksFighter(
     sourceSheet: HTMLImageElement,
     frame: Frame,
     scale: number,
-    alphaMultiplier = 1,
+    activeRig: StanceRig,
   ) => {
     const [x, y, endX, bottom, footCenter] = frame
     const sx = Math.max(0, x - spritePadding)
@@ -266,11 +358,10 @@ export function drawKomiksFighter(
     const left = (sx - footCenter) * scale
     const top = (sy - bottom) * scale
     const tinted = ghost ? tintEcho(sourceSheet, frame, sx, sy, w, h) : null
-    if (alphaMultiplier < 1) ctx.globalAlpha *= alphaMultiplier
     if (tinted) {
-      ctx.drawImage(tinted, left, top, w * scale, h * scale)
+      drawRiggedSprite(ctx, tinted, 0, 0, w, h, left, top, w * scale, h * scale, activeRig, scale)
     } else {
-      ctx.drawImage(sourceSheet, sx, sy, w, h, left, top, w * scale, h * scale)
+      drawRiggedSprite(ctx, sourceSheet, sx, sy, w, h, left, top, w * scale, h * scale, activeRig, scale)
     }
   }
 
@@ -290,15 +381,10 @@ export function drawKomiksFighter(
     )
     const clipRef = clip.frames[0]
     const clipScale = fighters[fighter.name].height / (clipRef[3] - clipRef[1]) * figureScale
-    drawSingleFrame(clip.sheet, clip.frames[idx], clipScale)
+    drawSingleFrame(clip.sheet, clip.frames[idx], clipScale, ZERO_RIG)
   } else {
     const primaryFrame = frames[fighter.name][spriteFor(fighter, pose)]
-    drawSingleFrame(baseSheet, primaryFrame, baseScale, blendPose && blendAlpha > .01 ? 1 - blendAlpha * .45 : 1)
-    if (blendPose && blendAlpha > .01) {
-      ctx.save()
-      drawSingleFrame(baseSheet, frames[fighter.name][spriteFor(fighter, blendPose)], baseScale, blendAlpha)
-      ctx.restore()
-    }
+    drawSingleFrame(baseSheet, primaryFrame, baseScale, pose === 'jump' ? ZERO_RIG : rig)
   }
 
   ctx.restore()
