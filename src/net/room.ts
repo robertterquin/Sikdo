@@ -1,0 +1,304 @@
+import Peer, { type DataConnection, type PeerOptions } from 'peerjs'
+import type { FighterName } from '../game/moves'
+import type { ArenaChoice } from '../game/select'
+import type { StageId } from '../game/stages'
+import type { PlayerSlot } from './rollback'
+
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const PEER_PREFIX = 'sikdo-p2p-'
+
+export function generateRoomCode(random = Math.random): string {
+  let code = ''
+  for (let i = 0; i < 6; i++) {
+    code += ROOM_ALPHABET[Math.floor(random() * ROOM_ALPHABET.length)]
+  }
+  return code
+}
+
+export function normalizeRoomCode(raw: string): string {
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/^SIKDO[-_\s]*/i, '')
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 6)
+}
+
+export function isValidRoomCode(raw: string): boolean {
+  const code = normalizeRoomCode(raw)
+  return code.length >= 4 && code.length <= 6
+}
+
+export function roomCodeToPeerId(raw: string): string {
+  return PEER_PREFIX + normalizeRoomCode(raw).toLowerCase()
+}
+
+export function buildInviteUrl(code: string, href: string): string {
+  const url = new URL(href)
+  url.searchParams.set('room', normalizeRoomCode(code))
+  return url.toString()
+}
+
+export function readRoomCodeFromUrl(search: string): string | null {
+  const params = new URLSearchParams(search)
+  const raw = params.get('room')
+  if (!raw) return null
+  const normalized = normalizeRoomCode(raw)
+  return isValidRoomCode(normalized) ? normalized : null
+}
+
+export type NetMessage =
+  | { t: 'in'; f: number; bits: number[]; ack: number }
+  | { t: 'lobby'; fighter: FighterName; locked: boolean; arena: ArenaChoice }
+  | { t: 'start'; p1: FighterName; p2: FighterName; stage: StageId; matchId: number }
+  | { t: 'startAck'; matchId: number }
+  | { t: 'nextRound'; matchId: number; roundNumber: number }
+  | { t: 'rematch'; matchId: number; want: boolean }
+  | { t: 'toSelect' }
+  | { t: 'ping'; id: number; sentAt: number }
+  | { t: 'pong'; id: number; sentAt: number }
+
+export type RoomState = 'idle' | 'creating' | 'waiting' | 'joining' | 'connected' | 'disconnected' | 'error'
+
+export type OnlineRoomCallbacks = {
+  onState: (state: RoomState, detail?: string) => void
+  onMessage: (message: NetMessage) => void
+  onPing: (rttMs: number) => void
+}
+
+function buildPeerOptions(): PeerOptions {
+  const env = import.meta.env
+  const options: PeerOptions = {
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+      ],
+    },
+  }
+  if (env.VITE_PEER_HOST) {
+    options.host = String(env.VITE_PEER_HOST)
+    if (env.VITE_PEER_PORT) options.port = Number(env.VITE_PEER_PORT)
+    if (env.VITE_PEER_PATH) options.path = String(env.VITE_PEER_PATH)
+    if (env.VITE_PEER_SECURE !== undefined) options.secure = env.VITE_PEER_SECURE === 'true'
+  }
+  return options
+}
+
+function isNetMessage(data: unknown): data is NetMessage {
+  return Boolean(data && typeof data === 'object' && typeof (data as { t?: unknown }).t === 'string')
+}
+
+export class OnlineRoom {
+  role: 'host' | 'guest' = 'host'
+  slot: PlayerSlot = 0
+  code = ''
+  state: RoomState = 'idle'
+  rttMs: number | null = null
+
+  private peer: Peer | null = null
+  private conn: DataConnection | null = null
+  private callbacks: OnlineRoomCallbacks
+  private pingTimer: number | null = null
+  private joinTimer: number | null = null
+  private pingSeq = 0
+  private closed = false
+
+  constructor(callbacks: OnlineRoomCallbacks) {
+    this.callbacks = callbacks
+  }
+
+  createRoom(customCode?: string) {
+    this.teardown()
+    this.closed = false
+    this.role = 'host'
+    this.slot = 0
+    this.code = customCode ? normalizeRoomCode(customCode) : generateRoomCode()
+    this.setState('creating', 'Opening room…')
+
+    const peer = new Peer(roomCodeToPeerId(this.code), buildPeerOptions())
+    this.peer = peer
+
+    peer.on('open', () => {
+      if (this.closed) return
+      this.setState('waiting', 'Share the room code or invite link.')
+    })
+
+    peer.on('connection', (incoming) => {
+      if (this.closed) {
+        incoming.close()
+        return
+      }
+      if (this.conn && this.conn.open) {
+        incoming.close()
+        return
+      }
+      this.attachConnection(incoming)
+    })
+
+    peer.on('error', (err) => {
+      if (this.closed) return
+      const errType = (err as { type?: string }).type
+      if (errType === 'unavailable-id' && !customCode) {
+        this.createRoom()
+        return
+      }
+      this.setState('error', this.friendlyError(errType, err.message))
+    })
+
+    peer.on('disconnected', () => {
+      if (this.closed || this.state === 'connected') return
+      this.setState('error', 'Lost signaling connection. Try creating the room again.')
+    })
+  }
+
+  joinRoom(rawCode: string) {
+    const code = normalizeRoomCode(rawCode)
+    if (!isValidRoomCode(code)) {
+      this.setState('error', 'Enter a 6-character room code.')
+      return
+    }
+    this.teardown()
+    this.closed = false
+    this.role = 'guest'
+    this.slot = 1
+    this.code = code
+    this.setState('joining', `Connecting to room ${code}…`)
+
+    const peer = new Peer(buildPeerOptions())
+    this.peer = peer
+
+    this.joinTimer = window.setTimeout(() => {
+      if (this.closed || this.state === 'connected') return
+      this.setState('error', `Could not reach room ${code}. Check the code and try again.`)
+      this.teardown(false)
+    }, 12000)
+
+    peer.on('open', () => {
+      if (this.closed) return
+      const conn = peer.connect(roomCodeToPeerId(code), {
+        serialization: 'json',
+        reliable: false,
+      })
+      this.attachConnection(conn)
+    })
+
+    peer.on('error', (err) => {
+      if (this.closed) return
+      const errType = (err as { type?: string }).type
+      this.clearJoinTimer()
+      this.setState('error', this.friendlyError(errType, err.message))
+    })
+  }
+
+  send(message: NetMessage) {
+    if (!this.conn || !this.conn.open) return
+    try {
+      this.conn.send(message)
+    } catch {
+      // Unreliable datachannel sends can fail transiently right before close.
+    }
+  }
+
+  close() {
+    this.closed = true
+    this.teardown()
+    this.setState('idle')
+  }
+
+  private attachConnection(conn: DataConnection) {
+    this.conn = conn
+
+    const onOpen = () => {
+      if (this.closed) return
+      this.clearJoinTimer()
+      this.setState('connected', 'Connected')
+      this.startPingLoop()
+    }
+
+    if (conn.open) onOpen()
+    else conn.on('open', onOpen)
+
+    conn.on('data', (data) => {
+      if (this.closed || !isNetMessage(data)) return
+      if (data.t === 'ping') {
+        this.send({ t: 'pong', id: data.id, sentAt: data.sentAt })
+        return
+      }
+      if (data.t === 'pong') {
+        const sample = Math.max(1, Math.round(performance.now() - data.sentAt))
+        this.rttMs = this.rttMs === null ? sample : Math.round(this.rttMs * 0.65 + sample * 0.35)
+        this.callbacks.onPing(this.rttMs)
+        return
+      }
+      this.callbacks.onMessage(data)
+    })
+
+    conn.on('close', () => {
+      if (this.closed) return
+      this.stopPingLoop()
+      this.clearJoinTimer()
+      this.setState('disconnected', 'Opponent disconnected.')
+    })
+
+    conn.on('error', (err) => {
+      if (this.closed) return
+      this.stopPingLoop()
+      this.clearJoinTimer()
+      this.setState('error', err.message || 'Peer connection error.')
+    })
+  }
+
+  private startPingLoop() {
+    this.stopPingLoop()
+    const sendPing = () => {
+      if (this.closed || !this.conn?.open) return
+      this.send({ t: 'ping', id: ++this.pingSeq, sentAt: performance.now() })
+    }
+    sendPing()
+    this.pingTimer = window.setInterval(sendPing, 1500)
+  }
+
+  private stopPingLoop() {
+    if (this.pingTimer !== null) {
+      window.clearInterval(this.pingTimer)
+      this.pingTimer = null
+    }
+  }
+
+  private clearJoinTimer() {
+    if (this.joinTimer !== null) {
+      window.clearTimeout(this.joinTimer)
+      this.joinTimer = null
+    }
+  }
+
+  private teardown(resetCode = true) {
+    this.stopPingLoop()
+    this.clearJoinTimer()
+    this.rttMs = null
+    if (this.conn) {
+      try { this.conn.close() } catch { /* ignore */ }
+      this.conn = null
+    }
+    if (this.peer) {
+      try { this.peer.destroy() } catch { /* ignore */ }
+      this.peer = null
+    }
+    if (resetCode) this.code = ''
+  }
+
+  private setState(state: RoomState, detail?: string) {
+    this.state = state
+    this.callbacks.onState(state, detail)
+  }
+
+  private friendlyError(type?: string, fallback?: string): string {
+    if (type === 'peer-unavailable') return `Room ${this.code} was not found. Check the code or ask the host to open a room.`
+    if (type === 'network' || type === 'server-error' || type === 'socket-error') {
+      return 'Could not reach the signaling server. Check your connection and try again.'
+    }
+    if (type === 'browser-incompatible') return 'This browser does not support WebRTC peer-to-peer rooms.'
+    return fallback || 'Could not establish a peer-to-peer connection.'
+  }
+}

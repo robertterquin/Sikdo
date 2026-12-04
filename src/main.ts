@@ -34,6 +34,16 @@ import { plantedStep } from './game/footwork'
 import { moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
 import { preloadStage, stageSources } from './render/stage-art'
 import { DEFAULT_STAGE, randomStage, stageIds, stageMoods, stageNames, type StageId } from './game/stages'
+import { RollbackSession } from './net/rollback'
+import {
+  buildInviteUrl,
+  isValidRoomCode,
+  normalizeRoomCode,
+  OnlineRoom,
+  readRoomCodeFromUrl,
+  type NetMessage,
+  type RoomState,
+} from './net/room'
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
 
@@ -84,6 +94,22 @@ const arcadeLadder = get('arcade-ladder')
 const arcadeBoutLabel = get('arcade-bout-label')
 const arcadeSteps = get('arcade-steps')
 const arcadeStreakLabel = get('arcade-streak-label')
+const onlineBar = get('online-bar')
+const onlineRoomTag = get('online-room-tag')
+const onlineMatchupTag = get('online-matchup-tag')
+const onlinePingTag = get('online-ping-tag')
+const matchPing = get('match-ping')
+const onlinePanel = get('online-panel')
+const onlineEntry = get('online-entry')
+const onlineCreateButton = get<HTMLButtonElement>('online-create')
+const onlineJoinForm = get<HTMLFormElement>('online-join-form')
+const onlineCodeInput = get<HTMLInputElement>('online-code-input')
+const onlineRoomBox = get('online-room-box')
+const onlineCodeDisplay = get('online-code-display')
+const onlineCopyLinkButton = get<HTMLButtonElement>('online-copy-link')
+const onlineCopyCodeButton = get<HTMLButtonElement>('online-copy-code')
+const onlineCopyNote = get('online-copy-note')
+const onlineStatus = get('online-status')
 const detail = get('round-detail')
 const actions = get('round-actions')
 const chooser = get('fighter-select')
@@ -132,9 +158,29 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   lastCalloutSeq: 0,
 }))
 
-type Screen = 'title' | 'home' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
+type Screen = 'title' | 'home' | 'online' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
 type StagePick = { stage: StageId | null; revealedAt: number }
+type OnlineSession = {
+  room: OnlineRoom
+  localFighter: FighterName
+  remoteFighter: FighterName
+  localLocked: boolean
+  remoteLocked: boolean
+  matchId: number
+  startedMatchId: number
+  advancedRound: number
+  localRematch: boolean
+  remoteRematch: boolean
+  rollback: RollbackSession | null
+  lobbyTimer: number | null
+  startTimer: number | null
+  pendingStart: { p1: FighterName; p2: FighterName; stage: StageId; matchId: number } | null
+  stallResendTicks: number
+  driftTick: number
+  waitingForPeer: boolean
+  note: string
+}
 
 const held = new Set<string>()
 const pressed = new Set<string>()
@@ -155,7 +201,7 @@ const drillInstructions = {
 
 let screen: Screen = 'title'
 let settingsFrom: Exclude<Screen, 'settings'> = 'title'
-let selection: 'arcade' | 'match' | 'practice' = 'match'
+let selection: 'arcade' | 'match' | 'online' | 'practice' = 'match'
 let selected: FighterName = 'Lira'
 let rival = defaultRival(selected)
 let choosingOpponent = false
@@ -163,6 +209,9 @@ let preview: FighterName = selected
 let match: Match | null = null
 let arcade: ArcadeRun | null = null
 let arcadeRecord = loadArcadeRecord()
+let online: OnlineSession | null = null
+let onlineRoomStatus = ''
+let onlineRoomError = false
 let stagePick: StagePick | null = null
 let matchArenaChoice: ArenaChoice = 'random'
 let practiceArenaChoice: ArenaChoice = DEFAULT_STAGE
@@ -235,7 +284,31 @@ function showMessage(heading: string, description: string, buttons: Action[] = [
   }))
 }
 
+function clearOnlineTimers(session: OnlineSession | null) {
+  if (!session) return
+  if (session.lobbyTimer !== null) {
+    window.clearInterval(session.lobbyTimer)
+    session.lobbyTimer = null
+  }
+  if (session.startTimer !== null) {
+    window.clearInterval(session.startTimer)
+    session.startTimer = null
+  }
+}
+
+function closeOnlineSession() {
+  if (!online) return
+  clearOnlineTimers(online)
+  online.room.close()
+  online = null
+  onlineRoomStatus = ''
+  onlineRoomError = false
+  delete view.dataset.onlineLocked
+  renderOnlineBar()
+}
+
 function openMenu() {
+  closeOnlineSession()
   match = null
   arcade = null
   stagePick = null
@@ -244,11 +317,405 @@ function openMenu() {
 }
 
 function openTitle() {
+  closeOnlineSession()
   match = null
   arcade = null
   stagePick = null
   round = createRound(selected)
   showScreen('title')
+}
+
+function openOnlineLobby(prefillCode?: string) {
+  closeOnlineSession()
+  match = null
+  arcade = null
+  stagePick = null
+  selection = 'online'
+  onlineRoomStatus = ''
+  onlineRoomError = false
+  onlineCopyNote.hidden = true
+  if (prefillCode) onlineCodeInput.value = normalizeRoomCode(prefillCode)
+  showScreen('online')
+}
+
+function ensureOnlineRoom(): OnlineSession {
+  if (online) return online
+  const room = new OnlineRoom({
+    onState: handleOnlineState,
+    onMessage: handleOnlineMessage,
+    onPing: () => renderOnlineBar(),
+  })
+  const session: OnlineSession = {
+    room,
+    localFighter: selected,
+    remoteFighter: defaultRival(selected),
+    localLocked: false,
+    remoteLocked: false,
+    matchId: 0,
+    startedMatchId: 0,
+    advancedRound: 0,
+    localRematch: false,
+    remoteRematch: false,
+    rollback: null,
+    lobbyTimer: null,
+    startTimer: null,
+    pendingStart: null,
+    stallResendTicks: 0,
+    driftTick: 0,
+    waitingForPeer: false,
+    note: '',
+  }
+  online = session
+  return session
+}
+
+function createOnlineRoom() {
+  const session = ensureOnlineRoom()
+  onlineCopyNote.hidden = true
+  onlineRoomError = false
+  session.room.createRoom()
+  renderOnlineScreen()
+}
+
+function joinOnlineRoom(rawCode: string) {
+  const code = normalizeRoomCode(rawCode)
+  onlineCodeInput.value = code
+  if (!isValidRoomCode(code)) {
+    onlineRoomError = true
+    onlineRoomStatus = 'Enter a valid 6-character room code.'
+    renderOnlineScreen()
+    return
+  }
+  const session = ensureOnlineRoom()
+  onlineCopyNote.hidden = true
+  onlineRoomError = false
+  session.room.joinRoom(code)
+  renderOnlineScreen()
+}
+
+function broadcastOnlineLobby() {
+  if (!online || online.room.state !== 'connected') return
+  online.room.send({
+    t: 'lobby',
+    fighter: online.localFighter,
+    locked: online.localLocked,
+    arena: matchArenaChoice,
+  })
+}
+
+function startLobbyHeartbeat() {
+  if (!online) return
+  if (online.lobbyTimer !== null) window.clearInterval(online.lobbyTimer)
+  broadcastOnlineLobby()
+  online.lobbyTimer = window.setInterval(() => {
+    if (!online || screen !== 'select') {
+      if (online?.lobbyTimer !== null && online) {
+        window.clearInterval(online.lobbyTimer)
+        online.lobbyTimer = null
+      }
+      return
+    }
+    broadcastOnlineLobby()
+  }, 1000)
+}
+
+function enterOnlineSelect(note = '') {
+  if (!online) return
+  clearOnlineTimers(online)
+  online.localLocked = false
+  online.remoteLocked = false
+  online.localRematch = false
+  online.remoteRematch = false
+  online.pendingStart = null
+  online.rollback = null
+  online.waitingForPeer = false
+  online.note = note
+  match = null
+  selection = 'online'
+  choosingOpponent = false
+  preview = online.localFighter
+  syncSelectStage(false)
+  showScreen('select')
+  startLobbyHeartbeat()
+}
+
+function launchOnlineStart(p1: FighterName, p2: FighterName, stage: StageId) {
+  if (!online || online.room.role !== 'host') return
+  clearOnlineTimers(online)
+  const matchId = ++online.matchId
+  online.pendingStart = { p1, p2, stage, matchId }
+  const sendStart = () => {
+    if (!online?.pendingStart) return
+    online.room.send({ t: 'start', ...online.pendingStart })
+  }
+  sendStart()
+  online.startTimer = window.setInterval(sendStart, 280)
+  void preloadStage(stage)
+}
+
+function maybeLaunchOnlineMatch() {
+  if (!online || online.room.role !== 'host') return
+  if (!online.localLocked || !online.remoteLocked) return
+  if (online.localFighter === online.remoteFighter) return
+  if (online.pendingStart) return
+  const stage = resolveArenaChoice(matchArenaChoice)
+  launchOnlineStart(online.localFighter, online.remoteFighter, stage)
+}
+
+function enterOnlineMatch(p1: FighterName, p2: FighterName, stage: StageId, matchId: number) {
+  if (!online || online.startedMatchId === matchId) return
+  clearOnlineTimers(online)
+  online.startedMatchId = matchId
+  online.advancedRound = 0
+  online.pendingStart = null
+  online.localRematch = false
+  online.remoteRematch = false
+  online.waitingForPeer = false
+  selected = p1
+  rival = p2
+  void preloadStage(stage)
+  match = createMatch(p1, p2, stage)
+  online.rollback = new RollbackSession(match.round, online.room.slot)
+  round = online.rollback.round
+  match.round = round
+  resetHudEffects()
+  countdown = 3 * TICKS_PER_SECOND
+  showScreen('countdown')
+  audio.play('count')
+}
+
+function advanceOnlineRound(roundNumber: number) {
+  if (!online || !match || match.status !== 'betweenRounds') return
+  if (online.advancedRound >= roundNumber) return
+  online.advancedRound = roundNumber
+  nextRound(match)
+  online.rollback = new RollbackSession(match.round, online.room.slot)
+  online.waitingForPeer = false
+  round = online.rollback.round
+  match.round = round
+  resetHudEffects()
+  countdown = 3 * TICKS_PER_SECOND
+  showScreen('countdown')
+  audio.play('count')
+}
+
+function requestOnlineNextRound() {
+  if (!online || !match || match.status !== 'betweenRounds') return
+  const roundNumber = match.roundNumber
+  online.room.send({ t: 'nextRound', matchId: online.startedMatchId, roundNumber })
+  window.setTimeout(() => {
+    if (online && match && online.startedMatchId > 0) {
+      online.room.send({ t: 'nextRound', matchId: online.startedMatchId, roundNumber })
+    }
+  }, 90)
+  advanceOnlineRound(roundNumber)
+}
+
+function requestOnlineRematch() {
+  if (!online || !match) return
+  online.localRematch = true
+  online.room.send({ t: 'rematch', matchId: online.startedMatchId, want: true })
+  if (online.room.role === 'host' && online.remoteRematch) {
+    launchOnlineStart(match.round.player.name, match.round.opponent.name, match.stage)
+  } else {
+    showScreen('matchResult', false)
+  }
+}
+
+function handleOnlineState(state: RoomState, info?: string) {
+  onlineRoomStatus = info ?? ''
+  onlineRoomError = state === 'error' || state === 'disconnected'
+  if (state === 'connected' && online) {
+    online.localFighter = online.room.role === 'host' ? selected : defaultRival(selected)
+    online.remoteFighter = defaultRival(online.localFighter)
+    enterOnlineSelect()
+    return
+  }
+  if (state === 'disconnected') {
+    if (online) {
+      clearOnlineTimers(online)
+      online.rollback = null
+      online.pendingStart = null
+    }
+    match = null
+    if (screen !== 'home' && screen !== 'title') {
+      showScreen('online')
+    }
+    return
+  }
+  if (screen === 'online') renderOnlineScreen()
+  renderOnlineBar()
+}
+
+function handleOnlineMessage(message: NetMessage) {
+  if (!online) return
+  if (message.t === 'in') {
+    online.rollback?.receiveRemoteBundle({ frame: message.f, bits: message.bits, ack: message.ack })
+    return
+  }
+  if (message.t === 'lobby') {
+    online.remoteFighter = message.fighter
+    online.remoteLocked = message.locked
+    if (online.room.role === 'guest' && matchArenaChoice !== message.arena) {
+      matchArenaChoice = message.arena
+      syncSelectStage(true)
+      renderArenaPicker()
+    }
+    // Host wins same-fighter tie if both locked the exact same fighter simultaneously.
+    if (online.room.role === 'guest' && online.localLocked && online.remoteLocked && online.localFighter === online.remoteFighter) {
+      online.localLocked = false
+      online.note = `Host locked ${online.remoteFighter} — pick another fighter`
+      broadcastOnlineLobby()
+    }
+    if (screen === 'select') {
+      refreshOnlineSelectTiles()
+      renderOnlineBar()
+      maybeLaunchOnlineMatch()
+    }
+    return
+  }
+  if (message.t === 'start') {
+    online.room.send({ t: 'startAck', matchId: message.matchId })
+    window.setTimeout(() => {
+      if (online) online.room.send({ t: 'startAck', matchId: message.matchId })
+    }, 80)
+    enterOnlineMatch(message.p1, message.p2, message.stage, message.matchId)
+    return
+  }
+  if (message.t === 'startAck') {
+    if (online.pendingStart && online.pendingStart.matchId === message.matchId) {
+      const { p1, p2, stage, matchId } = online.pendingStart
+      enterOnlineMatch(p1, p2, stage, matchId)
+    }
+    return
+  }
+  if (message.t === 'nextRound') {
+    if (message.matchId === online.startedMatchId) {
+      advanceOnlineRound(message.roundNumber)
+    }
+    return
+  }
+  if (message.t === 'rematch') {
+    if (message.matchId === online.startedMatchId) {
+      online.remoteRematch = message.want
+      if (online.room.role === 'host' && online.localRematch && online.remoteRematch && match) {
+        launchOnlineStart(match.round.player.name, match.round.opponent.name, match.stage)
+      } else if (screen === 'matchResult') {
+        showScreen('matchResult', false)
+      }
+    }
+    return
+  }
+  if (message.t === 'toSelect') {
+    enterOnlineSelect()
+  }
+}
+
+function pingQuality(rtt: number | null, waiting = false): 'good' | 'warn' | 'bad' {
+  if (waiting) return 'bad'
+  if (rtt === null) return 'good'
+  return rtt >= 140 ? 'bad' : rtt >= 85 ? 'warn' : 'good'
+}
+
+function renderOnlineBar() {
+  const connected = Boolean(online && online.room.state === 'connected')
+  const showOverlayBar = connected && (screen === 'select' || screen === 'faceoff' || screen === 'roundResult' || screen === 'matchResult' || screen === 'paused')
+  onlineBar.hidden = !showOverlayBar
+  const showMatchPing = connected && (screen === 'playing' || screen === 'countdown')
+  matchPing.hidden = !showMatchPing
+  if (!online) return
+
+  const rtt = online.room.rttMs
+  const quality = pingQuality(rtt, online.waitingForPeer)
+  const pingLabel = online.waitingForPeer ? 'Syncing…' : rtt === null ? 'P2P' : `${rtt} ms`
+  if (showOverlayBar) {
+    const roleLabel = online.room.role === 'host' ? 'P1 Host' : 'P2 Guest'
+    onlineRoomTag.textContent = `Room ${online.room.code} · ${roleLabel}`
+    const p1 = online.room.role === 'host' ? online.localFighter : online.remoteFighter
+    const p2 = online.room.role === 'host' ? online.remoteFighter : online.localFighter
+    const p1Done = online.room.role === 'host' ? online.localLocked : online.remoteLocked
+    const p2Done = online.room.role === 'host' ? online.remoteLocked : online.localLocked
+    onlineMatchupTag.textContent = screen === 'select'
+      ? `P1 ${p1}${p1Done ? ' ✓' : ''} vs P2 ${p2}${p2Done ? ' ✓' : ''}`
+      : `P1 ${round.player.name} vs P2 ${round.opponent.name}`
+    onlinePingTag.textContent = pingLabel
+    onlinePingTag.dataset.quality = quality
+  }
+  if (showMatchPing) {
+    matchPing.textContent = pingLabel
+    matchPing.dataset.quality = quality
+  }
+}
+
+function renderOnlineScreen() {
+  const roomState = online?.room.state ?? 'idle'
+  const showRoom = Boolean(online && online.room.code && (roomState === 'creating' || roomState === 'waiting' || roomState === 'joining'))
+  onlineEntry.hidden = showRoom
+  onlineRoomBox.hidden = !showRoom
+  if (showRoom && online) {
+    onlineCodeDisplay.textContent = online.room.code
+    const isHost = online.room.role === 'host'
+    onlineCopyLinkButton.hidden = !isHost
+    onlineCopyCodeButton.hidden = !isHost
+  }
+  onlineStatus.textContent = onlineRoomStatus
+  onlineStatus.dataset.error = String(onlineRoomError)
+
+  if (showRoom) {
+    showMessage('Online Duel', online?.room.role === 'host' ? 'Waiting for your opponent to join.' : 'Connecting peer-to-peer…', [
+      ['Cancel', () => openOnlineLobby()],
+      ['Main menu', openMenu],
+    ])
+  } else {
+    showMessage('Online Duel', 'Fight a friend directly browser-to-browser with a room code and rollback netcode.', [
+      ['Main menu', openMenu],
+    ])
+  }
+}
+
+function refreshOnlineSelectTiles() {
+  if (!online) return
+  view.dataset.onlineLocked = String(online.localLocked)
+  const localSlotLabel = online.room.role === 'host' ? 'P1' : 'P2'
+  const remoteSlotLabel = online.room.role === 'host' ? 'P2' : 'P1'
+  for (const choice of chooser.querySelectorAll<HTMLButtonElement>('button')) {
+    const name = choice.dataset.fighter as FighterName
+    const taken = online.remoteLocked && online.remoteFighter === name
+    const locked = online.localLocked && online.localFighter === name
+    choice.hidden = false
+    choice.disabled = taken
+    choice.dataset.taken = String(taken)
+    choice.dataset.locked = String(locked)
+    const tag = choice.querySelector<HTMLElement>('.fighter-tile-tag')
+    if (tag) {
+      if (locked) {
+        tag.textContent = localSlotLabel + ' Ready'
+        tag.hidden = false
+      } else if (taken) {
+        tag.textContent = remoteSlotLabel + ' Picked'
+        tag.hidden = false
+      } else {
+        tag.hidden = true
+      }
+    }
+  }
+  const selectHeading = online.localLocked ? 'Waiting for opponent…' : `Choose your fighter (${localSlotLabel})`
+  const selectDetail = online.note || (online.localLocked
+    ? `Locked ${online.localFighter} · waiting for ${remoteSlotLabel} to lock in`
+    : online.room.role === 'host'
+      ? 'Pick your fighter and arena — match begins when both lock in'
+      : 'Pick your fighter — host selects the arena')
+  const onlineActions: Action[] = online.localLocked
+    ? [['Unlock fighter', () => {
+        if (!online) return
+        online.localLocked = false
+        online.note = ''
+        broadcastOnlineLobby()
+        refreshOnlineSelectTiles()
+        renderOnlineBar()
+      }], ['Leave room', openMenu]]
+    : []
+  showMessage(selectHeading, selectDetail, onlineActions)
 }
 
 function play() {
@@ -280,6 +747,11 @@ function previewFighter(fighter: FighterName) {
   for (const choice of chooser.querySelectorAll('button')) {
     choice.classList.toggle('previewing', choice.dataset.fighter === preview)
   }
+  if (online && screen === 'select' && !online.localLocked && online.localFighter !== fighter) {
+    online.localFighter = fighter
+    broadcastOnlineLobby()
+    renderOnlineBar()
+  }
 }
 
 function activeArenaChoice(): ArenaChoice {
@@ -308,16 +780,21 @@ function renderArenaPicker() {
   const show = screen === 'select' && selection !== 'arcade'
   arenaPicker.hidden = !show
   if (!show) return
+  const readOnly = Boolean(online && online.room.role === 'guest')
+  arenaPicker.dataset.readonly = String(readOnly)
+  get('arena-picker-label').textContent = readOnly ? 'Arena (Host)' : 'Arena'
   const current = activeArenaChoice()
   arenaPickerValue.textContent = current === 'random'
     ? 'Random · Any Philippine arena'
     : `${stageNames[current]} · ${stageMoods[current]}`
   for (const button of arenaOptions.querySelectorAll<HTMLButtonElement>('button')) {
+    button.disabled = readOnly
     button.setAttribute('aria-pressed', String(button.dataset.stage === current))
   }
 }
 
 function selectArena(choice: ArenaChoice) {
+  if (online && online.room.role === 'guest') return
   if (selection === 'practice') {
     practiceArenaChoice = choice
     if (choice !== 'random') {
@@ -326,6 +803,7 @@ function selectArena(choice: ArenaChoice) {
     }
   } else {
     matchArenaChoice = choice
+    if (online) broadcastOnlineLobby()
   }
   syncSelectStage(true)
   renderArenaPicker()
@@ -339,7 +817,9 @@ function chooseOpponent() {
 }
 
 function backFromSelection() {
-  if (choosingOpponent) {
+  if (online) {
+    openMenu()
+  } else if (choosingOpponent) {
     choosingOpponent = false
     if (matchArenaChoice !== 'random' && stagePick?.stage !== matchArenaChoice) {
       pickMatchStage(matchArenaChoice)
@@ -351,6 +831,19 @@ function backFromSelection() {
 }
 
 function setFighter(fighter: FighterName) {
+  if (online) {
+    if (online.localLocked) return
+    if (online.remoteLocked && online.remoteFighter === fighter) return
+    online.localFighter = fighter
+    online.localLocked = true
+    online.note = ''
+    previewFighter(fighter)
+    broadcastOnlineLobby()
+    refreshOnlineSelectTiles()
+    renderOnlineBar()
+    maybeLaunchOnlineMatch()
+    return
+  }
   if (choosingOpponent) {
     choosingOpponent = false
     rival = fighter
@@ -516,8 +1009,9 @@ function closeSettings() {
 }
 
 function showMoves() {
-  const { moves } = fighters[selected]
-  get('move-heading').textContent = selected + '’s moves'
+  const activeFighter = online ? online.localFighter : selected
+  const { moves } = fighters[activeFighter]
+  get('move-heading').textContent = activeFighter + '’s moves'
   const entries = (Object.keys(moveKeys) as MoveId[]).flatMap((id) => {
     const name = document.createElement('dt')
     const keys = document.createElement('dd')
@@ -567,7 +1061,7 @@ function showScreen(next: Screen, focus = true) {
   screen = next
   resetInput()
   const titleScreen = screen === 'title'
-  const preparing = screen === 'home' || screen === 'select' || screen === 'faceoff'
+  const preparing = screen === 'home' || screen === 'online' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
   const inFight = screen === 'playing' || screen === 'countdown'
   view.dataset.screen = screen
@@ -579,6 +1073,7 @@ function showScreen(next: Screen, focus = true) {
   titleFooter.hidden = !titleScreen
   get('scoreboard').hidden = !inFight
   settingsPanel.hidden = !settings
+  onlinePanel.hidden = screen !== 'online'
   if (settings) {
     practiceCategory.hidden = !round.practice
     showSettingsCategory(round.practice ? practiceCategory : displayCategory)
@@ -594,7 +1089,9 @@ function showScreen(next: Screen, focus = true) {
   }
   menuButton.hidden = !inFight && !preparing
   get('game-menu-label').textContent = inFight ? 'Menu'
-    : screen === 'select' ? 'Back' : screen === 'faceoff' ? 'Change fighter' : 'Settings'
+    : screen === 'online' ? 'Back'
+      : screen === 'select' ? (online ? 'Leave room' : 'Back')
+        : screen === 'faceoff' ? 'Change fighter' : 'Settings'
   get('pause-key').hidden = !inFight
   overlay.hidden = screen === 'playing'
   faceoffLines.hidden = screen !== 'faceoff'
@@ -613,9 +1110,10 @@ function showScreen(next: Screen, focus = true) {
   arena.tabIndex = screen === 'playing' ? 0 : -1
   showRoundHud()
   renderArcadeLadder()
+  renderOnlineBar()
   renderArenaPicker()
 
-  const goHome: Action = ['Main menu', openMenu]
+  const goHome: Action = [online ? 'Leave room' : 'Main menu', openMenu]
   if (screen === 'playing') {
     if (focus) arena.focus({ preventScroll: true })
     return
@@ -624,6 +1122,8 @@ function showScreen(next: Screen, focus = true) {
     showMessage('Settings', '', [['Back', closeSettings]])
   } else if (titleScreen) {
     showMessage('Sikdo', 'Read the strike, parry the moment, and leave an Echo across the waters and towns of the islands.', [['Play', play], ['Settings', openSettings]])
+  } else if (screen === 'online') {
+    renderOnlineScreen()
   } else if (screen === 'home') {
     const arcadeHint = arcadeRecord.clears > 0 || arcadeRecord.bestStreak > 0
       ? `5-arena gauntlet · Best streak ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`
@@ -631,23 +1131,34 @@ function showScreen(next: Screen, focus = true) {
     showMessage('Choose a mode', '', [
       ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint],
       ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`],
+      ['Online Duel', () => openOnlineLobby(), 'Private room code · direct P2P rollback'],
       ['Practice', () => chooseFighter('practice'), 'Try jumps, moves, and Alingawngaw'],
       ['Title screen', openTitle],
     ])
   } else if (screen === 'select') {
-    for (const choice of chooser.querySelectorAll('button')) {
+    delete view.dataset.onlineLocked
+    for (const choice of chooser.querySelectorAll<HTMLButtonElement>('button')) {
       const name = choice.dataset.fighter as FighterName
-      choice.hidden = choosingOpponent && name === selected
+      choice.hidden = !online && choosingOpponent && name === selected
+      choice.disabled = false
+      delete choice.dataset.taken
+      delete choice.dataset.locked
+      const tag = choice.querySelector<HTMLElement>('.fighter-tile-tag')
+      if (tag) tag.hidden = true
       const clearMark = choice.querySelector<HTMLElement>('.fighter-tile-clear')
       if (clearMark) {
         clearMark.hidden = selection !== 'arcade' || !arcadeRecord.clearedFighters.includes(name)
       }
     }
     previewFighter(preview)
-    const selectDetail = selection === 'arcade'
-      ? '5-arena gauntlet · Lumang Pantalan to Plasa ng Bayan'
-      : ''
-    showMessage(choosingOpponent ? 'Choose opponent' : 'Choose your fighter', selectDetail)
+    if (online) {
+      refreshOnlineSelectTiles()
+    } else {
+      const selectDetail = selection === 'arcade'
+        ? '5-arena gauntlet · Lumang Pantalan to Plasa ng Bayan'
+        : ''
+      showMessage(choosingOpponent ? 'Choose opponent' : 'Choose your fighter', selectDetail)
+    }
   } else if (screen === 'faceoff') {
     faceoffLines.replaceChildren(...[round.player.name, round.opponent.name].map(name => {
       const line = document.createElement('p')
@@ -681,7 +1192,7 @@ function showScreen(next: Screen, focus = true) {
   } else if (screen === 'countdown') {
     showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), 'Round ' + match!.roundNumber)
   } else if (screen === 'paused') {
-    showMessage('Paused', '', [
+    showMessage(online ? 'Online menu' : 'Paused', online ? 'Match remains live while connected.' : '', [
       ['Resume', () => showScreen(pausedFrom)], ['Settings', openSettings], goHome,
     ])
   } else {
@@ -694,7 +1205,28 @@ function showScreen(next: Screen, focus = true) {
       const opponent = round.opponent.name
       score.textContent = (wins[player] ?? 0) + '–' + (wins[opponent] ?? 0)
       get('result-score').replaceChildren(player, score, opponent)
-      if (arcade) {
+      if (online) {
+        const rematchLabel = online.localRematch
+          ? 'Waiting for opponent…'
+          : online.remoteRematch ? 'Accept rematch' : 'Rematch'
+        const statusNote = online.localRematch
+          ? 'Rematch requested · waiting for opponent'
+          : online.remoteRematch
+            ? 'Opponent wants a rematch!'
+            : 'Match result · ' + reason
+        showMessage(winner + ' wins', statusNote, [
+          [rematchLabel, requestOnlineRematch],
+          ['Change fighters', () => {
+            online?.room.send({ t: 'toSelect' })
+            enterOnlineSelect()
+          }],
+          goHome,
+        ])
+        if (online.localRematch) {
+          const btn = actions.querySelector('button')
+          if (btn) btn.disabled = true
+        }
+      } else if (arcade) {
         if (arcade.status === 'cleared') {
           const runNote = arcade.continues === 0
             ? 'Undefeated'
@@ -724,8 +1256,9 @@ function showScreen(next: Screen, focus = true) {
         ])
       }
     } else {
+      const nextAction = online ? requestOnlineNextRound : continueMatch
       showMessage(result.winner ? result.winner + ' wins round ' + match!.roundNumber : 'Round drawn', reason, [
-        [result.winner ? 'Next round' : 'Replay round', continueMatch], goHome,
+        [result.winner ? 'Next round' : 'Replay round', nextAction], goHome,
       ])
     }
   }
@@ -758,6 +1291,7 @@ const shortStageNames: Record<StageId, string> = {
 for (const name of roster) {
   const choice = document.createElement('button')
   const art = document.createElement('span')
+  const tag = document.createElement('span')
   const clearMark = document.createElement('span')
   const label = document.createElement('strong')
   choice.type = 'button'
@@ -766,13 +1300,16 @@ for (const name of roster) {
   choice.setAttribute('aria-label', `${name} — ${fighters[name].role}`)
   art.className = 'fighter-tile-art'
   art.setAttribute('aria-hidden', 'true')
+  tag.className = 'fighter-tile-tag'
+  tag.setAttribute('aria-hidden', 'true')
+  tag.hidden = true
   clearMark.className = 'fighter-tile-clear'
   clearMark.setAttribute('aria-hidden', 'true')
   clearMark.title = 'Arcade cleared'
   clearMark.hidden = true
   label.className = 'fighter-tile-name'
   label.textContent = name
-  choice.append(art, clearMark, label)
+  choice.append(art, tag, clearMark, label)
   choice.addEventListener('pointerenter', () => previewFighter(name))
   choice.addEventListener('focus', () => previewFighter(name))
   choice.addEventListener('click', () => setFighter(name))
@@ -829,9 +1366,37 @@ for (const category of categories) {
 }
 menuButton.addEventListener('click', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause()
+  else if (screen === 'online') openMenu()
   else if (screen === 'select') backFromSelection()
   else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
   else openSettings()
+})
+onlineCreateButton.addEventListener('click', createOnlineRoom)
+onlineJoinForm.addEventListener('submit', (event) => {
+  event.preventDefault()
+  joinOnlineRoom(onlineCodeInput.value)
+})
+onlineCodeInput.addEventListener('input', () => {
+  const normalized = normalizeRoomCode(onlineCodeInput.value)
+  if (onlineCodeInput.value !== normalized) onlineCodeInput.value = normalized
+})
+async function copyText(text: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    onlineCopyNote.textContent = label
+    onlineCopyNote.hidden = false
+  } catch {
+    onlineCopyNote.textContent = text
+    onlineCopyNote.hidden = false
+  }
+}
+onlineCopyLinkButton.addEventListener('click', () => {
+  if (!online?.room.code) return
+  void copyText(buildInviteUrl(online.room.code, window.location.href), 'Invite link copied')
+})
+onlineCopyCodeButton.addEventListener('click', () => {
+  if (!online?.room.code) return
+  void copyText(online.room.code, 'Room code copied')
 })
 get('reset').addEventListener('click', preparePractice)
 for (const id of stageIds) {
@@ -916,12 +1481,13 @@ window.addEventListener('keydown', (event) => {
     return
   }
   if (event.code === 'KeyP' || event.code === 'Escape') {
-    if ((event.target as HTMLElement).matches('select') || event.repeat) return
+    if ((event.target as HTMLElement).matches('select, input') || event.repeat) return
     if (event.code === 'Escape' && document.fullscreenElement === view) return
     if (event.code === 'KeyP' && screen !== 'playing' && screen !== 'countdown' && screen !== 'paused') return
     event.preventDefault()
     if (screen === 'settings') closeSettings()
     else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
+    else if (screen === 'online') openMenu()
     else if (screen === 'select') backFromSelection()
     else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
     else if (screen === 'home') openTitle()
@@ -944,9 +1510,23 @@ window.addEventListener('keydown', (event) => {
 })
 window.addEventListener('keyup', (event) => held.delete(event.code))
 window.addEventListener('blur', () => {
+  if (online) {
+    held.clear()
+    pressed.clear()
+    dashRequest = 0
+    return
+  }
   if (screen === 'playing' || screen === 'countdown') togglePause(false)
 })
 document.addEventListener('visibilitychange', () => {
+  if (online) {
+    if (document.hidden) {
+      held.clear()
+      pressed.clear()
+      dashRequest = 0
+    }
+    return
+  }
   if (document.hidden && (screen === 'playing' || screen === 'countdown')) togglePause(false)
 })
 
@@ -961,19 +1541,23 @@ function step() {
     }
     return
   }
-  const move = held.has('KeyA') === held.has('KeyD') ? 0 : held.has('KeyA') ? -1 : 1
-  const input: Input = {
-    move,
-    dash: dashRequest,
-    jump: pressed.has('KeyW'),
-    crouch: held.has('KeyS'),
-    guard: held.has('KeyL') || pressed.has('KeyL'),
-    guardPressed: pressed.has('KeyL'),
-    attack: pressed.has('KeyI') ? 'ability' : pressed.has('KeyJ') ? 'light' : pressed.has('KeyK') ? 'heavy' : null,
-    echo: pressed.has('Space'),
-  }
+  const activeOnline = online?.rollback && online.room.state === 'connected' ? online : null
+  const localInteractive = screen === 'playing'
+  const move = localInteractive ? (held.has('KeyA') === held.has('KeyD') ? 0 : held.has('KeyA') ? -1 : 1) : 0
+  const input: Input = localInteractive
+    ? {
+        move,
+        dash: dashRequest,
+        jump: pressed.has('KeyW'),
+        crouch: held.has('KeyS'),
+        guard: held.has('KeyL') || pressed.has('KeyL'),
+        guardPressed: pressed.has('KeyL'),
+        attack: pressed.has('KeyI') ? 'ability' : pressed.has('KeyJ') ? 'light' : pressed.has('KeyK') ? 'heavy' : null,
+        echo: pressed.has('Space'),
+      }
+    : idleInput
   const frozen = round.hitstop > 0
-  if (frozen) {
+  if (frozen && !activeOnline) {
     // Attack edges go into the combat buffer. Other actions can wait for the next live tick.
     pressed.delete('KeyI')
     pressed.delete('KeyJ')
@@ -982,24 +1566,53 @@ function step() {
     pressed.clear()
     dashRequest = 0
   }
-  const training = trainingMode()
-  const opponent = frozen ? idleInput : !round.practice
-    ? sparringInput(round, arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty)
-    : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
-  const roster = [round.player, round.opponent]
+
   const sample = ({ x, lift, stride, velocity }: Fighter) => ({ x, lift, stride, velocity })
   previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
-  const before = roster.map((fighter) => ({
+  const before = [round.player, round.opponent].map((fighter) => ({
     health: fighter.health, stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
     feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo,
   }))
-  stepRound(round, input, opponent)
+
+  let training: PracticeMode = 'guided'
+  if (activeOnline && activeOnline.rollback) {
+    const rb = activeOnline.rollback
+    // Gentle drift pacing if local simulation is running ahead of the peer.
+    if (rb.frameAdvantage() > 2 && ++activeOnline.driftTick % 8 === 0) {
+      return
+    }
+    const bundle = rb.submitLocalInput(input)
+    activeOnline.room.send({ t: 'in', f: bundle.frame, bits: bundle.bits, ack: bundle.ack })
+    const stepped = rb.step()
+    round = stepped.round
+    if (match) match.round = round
+    if (activeOnline.waitingForPeer !== stepped.waitingForPeer) {
+      activeOnline.waitingForPeer = stepped.waitingForPeer
+      renderOnlineBar()
+    }
+    if (!stepped.advanced) {
+      if (++activeOnline.stallResendTicks % 6 === 0) {
+        const retry = rb.latestLocalBundle()
+        activeOnline.room.send({ t: 'in', f: retry.frame, bits: retry.bits, ack: retry.ack })
+      }
+      return
+    }
+    activeOnline.stallResendTicks = 0
+  } else {
+    training = trainingMode()
+    const opponent = frozen ? idleInput : !round.practice
+      ? sparringInput(round, arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty)
+      : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
+    stepRound(round, input, opponent)
+  }
+
+  const combatants = [round.player, round.opponent]
   if (round.hitstop > 0) previousMotion = null
-  roster.forEach((fighter, i) => {
+  combatants.forEach((fighter, i) => {
     const previous = before[i]
     const defenderMeter = i === 0 ? playerMeter : opponentMeter
     const attackerIndex = i === 0 ? 1 : 0
-    const attacker = roster[attackerIndex]
+    const attacker = combatants[attackerIndex]
     const attackerMeter = attackerIndex === 0 ? playerMeter : opponentMeter
     if (fighter.feedback && fighter.feedback !== previous.feedback) {
       const { kind, heavy } = fighter.feedback
@@ -1035,7 +1648,7 @@ function step() {
       if (dashPlant || plantedStep(fighter, previous.footwork, previous.stride)) audio.play('step', fighter.name)
     }
   })
-  if (!frozen && round.practice && training === 'guided') {
+  if (!activeOnline && !frozen && round.practice && training === 'guided') {
     const next = updateDrill(drill, round)
     if (next !== drill) drillText.textContent = drillInstructions[next.phase]
     drill = next
@@ -1160,11 +1773,12 @@ function frame(now: number) {
       completeRound()
     }
   }
-  if (screen === 'playing' || screen === 'countdown') {
+  const onlineLive = Boolean(online?.rollback && online.room.state === 'connected' && (screen === 'paused' || screen === 'settings') && match?.status === 'playing')
+  if (screen === 'playing' || screen === 'countdown' || onlineLive) {
     const timeScale = koFinish ? .22 : 1
     accumulated += (lastFrame === null ? 0 : Math.min(100, now - lastFrame)) * timeScale
     lastFrame = now
-    while ((screen === 'playing' || screen === 'countdown') && !koFinish && accumulated >= tickLength) {
+    while ((screen === 'playing' || screen === 'countdown' || onlineLive) && !koFinish && accumulated >= tickLength) {
       accumulated -= tickLength
       const frozen = round.hitstop > 0
       step()
@@ -1178,7 +1792,7 @@ function frame(now: number) {
   }
   lastWeatherFrame = now
   const scene = screen === 'settings' ? settingsFrom : screen
-  const worldBackdrop = scene === 'title' || scene === 'home'
+  const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online'
   if (worldBackdrop && !reduced && screen !== 'settings' && !document.hidden && now >= titleRotateAt) {
     const nextIndex = (stageIds.indexOf(titleStage) + 1) % stageIds.length
     setTitleStage(stageIds[nextIndex], now)
@@ -1212,14 +1826,15 @@ function frame(now: number) {
     motion: screen === 'playing' && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
       : undefined,
-    scene: scene === 'title' || scene === 'home' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? scene : 'duel',
+    scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' ? 'home' : scene) : 'duel',
     featured: scene === 'select' ? preview : match?.winner ?? round.result?.winner,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
   renderFighter(round.opponent, round.player, opponentMeter, hudDt, reduced)
   controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden || Boolean(koFinish)
-  controlsHintEcho.dataset.ready = String(round.player.charge)
+  const localCombatant = online?.room.slot === 1 ? round.opponent : round.player
+  controlsHintEcho.dataset.ready = String(localCombatant.charge)
   const time = round.practice ? '—' : String(secondsLeft(round))
   if (timer.value !== time) timer.value = time
   requestAnimationFrame(frame)
@@ -1312,5 +1927,11 @@ try {
 } catch { /* session only */ }
 
 setTitleStage(DEFAULT_STAGE)
-showScreen('title', false)
+const inviteRoomCode = readRoomCodeFromUrl(window.location.search)
+if (inviteRoomCode) {
+  openOnlineLobby(inviteRoomCode)
+  joinOnlineRoom(inviteRoomCode)
+} else {
+  showScreen('title', false)
+}
 requestAnimationFrame(frame)

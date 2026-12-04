@@ -9,6 +9,7 @@
   <body>
     <main id="game-view">
       <span class="small-wordmark" id="small-wordmark" aria-hidden="true" hidden>Sikdo</span>
+      <span class="match-ping" id="match-ping" aria-live="off" hidden></span>
       <button id="game-menu" type="button" aria-controls="round-overlay" hidden><span id="game-menu-label">Menu</span><kbd id="pause-key" aria-hidden="true">P</kbd></button>
 
       <section class="duel" aria-label="Sikdo duel">
@@ -51,6 +52,11 @@
               <ol class="arcade-steps" id="arcade-steps" aria-label="Arcade progress"></ol>
               <span id="arcade-streak-label">Streak 0</span>
             </div>
+            <div class="online-bar" id="online-bar" hidden>
+              <span id="online-room-tag">Room</span>
+              <span id="online-matchup-tag"></span>
+              <span id="online-ping-tag">Connecting…</span>
+            </div>
             <section class="round-card" aria-labelledby="title-wordmark">
               <h1 id="title-wordmark">Sikdo</h1>
               <h2 id="round-title" tabindex="-1" hidden></h2>
@@ -63,6 +69,28 @@
                   <button type="button" data-difficulty="normal" aria-pressed="true">Normal</button>
                   <button type="button" data-difficulty="fierce" aria-pressed="false">Fierce</button>
                 </div>
+              </div>
+              <div id="online-panel" class="online-panel" hidden>
+                <div id="online-entry" class="online-entry">
+                  <button id="online-create" class="online-primary" type="button">Create room</button>
+                  <form id="online-join-form" class="online-join-form">
+                    <label for="online-code-input">Join with room code</label>
+                    <div class="online-join-row">
+                      <input id="online-code-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="12" placeholder="K7M4P2" />
+                      <button id="online-join" type="submit">Join</button>
+                    </div>
+                  </form>
+                </div>
+                <div id="online-room-box" class="online-room-box" hidden>
+                  <span class="online-code-label">Room code</span>
+                  <strong id="online-code-display" class="online-code-display">------</strong>
+                  <div class="online-share-row">
+                    <button id="online-copy-link" type="button">Copy invite link</button>
+                    <button id="online-copy-code" type="button">Copy code</button>
+                  </div>
+                  <p id="online-copy-note" class="online-copy-note" role="status" hidden></p>
+                </div>
+                <p id="online-status" class="online-status" role="status"></p>
               </div>
               <div id="fighter-preview" class="fighter-preview" hidden>
                 <div class="fighter-preview-head">
