@@ -16,7 +16,6 @@ function fallbackArt(ctx: CanvasRenderingContext2D) {
   }
   return fallback
 }
-const spriteScale = { Lira: 0.53, Dangal: 0.59 }
 
 export type MovementSample = Pick<Fighter, 'x' | 'lift' | 'stride'>
 
@@ -62,11 +61,11 @@ function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, ghost: b
   if (drawKomiksFighter(ctx, fighter, pose, ghost, figureScale, lean, 1 - compression)) return
 
   const art = fallbackArt(ctx)
-  const scale = spriteScale[fighter.name] * figureScale
+  const scale = fighters[fighter.name].height / 220 * figureScale
   const sprite = art.sprite(fighter.name, pose, ghost, ctx.getTransform().a * scale)
   const { width, height, x, y } = art.cell
   const foot = arena.floor - fighter.lift
-  const isLira = fighter.name === 'Lira'
+  const isLira = fighter.name !== 'Dangal' && fighter.name !== 'Simo'
   const inkColor = ghost ? '#57426a' : ink
 
   ctx.save()
@@ -93,14 +92,16 @@ function drawCharacter(ctx: CanvasRenderingContext2D, fighter: Fighter, ghost: b
   const angle = pose === 'windup' ? (guard === 'low' ? .24 : -1.62)
     : pose === 'strike' ? (rising ? -1.08 : guard === 'low' ? .06 : guard === 'overhead' ? .38 : -.05)
     : pose === 'guard' ? -1.13 : isLira ? -.72 : -.13
-  const front = isLira ? 75 : 153
-  const rear = isLira ? 14 : 113
+  const front = fighter.name === 'Simo' ? 0 : isLira ? 75 : 153
+  const rear = fighter.name === 'Simo' ? 0 : isLira ? 14 : 113
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)]
   const weapon: [number, number][] = [
     [hand[0] - dx * rear, hand[1] - dy * rear], [hand[0] + dx * front, hand[1] + dy * front],
   ]
-  line(ctx, weapon, inkColor, isLira ? 11 : 14)
-  line(ctx, weapon, ghost ? '#d4bbef' : '#c7a170', isLira ? 5 : 7)
+  if (front > 0) {
+    line(ctx, weapon, inkColor, isLira ? 11 : 14)
+    line(ctx, weapon, ghost ? '#d4bbef' : '#c7a170', isLira ? 5 : 7)
+  }
   const elbow: [number, number] = [hand[0] * .57 + shoulder[0] * .43 - 6, hand[1] * .45 + shoulder[1] * .55 + 18]
   line(ctx, [shoulder, elbow, hand], inkColor, isLira ? 26 : 34)
   line(ctx, [shoulder, elbow, hand], ghost ? '#b799d3' : isLira ? '#c78e65' : '#b77b58', isLira ? 18 : 25)
@@ -160,7 +161,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
   }
   if (!reduced && fighter.attack?.move.trajectory === 'antiAir' && attackPhase(fighter.attack) === 'active') {
     ctx.beginPath()
-    ctx.strokeStyle = fighter.name === 'Lira' ? '#98cedbd6' : '#efb78fd6'
+    ctx.strokeStyle = fighters[fighter.name].color + 'd6'
     ctx.lineWidth = 3
     const arc = fighter.attack.move.reach * fighter.facing
     ctx.moveTo(front + arc * .2, arena.floor - 134)
@@ -202,11 +203,11 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
       }, fighter.name === 'Lira' ? 4.25 : 4.05)
     }
   } else if (options.scene === 'select' || options.scene === 'matchResult') {
-    const fighter = options.featured === 'Dangal' ? titleDangal : titleLira
+    const name = options.featured ?? round.player.name
     const selection = options.scene === 'select'
     drawShowcase(ctx, {
-      ...fighter, x: arena.width * (selection ? .69 : .29), lift: -48,
-      facing: selection ? fighter.facing : 1,
+      ...titleLira, name, x: arena.width * (selection ? .69 : .29), lift: -48,
+      facing: selection && name !== 'Lira' ? -1 : 1,
     }, 2.9)
   } else {
     drawCombatants(ctx, round, options)

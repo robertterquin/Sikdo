@@ -251,7 +251,7 @@ export function createArt(density: number) {
   }
 
   function legs(name: FighterName, pose: Pose) {
-    const wide = name === 'Dangal' ? 1.15 : 1
+    const wide = name === 'Dangal' || name === 'Simo' ? 1.15 : 1
     const blue = name === 'Lira' ? '#33576c' : '#514542'
     const skin = name === 'Lira' ? '#c1865e' : '#ad7656'
     const stride = pose === 'strike' ? 24 : pose === 'step' ? -22 : 0
@@ -318,7 +318,7 @@ export function createArt(density: number) {
       const [x, y, lean] = poseShifts[pose]
       context.translate(x, y)
       context.transform(1, 0, -lean, 1, 0, 0)
-      if (name === 'Lira') liraBody()
+      if (name !== 'Dangal' && name !== 'Simo') liraBody()
       else dangalBody()
     }
     frames.set(key, { canvas, density })

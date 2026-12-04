@@ -36,18 +36,8 @@
               <h1 id="title-wordmark">Sikdo</h1>
               <h2 id="round-title" tabindex="-1" hidden></h2>
               <p id="round-detail"></p>
-              <div id="faceoff-lines" class="faceoff-lines" hidden>
-                <p data-fighter="Lira"><strong>Lira</strong><span lang="fil">“May liham akong kailangang maihatid.”</span></p>
-                <p data-fighter="Dangal"><strong>Dangal</strong><span lang="fil">“Sarado na ang pantalan.”</span></p>
-              </div>
-              <div id="fighter-select" class="fighter-select" hidden>
-                <button type="button" data-fighter="Lira">
-                  <strong>Lira</strong><span>Courier · Close range</span>
-                </button>
-                <button type="button" data-fighter="Dangal">
-                  <strong>Dangal</strong><span>Harbor guard · Long reach</span>
-                </button>
-              </div>
+              <div id="faceoff-lines" class="faceoff-lines" hidden></div>
+              <div id="fighter-select" class="fighter-select" hidden></div>
               <p id="result-score" class="result-score" hidden></p>
               <div id="settings-panel" class="settings-panel" hidden>
                 <nav id="settings-nav" class="settings-nav" aria-label="Settings categories">
@@ -58,6 +48,10 @@
                 </nav>
                 <section id="practice-controls" class="settings-group" aria-labelledby="practice-heading" hidden>
                   <h3 id="practice-heading">Practice</h3>
+                  <div class="settings-row">
+                    <label for="practice-fighter">Rival fighter</label>
+                    <select id="practice-fighter"></select>
+                  </div>
                   <div class="settings-row">
                     <label for="practice-mode">Opponent</label>
                     <select id="practice-mode">
@@ -99,7 +93,7 @@
                     <span><kbd>J</kbd> Light</span>
                     <span><kbd>K</kbd> Heavy</span>
                     <span><kbd>L</kbd> Guard or parry</span>
-                    <span><kbd>I</kbd> Ranged ability</span>
+                    <span><kbd>I</kbd> Ability</span>
                     <span><kbd>Space</kbd> Echo</span>
                     <span><kbd>P</kbd> Pause</span>
                   </p>

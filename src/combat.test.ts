@@ -676,3 +676,70 @@ describe('ground movement and dashes', () => {
     expect(round.player.stun).toBe(0)
   })
 })
+
+describe('the expanded roster', () => {
+  it('gives Sela a low advancing strike that Alingawngaw can replay', () => {
+    const round = createRound('Sela', true, 'Simo')
+    const { player, opponent } = round
+    const lowGuard = { ...guard, crouch: true }
+    const move = fighters.Sela.moves.ability
+    const start = player.x
+    stepRound(round, { ...idleInput, attack: 'ability' }, lowGuard)
+    for (let tick = 0; tick < move.startup; tick++) stepRound(round, idleInput, lowGuard)
+    expect(player.x).toBeGreaterThan(start)
+    expect(opponent.feedback?.kind).toBe('block')
+    expect(player.latestStrike?.move).toBe(move)
+    advance(round, move.active + move.recovery)
+    player.charge = true
+    stepRound(round, echo)
+    expect(player.echo?.move).toBe(move)
+    expect(echoPosition(player)).toBe(start)
+  })
+
+  it('gives Simo a tight throw that beats guard, moves a rival, and leaves the last Echo strike intact', () => {
+    const round = createRound('Simo', true, 'Ines')
+    const { player, opponent } = round
+    player.x = 460
+    opponent.x = 535
+    const start = opponent.x
+    stepRound(round, light, guard)
+    for (let tick = 0; tick < 24; tick++) stepRound(round, idleInput, guard)
+    expect(opponent.health).toBe(100)
+    const recorded = player.latestStrike
+    stepRound(round, { ...idleInput, attack: 'ability' }, guard)
+    for (let tick = 0; tick < fighters.Simo.moves.ability.startup; tick++) stepRound(round, idleInput, guard)
+    expect(opponent.health).toBe(100 - fighters.Simo.moves.ability.damage)
+    expect(player.latestStrike).toBe(recorded)
+    advance(round, 3)
+    expect(opponent.x).toBeGreaterThan(start)
+    expect(opponent.lift).toBeGreaterThan(0)
+  })
+
+  it('lets a jump beat Karga and expires an out-of-range grab', () => {
+    for (const jump of [false, true]) {
+      const round = createRound('Simo', true, 'Sela')
+      if (jump) {
+        round.player.x = 460
+        round.opponent.x = 535
+      }
+      stepRound(round, { ...idleInput, attack: 'ability' }, { ...idleInput, jump })
+      advance(round, 50)
+      expect(round.opponent.health).toBe(100)
+      expect(round.player.attack).toBeNull()
+    }
+  })
+
+  it('makes Ines’s signature a delayed overhead that can be blocked standing', () => {
+    for (const crouch of [false, true]) {
+      const round = createRound('Ines', true, 'Sela')
+      const blocking = { ...guard, crouch }
+      const move = fighters.Ines.moves.ability
+      stepRound(round, { ...idleInput, attack: 'ability' }, blocking)
+      for (let tick = 0; tick < move.startup - 1; tick++) stepRound(round, idleInput, blocking)
+      expect(round.opponent.health).toBe(100)
+      stepRound(round, idleInput, blocking)
+      expect(round.opponent.health).toBe(crouch ? 100 - move.damage : 100)
+      expect(round.player.latestStrike?.move).toBe(move)
+    }
+  })
+})

@@ -1,4 +1,4 @@
-import { fighters, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
+import { defaultRival, fighters, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
 
 export const TICKS_PER_SECOND = 60
 export const MAX_HEALTH = 100
@@ -26,6 +26,7 @@ export type Input = {
 
 const GRAVITY = 0.9
 const AIR_ATTACK_LANDING_RECOVERY = 6
+const THROW_TRAVEL_TICKS = 10
 export const LANDING_TICKS = 6
 
 export type Strike = {
@@ -60,6 +61,7 @@ export type Fighter = {
   attack: ActiveStrike | null
   bufferedAttack: { move: MoveId; expiresAt: number } | null
   projectile: Projectile | null
+  thrown: { speed: number; ticks: number } | null
   latestStrike: Strike | null
   echo: ActiveStrike | null
   charge: boolean
@@ -83,17 +85,17 @@ export const idleInput: Input = {
   move: 0, dash: 0, jump: false, crouch: false, guard: false, guardPressed: false, attack: null, echo: false,
 }
 
-export function createRound(player: FighterName, practice = false): Round {
+export function createRound(player: FighterName, practice = false, rival = defaultRival(player)): Round {
   const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
     lateralSpeed: 0, stride: 0, landing: 0, dash: null,
-    attack: null, bufferedAttack: null, projectile: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
+    attack: null, bufferedAttack: null, projectile: null, thrown: null, latestStrike: null, echo: null, charge: false, parry: 0, parryLockout: 0,
     stun: 0, guardStun: false, feedback: null,
   })
   const spacing = practice ? 53 : 170
   return {
     player: makeFighter(player, 500 - spacing, 1),
-    opponent: makeFighter(player === 'Lira' ? 'Dangal' : 'Lira', 500 + spacing, -1),
+    opponent: makeFighter(rival === player ? defaultRival(player) : rival, 500 + spacing, -1),
     practice, elapsed: 0, hitstop: 0, result: null,
   }
 }
@@ -177,7 +179,7 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction) {
   if (move === 'air') strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
   fighter.facing = facing
   fighter.bufferedAttack = null
-  if (!strike.move.projectile) fighter.latestStrike = strike
+  if (!strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
   fighter.attack = { ...strike, age: 0, contact: null, comboQueued: false }
   fighter.crouching = false
 }
@@ -222,6 +224,10 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
     fighter.echo.airborne && fighter.echo.age >= 0 && echoLift(fighter) === 0
   ))) fighter.echo = null
 
+  if (fighter.thrown) {
+    fighter.x = withinArena(fighter.name, fighter.x + fighter.thrown.speed)
+    if (--fighter.thrown.ticks === 0) fighter.thrown = null
+  }
   if (fighter.dash && fighter.dash.age === fighter.dash.duration) fighter.dash = null
   if (fighter.dash) {
     stepDash(fighter, fighter.dash)
@@ -361,6 +367,7 @@ function strikeImpact(attacker: Fighter, defender: Fighter, strike: ActiveStrike
   if (!strike || strike.move.projectile || strike.contact || attackPhase(strike) !== 'active') return null
   const lift = echo ? echoLift(attacker) : attacker.lift
   if (!overlaps(strikeZone(attacker.name, x, strike, lift), hurtbox(defender))) return null
+  if (strike.move.throwDistance) return defender.lift === 0 ? 'hit' : null
   return impactFor(defender, strike.move.guard, echo || defender.facing === (x > defender.x ? 1 : -1))
 }
 
@@ -412,6 +419,13 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   if (defender.guardStun) return
   const damage = contact.move.damage
   defender.health = Math.max(0, defender.health - (contact.echo ? Math.round(damage * 0.55) : damage))
+  if (contact.move.throwDistance && contact.strike) {
+    defender.thrown = {
+      speed: contact.strike.facing * contact.move.throwDistance / THROW_TRAVEL_TICKS,
+      ticks: THROW_TRAVEL_TICKS,
+    }
+    defender.velocity = 6
+  }
   defender.attack = null
   defender.dash = null
   defender.lateralSpeed = 0
@@ -498,7 +512,10 @@ export function sparringInput(round: Round): Input {
       Math.floor(round.elapsed / 80) % 3 !== 0) {
     return { ...idleInput, guard: true, crouch: incoming.move.guard === 'low' }
   }
-  if (distance > 215 && distance < data.moves.ability.reach && player.lift < 20 && round.elapsed % 140 === 38) {
+  const ability = data.moves.ability
+  const abilityRange = ability.reach + (data.width + fighters[player.name].width) / 2 + (ability.travel ?? 0)
+  const canUseAbility = ability.projectile ? distance > 215 && distance < ability.reach : distance <= abilityRange
+  if (canUseAbility && player.lift < 20 && round.elapsed % 140 === 38) {
     return { ...idleInput, attack: 'ability' }
   }
 

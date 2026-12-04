@@ -136,6 +136,9 @@ kbd {
   --meter-color: var(--clay);
   --portrait-ground: #785b4b;
 }
+.health[data-fighter="Sela"] { --meter-color: #8bb6a5; --portrait-ground: #495f58; }
+.health[data-fighter="Simo"] { --meter-color: #dcb477; --portrait-ground: #6f593e; }
+.health[data-fighter="Ines"] { --meter-color: #cba3c9; --portrait-ground: #65505f; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
 .portrait {
@@ -160,6 +163,15 @@ kbd {
 }
 .health[data-fighter="Dangal"] .portrait::before {
   background: url("./assets/dangal-showcase.webp") 50% 0 / 306% auto no-repeat;
+}
+.health[data-fighter="Sela"] .portrait::before {
+  background: url("./assets/sela-showcase.webp") 78% 0 / 221% auto no-repeat;
+}
+.health[data-fighter="Simo"] .portrait::before {
+  background: url("./assets/simo-showcase.webp") 55% 0 / 255% auto no-repeat;
+}
+.health[data-fighter="Ines"] .portrait::before {
+  background: url("./assets/ines-showcase.webp") 33% 0 / 205% auto no-repeat;
 }
 .health--right .portrait::before { transform: scaleX(-1); }
 .health-label, .score-detail { display: flex; justify-content: space-between; gap: var(--space-2); }
@@ -293,7 +305,7 @@ kbd {
 }
 :is(.fighter-select, [data-screen="home"] .round-actions, [data-screen="paused"] .round-actions) button {
   min-block-size: 3.5rem;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border: 0;
   border-bottom: 1px solid #8e806785;
   background: transparent;
@@ -301,7 +313,7 @@ kbd {
   text-align: left;
   font-size: 1.125rem;
 }
-:is(.fighter-select, [data-screen="home"] .round-actions, [data-screen="paused"] .round-actions) button:last-child { border-bottom: 0; }
+:is(.fighter-select, [data-screen="home"] .round-actions, [data-screen="paused"] .round-actions) button:last-child, .fighter-select button:has(+ button[hidden]:last-child) { border-bottom: 0; }
 :is(.fighter-select, [data-screen="home"] .round-actions, [data-screen="paused"] .round-actions) button:hover,
 :is([data-screen="home"], [data-screen="paused"]) .round-actions button:first-child,
 .fighter-select button.previewing {
@@ -329,11 +341,11 @@ kbd {
   align-self: center;
   width: 8px;
   height: 8px;
-  background: var(--blue);
+  background: var(--fighter-color);
   transform: rotate(45deg);
   content: "";
 }
-.fighter-select [data-fighter="Dangal"]::before { background: var(--clay); }
+
 [data-screen="select"] #round-title { max-width: 9ch; }
 [data-screen="paused"] .round-overlay { background: linear-gradient(90deg, #10232bf5, #11242cdb 32%, #13262d85 66%, #13232934); }
 [data-screen="paused"] .round-actions button:first-child { color: var(--gold); }
@@ -494,7 +506,7 @@ kbd {
   [data-screen="faceoff"] .round-overlay { padding-bottom: max(var(--edge-y), calc(var(--arena-top, 0px) - 12px)); }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 640px) {
   [data-screen="faceoff"] .round-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .faceoff-lines p { grid-area: 1 / 1; }
   .faceoff-lines p + p { grid-area: 1 / 2; }

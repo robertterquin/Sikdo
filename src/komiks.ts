@@ -7,6 +7,12 @@ import liraUrl from './assets/lira-komiks.webp'
 import dangalUrl from './assets/dangal-komiks.webp'
 import liraShowcaseUrl from './assets/lira-showcase.webp'
 import dangalShowcaseUrl from './assets/dangal-showcase.webp'
+import selaUrl from './assets/sela-komiks.webp'
+import simoUrl from './assets/simo-komiks.webp'
+import inesUrl from './assets/ines-komiks.webp'
+import selaShowcaseUrl from './assets/sela-showcase.webp'
+import simoShowcaseUrl from './assets/simo-showcase.webp'
+import inesShowcaseUrl from './assets/ines-showcase.webp'
 import echoShowcaseUrl from './assets/lira-echo-showcase.webp'
 
 type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number]
@@ -41,6 +47,48 @@ const frames: Record<FighterName, Record<Sprite, Frame>> = {
     'windup-overhead': [735, 739, 1033, 1069, 891],
     'strike-overhead': [1105, 795, 1435, 1069, 1226],
   },
+  Sela: {
+    ready: [72, 12, 288, 352, 173],
+    step: [435, 13, 646, 354, 545],
+    crouch: [795, 94, 1015, 352, 899],
+    jump: [1130, 12, 1412, 251, 1238],
+    guard: [68, 374, 285, 713, 176],
+    hurt: [401, 375, 645, 714, 550],
+    'windup-mid': [773, 380, 1042, 709, 898],
+    'strike-mid': [1125, 380, 1433, 711, 1252],
+    'windup-low': [35, 824, 305, 1076, 155],
+    'strike-low': [382, 832, 687, 1075, 505],
+    'windup-overhead': [780, 727, 1038, 1076, 909],
+    'strike-overhead': [1119, 798, 1419, 1076, 1240],
+  },
+  Simo: {
+    ready: [44, 21, 324, 352, 182],
+    step: [407, 24, 676, 351, 537],
+    crouch: [756, 94, 1062, 354, 875],
+    jump: [1128, 5, 1416, 266, 1235],
+    guard: [33, 370, 326, 711, 179],
+    hurt: [431, 378, 667, 710, 522],
+    'windup-mid': [736, 384, 1061, 708, 889],
+    'strike-mid': [1090, 387, 1436, 706, 1243],
+    'windup-low': [35, 812, 308, 1077, 171],
+    'strike-low': [363, 827, 696, 1073, 508],
+    'windup-overhead': [737, 724, 1086, 1076, 911],
+    'strike-overhead': [1086, 799, 1426, 1076, 1242],
+  },
+  Ines: {
+    ready: [60, 19, 272, 356, 164],
+    step: [434, 22, 640, 355, 542],
+    crouch: [802, 89, 1018, 354, 896],
+    jump: [1132, 16, 1432, 272, 1248],
+    guard: [61, 377, 278, 707, 169],
+    hurt: [395, 382, 637, 707, 528],
+    'windup-mid': [777, 382, 1032, 704, 889],
+    'strike-mid': [1121, 389, 1434, 707, 1252],
+    'windup-low': [45, 810, 293, 1069, 154],
+    'strike-low': [374, 828, 687, 1071, 497],
+    'windup-overhead': [772, 730, 1045, 1075, 900],
+    'strike-overhead': [1122, 788, 1424, 1074, 1245],
+  },
 }
 
 function loadArt(url: string) {
@@ -51,10 +99,15 @@ function loadArt(url: string) {
 }
 
 const harbor = loadArt(harborUrl)
-const sheets = { Lira: loadArt(liraUrl), Dangal: loadArt(dangalUrl) }
+const sheets = {
+  Lira: loadArt(liraUrl), Dangal: loadArt(dangalUrl), Sela: loadArt(selaUrl), Simo: loadArt(simoUrl), Ines: loadArt(inesUrl),
+}
 const showcase = {
   Lira: { image: loadArt(liraShowcaseUrl), frame: frames.Lira.guard, anchorX: .50, anchorY: .992 },
   Dangal: { image: loadArt(dangalShowcaseUrl), frame: frames.Dangal.ready, anchorX: .48, anchorY: .992 },
+  Sela: { image: loadArt(selaShowcaseUrl), frame: frames.Sela.ready, anchorX: .46, anchorY: .997 },
+  Simo: { image: loadArt(simoShowcaseUrl), frame: frames.Simo.ready, anchorX: .48, anchorY: .996 },
+  Ines: { image: loadArt(inesShowcaseUrl), frame: frames.Ines.ready, anchorX: .50, anchorY: .997 },
 }
 const showcaseEcho = { image: loadArt(echoShowcaseUrl), frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
@@ -114,7 +167,7 @@ export function drawKomiksFighter(
   lean: number, heightScale: number,
 ) {
   const sheet = sheets[fighter.name]
-  if (!sheet.complete || !sheet.naturalWidth) return false
+  if (!sheet.complete || !sheet.naturalWidth) return drawKomiksShowcase(ctx, fighter, figureScale, false)
 
   const frame = frames[fighter.name][spriteFor(fighter, pose)]
   const [x, y, endX, bottom, footCenter] = frame

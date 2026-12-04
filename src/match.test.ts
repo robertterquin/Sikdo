@@ -89,3 +89,15 @@ it('selects the requested practice move relative to the opponent’s side', () =
     }
   }
 })
+
+it('tracks wins and keeps both selected fighters on their sides between rounds', () => {
+  const match = createMatch('Ines', 'Simo')
+  endRound(match, 'Simo')
+  expect(match.wins).toEqual({ Ines: 0, Simo: 1 })
+  nextRound(match)
+  expect(match.round.player.name).toBe('Ines')
+  expect(match.round.opponent.name).toBe('Simo')
+  expect(match.round.player.x).toBeLessThan(match.round.opponent.x)
+  endRound(match, 'Simo')
+  expect(match.winner).toBe('Simo')
+})
