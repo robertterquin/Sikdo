@@ -13,7 +13,7 @@ export type ComboState = {
   hitSeq: number
 }
 
-export type CalloutKind = 'parry' | 'counter' | 'echo' | 'block'
+export type CalloutKind = 'parry' | 'counter' | 'echo' | 'block' | 'guardBreak' | 'armor' | 'counterStance' | 'pull' | 'echoGrant'
 
 export type CalloutState = {
   kind: CalloutKind | null
@@ -31,6 +31,11 @@ export const CALLOUT_LABELS: Record<CalloutKind, string> = {
   counter: 'Counter',
   echo: 'Alingawngaw',
   block: 'Blocked',
+  guardBreak: 'Guard break',
+  armor: 'Iron armor',
+  counterStance: 'Balik-Sikdo',
+  pull: 'Snared',
+  echoGrant: 'Echo gained',
 }
 
 export const CALLOUT_DURATIONS: Record<CalloutKind, number> = {
@@ -38,6 +43,11 @@ export const CALLOUT_DURATIONS: Record<CalloutKind, number> = {
   counter: .85,
   echo: 1.05,
   block: .48,
+  guardBreak: 1.0,
+  armor: .75,
+  counterStance: 1.05,
+  pull: .75,
+  echoGrant: .85,
 }
 
 export function createDamageTrail(health = 100): DamageTrail {
@@ -126,9 +136,14 @@ export function resetCalloutState(state: CalloutState) {
 
 const CALLOUT_PRIORITY: Record<CalloutKind, number> = {
   block: 1,
+  pull: 2,
+  armor: 2,
+  echoGrant: 2,
   counter: 2,
   echo: 3,
+  guardBreak: 4,
   parry: 4,
+  counterStance: 5,
 }
 
 export function triggerCallout(state: CalloutState, kind: CalloutKind) {

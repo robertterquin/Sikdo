@@ -64,6 +64,7 @@ export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'gui
   if (beat !== 45) return idleInput
   if (id === 'air') return { ...idleInput, jump: true }
   if (id === 'ability') return { ...idleInput, attack: 'ability' }
+  if (id === 'special') return { ...idleInput, crouch: true, attack: 'ability' }
   return {
     ...idleInput,
     crouch: id === 'low' || id === 'antiAir',

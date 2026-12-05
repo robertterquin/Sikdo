@@ -1,5 +1,6 @@
-export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability'
+export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
+export type SkillVfx = 'wind' | 'wave' | 'water' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -17,6 +18,28 @@ export type Move = {
   trajectory?: 'air' | 'antiAir'
   projectile?: ProjectileProfile
   throwDistance?: number
+  /** Absorbs 1 incoming non-throw hit during windup/active frames (reduced chip, no stun). */
+  armor?: boolean
+  /** Shatters a blocking opponent's guard for chip damage + heavy stagger. */
+  guardBreak?: boolean
+  /** Pulls a hit opponent inward by this many pixels (e.g. Kiko's weighted river net). */
+  pullDistance?: number
+  /** Pushes a hit or blocked opponent back to reclaim space. */
+  pushback?: number
+  /** Active counter-stance window (ticks from frame 1): deflects incoming strikes, grants Echo, fires riposte. */
+  counterStance?: { window: number; damage: number; reach: number }
+  /** Extra damage & hitstun when punishing a rival during attack windup or recovery. */
+  counterBonus?: number
+  /** Acrobatic leap arc during startup/active frames that hops over lows & ground projectiles. */
+  vault?: { lift: number }
+  /** Expanding radial shockwave centered on the fighter during active frames. */
+  shockwave?: { radius: number }
+  /** Grants an Alingawngaw Echo charge on clean hit. */
+  echoGrant?: boolean
+  /** Character-specific komiks visual effect style. */
+  skillVfx?: SkillVfx
+  /** Short human-readable trait note for the move list. */
+  summary?: string
 }
 
 export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala'] as const
@@ -53,6 +76,12 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Wind Dispatch', guard: 'mid', startup: 13, active: 4, recovery: 25, reach: 455, damage: 11,
         projectile: { speed: 16, width: 44, height: 22, altitude: 85 },
+        skillVfx: 'wind', summary: 'Fast wind-blade projectile',
+      },
+      special: {
+        name: 'Huni ng Hangin', guard: 'mid', startup: 12, active: 4, recovery: 22, reach: 106, damage: 13,
+        travel: 112, vault: { lift: 38 }, echoGrant: true,
+        skillVfx: 'wind', summary: 'Low-evading wind dash · grants Echo on hit',
       },
     },
   },
@@ -70,6 +99,12 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Harbor Surge', guard: 'low', startup: 25, active: 5, recovery: 32, reach: 390, damage: 16,
         projectile: { speed: 9, width: 57, height: 28, altitude: 28 },
+        skillVfx: 'wave', summary: 'Rolling low harbor wave projectile',
+      },
+      special: {
+        name: 'Tide Stomp', guard: 'low', startup: 16, active: 5, recovery: 26, reach: 132, damage: 14,
+        armor: true, shockwave: { radius: 132 }, pushback: 110,
+        skillVfx: 'wave', summary: 'Armored staff-butt ground wave · heavy pushback',
       },
     },
   },
@@ -84,7 +119,16 @@ export const fighters: Record<FighterName, {
       back: { name: 'Tide Step', guard: 'mid', startup: 16, active: 3, recovery: 19, reach: 112, damage: 12, travel: -39 },
       air: { name: 'Keel Drop', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 12, reach: 75, damage: 11 },
       antiAir: { name: 'Raise the Keel', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 4, recovery: 17, reach: 78, damage: 12 },
-      ability: { name: 'Alon', guard: 'low', startup: 18, active: 4, recovery: 26, reach: 114, damage: 17, travel: 68 },
+      ability: {
+        name: 'Alon', guard: 'low', startup: 18, active: 4, recovery: 26, reach: 114, damage: 17,
+        travel: 68, pushback: 54,
+        skillVfx: 'water', summary: 'Advancing keel-sweep wave',
+      },
+      special: {
+        name: 'Laktaw-Bangka', guard: 'overhead', startup: 17, active: 4, recovery: 23, reach: 108, damage: 16,
+        travel: 92, vault: { lift: 68 },
+        skillVfx: 'water', summary: 'Vaulting mallet drop · hops lows & projectiles',
+      },
     },
   },
   Simo: {
@@ -98,7 +142,16 @@ export const fighters: Record<FighterName, {
       back: { name: 'Braced Palm', guard: 'mid', startup: 18, active: 3, recovery: 20, reach: 80, damage: 13, travel: -24 },
       air: { name: 'Dock Drop', guard: 'overhead', trajectory: 'air', startup: 8, active: 6, recovery: 14, reach: 65, damage: 13 },
       antiAir: { name: 'Rising Forearm', guard: 'mid', trajectory: 'antiAir', startup: 10, active: 4, recovery: 20, reach: 68, damage: 15 },
-      ability: { name: 'Karga', guard: 'mid', startup: 13, active: 3, recovery: 31, reach: 26, damage: 22, throwDistance: 58 },
+      ability: {
+        name: 'Karga', guard: 'mid', startup: 13, active: 3, recovery: 31, reach: 26, damage: 22,
+        throwDistance: 58,
+        skillVfx: 'iron', summary: 'Unblockable close-range dock throw',
+      },
+      special: {
+        name: 'Balikat ng Pantalan', guard: 'mid', startup: 17, active: 5, recovery: 27, reach: 92, damage: 19,
+        travel: 104, armor: true, pushback: 118,
+        skillVfx: 'iron', summary: 'Armored bull-rush shoulder charge',
+      },
     },
   },
   Ines: {
@@ -112,7 +165,16 @@ export const fighters: Record<FighterName, {
       back: { name: 'Rest Beat', guard: 'mid', startup: 16, active: 3, recovery: 21, reach: 110, damage: 12, travel: -30 },
       air: { name: 'Falling Beat', guard: 'overhead', trajectory: 'air', startup: 8, active: 7, recovery: 13, reach: 88, damage: 12 },
       antiAir: { name: 'Upbeat', guard: 'mid', trajectory: 'antiAir', startup: 10, active: 4, recovery: 19, reach: 83, damage: 14 },
-      ability: { name: 'Huling Kumpas', guard: 'overhead', startup: 30, active: 5, recovery: 25, reach: 144, damage: 20, travel: 18 },
+      ability: {
+        name: 'Huling Kumpas', guard: 'overhead', startup: 30, active: 5, recovery: 25, reach: 144, damage: 20,
+        travel: 18, shockwave: { radius: 144 },
+        skillVfx: 'drum', summary: 'Delayed overhead · resonant drum shockwave',
+      },
+      special: {
+        name: 'Tugtog ng Alingawngaw', guard: 'mid', startup: 14, active: 5, recovery: 25, reach: 156, damage: 10,
+        shockwave: { radius: 156 }, pushback: 92, echoGrant: true,
+        skillVfx: 'drum', summary: 'Wide sonic drum ring · grants Echo on hit',
+      },
     },
   },
   Belen: {
@@ -126,7 +188,16 @@ export const fighters: Record<FighterName, {
       back: { name: 'Quench Step', guard: 'mid', startup: 18, active: 3, recovery: 21, reach: 114, damage: 14, travel: -34 },
       air: { name: 'Drop Hammer', guard: 'overhead', trajectory: 'air', startup: 8, active: 7, recovery: 13, reach: 82, damage: 14 },
       antiAir: { name: 'Rising Tongs', guard: 'mid', trajectory: 'antiAir', startup: 9, active: 5, recovery: 19, reach: 84, damage: 15 },
-      ability: { name: 'Pukpok sa Palihan', guard: 'overhead', startup: 24, active: 4, recovery: 26, reach: 112, damage: 21, travel: 30 },
+      ability: {
+        name: 'Pukpok sa Palihan', guard: 'overhead', startup: 24, active: 4, recovery: 26, reach: 112, damage: 21,
+        travel: 30, guardBreak: true,
+        skillVfx: 'forge', summary: 'Overhead anvil slam · shatters blocking guards',
+      },
+      special: {
+        name: 'Bagang Bakal', guard: 'mid', startup: 16, active: 4, recovery: 24, reach: 106, damage: 17,
+        travel: 36, armor: true, counterBonus: 6,
+        skillVfx: 'forge', summary: 'Armored forge blow · powers through 1 hit',
+      },
     },
   },
   Kiko: {
@@ -142,7 +213,13 @@ export const fighters: Record<FighterName, {
       antiAir: { name: 'High Oar', guard: 'mid', trajectory: 'antiAir', startup: 9, active: 5, recovery: 18, reach: 98, damage: 14 },
       ability: {
         name: 'Hila ng Lambat', guard: 'mid', startup: 18, active: 4, recovery: 27, reach: 360, damage: 13,
-        projectile: { speed: 12, width: 52, height: 26, altitude: 64 },
+        projectile: { speed: 12, width: 52, height: 26, altitude: 64 }, pullDistance: 125, hitStun: 20,
+        skillVfx: 'net', summary: 'Weighted river net · pulls hit rivals in',
+      },
+      special: {
+        name: 'Hampas-Sagwan', guard: 'mid', startup: 14, active: 4, recovery: 22, reach: 148, damage: 14,
+        pushback: 126,
+        skillVfx: 'water', summary: 'Wide paddle sweep · blasts rivals back',
       },
     },
   },
@@ -157,7 +234,16 @@ export const fighters: Record<FighterName, {
       back: { name: 'Unwind', guard: 'mid', startup: 14, active: 3, recovery: 17, reach: 104, damage: 11, travel: -42 },
       air: { name: 'Needle Drop', guard: 'overhead', trajectory: 'air', startup: 5, active: 7, recovery: 10, reach: 66, damage: 10 },
       antiAir: { name: 'Spindle Rise', guard: 'mid', trajectory: 'antiAir', startup: 6, active: 4, recovery: 15, reach: 68, damage: 12 },
-      ability: { name: 'Balik-Sikdo', guard: 'mid', startup: 10, active: 4, recovery: 23, reach: 104, damage: 16, travel: 34 },
+      ability: {
+        name: 'Balik-Sikdo', guard: 'mid', startup: 10, active: 4, recovery: 23, reach: 104, damage: 16,
+        travel: 34, counterStance: { window: 9, damage: 18, reach: 135 },
+        skillVfx: 'loom', summary: 'Counter stance · deflects strikes into Echo riposte',
+      },
+      special: {
+        name: 'Habi ng Sinulid', guard: 'mid', startup: 9, active: 4, recovery: 20, reach: 96, damage: 12,
+        travel: 82, hitStun: 22, combo: 'heavy',
+        skillVfx: 'loom', summary: 'Rapid twin-shuttle rush · chains into heavy',
+      },
     },
   },
   Aris: {
@@ -171,7 +257,16 @@ export const fighters: Record<FighterName, {
       back: { name: 'Watchman’s Check', guard: 'mid', startup: 16, active: 3, recovery: 19, reach: 118, damage: 13, travel: -34 },
       air: { name: 'Bell Strike', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 11, reach: 78, damage: 11 },
       antiAir: { name: 'Hook Catch', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 17, reach: 86, damage: 14 },
-      ability: { name: 'Ronda', guard: 'mid', startup: 15, active: 4, recovery: 24, reach: 138, damage: 18, travel: 78 },
+      ability: {
+        name: 'Ronda', guard: 'mid', startup: 15, active: 4, recovery: 24, reach: 138, damage: 18,
+        travel: 78, counterBonus: 8,
+        skillVfx: 'lantern', summary: 'Lunging nightstick · +8 counter/whiff punish',
+      },
+      special: {
+        name: 'Ilaw ng Sereno', guard: 'mid', trajectory: 'antiAir', startup: 11, active: 5, recovery: 23, reach: 108, damage: 13,
+        guardBreak: true, hitStun: 22,
+        skillVfx: 'lantern', summary: 'Blinding lantern hook · anti-air & guard break',
+      },
     },
   },
   Tala: {
@@ -185,7 +280,16 @@ export const fighters: Record<FighterName, {
       back: { name: 'Slope Retreat', guard: 'mid', startup: 15, active: 3, recovery: 18, reach: 114, damage: 12, travel: -48 },
       air: { name: 'Wind Dive', guard: 'overhead', trajectory: 'air', startup: 5, active: 8, recovery: 10, reach: 88, damage: 12 },
       antiAir: { name: 'High Harvest', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 4, recovery: 16, reach: 82, damage: 13 },
-      ability: { name: 'Bugso ng Hangin', guard: 'overhead', startup: 14, active: 4, recovery: 24, reach: 128, damage: 15, travel: 84 },
+      ability: {
+        name: 'Bugso ng Hangin', guard: 'overhead', startup: 14, active: 4, recovery: 24, reach: 128, damage: 15,
+        travel: 84, vault: { lift: 76 },
+        skillVfx: 'terrace', summary: 'Vaulting highland leap · clears lows & projectiles',
+      },
+      special: {
+        name: 'Talon sa Palayan', guard: 'mid', startup: 10, active: 4, recovery: 20, reach: 112, damage: 12,
+        travel: -86, vault: { lift: 64 }, pushback: 72,
+        skillVfx: 'terrace', summary: 'Evasive backflip pole kick · creates space',
+      },
     },
   },
 }

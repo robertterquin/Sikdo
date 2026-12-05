@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import { createRound, idleInput, stepRound, type Input, type Round } from '../src/game/combat'
+import { fighters, roster } from '../src/game/moves'
+
+const ability: Input = { ...idleInput, attack: 'ability' }
+const special: Input = { ...idleInput, crouch: true, attack: 'ability' }
+const guard: Input = { ...idleInput, guard: true }
+const light: Input = { ...idleInput, attack: 'light' }
+
+function advance(round: Round, ticks: number, p1: Input = idleInput, p2: Input = idleInput) {
+  for (let i = 0; i < ticks; i++) stepRound(round, p1, p2)
+}
+
+describe('character-specific skills (I & S + I)', () => {
+  it('gives every fighter two distinct named skills with unique traits and summaries', () => {
+    for (const name of roster) {
+      const { ability: a, special: s } = fighters[name].moves
+      expect(a.name).not.toBe(s.name)
+      expect(a.summary).toBeTruthy()
+      expect(s.summary).toBeTruthy()
+      expect(a.skillVfx).toBeTruthy()
+      expect(s.skillVfx).toBeTruthy()
+    }
+  })
+
+  it('Belen Pukpok sa Palihan shatters standing guard while a perfect parry still beats it', () => {
+    const blocked = createRound('Belen', true, 'Aris')
+    const move = fighters.Belen.moves.ability
+    stepRound(blocked, ability, guard)
+    advance(blocked, move.startup, idleInput, guard)
+    expect(blocked.opponent.feedback?.trait).toBe('guardBreak')
+    expect(blocked.opponent.stun).toBe(18)
+    expect(blocked.opponent.guarding).toBe(false)
+    expect(blocked.opponent.health).toBe(96)
+
+    // Perfect parry timed on impact still cleanly parries a guardBreak move
+    const parried = createRound('Belen', true, 'Aris')
+    stepRound(parried, ability)
+    advance(parried, move.startup - 1)
+    stepRound(parried, idleInput, { ...guard, guardPressed: true })
+    expect(parried.opponent.feedback?.kind).toBe('parry')
+    expect(parried.opponent.health).toBe(100)
+    expect(parried.opponent.charge).toBe(true)
+  })
+
+  it('Belen Bagang Bakal and Simo Balikat ng Pantalan armor through 1 hit without losing their attack', () => {
+    for (const name of ['Belen', 'Simo'] as const) {
+      const round = createRound(name, true, 'Lira')
+      round.player.x = 460
+      round.opponent.x = 530
+      const move = fighters[name].moves.special
+      // Player starts armored special; Lira lands a fast 6f jab during windup
+      stepRound(round, special, light)
+      advance(round, 6)
+      expect(round.player.feedback?.trait).toBe('armor')
+      expect(round.player.attack?.move).toBe(move)
+      expect(round.player.stun).toBe(0)
+      expect(round.player.health).toBeGreaterThan(95)
+
+      // Armored attack powers right through and connects on Lira!
+      advance(round, move.startup + 2)
+      expect(round.opponent.health).toBeLessThan(100)
+    }
+  })
+
+  it('Kiko Hila ng Lambat pulls a hit rival closer and Hampas-Sagwan blasts rivals back', () => {
+    const pullRound = createRound('Kiko', false, 'Dangal')
+    const startDist = Math.abs(pullRound.opponent.x - pullRound.player.x)
+    stepRound(pullRound, ability)
+    advance(pullRound, fighters.Kiko.moves.ability.startup + 32)
+    expect(pullRound.opponent.health).toBe(100 - fighters.Kiko.moves.ability.damage)
+    expect(Math.abs(pullRound.opponent.x - pullRound.player.x)).toBeLessThan(startDist - 60)
+
+    const pushRound = createRound('Kiko', true, 'Lira')
+    pushRound.player.x = 460
+    pushRound.opponent.x = 540
+    const beforePush = pushRound.opponent.x
+    stepRound(pushRound, special)
+    advance(pushRound, fighters.Kiko.moves.special.startup + 12)
+    expect(pushRound.opponent.x).toBeGreaterThan(beforePush + 60)
+  })
+
+  it('Mina Balik-Sikdo counter stance deflects incoming strikes, earns Echo charge, and fires a riposte', () => {
+    const round = createRound('Mina', true, 'Lira')
+    round.player.x = 465
+    round.opponent.x = 535
+    // Lira starts Quick Tap (6f), Mina enters Balik-Sikdo counter stance on frame 1
+    stepRound(round, ability, light)
+    advance(round, 6)
+    expect(round.player.health).toBe(100)
+    expect(round.player.charge).toBe(true)
+    expect(round.player.feedback?.trait).toBe('counterStance')
+    expect(round.opponent.health).toBe(100 - fighters.Mina.moves.ability.counterStance!.damage)
+    expect(round.opponent.stun).toBeGreaterThanOrEqual(16)
+  })
+
+  it('Aris Ronda deals bonus counter damage when punishing a rival during attack startup/recovery', () => {
+    const normalRound = createRound('Aris', true, 'Simo')
+    normalRound.player.x = 430
+    normalRound.opponent.x = 560
+    stepRound(normalRound, ability)
+    advance(normalRound, fighters.Aris.moves.ability.startup + 2)
+    const normalDmg = 100 - normalRound.opponent.health
+
+    const counterRound = createRound('Aris', true, 'Simo')
+    counterRound.player.x = 430
+    counterRound.opponent.x = 560
+    stepRound(counterRound, ability, { ...idleInput, attack: 'heavy' })
+    advance(counterRound, fighters.Aris.moves.ability.startup + 2)
+    const counterDmg = 100 - counterRound.opponent.health
+
+    expect(counterDmg).toBe(normalDmg + fighters.Aris.moves.ability.counterBonus!)
+  })
+
+  it('Tala Bugso ng Hangin and Sela Laktaw-Bangka vault into the air during startup', () => {
+    for (const [name, input] of [['Tala', ability], ['Sela', special]] as const) {
+      const round = createRound(name, true, 'Dangal')
+      stepRound(round, input)
+      let maxLift = 0
+      for (let t = 0; t < 24; t++) {
+        stepRound(round, idleInput)
+        maxLift = Math.max(maxLift, round.player.lift)
+      }
+      expect(maxLift).toBeGreaterThan(50)
+      advance(round, 30)
+      expect(round.player.lift).toBe(0)
+    }
+  })
+
+  it('Lira Huni ng Hangin and Ines Tugtog ng Alingawngaw grant Echo charge on clean hit', () => {
+    for (const name of ['Lira', 'Ines'] as const) {
+      const round = createRound(name, true, 'Dangal')
+      round.player.x = 440
+      round.opponent.x = 540
+      expect(round.player.charge).toBe(false)
+      stepRound(round, special)
+      advance(round, fighters[name].moves.special.startup + 4)
+      expect(round.opponent.health).toBeLessThan(100)
+      expect(round.player.charge).toBe(true)
+    }
+  })
+
+  it('Dangal Tide Stomp and Ines Tugtog ng Alingawngaw shockwaves hit opponents even behind them', () => {
+    for (const name of ['Dangal', 'Ines'] as const) {
+      const round = createRound(name, true, 'Lira')
+      // Place Lira behind the fighter while they face right
+      round.player.x = 520
+      round.player.facing = 1
+      round.opponent.x = 440
+      stepRound(round, special)
+      // Force player facing away to verify 360-degree radial shockwave coverage
+      round.player.facing = 1
+      advance(round, fighters[name].moves.special.startup + 4)
+      expect(round.opponent.health).toBeLessThan(100)
+    }
+  })
+})

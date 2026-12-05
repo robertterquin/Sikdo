@@ -120,6 +120,7 @@ const previewName = get('preview-name')
 const previewRole = get('preview-role')
 const previewBadge = get('preview-badge')
 const previewQuote = get('preview-quote')
+const previewSkills = get('preview-skills')
 const arenaPicker = get('arena-picker')
 const arenaPickerValue = get('arena-picker-value')
 const arenaOptions = get('arena-options')
@@ -191,7 +192,7 @@ const gameKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyI', 'KeyJ', 'KeyK'
 const tickLength = 1000 / TICKS_PER_SECOND
 const moveKeys: Record<MoveId, string> = {
   light: 'J', low: 'S + J', heavy: 'K', forward: 'Toward + K', back: 'Away + K',
-  air: 'J or K in the air', antiAir: 'S + K', ability: 'I'
+  air: 'J or K in the air', antiAir: 'S + K', ability: 'I', special: 'S + I',
 }
 const drillInstructions = {
   parry: '1 / 4 · Parry the repeated strike. Time L just before impact.',
@@ -745,6 +746,17 @@ function previewFighter(fighter: FighterName) {
   previewName.textContent = fighter
   previewRole.textContent = profile.role
   previewQuote.textContent = '“' + profile.quote + '”'
+  const makeSkillChip = (key: string, label: string) => {
+    const span = document.createElement('span')
+    const kbd = document.createElement('kbd')
+    kbd.textContent = key
+    span.append(kbd, label)
+    return span
+  }
+  previewSkills.replaceChildren(
+    makeSkillChip('I', profile.moves.ability.name),
+    makeSkillChip('S+I', profile.moves.special.name),
+  )
   previewBadge.hidden = selection !== 'arcade' || !arcadeRecord.clearedFighters.includes(fighter)
   for (const choice of chooser.querySelectorAll('button')) {
     choice.classList.toggle('previewing', choice.dataset.fighter === preview)
@@ -1020,7 +1032,9 @@ function showMoves() {
     name.textContent = moves[id].name
     const move = moves[id]
     const category = id === 'antiAir' ? 'anti-air' : move.throwDistance ? 'throw' : move.guard
-    keys.textContent = moveKeys[id] + ' · ' + category
+    keys.textContent = move.summary
+      ? `${moveKeys[id]} · ${category} — ${move.summary}`
+      : `${moveKeys[id]} · ${category}`
     return [name, keys]
   })
   get('moves').replaceChildren(...entries)
@@ -1634,8 +1648,9 @@ function step() {
     const attacker = combatants[attackerIndex]
     const attackerMeter = attackerIndex === 0 ? playerMeter : opponentMeter
     if (fighter.feedback && fighter.feedback !== previous.feedback) {
-      const { kind, heavy } = fighter.feedback
-      audio.play(kind, kind === 'parry' ? fighter.name : attacker.name, heavy)
+      const { kind, heavy, trait } = fighter.feedback
+      const cue = trait === 'guardBreak' ? 'guardBreak' : trait === 'armor' ? 'armor' : kind
+      audio.play(cue, kind === 'parry' || trait === 'armor' ? fighter.name : attacker.name, heavy)
       if (kind === 'hit') {
         const viaEcho = Boolean(attacker.echo && attackPhase(attacker.echo) === 'active')
         const delta = previous.health - fighter.health
@@ -1645,11 +1660,15 @@ function step() {
             ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
             : attacker.attack?.move.damage ?? 0
         recordComboHit(attackerMeter.comboState, dealt, viaEcho)
-        if (previous.phase === 'windup') triggerCallout(attackerMeter.calloutState, 'counter')
+        if (trait === 'counterHit' || previous.phase === 'windup') triggerCallout(attackerMeter.calloutState, 'counter')
+        else if (trait === 'pull') triggerCallout(attackerMeter.calloutState, 'pull')
+        else if (trait === 'echoGrant') triggerCallout(attackerMeter.calloutState, 'echoGrant')
       } else if (kind === 'parry') {
-        triggerCallout(defenderMeter.calloutState, 'parry')
+        triggerCallout(defenderMeter.calloutState, trait === 'counterStance' ? 'counterStance' : 'parry')
       } else if (kind === 'block') {
-        triggerCallout(defenderMeter.calloutState, 'block')
+        if (trait === 'guardBreak') triggerCallout(attackerMeter.calloutState, 'guardBreak')
+        else if (trait === 'armor') triggerCallout(defenderMeter.calloutState, 'armor')
+        else triggerCallout(defenderMeter.calloutState, 'block')
       }
     }
     if (fighter.echo && fighter.echo !== previous.echo) {
@@ -1657,8 +1676,9 @@ function step() {
       triggerCallout(defenderMeter.calloutState, 'echo')
     }
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
-      const isAbility = fighter.attack?.move === fighters[fighter.name].moves.ability
-      audio.play(isAbility ? 'ability' : 'wind', fighter.name)
+      const moveset = fighters[fighter.name].moves
+      const isSkill = fighter.attack?.move === moveset.ability || fighter.attack?.move === moveset.special
+      audio.play(isSkill ? 'ability' : 'wind', fighter.name)
     }
     if (!frozen && fighter.landing > previous.landing) audio.play('land', fighter.name)
     else if (!frozen) {

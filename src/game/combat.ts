@@ -15,6 +15,7 @@ export type Direction = -1 | 1
 export type Rect = { x: number; y: number; width: number; height: number }
 type AttackPhase = 'windup' | 'active' | 'recovery'
 type Impact = 'hit' | 'block' | 'parry'
+export type FeedbackTrait = 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant'
 
 export type Input = {
   move: Direction | 0
@@ -37,7 +38,7 @@ export type Strike = {
   facing: Direction
   airborne?: { lift: number; velocity: number }
 }
-type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean }
+type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; armorUsed?: boolean }
 export type Projectile = {
   move: Move
   profile: ProjectileProfile
@@ -73,7 +74,7 @@ export type Fighter = {
   parryLockout: number
   stun: number
   guardStun: boolean
-  feedback: { kind: Impact; ticks: number; heavy: boolean } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait } | null
 }
 
 export type Round = {
@@ -136,21 +137,36 @@ export function echoPosition(fighter: Fighter): number | null {
   return echo ? withinArena(fighter.name, echo.x + travelAt(echo, echo.age)) : null
 }
 
+function vaultLiftAt(move: Move, age: number): number {
+  if (!move.vault) return 0
+  const span = move.startup + move.active
+  if (age <= 0 || age >= span) return 0
+  return Math.round(move.vault.lift * Math.sin(Math.PI * (age / span)))
+}
+
 export function echoLift(fighter: Fighter): number {
   const echo = fighter.echo
-  if (!echo?.airborne) return 0
+  if (!echo) return 0
+  if (echo.move.vault) return vaultLiftAt(echo.move, echo.age)
+  if (!echo.airborne) return 0
   const { lift, velocity } = echo.airborne
   const ticks = Math.max(0, echo.age + 1)
   return Math.max(0, lift + velocity * ticks - GRAVITY * ticks * (ticks - 1) / 2)
 }
 
 export function strikeZone(name: FighterName, x: number, strike: Strike, lift = 0): Rect {
-  const { reach, guard, trajectory } = strike.move
+  const { reach, guard, trajectory, shockwave, vault } = strike.move
+  if (shockwave) {
+    const height = guard === 'low' ? 46 : 96
+    const top = guard === 'low' ? 46 : 112
+    return { x: x - shockwave.radius, y: arena.floor - top, width: shockwave.radius * 2, height }
+  }
   const front = x + strike.facing * fighters[name].width / 2
+  const effectiveLift = vault ? Math.min(lift, 24) : lift
   const [top, height] = trajectory === 'air' ? [78, 100]
     : trajectory === 'antiAir' ? [230, 99]
       : guard === 'low' ? [44, 29] : guard === 'overhead' ? [115, 67] : [81, 39]
-  return { x: strike.facing === 1 ? front : front - reach, y: arena.floor - lift - top, width: reach, height }
+  return { x: strike.facing === 1 ? front : front - reach, y: arena.floor - effectiveLift - top, width: reach, height }
 }
 
 const overlaps = (a: Rect, b: Rect) =>
@@ -158,7 +174,7 @@ const overlaps = (a: Rect, b: Rect) =>
 
 function command(input: Input, toward: Direction, grounded: boolean): MoveId | null {
   if (!grounded) return input.attack === 'light' || input.attack === 'heavy' ? 'air' : null
-  if (input.attack === 'ability') return 'ability'
+  if (input.attack === 'ability') return input.crouch ? 'special' : 'ability'
   if (input.attack === 'light') return input.crouch ? 'low' : 'light'
   if (input.attack === 'heavy') {
     if (input.crouch) return 'antiAir'
@@ -257,6 +273,10 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
     if (active && attack.move.travel) {
       fighter.x = withinArena(fighter.name, fighter.x + travelAt(attack, attack.age) - oldTravel)
     }
+    if (attack.move.vault) {
+      fighter.lift = active ? vaultLiftAt(attack.move, attack.age) : 0
+      fighter.velocity = 0
+    }
     if (!active && !attack.airborne) fighter.attack = null
   }
 
@@ -279,9 +299,10 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
       const jumping = grounded && input.jump && !fighter.crouching
       if (jumping) fighter.velocity = data.jumpSpeed
       const buffered = fighter.bufferedAttack?.move
-      const strike = jumping && buffered && buffered !== 'ability' ? 'air' : buffered
+      const strike = jumping && buffered && buffered !== 'ability' && buffered !== 'special' ? 'air' : buffered
       const airborne = !grounded || jumping
-      if (strike && (strike === 'air') === airborne && (strike !== 'ability' || !fighter.projectile)) {
+      const projectileBlocked = Boolean(strike && fighters[fighter.name].moves[strike].projectile && fighter.projectile)
+      if (strike && (strike === 'air') === airborne && !projectileBlocked) {
         beginStrike(fighter, strike, toward, tick)
       } else if (input.dash && !airborne && !fighter.crouching) {
         const back = input.dash !== toward
@@ -300,7 +321,7 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
   } else {
     fighter.lateralSpeed = 0
   }
-  if (!grounded || fighter.velocity > 0) {
+  if ((!grounded || fighter.velocity > 0) && !fighter.attack?.move.vault) {
     fighter.lift = Math.max(0, fighter.lift + fighter.velocity)
     fighter.velocity = fighter.lift > 0 ? fighter.velocity - GRAVITY : 0
     if (fighter.lift === 0) {
@@ -403,36 +424,137 @@ function checkContact(attacker: Fighter, defender: Fighter): Contact | null {
 
 function applyContact(round: Round, defender: Fighter, attacker: Fighter, contact: Contact | null) {
   if (!contact) return
-  const heavy = !contact.echo && contact.move.damage >= 14
+  const move = contact.move
+
+  // 1. Active counter stance (e.g. Mina's Balik-Sikdo): deflects non-throw strikes into an instant Echo riposte.
+  const stance = defender.attack?.move.counterStance
+  if (
+    contact.kind === 'hit' &&
+    !move.throwDistance &&
+    stance &&
+    defender.attack &&
+    defender.attack.age >= 1 &&
+    defender.attack.age <= stance.window
+  ) {
+    round.hitstop = Math.max(round.hitstop, 6)
+    defender.charge = true
+    defender.stun = 0
+    defender.guardStun = false
+    defender.feedback = { kind: 'parry', ticks: 14, heavy: true, trait: 'counterStance' }
+    // Snap counter-stance straight into a brief follow-through pose
+    const stanceMove = defender.attack.move
+    defender.attack = { ...defender.attack, age: stanceMove.startup + stanceMove.active, contact: 'hit' }
+    if (!contact.echo) {
+      const dist = Math.abs(attacker.x - defender.x)
+      if (dist <= stance.reach + (fighters[defender.name].width + fighters[attacker.name].width) / 2) {
+        attacker.health = Math.max(0, attacker.health - stance.damage)
+        attacker.stun = 18
+        attacker.guardStun = false
+        attacker.attack = null
+        attacker.dash = null
+        attacker.lateralSpeed = 0
+        attacker.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'counterHit' }
+      } else if (contact.strike && attacker.attack === contact.strike) {
+        attacker.attack = { ...contact.strike, age: move.startup + move.active, move: { ...move, recovery: move.recovery + 8 } }
+      }
+    }
+    return
+  }
+
+  // 2. Super Armor (e.g. Belen's Bagang Bakal, Simo's Balikat ng Pantalan, Dangal's Tide Stomp): absorbs 1 non-throw hit.
+  if (
+    contact.kind === 'hit' &&
+    !move.throwDistance &&
+    defender.attack?.move.armor &&
+    !defender.attack.armorUsed &&
+    defender.attack.age < defender.attack.move.startup + defender.attack.move.active
+  ) {
+    defender.attack.armorUsed = true
+    const rawDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage
+    const chip = Math.max(1, Math.round(rawDamage * 0.4))
+    defender.health = Math.max(0, defender.health - chip)
+    round.hitstop = Math.max(round.hitstop, 4)
+    defender.feedback = { kind: 'block', ticks: 12, heavy: true, trait: 'armor' }
+    return
+  }
+
+  const heavy = !contact.echo && move.damage >= 14
   const pause = contact.kind === 'parry' ? 5 : contact.kind === 'hit' ? (heavy ? 6 : 3) : 0
   round.hitstop = Math.max(round.hitstop, pause)
-  defender.feedback = { kind: contact.kind, ticks: 12, heavy }
   defender.parry = 0
   if (contact.kind === 'parry') {
+    defender.feedback = { kind: 'parry', ticks: 12, heavy }
     defender.stun = 0
     defender.guardStun = false
     if (!contact.echo) {
       defender.charge = true
       if (contact.strike && attacker.attack === contact.strike) {
         // Start at the first recovery step and extend it by six steps.
-        const move = contact.strike.move
         attacker.attack = { ...contact.strike, age: move.startup + move.active, move: { ...move, recovery: move.recovery + 6 } }
       }
     }
     return
   }
+
+  // 3. Guard Break (e.g. Belen's Pukpok sa Palihan, Aris's Ilaw ng Sereno): shatters normal block (parry still beats it!).
+  if (contact.kind === 'block' && move.guardBreak && !contact.echo) {
+    round.hitstop = Math.max(round.hitstop, 6)
+    if (defender.health > 1) defender.health = Math.max(1, defender.health - 4)
+    defender.guardStun = false
+    defender.guarding = false
+    defender.stun = 18
+    defender.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak' }
+    return
+  }
+
   defender.guardStun = contact.kind === 'block'
-  defender.stun = defender.guardStun ? 6 : contact.echo ? 10 : contact.move.hitStun ?? 14
-  if (defender.guardStun) return
-  const damage = contact.move.damage
-  defender.health = Math.max(0, defender.health - (contact.echo ? Math.round(damage * 0.55) : damage))
-  if (contact.move.throwDistance && contact.strike) {
+  defender.stun = defender.guardStun ? 6 : contact.echo ? 10 : move.hitStun ?? 14
+  if (defender.guardStun) {
+    defender.feedback = { kind: 'block', ticks: 12, heavy }
+    if (move.pushback && !contact.echo) {
+      const away: Direction = defender.x >= attacker.x ? 1 : -1
+      defender.thrown = { speed: away * (move.pushback * 0.45) / 6, ticks: 6 }
+    }
+    return
+  }
+
+  const wasCounterHit = !contact.echo && Boolean(defender.attack)
+  const bonusDamage = wasCounterHit && move.counterBonus ? move.counterBonus : 0
+  if (bonusDamage > 0) defender.stun += 6
+  const baseDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage + bonusDamage
+  defender.health = Math.max(0, defender.health - baseDamage)
+
+  let trait: FeedbackTrait | undefined
+  if (bonusDamage > 0) trait = 'counterHit'
+
+  if (move.throwDistance && contact.strike) {
     defender.thrown = {
-      speed: contact.strike.facing * contact.move.throwDistance / THROW_TRAVEL_TICKS,
+      speed: contact.strike.facing * move.throwDistance / THROW_TRAVEL_TICKS,
       ticks: THROW_TRAVEL_TICKS,
     }
     defender.velocity = 6
+  } else if (move.pullDistance && !contact.echo) {
+    const towardAttacker: Direction = attacker.x >= defender.x ? 1 : -1
+    const minSpan = (fighters[attacker.name].width + fighters[defender.name].width) / 2 + 12
+    const available = Math.max(0, Math.abs(attacker.x - defender.x) - minSpan)
+    const pull = Math.min(move.pullDistance, available)
+    if (pull > 4) {
+      defender.thrown = { speed: towardAttacker * pull / 8, ticks: 8 }
+      defender.velocity = 2.5
+    }
+    trait ??= 'pull'
+  } else if (move.pushback && !contact.echo) {
+    const away: Direction = defender.x >= attacker.x ? 1 : -1
+    defender.thrown = { speed: away * move.pushback / 8, ticks: 8 }
+    defender.velocity = 3
   }
+
+  if (move.echoGrant && !contact.echo) {
+    attacker.charge = true
+    trait ??= 'echoGrant'
+  }
+
+  defender.feedback = { kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait }
   defender.attack = null
   defender.dash = null
   defender.lateralSpeed = 0

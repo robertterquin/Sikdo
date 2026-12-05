@@ -102,6 +102,7 @@ function cloneActiveStrike(strike: Fighter['attack']): Fighter['attack'] {
     age: strike.age,
     contact: strike.contact,
     comboQueued: strike.comboQueued,
+    armorUsed: strike.armorUsed,
   }
 }
 

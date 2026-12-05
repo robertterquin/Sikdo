@@ -95,91 +95,91 @@ export const archetypes: Record<FighterName, Archetype> = {
   Lira: {
     idealMin: 74,
     idealMax: 112,
-    neutralPool: ['light', 'light', 'low', 'forward', 'heavy', 'back'],
+    neutralPool: ['light', 'light', 'low', 'forward', 'special', 'back'],
     punishMove: 'light',
     aggression: .82,
     guardBreaker: 'low',
   },
-  // Dangal: long staff spacing, Harbor Drop overheads, and Harbor Surge waves.
+  // Dangal: long staff spacing, Harbor Drop overheads, Tide Stomp armor, and Harbor Surge waves.
   Dangal: {
     idealMin: 124,
     idealMax: 186,
-    neutralPool: ['light', 'forward', 'low', 'heavy', 'back', 'light'],
+    neutralPool: ['light', 'forward', 'low', 'heavy', 'special', 'light'],
     punishMove: 'forward',
     aggression: .44,
     guardBreaker: 'heavy',
   },
-  // Sela: agile mid-range footsies, shimmies, Plank Break overheads, and Alon sweeps.
+  // Sela: agile mid-range footsies, shimmies, Laktaw-Bangka vaults, and Alon sweeps.
   Sela: {
     idealMin: 92,
     idealMax: 142,
-    neutralPool: ['light', 'low', 'back', 'forward', 'heavy', 'ability'],
+    neutralPool: ['light', 'low', 'back', 'special', 'heavy', 'ability'],
     punishMove: 'forward',
     aggression: .64,
-    guardBreaker: 'heavy',
+    guardBreaker: 'special',
   },
-  // Simo: patient heavyweight grappler fishing for Karga throws & Palm Check combos.
+  // Simo: patient heavyweight grappler fishing for Karga throws & Balikat ng Pantalan armor charges.
   Simo: {
     idealMin: 56,
     idealMax: 94,
-    neutralPool: ['light', 'ability', 'low', 'heavy', 'forward', 'ability'],
+    neutralPool: ['light', 'ability', 'low', 'special', 'forward', 'ability'],
     punishMove: 'ability',
     aggression: .76,
     guardBreaker: 'ability',
   },
-  // Ines: rhythm mixups alternating fast beats, lows, and delayed overheads.
+  // Ines: rhythm mixups alternating fast beats, drum shockwaves, and delayed overheads.
   Ines: {
     idealMin: 100,
     idealMax: 152,
-    neutralPool: ['light', 'low', 'heavy', 'forward', 'ability', 'back'],
+    neutralPool: ['light', 'low', 'special', 'forward', 'ability', 'back'],
     punishMove: 'light',
     aggression: .56,
     guardBreaker: 'ability',
   },
-  // Belen: patient blacksmith counter-hitter crushing guards with Pukpok sa Palihan.
+  // Belen: patient blacksmith crushing guards with Pukpok sa Palihan & armored Bagang Bakal.
   Belen: {
     idealMin: 82,
     idealMax: 124,
-    neutralPool: ['light', 'heavy', 'low', 'forward', 'ability', 'back'],
+    neutralPool: ['light', 'heavy', 'low', 'special', 'ability', 'back'],
     punishMove: 'heavy',
     aggression: .50,
     guardBreaker: 'ability',
   },
-  // Kiko: river ferryman controlling mid-range with broad paddle swings and net casts.
+  // Kiko: river ferryman controlling mid-range with broad paddle sweeps, Hampas-Sagwan, and net pulls.
   Kiko: {
     idealMin: 112,
     idealMax: 174,
-    neutralPool: ['light', 'low', 'forward', 'back', 'heavy', 'ability'],
+    neutralPool: ['light', 'low', 'forward', 'special', 'heavy', 'ability'],
     punishMove: 'forward',
     aggression: .48,
     guardBreaker: 'low',
   },
-  // Mina: ultra-fast weaver darting in for 5f jabs, parries, and Balik-Sikdo punishes.
+  // Mina: ultra-fast weaver darting in with Habi ng Sinulid rushes and Balik-Sikdo counter stances.
   Mina: {
     idealMin: 66,
     idealMax: 104,
-    neutralPool: ['light', 'light', 'low', 'heavy', 'back', 'ability'],
+    neutralPool: ['light', 'special', 'low', 'heavy', 'back', 'ability'],
     punishMove: 'ability',
     aggression: .78,
     guardBreaker: 'low',
   },
-  // Aris: disciplined town watchman baiting whiffs and punishing with long Ronda lunges.
+  // Aris: disciplined town watchman punishing whiffs with Ronda and shattering turtles with Ilaw ng Sereno.
   Aris: {
     idealMin: 90,
     idealMax: 138,
-    neutralPool: ['light', 'forward', 'low', 'back', 'heavy', 'ability'],
+    neutralPool: ['light', 'forward', 'low', 'special', 'heavy', 'ability'],
     punishMove: 'ability',
     aggression: .58,
-    guardBreaker: 'low',
+    guardBreaker: 'special',
   },
-  // Tala: agile highland runner pressuring with leaping overheads and rapid retreats.
+  // Tala: agile highland runner vaulting over lows with Bugso ng Hangin and Talon sa Palayan.
   Tala: {
     idealMin: 76,
     idealMax: 126,
-    neutralPool: ['light', 'forward', 'low', 'heavy', 'ability', 'back'],
+    neutralPool: ['light', 'forward', 'low', 'special', 'ability', 'back'],
     punishMove: 'forward',
     aggression: .80,
-    guardBreaker: 'heavy',
+    guardBreaker: 'ability',
   },
 }
 
@@ -201,6 +201,7 @@ function moveReach(attacker: Fighter, defender: Fighter, move: Move) {
 
 function inputForMove(id: MoveId, toward: Direction): Input {
   if (id === 'ability') return { ...idleInput, attack: 'ability' }
+  if (id === 'special') return { ...idleInput, crouch: true, attack: 'ability' }
   if (id === 'low') return { ...idleInput, crouch: true, attack: 'light' }
   if (id === 'antiAir') return { ...idleInput, crouch: true, attack: 'heavy' }
   if (id === 'forward') return { ...idleInput, move: toward, attack: 'heavy' }

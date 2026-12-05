@@ -269,39 +269,153 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
     ctx.quadraticCurveTo(guardFront + 24 * direction, y, guardFront, y + 20)
     ctx.stroke()
   }
-  if (!reduced && fighter.attack?.move.trajectory === 'antiAir' && attackPhase(fighter.attack) === 'active') {
+  const cast = fighter.attack
+  const phase = attackPhase(cast)
+  if (cast && !reduced) {
+    const move = cast.move
+    // Super armor bronze brace brackets during windup/active
+    if (move.armor && !cast.armorUsed && (phase === 'windup' || phase === 'active')) {
+      ctx.save()
+      ctx.strokeStyle = '#e7bd74'
+      ctx.lineWidth = 3
+      for (const side of [-1, 1] as const) {
+        const bx = fighter.x + side * (fighters[fighter.name].width * .68 * duelFighterScale)
+        ctx.beginPath()
+        ctx.moveTo(bx - side * 8, y - 34)
+        ctx.lineTo(bx + side * 6, y - 16)
+        ctx.lineTo(bx + side * 6, y + 16)
+        ctx.lineTo(bx - side * 8, y + 34)
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+    // Counter stance (Mina's Balik-Sikdo) woven hablon diamond sigil during stance window
+    if (move.counterStance && cast.age >= 1 && cast.age <= move.counterStance.window) {
+      const pulse = 1 + Math.sin(cast.age * .9) * .12
+      const sx = fighter.x + fighter.facing * 26
+      const r = 24 * pulse
+      ctx.save()
+      ctx.strokeStyle = '#c8de92'
+      ctx.lineWidth = 2.6
+      ctx.beginPath()
+      ctx.moveTo(sx, y - r)
+      ctx.lineTo(sx + r * .72, y)
+      ctx.lineTo(sx, y + r)
+      ctx.lineTo(sx - r * .72, y)
+      ctx.closePath()
+      ctx.stroke()
+      line(ctx, [[sx - 18, y - 18], [sx + 18, y + 18]], '#f1dfba', 2.2)
+      line(ctx, [[sx - 18, y + 18], [sx + 18, y - 18]], '#f1dfba', 2.2)
+      ctx.restore()
+    }
+    // Radial shockwave (Ines's drum rings, Dangal's Tide Stomp ground tremor)
+    if (move.shockwave && phase === 'active') {
+      const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
+      const radius = move.shockwave.radius * (.45 + progress * .55)
+      ctx.save()
+      if (move.skillVfx === 'drum') {
+        ctx.strokeStyle = `rgba(227,184,239,${1 - progress * .45})`
+        ctx.lineWidth = 3.2
+        ctx.beginPath()
+        ctx.ellipse(fighter.x, y + 12, radius, radius * .42, 0, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.strokeStyle = `rgba(241,223,186,${.85 - progress * .4})`
+        ctx.lineWidth = 1.8
+        ctx.beginPath()
+        ctx.ellipse(fighter.x, y + 12, radius * .72, radius * .28, 0, 0, Math.PI * 2)
+        ctx.stroke()
+      } else {
+        ctx.strokeStyle = `rgba(235,176,112,${1 - progress * .4})`
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.ellipse(fighter.x, arena.floor - 6, radius, 16, 0, Math.PI, Math.PI * 2)
+        ctx.stroke()
+        line(ctx, [[fighter.x - radius, arena.floor - 4], [fighter.x + radius, arena.floor - 4]], '#f2d2a0', 2.4)
+      }
+      ctx.restore()
+    }
+    // Signature active skill flourishes
+    if (phase === 'active' && move.skillVfx) {
+      const dir = fighter.facing
+      const tipX = front + dir * Math.min(move.reach, 130)
+      if (move.skillVfx === 'forge') {
+        flash(ctx, tipX, y - 10, '#ffb464', .92)
+        line(ctx, [[tipX - dir * 18, y - 30], [tipX + dir * 16, y - 6]], '#ffe1a8', 2.4)
+        line(ctx, [[tipX - dir * 12, y + 12], [tipX + dir * 20, y - 16]], '#e27b47', 2.2)
+      } else if (move.skillVfx === 'lantern') {
+        flash(ctx, tipX, y - 22, '#ffe092', 1.05)
+        ctx.save()
+        ctx.strokeStyle = 'rgba(255,224,146,.75)'
+        ctx.lineWidth = 2.4
+        ctx.beginPath()
+        ctx.arc(tipX, y - 22, 24, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.restore()
+      } else if (move.skillVfx === 'wind' || move.skillVfx === 'terrace') {
+        const ribbon = move.skillVfx === 'wind' ? '#a9e8ea' : '#ebd08a'
+        line(ctx, [[fighter.x - dir * 48, y + 10], [fighter.x - dir * 8, y - 14], [tipX, y - 6]], ribbon, 3)
+        line(ctx, [[fighter.x - dir * 36, y + 26], [fighter.x + dir * 12, y + 6]], '#f1dfba', 1.8)
+      } else if (move.skillVfx === 'water') {
+        line(ctx, [[front, arena.floor - 16], [tipX - dir * 18, arena.floor - 46], [tipX + dir * 12, arena.floor - 22]], '#9ed8d0', 3.2)
+      } else if (move.skillVfx === 'loom') {
+        line(ctx, [[tipX - dir * 26, y - 22], [tipX + dir * 18, y + 16]], '#c8de92', 2.6)
+        line(ctx, [[tipX - dir * 26, y + 16], [tipX + dir * 18, y - 22]], '#f1dfba', 2.2)
+      }
+    }
+  }
+  if (!reduced && cast?.move.trajectory === 'antiAir' && phase === 'active') {
     ctx.beginPath()
     ctx.strokeStyle = fighters[fighter.name].color + 'd6'
     ctx.lineWidth = 3
-    const arc = fighter.attack.move.reach * fighter.facing
+    const arc = cast.move.reach * fighter.facing
     ctx.moveTo(front + arc * .2, arena.floor - 134)
     ctx.quadraticCurveTo(front + arc, arena.floor - 176, front + arc * .45, arena.floor - 214)
     ctx.stroke()
   }
-  const cast = fighter.attack
-  if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && attackPhase(cast) === 'windup') {
+  if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && phase === 'windup') {
     const height = arena.floor - cast.move.projectile.altitude
     const castColor = fighter.name === 'Lira' ? '#a9e8ea' : fighter.name === 'Kiko' ? '#9fdac4' : '#efb57b'
     flash(ctx, front, height, castColor, .38)
   }
   if (contact?.kind === 'parry' && contact.ticks > 5) {
-    flash(ctx, guardFront, y, '#ffdb80', reduced ? .54 : 1.15)
+    const isCounter = contact.trait === 'counterStance'
+    flash(ctx, guardFront, y, isCounter ? '#cde48c' : '#ffdb80', reduced ? .54 : 1.25)
     if (!reduced) {
-      const p = 1 - (contact.ticks - 5) / 7
+      const p = 1 - (contact.ticks - 5) / 9
       ctx.save()
-      ctx.strokeStyle = `rgba(255,236,168,${(1 - p) * .75})`
-      ctx.lineWidth = 2.4
+      ctx.strokeStyle = isCounter ? `rgba(205,228,140,${(1 - p) * .85})` : `rgba(255,236,168,${(1 - p) * .75})`
+      ctx.lineWidth = isCounter ? 3 : 2.4
       ctx.beginPath()
-      ctx.arc(guardFront, y, 16 + p * 38, 0, Math.PI * 2)
+      ctx.arc(guardFront, y, 16 + p * 42, 0, Math.PI * 2)
       ctx.stroke()
       ctx.restore()
     }
   } else if (contact?.kind === 'block' && contact.ticks > 5) {
     const direction = fighter.facing
-    const span = reduced ? 10 : 18
-    line(ctx, [[guardFront, y - span], [guardFront + span * direction, y], [guardFront, y + span]], '#bce7ef', reduced ? 2 : 3)
+    if (contact.trait === 'guardBreak') {
+      flash(ctx, guardFront, y, '#ffaa6b', reduced ? .6 : 1.3)
+      if (!reduced) {
+        // Shattered guard crack bolts
+        line(ctx, [[guardFront - 6, y - 28], [guardFront + 14 * direction, y - 8], [guardFront + 4 * direction, y + 10], [guardFront + 22 * direction, y + 28]], '#ffd7a6', 3.2)
+        line(ctx, [[guardFront + 10 * direction, y - 22], [guardFront - 12 * direction, y + 18]], '#e57b4a', 2.6)
+      }
+    } else if (contact.trait === 'armor') {
+      flash(ctx, fighter.x, y, '#e7bd74', reduced ? .5 : 1.0)
+      if (!reduced) {
+        const s = 22
+        line(ctx, [[fighter.x, y - s], [fighter.x + s, y], [fighter.x, y + s], [fighter.x - s, y], [fighter.x, y - s]], '#f4deb6', 2.6)
+      }
+    } else {
+      const span = reduced ? 10 : 18
+      line(ctx, [[guardFront, y - span], [guardFront + span * direction, y], [guardFront, y + span]], '#bce7ef', reduced ? 2 : 3)
+    }
   } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 6) {
     flash(ctx, fighter.x, y, contact.heavy ? '#ffc388' : '#f6e4bd', contact.heavy ? 1.25 : .68)
+    if (contact.trait === 'pull') {
+      const dir = fighter.facing
+      line(ctx, [[fighter.x - dir * 12, y - 10], [fighter.x + dir * 56, y - 2]], '#e5d0a3', 2.4)
+      line(ctx, [[fighter.x - dir * 10, y + 12], [fighter.x + dir * 52, y + 6]], '#9ed8d0', 2.0)
+    }
     if (contact.heavy) {
       const p = 1 - (contact.ticks - 6) / 6
       ctx.save()

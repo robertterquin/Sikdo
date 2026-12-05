@@ -376,6 +376,11 @@ kbd {
 .combat-callout[data-kind="counter"] { border-color: #e58f5c; color: #f6c8a8; }
 .combat-callout[data-kind="echo"] { border-color: var(--echo); color: var(--echo); }
 .combat-callout[data-kind="block"] { border-color: #8fbac4; color: #cde5ea; }
+.combat-callout[data-kind="guardBreak"] { border-color: #e0764a; color: #ffd0b0; }
+.combat-callout[data-kind="armor"] { border-color: #d6a45c; color: #f4deb6; }
+.combat-callout[data-kind="counterStance"] { border-color: #b5cf7d; color: #e4f3c2; }
+.combat-callout[data-kind="pull"] { border-color: #5ea3b6; color: #bfe8f2; }
+.combat-callout[data-kind="echoGrant"] { border-color: var(--echo); color: var(--echo); }
 @keyframes calloutLeft {
   0% { opacity: .45; transform: translateX(-8px); }
   100% { opacity: 1; transform: translateX(0); }
@@ -835,6 +840,22 @@ kbd {
   font-size: .82rem;
   font-style: italic;
   opacity: .9;
+}
+.preview-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: 5px;
+  padding-right: var(--space-2);
+  color: var(--paper);
+  font-size: .78rem;
+  font-weight: 600;
+}
+.preview-skills kbd {
+  margin-right: 4px;
+  border-color: #ddb3748c;
+  color: var(--gold);
+  font-size: .74rem;
 }
 
 .fighter-select {
