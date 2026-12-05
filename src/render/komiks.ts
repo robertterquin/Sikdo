@@ -282,13 +282,32 @@ function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: 
   return null
 }
 
-function spriteFor(fighter: Fighter, pose: Pose): Sprite {
-  if (fighter.attack && fighter.attack.age < 0) return fighter.attack.airborne ? 'jump' : 'ready'
-  if (pose === 'strike' || pose === 'windup') {
-    if (fighter.attack?.move.trajectory === 'antiAir') return 'windup-overhead'
-    return `${pose}-${fighter.attack?.move.guard ?? 'mid'}`
+export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
+  const attack = fighter.attack
+  if (attack && attack.age < 0) return attack.airborne ? 'jump' : 'ready'
+  if (pose === 'windup') {
+    if (attack?.move.counterStance && attack.age >= 1 && attack.age <= attack.move.counterStance.window) return 'guard'
+    if (attack?.move.vault && fighter.lift > 22) return 'jump'
+    if (attack?.move.trajectory === 'antiAir') return 'windup-overhead'
+    return `windup-${attack?.move.guard ?? 'mid'}`
   }
-  return pose === 'recover' ? 'ready' : pose
+  if (pose === 'strike') {
+    if (attack?.move.trajectory === 'antiAir') return 'windup-overhead'
+    return `strike-${attack?.move.guard ?? 'mid'}`
+  }
+  if (pose === 'recover') {
+    // Hold the extended strike follow-through pose for the first ~40% of recovery so strikes never blink invisibly.
+    if (attack) {
+      const recAge = attack.age - (attack.move.startup + attack.move.active)
+      const holdTicks = Math.max(4, Math.round(attack.move.recovery * .40))
+      if (recAge >= 0 && recAge < holdTicks) {
+        if (attack.move.trajectory === 'antiAir') return 'windup-overhead'
+        return `strike-${attack.move.guard}`
+      }
+    }
+    return 'ready'
+  }
+  return pose
 }
 
 function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: number, y: number, w: number, h: number) {
@@ -312,15 +331,22 @@ const ANKLE_LOCK = .93
 const LEG_STRIPS = 10
 
 function hasRigMotion(rig: StanceRig) {
-  return Math.abs(rig.hipShiftX) + Math.abs(rig.kneeDrop) + Math.abs(rig.upperPitch) > .02
+  return (
+    Math.abs(rig.hipShiftX) +
+    Math.abs(rig.kneeDrop) +
+    Math.abs(rig.upperPitch) +
+    Math.abs(rig.legSwing ?? 0) +
+    Math.abs(rig.breathY ?? 0) +
+    Math.abs((rig.turnScaleX ?? 1) - 1) * 10
+  ) > .02
 }
 
 /**
- * Draws a fighter with planted feet and a 100% rigid upper body:
- * - Sandals (bottom 7%) stay glued to the arena floor.
- * - Shins & knees (68%..93%) smoothly shear/compress to connect the planted feet to the moving hips.
- * - Hips, torso, head, arms, and straight weapons (0%..68%) render in a single rigid drawImage call
- *   pivoting cleanly around the hip joint — zero jelly warping, zero double-exposed ghosting.
+ * Draws a fighter with an articulated lower body and a 100% rigid upper body:
+ * - While standing/guarding (legSwing = 0), sandals (bottom 7%) stay glued to the arena floor while knees flex.
+ * - While walking/dashing, lower shins & feet articulate smoothly through legSwing in sync with stride.
+ * - Hips, torso, head, arms, and straight weapons (0%..68%) render in ONE single rigid drawImage call
+ *   pivoting cleanly around the hip joint with subtle chest breathing — zero jelly warping, zero ghosting.
  */
 function drawRiggedSprite(
   ctx: CanvasRenderingContext2D,
@@ -343,12 +369,18 @@ function drawRiggedSprite(
 
   const dxHip = rig.hipShiftX * scale
   const dyHip = rig.kneeDrop * scale
+  const swingPx = (rig.legSwing ?? 0) * scale
+  const breathPx = (rig.breathY ?? 0) * scale
+  const turnScale = rig.turnScaleX ?? 1
   const lowerSrcTop = srcY + srcH * HIP_SPLIT
   const lowerSrcH = srcH * (1 - HIP_SPLIT)
   const lowerDestTop = destY + destH * HIP_SPLIT
   const lowerDestH = destH * (1 - HIP_SPLIT)
 
-  // 1. Lower legs (knees -> shins -> planted feet on floor)
+  ctx.save()
+  if (turnScale !== 1) ctx.scale(turnScale, 1)
+
+  // 1. Lower legs (hips -> knees -> shins -> feet)
   const stripSrcH = lowerSrcH / LEG_STRIPS
   const stripDestH = lowerDestH / LEG_STRIPS
   const legWeight = (v: number) => {
@@ -367,10 +399,11 @@ function drawRiggedSprite(
     const y0 = lowerDestTop + i * stripDestH + dyHip * w0
     const y1 = lowerDestTop + (i + 1) * stripDestH + dyHip * w1
     const dh = Math.max(.5, y1 - y0 + (i < LEG_STRIPS - 1 ? .6 : 0))
+    const swingOffset = swingPx * (1 - wMid)
     ctx.drawImage(
       source,
       srcX, lowerSrcTop + i * stripSrcH, srcW, stripSrcH,
-      destX + dxHip * wMid, y0, destW, dh,
+      destX + dxHip * wMid + swingOffset, y0, destW, dh,
     )
   }
 
@@ -380,7 +413,7 @@ function drawRiggedSprite(
   const upperSrcH = srcH * HIP_SPLIT + seamOverlapSrc
   const upperDestH = destH * HIP_SPLIT + seamOverlapDest
   const hipPivotX = dxHip
-  const hipPivotY = lowerDestTop + dyHip
+  const hipPivotY = lowerDestTop + dyHip - breathPx
 
   ctx.save()
   ctx.translate(hipPivotX, hipPivotY)
@@ -390,6 +423,7 @@ function drawRiggedSprite(
     srcX, srcY, srcW, upperSrcH,
     destX, -destH * HIP_SPLIT, destW, upperDestH,
   )
+  ctx.restore()
   ctx.restore()
 }
 
@@ -487,7 +521,7 @@ export function drawKomiksFighter(
     drawSingleFrame(clip.sheet, clip.frames[idx], clipScale, ZERO_RIG)
   } else {
     const primaryFrame = fighterFrames[spriteFor(fighter, pose)]
-    drawSingleFrame(baseSheet, primaryFrame, baseScale, pose === 'jump' ? ZERO_RIG : rig)
+    drawSingleFrame(baseSheet, primaryFrame, baseScale, rig)
   }
 
   ctx.restore()

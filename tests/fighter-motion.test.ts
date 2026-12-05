@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster } from '../src/game/moves'
-import { computeFighterMotion, impactCameraShake } from '../src/render/fighter-motion'
-import { selectClipFrameIndex } from '../src/render/komiks'
+import { computeFighterMotion, impactCameraShake, resetMotionSprings, stepSpring } from '../src/render/fighter-motion'
+import { selectClipFrameIndex, spriteFor } from '../src/render/komiks'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
   it.each(roster)('gives %s natural planted-foot knee flex and front-to-back weight transfer while standing', name => {
@@ -84,5 +84,66 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(selectClipFrameIndex(6, 'stride', 96, 0, 48, 0, false)).toBe(3)
     expect(selectClipFrameIndex(6, 'stride', 96, 0, 0, 0, true)).toBe(5)
     expect(selectClipFrameIndex(6, 'stride', 96, 0, 16, 0, true)).toBe(4)
+  })
+
+  it('smooths rapid state transitions via critically-damped inertia springs without overshoot', () => {
+    const ch = { value: 0, velocity: 0 }
+    let prev = 0
+    for (let i = 0; i < 30; i++) {
+      const next = stepSpring(ch, 10, 20, 1 / 60)
+      expect(next).toBeGreaterThanOrEqual(prev)
+      expect(next).toBeLessThanOrEqual(10.001)
+      prev = next
+    }
+    expect(ch.value).toBeGreaterThan(9.5)
+
+    // Continuous 60 Hz facing flip triggers smooth turn-pivot foreshortening then recovers cleanly
+    resetMotionSprings()
+    const round = createRound('Lira')
+    const beforeTurn = computeFighterMotion(round.player, 1.0, 1, false, 0, 0, 'turn-test', 1 / 60)
+    expect(beforeTurn.rig.turnScaleX).toBe(1)
+
+    round.player.facing = -1
+    const midTurn = computeFighterMotion(round.player, 1.0 + 3 / 60, 1, false, 0, 0, 'turn-test', 3 / 60)
+    expect(midTurn.rig.turnScaleX).toBeLessThan(.95)
+
+    const settled = computeFighterMotion(round.player, 1.0 + 12 / 60, 1, false, 0, 0, 'turn-test', 9 / 60)
+    expect(settled.rig.turnScaleX).toBeCloseTo(1, 2)
+  })
+
+  it('holds strike follow-through during early recovery and shows guard/jump poses for counter-stance & vaults', () => {
+    const round = createRound('Dangal')
+    stepRound(round, { ...idleInput, attack: 'heavy' })
+    const move = fighters.Dangal.moves.heavy
+    while (round.player.attack && round.player.attack.age < move.startup + move.active) stepRound(round, idleInput)
+    // Early recovery holds strike-overhead follow-through instead of snapping abruptly to ready
+    expect(spriteFor(round.player, 'recover')).toBe('strike-overhead')
+    // Late recovery returns smoothly to ready
+    for (let i = 0; i < Math.ceil(move.recovery * .6); i++) stepRound(round, idleInput)
+    expect(spriteFor(round.player, 'recover')).toBe('ready')
+
+    // Mina's counter stance displays guard pose during active counter window
+    const minaRound = createRound('Mina')
+    stepRound(minaRound, { ...idleInput, attack: 'ability' })
+    stepRound(minaRound, idleInput)
+    expect(spriteFor(minaRound.player, 'windup')).toBe('guard')
+
+    // Tala's vaulting Bugso ng Hangin shows jump pose while soaring in mid-air
+    const talaRound = createRound('Tala')
+    stepRound(talaRound, { ...idleInput, attack: 'ability' })
+    for (let i = 0; i < 6; i++) stepRound(talaRound, idleInput)
+    expect(talaRound.player.lift).toBeGreaterThan(22)
+    expect(spriteFor(talaRound.player, 'windup')).toBe('jump')
+  })
+
+  it('articulates continuous lower-leg stride swing while walking and locks feet when standing still', () => {
+    resetMotionSprings()
+    const round = createRound('Sela')
+    const standing = computeFighterMotion(round.player, 2.0, 1, false, 0, 0, 'walk-test', 1 / 60)
+    expect(standing.rig.legSwing).toBe(0)
+
+    for (let i = 0; i < 12; i++) stepRound(round, { ...idleInput, move: 1 })
+    const walking = computeFighterMotion(round.player, 2.5, 1, false, 0, 0, 'walk-test', 1 / 60)
+    expect(Math.abs(walking.rig.legSwing ?? 0)).toBeGreaterThan(0.5)
   })
 })

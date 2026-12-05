@@ -4,12 +4,12 @@ import { fighters, type FighterName } from '../game/moves'
 import type { Pose } from './art'
 
 /**
- * Rigid-upper-body / planted-foot lower-leg articulation:
- * - Feet stay 100% locked to the ground.
- * - Knees & shins (bottom ~30% of sprite) flex cleanly to absorb hipShiftX and kneeDrop.
+ * Rigid-upper-body / articulated-lower-leg human motion rig:
+ * - While standing/guarding, feet stay 100% locked to the ground while knees & hips shift weight.
+ * - While walking/dashing, lower legs articulate smoothly through a continuous stride swing (legSwing).
  * - Everything from the hips up (torso, arms, head, weapons) moves as ONE rigid solid piece
- *   so straight weapons and faces NEVER warp like rubber, while weight genuinely shifts from
- *   foot to foot like a real martial artist.
+ *   so straight weapons and faces NEVER warp like rubber, enhanced with subtle chest breathing
+ *   and critically-damped human inertia springs across every state transition.
  */
 export type StanceRig = {
   /** Horizontal hip weight shift in sprite-local pixels (+ = forward toward opponent). */
@@ -18,9 +18,22 @@ export type StanceRig = {
   kneeDrop: number
   /** Subtle rigid upper-body pitch around the hips in radians (+ = leans forward). */
   upperPitch: number
+  /** Continuous lower-leg stride swing in sprite-local pixels during walking/dashing (0 when planted). */
+  legSwing?: number
+  /** Subtle vertical chest-breathing lift in sprite-local pixels (independent slower breath cycle). */
+  breathY?: number
+  /** Smooth horizontal turn-pivot foreshortening when flipping facing (1 = normal, <1 = mid-turn). */
+  turnScaleX?: number
 }
 
-export const ZERO_RIG: StanceRig = { hipShiftX: 0, kneeDrop: 0, upperPitch: 0 }
+export const ZERO_RIG: StanceRig = {
+  hipShiftX: 0,
+  kneeDrop: 0,
+  upperPitch: 0,
+  legSwing: 0,
+  breathY: 0,
+  turnScaleX: 1,
+}
 
 export type FighterTransform = {
   pose: Pose
@@ -36,7 +49,7 @@ export type FighterTransform = {
 }
 
 type StanceProfile = {
-  /** Base martial-arts rhythm in cycles per second (Tekken / boxing footwork tempo). */
+  /** Base martial-arts rhythm in cycles per second (boxing / eskrima footwork tempo). */
   tempo: number
   /** Horizontal weight shift between rear and lead foot (px). */
   weightShift: number
@@ -46,35 +59,147 @@ type StanceProfile = {
   pitch: number
   /** Seconds between subtle natural weight-reset / feint accents. */
   feintPeriod: number
+  /** Natural human breathing frequency in Hz (~0.26–0.36 Hz). */
+  breathRate: number
 }
 
 /** Per-fighter grounded martial-arts stance cadence (distinct weight & rhythm per character). */
 export const stanceProfiles: Record<FighterName, StanceProfile> = {
   // Lira: quick, springy eskrima / boxer weight shift on the balls of her feet.
-  Lira: { tempo: 1.38, weightShift: 7.2, kneeFlex: 6.0, pitch: .028, feintPeriod: 3.8 },
+  Lira: { tempo: 1.38, weightShift: 7.4, kneeFlex: 6.2, pitch: .030, feintPeriod: 3.8, breathRate: .35 },
   // Dangal: deliberate, heavy harbor-guard stance with deep rooted weight transfer.
-  Dangal: { tempo: .88, weightShift: 5.0, kneeFlex: 4.4, pitch: .018, feintPeriod: 5.0 },
+  Dangal: { tempo: .88, weightShift: 5.4, kneeFlex: 4.8, pitch: .020, feintPeriod: 5.0, breathRate: .26 },
   // Sela: agile low-hip boatwright weave shifting smoothly front-to-back.
-  Sela: { tempo: 1.22, weightShift: 7.8, kneeFlex: 6.4, pitch: .030, feintPeriod: 4.2 },
+  Sela: { tempo: 1.22, weightShift: 8.0, kneeFlex: 6.6, pitch: .032, feintPeriod: 4.2, breathRate: .32 },
   // Simo: broad heavyweight grappler with slow, heavy shoulder roll & deep knee settle.
-  Simo: { tempo: .78, weightShift: 5.6, kneeFlex: 5.0, pitch: .022, feintPeriod: 5.4 },
+  Simo: { tempo: .78, weightShift: 6.0, kneeFlex: 5.4, pitch: .024, feintPeriod: 5.4, breathRate: .24 },
   // Ines: crisp syncopated drummer's bounce with tight forward-ready poise.
-  Ines: { tempo: 1.30, weightShift: 6.4, kneeFlex: 5.6, pitch: .024, feintPeriod: 3.6 },
+  Ines: { tempo: 1.30, weightShift: 6.6, kneeFlex: 5.8, pitch: .026, feintPeriod: 3.6, breathRate: .33 },
   // Belen: grounded anvil-stance weight shift with heavy deliberate poise.
-  Belen: { tempo: .84, weightShift: 5.2, kneeFlex: 4.8, pitch: .020, feintPeriod: 5.2 },
+  Belen: { tempo: .84, weightShift: 5.6, kneeFlex: 5.2, pitch: .022, feintPeriod: 5.2, breathRate: .25 },
   // Kiko: balanced river-boat sway shifting smoothly across wide footing.
-  Kiko: { tempo: 1.14, weightShift: 6.8, kneeFlex: 5.5, pitch: .025, feintPeriod: 4.4 },
+  Kiko: { tempo: 1.14, weightShift: 7.0, kneeFlex: 5.8, pitch: .027, feintPeriod: 4.4, breathRate: .30 },
   // Mina: razor-quick weaver’s poise with tight, alert spring.
-  Mina: { tempo: 1.44, weightShift: 6.6, kneeFlex: 5.8, pitch: .026, feintPeriod: 3.4 },
+  Mina: { tempo: 1.44, weightShift: 6.8, kneeFlex: 6.0, pitch: .028, feintPeriod: 3.4, breathRate: .36 },
   // Aris: upright, watchful night-patrol stance with crisp measured sway.
-  Aris: { tempo: 1.08, weightShift: 5.8, kneeFlex: 4.9, pitch: .020, feintPeriod: 4.6 },
+  Aris: { tempo: 1.08, weightShift: 6.0, kneeFlex: 5.1, pitch: .022, feintPeriod: 4.6, breathRate: .29 },
   // Tala: springy mountain-runner bounce ready to vault at any instant.
-  Tala: { tempo: 1.42, weightShift: 7.6, kneeFlex: 6.5, pitch: .032, feintPeriod: 3.5 },
+  Tala: { tempo: 1.42, weightShift: 7.8, kneeFlex: 6.8, pitch: .034, feintPeriod: 3.5, breathRate: .36 },
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
 const easeInOut = (t: number) => t * t * (3 - 2 * t)
+
+type SpringChannel = { value: number; velocity: number }
+
+/** Analytical critically-damped 2nd-order spring (unconditionally stable, C1 smooth, zero ringing). */
+export function stepSpring(channel: SpringChannel, target: number, omega: number, dt: number): number {
+  const clampedDt = Math.max(0, Math.min(dt, .05))
+  if (clampedDt === 0) return channel.value
+  const diff = channel.value - target
+  const exp = Math.exp(-omega * clampedDt)
+  const vTerm = channel.velocity + omega * diff
+  const nextVal = target + (diff + vTerm * clampedDt) * exp
+  channel.velocity = (channel.velocity - omega * vTerm * clampedDt) * exp
+  channel.value = nextVal
+  return nextVal
+}
+
+type SlotMotionState = {
+  name: FighterName
+  facing: Direction
+  lastTime: number
+  crouching: boolean
+  guarding: boolean
+  crouchAge: number
+  guardAge: number
+  turnAge: number
+  hipShiftX: SpringChannel
+  kneeDrop: SpringChannel
+  upperPitch: SpringChannel
+  legSwing: SpringChannel
+  offset: SpringChannel
+  tilt: SpringChannel
+  liftOffset: SpringChannel
+}
+
+const slotStates = new Map<string, SlotMotionState>()
+
+export function resetMotionSprings() {
+  slotStates.clear()
+}
+
+function makeChannel(value: number): SpringChannel {
+  return { value, velocity: 0 }
+}
+
+function snapSlot(state: SlotMotionState, raw: FighterTransform, fighter: Fighter, timeSeconds: number) {
+  state.name = fighter.name
+  state.facing = fighter.facing
+  state.lastTime = timeSeconds
+  state.crouching = fighter.crouching
+  state.guarding = fighter.guarding
+  state.hipShiftX = makeChannel(raw.rig.hipShiftX)
+  state.kneeDrop = makeChannel(raw.rig.kneeDrop)
+  state.upperPitch = makeChannel(raw.rig.upperPitch)
+  state.legSwing = makeChannel(raw.rig.legSwing ?? 0)
+  state.offset = makeChannel(raw.offset)
+  state.tilt = makeChannel(raw.tilt)
+  state.liftOffset = makeChannel(raw.liftOffset)
+}
+
+function sampleTransitions(slot: string, fighter: Fighter, timeSeconds: number, dt: number) {
+  let state = slotStates.get(slot)
+  const jumped = !state || state.name !== fighter.name || timeSeconds <= state.lastTime || (timeSeconds - state.lastTime) > .12
+  if (!state) {
+    state = {
+      name: fighter.name,
+      facing: fighter.facing,
+      lastTime: timeSeconds,
+      crouching: fighter.crouching,
+      guarding: fighter.guarding,
+      crouchAge: 1,
+      guardAge: 1,
+      turnAge: 1,
+      hipShiftX: makeChannel(0),
+      kneeDrop: makeChannel(0),
+      upperPitch: makeChannel(0),
+      legSwing: makeChannel(0),
+      offset: makeChannel(0),
+      tilt: makeChannel(0),
+      liftOffset: makeChannel(0),
+    }
+    slotStates.set(slot, state)
+    return { state, jumped: true }
+  }
+  if (jumped) {
+    state.crouchAge = 1
+    state.guardAge = 1
+    state.turnAge = 1
+    return { state, jumped: true }
+  }
+  if (state.crouching !== fighter.crouching) {
+    state.crouching = fighter.crouching
+    state.crouchAge = 0
+  } else {
+    state.crouchAge = Math.min(1, state.crouchAge + dt / .105)
+  }
+  if (state.guarding !== fighter.guarding) {
+    state.guarding = fighter.guarding
+    state.guardAge = 0
+  } else {
+    state.guardAge = Math.min(1, state.guardAge + dt / .09)
+  }
+  if (state.facing !== fighter.facing) {
+    state.facing = fighter.facing
+    state.turnAge = Math.min(1, Math.max(.18, dt / .11))
+  } else {
+    state.turnAge = Math.min(1, state.turnAge + dt / .11)
+  }
+  state.lastTime = timeSeconds
+  return { state, jumped: false }
+}
 
 export function combatPose(fighter: Fighter): Pose | undefined {
   if (fighter.feedback?.kind === 'hit' || fighter.thrown) return 'hurt'
@@ -86,9 +211,10 @@ export function combatPose(fighter: Fighter): Pose | undefined {
 }
 
 /**
- * Computes natural human standing weight-transfer over planted feet:
- * - Asymmetric knee bounce (crisp dip into the knees, elastic rebound — real boxing/Tekken rhythm).
+ * Computes natural human standing weight-transfer & breathing over planted feet:
+ * - Asymmetric knee bounce (crisp dip into the knees, buoyant rebound — real martial-arts rhythm).
  * - Half-tempo front-to-back weight shift between lead and rear leg.
+ * - Independent slow ribcage breath cycle (~0.3 Hz) so torso feels alive even in brief pauses.
  * - Periodic subtle forward shoulder feint / weight reset every ~4–5s so idle never feels robotic.
  */
 export function computeNaturalStance(
@@ -108,6 +234,9 @@ export function computeNaturalStance(
   // Slower natural weight transfer between rear foot and lead foot (1 full shift per 2 knee beats).
   const shiftWave = Math.sin(beat * .5 + .3)
 
+  // Independent slow human chest breath (~3–4s per full inhale/exhale, out of phase with knees).
+  const breath = Math.sin(timeSeconds * p.breathRate * Math.PI * 2 + phaseOffset * .7) * 1.45
+
   // Subtle organic micro-feint every ~4-5 seconds (real fighter checking distance & balance).
   const cycle = (timeSeconds + phaseOffset * 1.4) / p.feintPeriod
   const frac = cycle - Math.floor(cycle)
@@ -119,63 +248,36 @@ export function computeNaturalStance(
     hipShiftX: (shiftWave * p.weightShift + feint * 5.8) * strength,
     kneeDrop: (kneeDip * p.kneeFlex + feint * 3.2) * strength,
     upperPitch: (Math.sin(beat * .5 - .25) * p.pitch + feint * .026) * strength,
+    legSwing: 0,
+    breathY: breath * strength,
+    turnScaleX: 1,
   }
 }
 
-// Smooth visual transition memory (100% cosmetic — zero gameplay input delay) so crouch drops
-// and guard raises ease into place instead of teleporting in 1 frame.
-type TransitionState = {
-  crouching: boolean
-  guarding: boolean
-  crouchAge: number
-  guardAge: number
-}
-const transitions = new Map<string, TransitionState>()
-
-function sampleTransition(slot: string, crouching: boolean, guarding: boolean, dt: number) {
-  const prev = transitions.get(slot)
-  if (!prev) {
-    const init = { crouching, guarding, crouchAge: 1, guardAge: 1 }
-    transitions.set(slot, init)
-    return init
-  }
-  if (prev.crouching !== crouching) {
-    prev.crouching = crouching
-    prev.crouchAge = 0
-  } else {
-    prev.crouchAge = Math.min(1, prev.crouchAge + dt / .10)
-  }
-  if (prev.guarding !== guarding) {
-    prev.guarding = guarding
-    prev.guardAge = 0
-  } else {
-    prev.guardAge = Math.min(1, prev.guardAge + dt / .085)
-  }
-  return prev
+function springOmegaFor(pose: Pose, fighter: Fighter): number {
+  if (pose === 'strike' || pose === 'hurt' || fighter.parry > 0 || fighter.feedback?.kind === 'parry') return 36
+  if (pose === 'windup') return 28
+  if (fighter.dash || pose === 'guard' || pose === 'crouch') return 24
+  if (fighter.lift > 0) return 22
+  return 17
 }
 
-/**
- * Computes natural solid-body fighter motion across all states:
- * - Standing neutral: real planted-foot knee flex & front-to-back weight transfer (zero rubber warping).
- * - Walking: inverted-pendulum human gait bounce + stride lean.
- * - Crouching & Guarding: smooth knee-drop / brace entry + grounded tension.
- * - Attacks & Hits: anticipation coil, explosive forward lunge, hit-recoil stagger & hitstop vibration.
- */
-export function computeFighterMotion(
+function computeTargetMotion(
   fighter: Fighter,
   timeSeconds: number,
   fraction: number,
   reduced: boolean,
   hitstop: number,
-  phaseOffset = 0,
-  slot = 'p',
-  dtSeconds = 1 / 60,
+  phaseOffset: number,
+  trans: SlotMotionState,
 ): FighterTransform {
   const strength = reduced ? .35 : 1
   const footProfile = footworkProfiles[fighter.name]
   const facing = fighter.facing
   const combat = combatPose(fighter)
-  const trans = sampleTransition(slot, fighter.crouching, fighter.guarding, dtSeconds)
+  const turnWave = trans.turnAge < 1 ? Math.sin(trans.turnAge * Math.PI) : 0
+  const turnScaleX = 1 - turnWave * .17 * strength
+  const turnDip = turnWave * 4.2 * strength
 
   // High-frequency hitstop micro-vibration on landed blows & parries.
   let hitShakeX = 0
@@ -207,9 +309,12 @@ export function computeFighterMotion(
       hitShakeX,
       hitShakeY,
       rig: {
-        hipShiftX: -(heavy ? 9 : 5) * whip * strength,
-        kneeDrop: (heavy ? 7 : 4) * whip * strength,
-        upperPitch: -(heavy ? .12 : .065) * whip * strength,
+        hipShiftX: -(heavy ? 9.5 : 5.2) * whip * strength,
+        kneeDrop: (heavy ? 7.5 : 4.2) * whip * strength,
+        upperPitch: -(heavy ? .125 : .068) * whip * strength,
+        legSwing: 0,
+        breathY: 0,
+        turnScaleX,
       },
     }
   }
@@ -219,72 +324,85 @@ export function computeFighterMotion(
     const { move, age } = fighter.attack
     const heavyMove = move.damage >= 12 || move.guard === 'overhead'
     const weight = heavyMove ? 1.25 : move.guard === 'low' ? 1.05 : .85
+    const isVaulting = Boolean(move.vault && fighter.lift > 8)
 
     if (combat === 'windup') {
       const p = clamp((age + fraction) / Math.max(1, move.startup), 0, 1)
       const coil = p < .78 ? Math.sin((p / .78) * Math.PI * .5) : Math.cos(((p - .78) / .22) * Math.PI * .65)
       const isLow = move.guard === 'low'
       const isOverhead = move.guard === 'overhead' || move.trajectory === 'antiAir'
+      const vaultTilt = isVaulting ? facing * ((move.travel ?? 0) < 0 ? -.16 : .14) * Math.sin(p * Math.PI) * strength : 0
       return {
         pose: 'windup',
         lean: 0,
-        tilt: 0,
+        tilt: vaultTilt,
         height: 1,
         width: 1,
-        offset: -facing * (heavyMove ? 5 : 2.5) * coil * strength,
+        offset: -facing * (heavyMove ? 5.5 : 2.8) * coil * strength,
         liftOffset: 0,
         hitShakeX,
         hitShakeY,
-        rig: {
-          hipShiftX: -7.5 * weight * coil * strength,
-          kneeDrop: (isLow ? 8 : isOverhead ? 3 : 5.5) * weight * Math.max(0, coil) * strength,
-          upperPitch: -(isOverhead ? .085 : .06) * weight * coil * strength,
+        rig: isVaulting ? { ...ZERO_RIG, turnScaleX } : {
+          hipShiftX: -8.2 * weight * coil * strength,
+          kneeDrop: (isLow ? 8.5 : isOverhead ? 3.5 : 6.0) * weight * Math.max(0, coil) * strength + turnDip,
+          upperPitch: -(isOverhead ? .092 : .066) * weight * coil * strength,
+          legSwing: -3.5 * coil * strength,
+          breathY: 0,
+          turnScaleX,
         },
       }
     }
 
     if (combat === 'strike') {
       const p = clamp((age - move.startup + fraction) / Math.max(1, move.active), 0, 1)
-      const snap = Math.exp(-p * 2.4)
-      const drive = .45 + .55 * snap
+      const snap = Math.exp(-p * 2.2)
+      const drive = .48 + .52 * snap
       const isOverhead = move.guard === 'overhead'
       const isAntiAir = move.trajectory === 'antiAir'
       const isLow = move.guard === 'low'
-      const isAir = move.trajectory === 'air'
+      const isAir = move.trajectory === 'air' || isVaulting
       return {
         pose: 'strike',
         lean: 0,
-        tilt: isAir ? facing * .065 * drive * strength : 0,
+        tilt: isAir ? facing * .085 * drive * strength : 0,
         height: 1,
         width: 1,
-        offset: facing * (heavyMove ? 9 : 5) * (.35 + .65 * snap) * strength,
-        liftOffset: isAntiAir ? 4.5 * snap * strength : 0,
+        offset: facing * (heavyMove ? 9.5 : 5.5) * (.38 + .62 * snap) * strength,
+        liftOffset: isAntiAir ? 5 * snap * strength : 0,
         hitShakeX,
         hitShakeY,
-        rig: isAir ? ZERO_RIG : {
-          hipShiftX: 8.5 * weight * drive * strength,
-          kneeDrop: (isLow ? 7 : isAntiAir ? -2 : 4) * snap * strength,
-          upperPitch: (isOverhead ? .095 : isAntiAir ? -.065 : .06) * weight * drive * strength,
+        rig: isAir ? { ...ZERO_RIG, turnScaleX } : {
+          hipShiftX: 9.2 * weight * drive * strength,
+          kneeDrop: (isLow ? 7.5 : isAntiAir ? -2.2 : 4.5) * snap * strength,
+          upperPitch: (isOverhead ? .102 : isAntiAir ? -.072 : .068) * weight * drive * strength,
+          legSwing: 4.5 * drive * strength,
+          breathY: 0,
+          turnScaleX,
         },
       }
     }
 
+    // Recovery: holds kinetic follow-through momentum during the first ~42% before easing smoothly back to stance.
     const p = clamp((age - move.startup - move.active + fraction) / Math.max(1, move.recovery), 0, 1)
     const carry = 1 - easeOutCubic(p)
+    const settleDip = Math.sin(p * Math.PI) * 3.2 * strength
     return {
       pose: 'recover',
       lean: 0,
       tilt: 0,
       height: 1,
       width: 1,
-      offset: facing * (heavyMove ? 4.5 : 2.5) * carry * strength,
+      offset: facing * (heavyMove ? 5.5 : 3.0) * carry * strength,
       liftOffset: 0,
       hitShakeX,
       hitShakeY,
       rig: {
-        hipShiftX: 5.5 * weight * carry * strength,
-        kneeDrop: (3.5 * carry + Math.sin(p * Math.PI) * 2.2) * strength,
-        upperPitch: .04 * weight * carry * strength,
+        hipShiftX: 6.4 * weight * carry * strength,
+        kneeDrop: (4.2 * carry + settleDip) * strength + turnDip,
+        upperPitch: .048 * weight * carry * strength,
+        legSwing: 2.2 * carry * strength,
+        breathY: 0,
+        turnScaleX,
       },
     }
   }
@@ -303,14 +421,17 @@ export function computeFighterMotion(
         tilt: 0,
         height: 1,
         width: 1,
-        offset: facing * 5 * snap * strength,
+        offset: facing * 5.5 * snap * strength,
         liftOffset: 0,
         hitShakeX,
         hitShakeY,
         rig: {
-          hipShiftX: 7 * snap * strength,
+          hipShiftX: 7.5 * snap * strength,
           kneeDrop: -1.5 * snap * strength,
-          upperPitch: .055 * snap * strength,
+          upperPitch: .06 * snap * strength,
+          legSwing: 0,
+          breathY: 0,
+          turnScaleX,
         },
       }
     }
@@ -324,14 +445,17 @@ export function computeFighterMotion(
         tilt: 0,
         height: 1,
         width: 1,
-        offset: -facing * (heavy ? 6 : 3.5) * brace * strength,
+        offset: -facing * (heavy ? 6.5 : 3.8) * brace * strength,
         liftOffset: 0,
         hitShakeX,
         hitShakeY,
         rig: {
-          hipShiftX: -(heavy ? 7 : 4) * brace * strength,
-          kneeDrop: (heavy ? 8 : 5) * brace * strength,
-          upperPitch: -(heavy ? .055 : .03) * brace * strength,
+          hipShiftX: -(heavy ? 7.5 : 4.2) * brace * strength,
+          kneeDrop: (heavy ? 8.5 : 5.2) * brace * strength,
+          upperPitch: -(heavy ? .06 : .034) * brace * strength,
+          legSwing: 0,
+          breathY: 0,
+          turnScaleX,
         },
       }
     }
@@ -349,9 +473,12 @@ export function computeFighterMotion(
       hitShakeX,
       hitShakeY,
       rig: {
-        hipShiftX: subtle.hipShiftX - settle * 3 * strength,
-        kneeDrop: subtle.kneeDrop + (2.5 + settle * 4) * strength,
-        upperPitch: subtle.upperPitch - settle * .02 * strength,
+        hipShiftX: subtle.hipShiftX - settle * 3.5 * strength,
+        kneeDrop: subtle.kneeDrop + (2.8 + settle * 4.5) * strength + turnDip,
+        upperPitch: subtle.upperPitch - settle * .024 * strength,
+        legSwing: 0,
+        breathY: (subtle.breathY ?? 0) * .7,
+        turnScaleX,
       },
     }
   }
@@ -359,7 +486,7 @@ export function computeFighterMotion(
   // 4. Crouch (smooth eased knee drop into low stance + subtle tense weight shift)
   if (combat === 'crouch') {
     const dropIn = 1 - easeOutCubic(trans.crouchAge)
-    const low = computeNaturalStance(fighter.name, timeSeconds, phaseOffset, strength * .45)
+    const low = computeNaturalStance(fighter.name, timeSeconds, phaseOffset, strength * .48)
     return {
       pose: 'crouch',
       lean: 0,
@@ -367,13 +494,16 @@ export function computeFighterMotion(
       height: 1,
       width: 1,
       offset: 0,
-      liftOffset: dropIn * 14 * strength,
+      liftOffset: dropIn * 16 * strength,
       hitShakeX,
       hitShakeY,
       rig: {
-        hipShiftX: low.hipShiftX + 2 * strength,
-        kneeDrop: low.kneeDrop,
-        upperPitch: low.upperPitch + .018 * strength,
+        hipShiftX: low.hipShiftX + 2.4 * strength,
+        kneeDrop: low.kneeDrop + turnDip * .6,
+        upperPitch: low.upperPitch + .022 * strength,
+        legSwing: 0,
+        breathY: low.breathY ?? 0,
+        turnScaleX,
       },
     }
   }
@@ -381,17 +511,32 @@ export function computeFighterMotion(
   // 5. Footwork, Dash, Jump, Landing & Natural Grounded Standing Stance
   const base = movementPose(fighter, fraction, reduced)
 
+  // Full 5-stage jump physics: Takeoff push -> Rising reach -> Apex hang-float -> Descent brace
   if (fighter.lift > 0) {
-    const rise = fighter.velocity / fighters[fighter.name].jumpSpeed
-    const horiz = fighter.lateralSpeed / fighters[fighter.name].airSpeed
-    const pitch = horiz * .1 * strength - facing * rise * .035 * strength
+    const jumpSpd = fighters[fighter.name].jumpSpeed
+    const rise = clamp(fighter.velocity / jumpSpd, -1.2, 1.2)
+    const horiz = clamp(fighter.lateralSpeed / fighters[fighter.name].airSpeed, -1, 1)
+    const apexFloat = Math.max(0, 1 - Math.abs(rise) * 2.2)
+    const takeoff = rise > .72 ? (rise - .72) / .28 : 0
+    const descent = rise < -.35 ? clamp((-rise - .35) / .65, 0, 1) : 0
+    const pitch = (horiz * .115 - facing * rise * .045 + facing * descent * .038) * strength
     return {
       ...base,
+      lean: 0,
       tilt: pitch,
-      liftOffset: 0,
+      height: 1,
+      width: 1,
+      liftOffset: (takeoff * 4.5 + apexFloat * 2.0) * strength,
       hitShakeX,
       hitShakeY,
-      rig: ZERO_RIG,
+      rig: {
+        hipShiftX: horiz * facing * 4.5 * strength,
+        kneeDrop: (apexFloat * -2.2 + descent * 4.0) * strength,
+        upperPitch: (horiz * facing * .04 - takeoff * .04) * strength,
+        legSwing: horiz * facing * 5.5 * strength,
+        breathY: 0,
+        turnScaleX,
+      },
     }
   }
 
@@ -405,54 +550,100 @@ export function computeFighterMotion(
       tilt: 0,
       height: 1,
       width: 1,
-      liftOffset: fighter.dash.back ? drive * 3 * strength : 0,
+      liftOffset: (fighter.dash.back ? drive * 4.5 : drive * 2.0) * strength,
       hitShakeX,
       hitShakeY,
       rig: {
-        hipShiftX: forward * (fighter.dash.back ? 6 : 11) * drive * strength,
-        kneeDrop: 6.5 * drive * strength,
-        upperPitch: forward * (fighter.dash.back ? .04 : .085) * drive * strength,
+        hipShiftX: forward * (fighter.dash.back ? 7.5 : 12.5) * drive * strength,
+        kneeDrop: 7.2 * drive * strength,
+        upperPitch: forward * (fighter.dash.back ? .05 : .10) * drive * strength,
+        legSwing: forward * 11.5 * Math.sin(p * Math.PI * 1.5) * strength,
+        breathY: 0,
+        turnScaleX,
       },
     }
   }
 
-  // Walking gait: real inverted-pendulum human walk bounce (rises on passing, drops on foot contact)
-  // + natural forward/back lean over the planted foot.
-  if (fighter.footwork && fighter.footwork.phase === 'gait') {
-    const length = fighters[fighter.name].strideLength
-    const dist = Math.max(0, fighter.stride - fighter.footwork.origin)
-    const phase = (dist % length) / length
-    const forward = fighter.footwork.direction === facing ? 1 : -1
-    // Human gait drops at contact (phase ~0 / ~0.5) and rises smoothly while passing over stance leg.
-    const stepDrop = (1 - Math.sin(phase * Math.PI)) * 5.2 * strength
+  // Walking gait: real 4-phase human gait (push-off -> passing crest -> stride reach -> cushioned plant)
+  // with continuous articulated lower-leg stride swing and forward vs. defensive backpedal posture!
+  if (fighter.footwork) {
+    const { phase: fwPhase, direction, origin } = fighter.footwork
+    const forward = direction === facing ? 1 : -1
+    const age = Math.max(0, fighter.footwork.age - 1 + fraction)
+
+    if (fwPhase === 'gait') {
+      const length = fighters[fighter.name].strideLength
+      const dist = Math.max(0, fighter.stride - origin)
+      const stepPhase = (dist % length) / length
+      // Human inverted pendulum: dips at foot plant (0 & 1), rises smoothly as body passes over stance leg (0.5).
+      const contactDip = Math.cos(stepPhase * Math.PI * 2) * .5 + .5
+      const stepDrop = (contactDip * 6.8 - (1 - contactDip) * 1.4) * strength
+      // Continuous shin/foot stride swing synced to distance walked
+      const swing = Math.sin(stepPhase * Math.PI * 2) * (forward === 1 ? 9.5 : 7.5) * strength
+      // Assertive lean forward when advancing, measured defensive poise when stepping back
+      const postureBias = forward === 1 ? 1.0 : -.68
+      const torsoCounterBob = Math.sin(stepPhase * Math.PI * 2 - .5) * .022 * strength
+      return {
+        ...base,
+        lean: 0,
+        tilt: 0,
+        height: 1,
+        width: 1,
+        offset: base.offset * .55,
+        liftOffset: 0,
+        hitShakeX,
+        hitShakeY,
+        rig: {
+          hipShiftX: (postureBias * 5.2 + Math.sin(stepPhase * Math.PI * 2) * 3.0) * strength,
+          kneeDrop: stepDrop + turnDip,
+          upperPitch: (postureBias * (.044 + footProfile.lean * .28) + torsoCounterBob) * strength,
+          legSwing: swing * forward,
+          breathY: Math.sin(stepPhase * Math.PI * 2 - .8) * 1.2 * strength,
+          turnScaleX,
+        },
+      }
+    }
+
+    // Push-off, pivot cut-step, and stopping brake inertia!
+    const hold = 1 - Math.min(1, age / Math.max(1, footProfile[fwPhase]))
+    const ease = easeOutCubic(hold)
+    const drive = fwPhase === 'brake' ? -.55 : fwPhase === 'pivot' ? .62 : .88
+    const dip = fwPhase === 'pivot' ? 8.8 : fwPhase === 'brake' ? 6.8 : 5.6
     return {
       ...base,
       lean: 0,
       tilt: 0,
       height: 1,
       width: 1,
+      offset: base.offset,
       liftOffset: 0,
       hitShakeX,
       hitShakeY,
       rig: {
-        hipShiftX: (forward * 4.5 + Math.sin(phase * Math.PI * 2) * 2.5) * strength,
-        kneeDrop: stepDrop,
-        upperPitch: forward * (.038 + footProfile.lean * .25) * strength,
+        hipShiftX: forward * drive * 7.0 * ease * strength,
+        kneeDrop: dip * ease * strength + turnDip,
+        upperPitch: forward * drive * .058 * ease * strength,
+        legSwing: forward * drive * 5.5 * ease * strength,
+        breathY: 0,
+        turnScaleX,
       },
     }
   }
 
-  // Standing neutral (or settling from landing/brake/stand-up):
-  // Real human planted-foot weight transfer & knee bounce, ZERO rubbery stretching!
-  const idleFactor = fighter.landing > 0 || fighter.footwork ? .35 : 1
+  // Standing neutral (or settling from landing / stand-up):
+  // Real human planted-foot weight transfer, knee bounce & calm ribcage breath — ZERO rubbery stretching!
+  const idleFactor = fighter.landing > 0 ? .28 : 1
   const stance = computeNaturalStance(fighter.name, timeSeconds, phaseOffset, strength * idleFactor)
-  const standUpDip = !fighter.crouching ? (1 - easeOutCubic(trans.crouchAge)) * 11 * strength : 0
+  const standUpDip = !fighter.crouching ? (1 - easeOutCubic(trans.crouchAge)) * 12 * strength : 0
   const landingDip = fighter.landing > 0
-    ? easeOutCubic(fighter.landing / footProfile.landing.ticks) * (footProfile.landing.compression * 68) * strength
+    ? easeOutCubic(fighter.landing / footProfile.landing.ticks) * (footProfile.landing.compression * 74) * strength
+    : 0
+  const landingPitch = fighter.landing > 0
+    ? easeOutCubic(fighter.landing / footProfile.landing.ticks) * .045 * strength
     : 0
   return {
     pose: base.pose,
-    lean: base.lean * .4,
+    lean: 0,
     tilt: 0,
     height: 1,
     width: 1,
@@ -462,8 +653,50 @@ export function computeFighterMotion(
     hitShakeY,
     rig: {
       hipShiftX: stance.hipShiftX,
-      kneeDrop: stance.kneeDrop + landingDip + standUpDip,
-      upperPitch: stance.upperPitch,
+      kneeDrop: stance.kneeDrop + landingDip + standUpDip + turnDip,
+      upperPitch: stance.upperPitch + landingPitch,
+      legSwing: 0,
+      breathY: stance.breathY ?? 0,
+      turnScaleX,
+    },
+  }
+}
+
+/**
+ * Computes fluid, lifelike fighter motion across all states by feeding anatomical targets
+ * through a per-slot critically-damped 2nd-order human inertia spring (100% cosmetic — zero input delay).
+ */
+export function computeFighterMotion(
+  fighter: Fighter,
+  timeSeconds: number,
+  fraction: number,
+  reduced: boolean,
+  hitstop: number,
+  phaseOffset = 0,
+  slot = 'p',
+  dtSeconds = 1 / 60,
+): FighterTransform {
+  const { state, jumped } = sampleTransitions(slot, fighter, timeSeconds, dtSeconds)
+  const target = computeTargetMotion(fighter, timeSeconds, fraction, reduced, hitstop, phaseOffset, state)
+
+  if (jumped || reduced) {
+    snapSlot(state, target, fighter, timeSeconds)
+    return target
+  }
+
+  const omega = springOmegaFor(target.pose, fighter)
+  return {
+    ...target,
+    offset: stepSpring(state.offset, target.offset, omega, dtSeconds),
+    tilt: stepSpring(state.tilt, target.tilt, omega, dtSeconds),
+    liftOffset: stepSpring(state.liftOffset, target.liftOffset, omega, dtSeconds),
+    rig: {
+      hipShiftX: stepSpring(state.hipShiftX, target.rig.hipShiftX, omega, dtSeconds),
+      kneeDrop: stepSpring(state.kneeDrop, target.rig.kneeDrop, omega, dtSeconds),
+      upperPitch: stepSpring(state.upperPitch, target.rig.upperPitch, omega, dtSeconds),
+      legSwing: stepSpring(state.legSwing, target.rig.legSwing ?? 0, omega, dtSeconds),
+      breathY: target.rig.breathY ?? 0,
+      turnScaleX: target.rig.turnScaleX ?? 1,
     },
   }
 }
@@ -541,7 +774,7 @@ export function updateAndDrawFighterDust(
   if (round.elapsed < lastRoundElapsed) {
     dustPool.length = 0
     lastSnapshots.clear()
-    transitions.clear()
+    slotStates.clear()
   }
   lastRoundElapsed = round.elapsed
   if (reduced) {

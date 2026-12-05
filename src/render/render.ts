@@ -74,15 +74,27 @@ function drawCharacter(
     ? { ...fighter, x: fighter.x + hitShakeX, lift: fighter.lift - hitShakeY }
     : fighter
 
-  // Subtle Tekken-style speed-trail afterimages during fast dash bursts.
-  if (!ghost && !reduced && fighter.dash && fighter.dash.age >= 2 && fighter.dash.age <= fighter.dash.duration - 2) {
-    const dir = fighter.dash.direction
-    for (const [step, alpha] of [[18, .22], [34, .11]] as const) {
+  // Subtle speed-trail afterimages during fast dash bursts, acrobatic vaults, and lunging active strikes.
+  if (!ghost && !reduced) {
+    if (fighter.dash && fighter.dash.age >= 2 && fighter.dash.age <= fighter.dash.duration - 2) {
+      const dir = fighter.dash.direction
+      for (const [step, alpha] of [[18, .22], [34, .11]] as const) {
+        ctx.save()
+        ctx.globalAlpha *= alpha
+        drawKomiksFighter(
+          ctx, { ...positioned, x: positioned.x - dir * step }, pose, false, figureScale,
+          lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig,
+        )
+        ctx.restore()
+      }
+    } else if (fighter.attack && (fighter.attack.move.vault || (pose === 'strike' && Math.abs(fighter.attack.move.travel ?? 0) >= 42))) {
+      const travelSign = (fighter.attack.move.travel ?? 0) < 0 ? -fighter.facing : fighter.facing
+      const liftTrail = fighter.attack.move.vault && fighter.lift > 10 ? 8 : 0
       ctx.save()
-      ctx.globalAlpha *= alpha
+      ctx.globalAlpha *= .15
       drawKomiksFighter(
-        ctx, { ...positioned, x: positioned.x - dir * step }, pose, false, figureScale,
-        lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig,
+        ctx, { ...positioned, x: positioned.x - travelSign * 16, lift: Math.max(0, positioned.lift - liftTrail) },
+        pose, false, figureScale, lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig,
       )
       ctx.restore()
     }
