@@ -131,7 +131,7 @@ export const fighters: Record<FighterName, {
   },
   Kiko: {
     width: 54, height: 122, speed: 4.3, dashSpeed: 12.2, strideLength: 49, jumpSpeed: 17.1, airSpeed: 7.6,
-    color: '#5e9e8b', role: 'Ferryman · Paddle & net zoner', quote: 'Hindi ka makakatawid nang walang pahintulot.',
+    color: '#5ea3b6', role: 'Ferryman · Paddle & net zoner', quote: 'Hindi ka makakatawid nang walang pahintulot.',
     moves: {
       light: { name: 'Oar Tap', guard: 'mid', startup: 7, active: 3, recovery: 15, reach: 110, damage: 7, combo: 'forward', hitStun: 19 },
       low: { name: 'River Skim', guard: 'low', startup: 12, active: 3, recovery: 17, reach: 126, damage: 10 },

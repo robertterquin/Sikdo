@@ -168,11 +168,11 @@ kbd {
 .health[data-fighter="Sela"] { --meter-color: #8bb6a5; --portrait-ground: #495f58; }
 .health[data-fighter="Simo"] { --meter-color: #dcb477; --portrait-ground: #6f593e; }
 .health[data-fighter="Ines"] { --meter-color: #cba3c9; --portrait-ground: #65505f; }
-.health[data-fighter="Belen"] { --meter-color: #c97848; --portrait-ground: #684938; }
-.health[data-fighter="Kiko"] { --meter-color: #5e9e8b; --portrait-ground: #3e5c57; }
-.health[data-fighter="Mina"] { --meter-color: #93a96e; --portrait-ground: #4d5a42; }
-.health[data-fighter="Aris"] { --meter-color: #b97580; --portrait-ground: #5c4149; }
-.health[data-fighter="Tala"] { --meter-color: #d4b16a; --portrait-ground: #5a563d; }
+.health[data-fighter="Belen"] { --meter-color: #c97848; --portrait-ground: #523e36; }
+.health[data-fighter="Kiko"] { --meter-color: #5ea3b6; --portrait-ground: #2e4c59; }
+.health[data-fighter="Mina"] { --meter-color: #93a96e; --portrait-ground: #48563f; }
+.health[data-fighter="Aris"] { --meter-color: #b97580; --portrait-ground: #3d4554; }
+.health[data-fighter="Tala"] { --meter-color: #d4b16a; --portrait-ground: #425449; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
 [data-fighter="Belen"] { --painted-portrait: url("../assets/fighters/belen-portrait.webp") center top / cover no-repeat; }
@@ -863,11 +863,11 @@ kbd {
 .fighter-select button[data-fighter="Sela"] { --portrait-ground: #495f58; }
 .fighter-select button[data-fighter="Simo"] { --portrait-ground: #6f593e; }
 .fighter-select button[data-fighter="Ines"] { --portrait-ground: #65505f; }
-.fighter-select button[data-fighter="Belen"] { --portrait-ground: #684938; }
-.fighter-select button[data-fighter="Kiko"] { --portrait-ground: #3e5c57; }
-.fighter-select button[data-fighter="Mina"] { --portrait-ground: #4d5a42; }
-.fighter-select button[data-fighter="Aris"] { --portrait-ground: #5c4149; }
-.fighter-select button[data-fighter="Tala"] { --portrait-ground: #5a563d; }
+.fighter-select button[data-fighter="Belen"] { --portrait-ground: #523e36; }
+.fighter-select button[data-fighter="Kiko"] { --portrait-ground: #2e4c59; }
+.fighter-select button[data-fighter="Mina"] { --portrait-ground: #48563f; }
+.fighter-select button[data-fighter="Aris"] { --portrait-ground: #3d4554; }
+.fighter-select button[data-fighter="Tala"] { --portrait-ground: #425449; }
 .fighter-tile-art {
   position: absolute;
   inset: 0;
