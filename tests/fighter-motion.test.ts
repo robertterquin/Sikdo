@@ -175,5 +175,19 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
       expect(footCenter).toBeGreaterThan(x)
       expect(footCenter).toBeLessThan(right)
     }
+
+    const selaWalk = getMultiFrameClip('Sela', 'walk')
+    expect(selaWalk).toBeDefined()
+    expect(selaWalk!.url).toBeTruthy()
+    expect(selaWalk!.mode).toBe('stride')
+    expect(selaWalk!.rate).toBe(fighters.Sela.strideLength * 2)
+    expect(selaWalk!.frames.length).toBe(6)
+    expect(selaWalk!.scaleHeight).toBeGreaterThan(350)
+    for (const [x, y, right, bottom, footCenter] of selaWalk!.frames) {
+      expect(right).toBeGreaterThan(x)
+      expect(bottom).toBeGreaterThan(y)
+      expect(footCenter).toBeGreaterThan(x)
+      expect(footCenter).toBeLessThan(right)
+    }
   })
 })

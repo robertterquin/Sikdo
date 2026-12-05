@@ -9,6 +9,7 @@ import dangalUrl from '../assets/fighters/dangal-komiks.webp'
 import liraShowcaseUrl from '../assets/fighters/lira-showcase.webp'
 import dangalShowcaseUrl from '../assets/fighters/dangal-showcase.webp'
 import selaUrl from '../assets/fighters/sela-komiks.webp'
+import selaWalkUrl from '../assets/fighters/sela-walk.webp'
 import simoUrl from '../assets/fighters/simo-komiks.webp'
 import inesUrl from '../assets/fighters/ines-komiks.webp'
 import selaShowcaseUrl from '../assets/fighters/sela-showcase.webp'
@@ -267,6 +268,22 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       mode: 'stride',
       rate: 94,
       scaleHeight: 348,
+    },
+  },
+  Sela: {
+    walk: {
+      url: selaWalkUrl,
+      frames: [
+        [8, 20, 300, 409, 156],
+        [308, 39, 545, 409, 416],
+        [553, 9, 714, 409, 642],
+        [722, 15, 965, 409, 848],
+        [973, 35, 1217, 409, 1090],
+        [1225, 8, 1390, 409, 1310],
+      ],
+      mode: 'stride',
+      rate: 88,
+      scaleHeight: 392,
     },
   },
 }
