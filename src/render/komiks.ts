@@ -3,6 +3,8 @@ import { fighters, type FighterName, type GuardType } from '../game/moves'
 import type { Pose } from './art'
 import { ZERO_RIG, type StanceRig } from './fighter-motion'
 import liraUrl from '../assets/fighters/lira-komiks.webp'
+import liraIdleUrl from '../assets/fighters/lira-idle.webp'
+import liraWalkUrl from '../assets/fighters/lira-walk.webp'
 import dangalUrl from '../assets/fighters/dangal-komiks.webp'
 import liraShowcaseUrl from '../assets/fighters/lira-showcase.webp'
 import dangalShowcaseUrl from '../assets/fighters/dangal-showcase.webp'
@@ -28,14 +30,17 @@ export type Frame = [left: number, top: number, right: number, bottom: number, f
 export type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
 
 export type MultiFrameClip = {
-  /** Image sheet containing the animation frames (loaded lazily via Vite asset URL). */
-  sheet: HTMLImageElement
+  /** Image sheet containing the animation frames (HTMLImageElement or lazy Vite asset URL). */
+  sheet?: HTMLImageElement | null
+  url?: string
   /** Ordered frames [left, top, right, bottom, footCenter] in source sheet pixels. */
   frames: readonly Frame[]
   /** Playback cadence: time-driven FPS for idle/stance loops, or stride-driven distance sync for walk cycles. */
   mode: 'time' | 'stride'
   /** Frames per second when mode === 'time', or full cycle distance in arena pixels when mode === 'stride'. */
   rate: number
+  /** Reference body height in source pixels so tall upright weapons never shrink the fighter relative to base komiks art. */
+  scaleHeight?: number
 }
 
 export type ClipSlot = 'idle' | 'walk'
@@ -234,7 +239,41 @@ const spritePadding = 3
  * Drop in new sheets here once generated; fighters without a registered clip fall back cleanly
  * to their single-frame komiks keyframe with zero distortion.
  */
-const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, MultiFrameClip>>>> = {}
+const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, MultiFrameClip>>>> = {
+  Lira: {
+    idle: {
+      url: liraIdleUrl,
+      frames: [
+        [8, 9, 325, 382, 166],
+        [333, 24, 648, 382, 490],
+        [656, 45, 958, 384, 806],
+        [966, 21, 1295, 382, 1130],
+        [1303, 8, 1633, 382, 1468],
+        [1641, 8, 1969, 382, 1804],
+      ],
+      mode: 'time',
+      rate: 6.5,
+      scaleHeight: 354,
+    },
+    walk: {
+      url: liraWalkUrl,
+      frames: [
+        [8, 20, 272, 368, 127],
+        [280, 43, 526, 368, 386],
+        [534, 21, 777, 368, 623],
+        [785, 15, 1042, 368, 883],
+        [1050, 8, 1346, 368, 1177],
+      ],
+      mode: 'stride',
+      rate: 94,
+      scaleHeight: 348,
+    },
+  },
+}
+
+export function getMultiFrameClip(name: FighterName, slot: ClipSlot): MultiFrameClip | undefined {
+  return multiFrameClips[name]?.[slot]
+}
 
 export function registerMultiFrameClip(name: FighterName, slot: ClipSlot, clip: MultiFrameClip) {
   multiFrameClips[name] ??= {}
@@ -271,11 +310,11 @@ function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: 
   const registry = multiFrameClips[fighter.name]
   if (!registry) return null
 
-  const walking = fighter.walking && fighter.footwork?.phase === 'gait' && (pose === 'ready' || pose === 'step')
+  const walking = fighter.walking && !fighter.dash && !fighter.attack && fighter.lift === 0 && (pose === 'ready' || pose === 'step')
   if (walking && registry.walk && registry.walk.frames.length > 1) {
     return { clip: registry.walk, slot: 'walk' }
   }
-  const standingIdle = pose === 'ready' && !fighter.walking && !fighter.dash && !fighter.attack && fighter.lift === 0
+  const standingIdle = pose === 'ready' && !fighter.walking && !fighter.dash && !fighter.attack && fighter.lift === 0 && fighter.landing === 0
   if (standingIdle && registry.idle && registry.idle.frames.length > 1) {
     return { clip: registry.idle, slot: 'idle' }
   }
@@ -433,8 +472,13 @@ export function drawKomiksShowcase(
 ) {
   const { url, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
   const image = loadArt(url)
-  // Warm the combat sheet while the fighter is on the selection or face-off screen.
-  if (!ghost) loadArt(sheets[fighter.name])
+  // Warm multi-frame animation sheets while on selection / face-off screen.
+  if (!ghost) {
+    loadArt(sheets[fighter.name])
+    const clips = multiFrameClips[fighter.name]
+    if (clips?.walk?.url) loadArt(clips.walk.url)
+    if (clips?.idle?.url) loadArt(clips.idle.url)
+  }
   if (!image || !image.complete || !image.naturalWidth) return false
 
   // Match the sprite's stage height and foot anchor when loading the larger illustration.
@@ -508,17 +552,26 @@ export function drawKomiksFighter(
   ctx.transform(widthScale, 0, lean, heightScale, offset, 0)
   ctx.scale(fighter.facing, 1)
 
+  // Preload sibling walk/idle strips even if the player jumped straight into a round.
+  const fighterClips = multiFrameClips[fighter.name]
+  if (!ghost && fighterClips) {
+    if (fighterClips.idle?.url) loadArt(fighterClips.idle.url)
+    if (fighterClips.walk?.url) loadArt(fighterClips.walk.url)
+  }
+
   const clipMatch = !ghost ? activeClipFor(fighter, pose, reduced) : null
-  if (clipMatch && clipMatch.clip.sheet.complete && clipMatch.clip.sheet.naturalWidth) {
+  const clipSheet = clipMatch ? (clipMatch.clip.sheet ?? (clipMatch.clip.url ? loadArt(clipMatch.clip.url) : null)) : null
+  if (clipMatch && clipSheet && clipSheet.complete && clipSheet.naturalWidth) {
     const { clip, slot } = clipMatch
     const walkDistance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
     const walkingBackward = slot === 'walk' && Boolean(fighter.footwork && fighter.footwork.direction !== fighter.facing)
     const idx = selectClipFrameIndex(
       clip.frames.length, clip.mode, clip.rate, timeSeconds, walkDistance, phaseOffset, walkingBackward,
     )
-    const clipRef = clip.frames[0]
-    const clipScale = fighters[fighter.name].height / (clipRef[3] - clipRef[1]) * figureScale
-    drawSingleFrame(clip.sheet, clip.frames[idx], clipScale, ZERO_RIG)
+    const refHeight = clip.scaleHeight ?? (clip.frames[0][3] - clip.frames[0][1])
+    const clipScale = fighters[fighter.name].height / refHeight * figureScale
+    const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
+    drawSingleFrame(clipSheet, clip.frames[idx], clipScale, clipRig)
   } else {
     const primaryFrame = fighterFrames[spriteFor(fighter, pose)]
     drawSingleFrame(baseSheet, primaryFrame, baseScale, rig)

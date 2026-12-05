@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster } from '../src/game/moves'
 import { computeFighterMotion, impactCameraShake, resetMotionSprings, stepSpring } from '../src/render/fighter-motion'
-import { selectClipFrameIndex, spriteFor } from '../src/render/komiks'
+import { getMultiFrameClip, selectClipFrameIndex, spriteFor } from '../src/render/komiks'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
   it.each(roster)('gives %s natural planted-foot knee flex and front-to-back weight transfer while standing', name => {
@@ -145,5 +145,35 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     for (let i = 0; i < 12; i++) stepRound(round, { ...idleInput, move: 1 })
     const walking = computeFighterMotion(round.player, 2.5, 1, false, 0, 0, 'walk-test', 1 / 60)
     expect(Math.abs(walking.rig.legSwing ?? 0)).toBeGreaterThan(0.5)
+  })
+
+  it('registers valid hand-drawn multi-frame idle and walk clips for Lira', () => {
+    const idle = getMultiFrameClip('Lira', 'idle')
+    const walk = getMultiFrameClip('Lira', 'walk')
+
+    expect(idle).toBeDefined()
+    expect(idle!.url).toBeTruthy()
+    expect(idle!.mode).toBe('time')
+    expect(idle!.frames.length).toBe(6)
+    expect(idle!.scaleHeight).toBeGreaterThan(300)
+    for (const [x, y, right, bottom, footCenter] of idle!.frames) {
+      expect(right).toBeGreaterThan(x)
+      expect(bottom).toBeGreaterThan(y)
+      expect(footCenter).toBeGreaterThan(x)
+      expect(footCenter).toBeLessThan(right)
+    }
+
+    expect(walk).toBeDefined()
+    expect(walk!.url).toBeTruthy()
+    expect(walk!.mode).toBe('stride')
+    expect(walk!.rate).toBe(fighters.Lira.strideLength * 2)
+    expect(walk!.frames.length).toBe(5)
+    expect(walk!.scaleHeight).toBeGreaterThan(300)
+    for (const [x, y, right, bottom, footCenter] of walk!.frames) {
+      expect(right).toBeGreaterThan(x)
+      expect(bottom).toBeGreaterThan(y)
+      expect(footCenter).toBeGreaterThan(x)
+      expect(footCenter).toBeLessThan(right)
+    }
   })
 })
