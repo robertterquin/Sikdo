@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { roster } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
-import { computeCombatFlash, computeFighterShadow, computeLocalRimVector, stageLightingProfiles } from '../src/render/stage-lighting'
+import { computeCombatFlash, computeFighterShadow, computeLocalRimVector, mirrorMatchPaletteFor, stageLightingProfiles } from '../src/render/stage-lighting'
 
 describe('stage lighting & grounded fighter shadows', () => {
   it('defines a complete lighting profile for every stage', () => {
@@ -66,5 +67,15 @@ describe('stage lighting & grounded fighter shadows', () => {
     const activeParry = computeCombatFlash(null, 4, false)
     expect(activeParry?.mode).toBe('rim')
     expect(activeParry?.color).toBe('#ffe8a3')
+  })
+
+  it('defines a distinct komiks ink-wash alternate mirror palette for every fighter', () => {
+    for (const name of roster) {
+      const palette = mirrorMatchPaletteFor(name)
+      expect(palette.washColor).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(palette.rimAccent).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(palette.washAlpha).toBeGreaterThanOrEqual(.35)
+      expect(palette.washAlpha).toBeLessThanOrEqual(.5)
+    }
   })
 })

@@ -70,6 +70,7 @@ function drawCharacter(
   slot = 'p',
   dtSeconds = 1 / 60,
   stage?: StageId,
+  alternatePalette = false,
 ) {
   const motion = computeFighterMotion(fighter, timeSeconds, fraction, reduced, hitstop, phaseOffset, slot, dtSeconds)
   const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, rig } = motion
@@ -86,7 +87,7 @@ function drawCharacter(
         ctx.globalAlpha *= alpha
         drawKomiksFighter(
           ctx, { ...positioned, x: positioned.x - dir * step }, pose, false, figureScale,
-          lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage,
+          lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette,
         )
         ctx.restore()
       }
@@ -97,7 +98,7 @@ function drawCharacter(
       ctx.globalAlpha *= .15
       drawKomiksFighter(
         ctx, { ...positioned, x: positioned.x - travelSign * 16, lift: Math.max(0, positioned.lift - liftTrail) },
-        pose, false, figureScale, lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage,
+        pose, false, figureScale, lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette,
       )
       ctx.restore()
     }
@@ -105,7 +106,7 @@ function drawCharacter(
 
   if (drawKomiksFighter(
     ctx, positioned, pose, ghost, figureScale,
-    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage,
+    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette,
   )) return
 
   const art = fallbackArt(ctx)
@@ -453,7 +454,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
   ctx.save()
   if (roster && !options.reduced) {
-    const { zoom: baseZoom, left, top } = duelCamera(roster[0].x, roster[1].x)
+    const { zoom: baseZoom, left, top } = duelCamera(roster[0].fighter.x, roster[1].fighter.x)
     const koEase = options.koProgress ? 1 - (1 - Math.min(1, options.koProgress)) ** 3 : 0
     const zoom = baseZoom * (1 + koEase * .065)
     const cx = left + camera.width / (2 * baseZoom)
@@ -533,34 +534,41 @@ function drawShowcase(
   }
 }
 
-function renderFighters(round: Round, options: RenderOptions) {
-  return [round.player, round.opponent].map((fighter, index) => {
-    if (!options.motion || options.hitboxes) return fighter
+type SlottedFighter = { fighter: Fighter; slot: 'p' | 'o' }
+
+function renderFighters(round: Round, options: RenderOptions): SlottedFighter[] {
+  return ([round.player, round.opponent] as const).map((fighter, index): SlottedFighter => {
+    const slot: 'p' | 'o' = index === 0 ? 'p' : 'o'
+    if (!options.motion || options.hitboxes) return { fighter, slot }
     const { previous, progress } = options.motion
     const sample = previous[index]
     return {
-      ...fighter,
-      x: sample.x + (fighter.x - sample.x) * progress,
-      lift: sample.lift + (fighter.lift - sample.lift) * progress,
-      velocity: sample.lift === 0 ? fighter.velocity : sample.velocity + (fighter.velocity - sample.velocity) * progress,
-      stride: sample.stride + (fighter.stride - sample.stride) * progress,
+      slot,
+      fighter: {
+        ...fighter,
+        x: sample.x + (fighter.x - sample.x) * progress,
+        lift: sample.lift + (fighter.lift - sample.lift) * progress,
+        velocity: sample.lift === 0 ? fighter.velocity : sample.velocity + (fighter.velocity - sample.velocity) * progress,
+        stride: sample.stride + (fighter.stride - sample.stride) * progress,
+      },
     }
-  }).sort((a, b) => a.lift - b.lift)
+  }).sort((a, b) => a.fighter.lift - b.fighter.lift)
 }
 
 function drawCombatants(
   ctx: CanvasRenderingContext2D,
   round: Round,
-  roster: Fighter[],
+  roster: SlottedFighter[],
   options: RenderOptions,
   timeSeconds: number,
   dtSeconds: number,
 ) {
+  const mirrorMatch = round.player.name === round.opponent.name
   for (const edge of [arena.left, arena.right]) {
     line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
   }
 
-  for (const fighter of roster) {
+  for (const { fighter } of roster) {
     const echo = fighter.echo
     const x = echoPosition(fighter)
     if (!echo || x === null) continue
@@ -580,9 +588,10 @@ function drawCombatants(
 
   updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced)
 
-  for (const fighter of roster) {
-    const isPlayer = fighter.name === round.player.name
+  for (const { fighter, slot } of roster) {
+    const isPlayer = slot === 'p'
     const phaseOffset = isPlayer ? 0 : 2.15
+    const alternatePalette = mirrorMatch && !isPlayer
     // Two-layer grounded shadow: directional stage cast shadow + crisp heel-contact anchor.
     const shadow = computeFighterShadow(
       options.stage,
@@ -622,12 +631,12 @@ function drawCombatants(
     drawCharacter(
       ctx, fighter, false, duelFighterScale,
       options.motion?.progress ?? 1, options.reduced, timeSeconds, round.hitstop, phaseOffset,
-      isPlayer ? 'p' : 'o', dtSeconds, options.stage,
+      slot, dtSeconds, options.stage, alternatePalette,
     )
     drawStrikeArc(ctx, fighter, duelFighterScale, options.motion?.progress ?? 1, options.reduced)
     effects(ctx, fighter, options.reduced)
   }
-  for (const fighter of roster) {
+  for (const { fighter } of roster) {
     if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.reduced)
   }
   if (round.clash) {
@@ -701,7 +710,7 @@ function drawCombatants(
     ctx.lineWidth = 1.5
     ctx.strokeRect(x, y, width, height)
   }
-  for (const fighter of roster) {
+  for (const { fighter } of roster) {
     drawBox(hurtbox(fighter), '#a0fff638', '#b2eee6')
     if (fighter.attack && !fighter.attack.move.projectile && attackPhase(fighter.attack) === 'active') {
       drawBox(strikeZone(fighter.name, fighter.x, fighter.attack, fighter.lift), '#ffb26b58', '#ffe19c')

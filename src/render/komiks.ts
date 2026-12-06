@@ -3,7 +3,7 @@ import { fighters, type FighterName, type GuardType } from '../game/moves'
 import type { StageId } from '../game/stages'
 import type { Pose } from './art'
 import { ZERO_RIG, type StanceRig } from './fighter-motion'
-import { computeCombatFlash, computeLocalRimVector, stageLightingProfiles, type CombatFlashSpec } from './stage-lighting'
+import { computeCombatFlash, computeLocalRimVector, mirrorMatchPaletteFor, stageLightingProfiles, type CombatFlashSpec } from './stage-lighting'
 import liraUrl from '../assets/fighters/lira-komiks.webp'
 import liraIdleUrl from '../assets/fighters/lira-idle.webp'
 import liraWalkUrl from '../assets/fighters/lira-walk.webp'
@@ -488,19 +488,21 @@ function buildCombatFlashCanvas(
  */
 function shadeStageSprite(
   sheet: HTMLImageElement,
+  fighterName: FighterName,
   stage: StageId,
   facing: 1 | -1,
   sx: number,
   sy: number,
   w: number,
   h: number,
+  alternatePalette = false,
 ) {
   if (typeof document === 'undefined') return null
   if (litFramesStage !== stage) {
     litFrames.clear()
     litFramesStage = stage
   }
-  const key = `${facing}:${sx},${sy},${w},${h}:${sheet.src}`
+  const key = `${alternatePalette ? '2:' : '1:'}${facing}:${sx},${sy},${w},${h}:${sheet.src}`
   const cached = litFrames.get(key)
   if (cached) return cached
 
@@ -517,6 +519,7 @@ function shadeStageSprite(
   if (!outCtx || !fxCtx) return null
 
   const profile = stageLightingProfiles[stage]
+  const mirror = alternatePalette ? mirrorMatchPaletteFor(fighterName) : null
   outCtx.imageSmoothingEnabled = true
   outCtx.imageSmoothingQuality = 'high'
   fxCtx.imageSmoothingEnabled = true
@@ -544,6 +547,22 @@ function shadeStageSprite(
   outCtx.globalAlpha = 1
   outCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
 
+  // 2b. Optional mirror-match P2 komiks ink-wash colorway (shifts clothing hue while preserving luminance & deep ink).
+  if (mirror) {
+    fxCtx.globalCompositeOperation = 'source-over'
+    fxCtx.clearRect(0, 0, outW, outH)
+    fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
+    fxCtx.globalCompositeOperation = 'source-in'
+    fxCtx.fillStyle = mirror.washColor
+    fxCtx.fillRect(0, 0, outW, outH)
+
+    outCtx.save()
+    outCtx.globalCompositeOperation = 'color'
+    outCtx.globalAlpha = mirror.washAlpha
+    outCtx.drawImage(scratch, 0, 0)
+    outCtx.restore()
+  }
+
   // 3. Stage-matched ambient grading clipped strictly to sprite alpha.
   fxCtx.globalCompositeOperation = 'source-over'
   fxCtx.clearRect(0, 0, outW, outH)
@@ -563,7 +582,7 @@ function shadeStageSprite(
   fxCtx.clearRect(0, 0, outW, outH)
   fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
   fxCtx.globalCompositeOperation = 'source-in'
-  fxCtx.fillStyle = profile.rimColor
+  fxCtx.fillStyle = mirror ? mirror.rimAccent : profile.rimColor
   fxCtx.fillRect(0, 0, outW, outH)
   fxCtx.globalCompositeOperation = 'destination-out'
   fxCtx.drawImage(sheet, sx, sy, w, h, pad - rim.offsetX * resScale, pad - rim.offsetY * resScale, w, h)
@@ -574,7 +593,7 @@ function shadeStageSprite(
   outCtx.drawImage(scratch, 0, 0)
   outCtx.restore()
 
-  if (litFrames.size >= 140) litFrames.clear()
+  if (litFrames.size >= 160) litFrames.clear()
   litFrames.set(key, out)
   return out
 }
@@ -739,6 +758,7 @@ export function drawKomiksFighter(
   reduced = false,
   rig: StanceRig = ZERO_RIG,
   stage?: StageId,
+  alternatePalette = false,
 ) {
   const baseSheet = loadArt(sheets[fighter.name])
   const fighterFrames = frames[fighter.name]
@@ -782,7 +802,7 @@ export function drawKomiksFighter(
         return
       }
     } else if (stage) {
-      const lit = shadeStageSprite(sourceSheet, stage, fighter.facing, sx, sy, w, h)
+      const lit = shadeStageSprite(sourceSheet, fighter.name, stage, fighter.facing, sx, sy, w, h, alternatePalette)
       if (lit) {
         const padScaled = ((lit.width - w) * .5) * scale
         drawRiggedSprite(

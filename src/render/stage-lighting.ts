@@ -1,4 +1,5 @@
 import type { Fighter } from '../game/combat'
+import type { FighterName } from '../game/moves'
 import type { StageId } from '../game/stages'
 
 export type StageLightingProfile = {
@@ -226,4 +227,31 @@ export function computeCombatFlash(
     }
   }
   return null
+}
+
+export type MirrorPaletteSpec = {
+  /** Komiks ink-wash color tint shifting P2's colorway opposite P1's dominant palette without muddying skin or ink. */
+  washColor: string
+  /** Alpha for 'color' blend pass (preserves luminance & deep ink blacks cleanly). */
+  washAlpha: number
+  /** Subtle warm/cool accent rim override so mirror silhouettes separate instantly in scrambles. */
+  rimAccent: string
+}
+
+/** Authentic alternate komiks print colorways used for P2 whenever both players choose the same fighter. */
+export const mirrorMatchPalettes: Record<FighterName, MirrorPaletteSpec> = {
+  Lira: { washColor: '#b84a3c', washAlpha: .40, rimAccent: '#ffd4a6' },
+  Dangal: { washColor: '#2e648c', washAlpha: .44, rimAccent: '#bce0f2' },
+  Sela: { washColor: '#b36238', washAlpha: .40, rimAccent: '#ffd8a8' },
+  Simo: { washColor: '#356a7c', washAlpha: .44, rimAccent: '#c4e4ec' },
+  Ines: { washColor: '#c28632', washAlpha: .40, rimAccent: '#ffe2a6' },
+  Belen: { washColor: '#a84f34', washAlpha: .40, rimAccent: '#f5c79e' },
+  Kiko: { washColor: '#b8503a', washAlpha: .42, rimAccent: '#ffd6a8' },
+  Mina: { washColor: '#4c4688', washAlpha: .42, rimAccent: '#d2ccf4' },
+  Aris: { washColor: '#2f6d60', washAlpha: .40, rimAccent: '#bee8dc' },
+  Tala: { washColor: '#385d90', washAlpha: .42, rimAccent: '#c4dcf5' },
+}
+
+export function mirrorMatchPaletteFor(name: FighterName): MirrorPaletteSpec {
+  return mirrorMatchPalettes[name]
 }
