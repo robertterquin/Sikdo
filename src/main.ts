@@ -1652,6 +1652,9 @@ function step() {
       if (trait === 'clash') {
         if (i === 0) audio.play('clash', fighter.name, true)
         triggerCallout(defenderMeter.calloutState, 'clash')
+      } else if (trait === 'throwTech') {
+        if (i === 0) audio.play('throwTech', fighter.name, true)
+        triggerCallout(defenderMeter.calloutState, 'throwTech')
       } else {
         const cue = trait === 'guardBreak' ? 'guardBreak' : trait === 'armor' ? 'armor' : kind
         audio.play(cue, kind === 'parry' || trait === 'armor' ? fighter.name : attacker.name, heavy)
