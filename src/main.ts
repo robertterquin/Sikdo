@@ -1649,26 +1649,31 @@ function step() {
     const attackerMeter = attackerIndex === 0 ? playerMeter : opponentMeter
     if (fighter.feedback && fighter.feedback !== previous.feedback) {
       const { kind, heavy, trait } = fighter.feedback
-      const cue = trait === 'guardBreak' ? 'guardBreak' : trait === 'armor' ? 'armor' : kind
-      audio.play(cue, kind === 'parry' || trait === 'armor' ? fighter.name : attacker.name, heavy)
-      if (kind === 'hit') {
-        const viaEcho = Boolean(attacker.echo && attackPhase(attacker.echo) === 'active')
-        const delta = previous.health - fighter.health
-        const dealt = delta > 0
-          ? delta
-          : viaEcho
-            ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
-            : attacker.attack?.move.damage ?? 0
-        recordComboHit(attackerMeter.comboState, dealt, viaEcho)
-        if (trait === 'counterHit' || previous.phase === 'windup') triggerCallout(attackerMeter.calloutState, 'counter')
-        else if (trait === 'pull') triggerCallout(attackerMeter.calloutState, 'pull')
-        else if (trait === 'echoGrant') triggerCallout(attackerMeter.calloutState, 'echoGrant')
-      } else if (kind === 'parry') {
-        triggerCallout(defenderMeter.calloutState, trait === 'counterStance' ? 'counterStance' : 'parry')
-      } else if (kind === 'block') {
-        if (trait === 'guardBreak') triggerCallout(attackerMeter.calloutState, 'guardBreak')
-        else if (trait === 'armor') triggerCallout(defenderMeter.calloutState, 'armor')
-        else triggerCallout(defenderMeter.calloutState, 'block')
+      if (trait === 'clash') {
+        if (i === 0) audio.play('clash', fighter.name, true)
+        triggerCallout(defenderMeter.calloutState, 'clash')
+      } else {
+        const cue = trait === 'guardBreak' ? 'guardBreak' : trait === 'armor' ? 'armor' : kind
+        audio.play(cue, kind === 'parry' || trait === 'armor' ? fighter.name : attacker.name, heavy)
+        if (kind === 'hit') {
+          const viaEcho = Boolean(attacker.echo && attackPhase(attacker.echo) === 'active')
+          const delta = previous.health - fighter.health
+          const dealt = delta > 0
+            ? delta
+            : viaEcho
+              ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
+              : attacker.attack?.move.damage ?? 0
+          recordComboHit(attackerMeter.comboState, dealt, viaEcho)
+          if (trait === 'counterHit' || previous.phase === 'windup') triggerCallout(attackerMeter.calloutState, 'counter')
+          else if (trait === 'pull') triggerCallout(attackerMeter.calloutState, 'pull')
+          else if (trait === 'echoGrant') triggerCallout(attackerMeter.calloutState, 'echoGrant')
+        } else if (kind === 'parry') {
+          triggerCallout(defenderMeter.calloutState, trait === 'counterStance' ? 'counterStance' : 'parry')
+        } else if (kind === 'block') {
+          if (trait === 'guardBreak') triggerCallout(attackerMeter.calloutState, 'guardBreak')
+          else if (trait === 'armor') triggerCallout(defenderMeter.calloutState, 'armor')
+          else triggerCallout(defenderMeter.calloutState, 'block')
+        }
       }
     }
     if (fighter.echo && fighter.echo !== previous.echo) {

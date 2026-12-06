@@ -607,6 +607,34 @@ function drawCombatants(
   for (const fighter of roster) {
     if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.reduced)
   }
+  if (round.clash) {
+    const { x, y, ticks } = round.clash
+    const progress = 1 - ticks / 14
+    const alpha = Math.max(0, 1 - progress * 1.05)
+    ctx.save()
+    ctx.globalAlpha = alpha
+    const ringRadius = 16 + progress * 44
+    ctx.strokeStyle = '#fff1be'
+    ctx.lineWidth = Math.max(1.2, 4 * (1 - progress))
+    ctx.beginPath()
+    ctx.arc(x, y, ringRadius, 0, Math.PI * 2)
+    ctx.stroke()
+    flash(ctx, x, y, '#ffd985', (1.15 - progress * .45) * duelFighterScale)
+    if (!options.reduced) {
+      for (let ray = 0; ray < 8; ray++) {
+        const angle = (ray / 8) * Math.PI * 2 + .22
+        const inner = 10 + progress * 14
+        const outer = 28 + progress * 42
+        line(
+          ctx,
+          [[x + Math.cos(angle) * inner, y + Math.sin(angle) * inner], [x + Math.cos(angle) * outer, y + Math.sin(angle) * outer]],
+          ray % 2 === 0 ? '#fff5cc' : '#e6a65d',
+          ray % 2 === 0 ? 2.6 : 1.8,
+        )
+      }
+    }
+    ctx.restore()
+  }
   if (!options.hitboxes) return
 
   const drawBox = (rect: Rect, fill: string, stroke: string) => {

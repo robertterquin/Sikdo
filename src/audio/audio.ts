@@ -346,7 +346,7 @@ export function tensionPatternStep(step: number, urgent: boolean): TensionBeat[]
   return []
 }
 
-type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'echo' | 'count' | 'fight' | 'finish' | 'step' | 'land'
+type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'echo' | 'count' | 'fight' | 'finish' | 'step' | 'land'
 
 export class FightAudio {
   effects = true
@@ -471,6 +471,12 @@ export class FightAudio {
       this.burst(1240, .09, .18, 2.4)
       this.tone(310, 220, .14, .19, 'triangle')
       this.tone(920, 740, .16, .08, 'sine')
+    } else if (cue === 'clash') {
+      // Sharp weapon-on-weapon Pingkian clack + ringing overtone
+      this.burst(2850, .065, .24, 3.2)
+      this.burst(1640, .095, .17, 2.0, .016)
+      this.tone(profile.parryTint.from * 1.12, profile.parryTint.to * .86, .22, .16, 'triangle')
+      this.tone(920, 480, .14, .13, 'sawtooth')
     } else if (cue === 'echo') {
       this.tone(205, 480, .29, .16, 'sine')
       this.tone(310, 620, .27, .07, 'triangle')
