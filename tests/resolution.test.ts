@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { artDensity, backingSize, camera, duelCamera } from '../src/render/resolution'
+import { artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, realtimeBackingSize, stepAdaptiveQuality } from '../src/render/resolution'
 
 it('renders the full 16:9 arena at its actual physical pixel size', () => {
   expect(backingSize(800, 450, 2)).toEqual({ width: 1600, height: 900 })
@@ -42,4 +42,24 @@ it('widens the view as the fighters separate or switch sides', () => {
   expect(view.left + camera.width / view.zoom).toBeGreaterThan(805)
   expect(duelCamera(805, 145)).toEqual(view)
   expect(duelCamera(90, 910)).toEqual({ zoom: 1, left: 0, top: 0 })
+})
+
+it('caps real-time backing resolution at QHD (2560x1440) and steps adaptive quality smoothly under load', () => {
+  expect(realtimeBackingSize(1920, 1080, 2, 1)).toEqual({ width: 2560, height: 1440 })
+  expect(realtimeBackingSize(1280, 720, 1, 1)).toEqual({ width: 1280, height: 720 })
+  expect(realtimeBackingSize(1920, 1080, 2, .85)).toEqual({ width: 2176, height: 1224 })
+
+  const state = createAdaptiveQuality()
+  let changed = false
+  for (let i = 0; i < 24; i++) changed = stepAdaptiveQuality(state, 28) || changed
+  expect(changed).toBe(true)
+  expect(state.scale).toBe(.85)
+
+  for (let i = 0; i < 24; i++) stepAdaptiveQuality(state, 28)
+  expect(state.scale).toBe(.75)
+
+  for (let i = 0; i < 120; i++) stepAdaptiveQuality(state, 14)
+  expect(state.scale).toBe(.85)
+  for (let i = 0; i < 120; i++) stepAdaptiveQuality(state, 14)
+  expect(state.scale).toBe(1)
 })

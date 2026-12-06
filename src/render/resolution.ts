@@ -3,6 +3,8 @@ import { arena } from '../game/combat'
 // The canvas fits the 16:9 artwork. Combat stays in arena coordinates.
 export const camera = { width: arena.width, height: arena.width * 9 / 16 }
 export const MAX_RENDER_SCALE = 5.25
+/** True QHD (2560x1440) real-time render ceiling — exceeds native stage & 2x sprite density without 4K/5K fill-rate bloat. */
+export const REALTIME_MAX_SCALE = 2.56
 
 export function duelCamera(playerX: number, opponentX: number) {
   // Leave room for wide stances and weapons as the fighters spread apart.
@@ -23,6 +25,61 @@ export function backingSize(cssWidth: number, cssHeight: number, deviceScale: nu
     width: Math.max(1, Math.round(camera.width * density)),
     height: Math.max(1, Math.round(camera.height * density)),
   }
+}
+
+/**
+ * Computes the optimal real-time canvas backing resolution:
+ * keeps full crisp Retina detail up to 2560x1440 (QHD) and applies optional adaptive qualityScale (0.75..1.0)
+ * so high-graphics rendering stays locked at 60fps even on high-DPI laptop or integrated GPUs.
+ */
+export function realtimeBackingSize(cssWidth: number, cssHeight: number, deviceScale: number, qualityScale = 1) {
+  const fit = Math.min(cssWidth / camera.width, cssHeight / camera.height)
+  const clampedScale = Math.max(.75, Math.min(1, qualityScale))
+  const density = Math.min(REALTIME_MAX_SCALE, fit * Math.min(deviceScale, 2)) * clampedScale
+  return {
+    width: Math.max(1, Math.round(camera.width * density)),
+    height: Math.max(1, Math.round(camera.height * density)),
+  }
+}
+
+export type AdaptiveQualityState = {
+  scale: number
+  slowFrames: number
+  fastFrames: number
+}
+
+export function createAdaptiveQuality(): AdaptiveQualityState {
+  return { scale: 1, slowFrames: 0, fastFrames: 0 }
+}
+
+/**
+ * Smoothly steps internal render density between 1.0 and 0.75 only after sustained slow frames,
+ * keeping all high-graphics lighting, sprites, and stage motion enabled while protecting 60fps.
+ */
+export function stepAdaptiveQuality(state: AdaptiveQualityState, frameMs: number): boolean {
+  // Ignore tab-switch spikes or paused frames
+  if (frameMs <= 0 || frameMs > 120) return false
+  if (frameMs > 23) {
+    state.slowFrames += 1
+    state.fastFrames = 0
+    if (state.slowFrames >= 24 && state.scale > .75) {
+      state.scale = state.scale > .88 ? .85 : .75
+      state.slowFrames = 0
+      return true
+    }
+  } else if (frameMs < 15.5) {
+    state.fastFrames += 1
+    state.slowFrames = 0
+    if (state.fastFrames >= 120 && state.scale < 1) {
+      state.scale = state.scale < .82 ? .85 : 1
+      state.fastFrames = 0
+      return true
+    }
+  } else {
+    state.slowFrames = Math.max(0, state.slowFrames - 1)
+    state.fastFrames = 0
+  }
+  return false
 }
 
 // Cache artwork at the next half-step so resizing does not rerender it for every pixel.

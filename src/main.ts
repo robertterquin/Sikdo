@@ -71,7 +71,7 @@ import { FightAudio, isDecisiveRound } from './audio/audio'
 import { renderVectorPortrait } from './render/art'
 import { hasKomiksArt } from './render/komiks'
 import { drawArena, type MovementSample } from './render/render'
-import { backingSize, camera } from './render/resolution'
+import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import {
   freePracticeInput,
@@ -117,6 +117,7 @@ const canvas = context
 let needsResize = true
 let pixelRatio = 0
 let triedLaunchFullscreen = false
+const adaptiveQuality = createAdaptiveQuality()
 new ResizeObserver(() => { needsResize = true }).observe(arena)
 
 function resizeArena() {
@@ -129,7 +130,7 @@ function resizeArena() {
   view.style.setProperty('--arena-width', (camera.width * fit) + 'px')
   view.style.setProperty('--arena-top', ((cssHeight - camera.height * fit) / 2) + 'px')
 
-  const { width, height } = backingSize(cssWidth, cssHeight, pixelRatio)
+  const { width, height } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, adaptiveQuality.scale)
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
   canvas.imageSmoothingEnabled = true
@@ -2374,6 +2375,9 @@ function frame(now: number) {
     lastWeatherFrame = now
     requestAnimationFrame(frame)
     return
+  }
+  if (lastWeatherFrame !== null && stepAdaptiveQuality(adaptiveQuality, now - lastWeatherFrame)) {
+    needsResize = true
   }
   if (needsResize || pixelRatio !== (window.devicePixelRatio || 1)) resizeArena()
   const rawDt = lastWeatherFrame === null ? 1 / 60 : Math.min(50, now - lastWeatherFrame) / 1000
