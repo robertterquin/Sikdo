@@ -24,6 +24,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+::selection { background: var(--gold); color: var(--ink); }
 body, h1, h2, h3, p { margin: 0; }
 body { overflow: hidden; }
 [hidden] { display: none !important; }
@@ -728,13 +729,14 @@ kbd {
   border-block: 1px solid var(--rule);
   margin-top: var(--space-6);
 }
+[data-screen="home"] .round-card { width: min(100%, 620px); }
 .difficulty-picker {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  width: min(100%, 415px);
-  margin-top: var(--space-5);
+  width: min(100%, 620px);
+  margin-top: var(--space-4);
   padding-top: var(--space-3);
   border-top: 1px solid #8e806785;
 }
@@ -754,7 +756,11 @@ kbd {
   background: #ddb37426;
   color: var(--gold);
 }
-[data-screen="home"] .round-actions { margin-top: var(--space-3); }
+[data-screen="home"] .round-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 620px);
+  margin-top: var(--space-3);
+}
 :is([data-screen="home"], [data-screen="paused"]) .round-actions button {
   min-block-size: 3.5rem;
   padding: var(--space-2) var(--space-4);
@@ -763,9 +769,26 @@ kbd {
   background: transparent;
   color: var(--paper);
   text-align: left;
-  font-size: 1.125rem;
+  font-size: 1.05rem;
 }
-:is([data-screen="home"], [data-screen="paused"]) .round-actions button:last-child { border-bottom: 0; }
+[data-screen="home"] .round-actions button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-block-size: 4.1rem;
+  padding: var(--space-2) var(--space-3);
+}
+[data-screen="home"] .round-actions button:nth-child(odd):not(:last-child) {
+  border-right: 1px solid #8e806785;
+}
+[data-screen="home"] .round-actions button:last-child {
+  grid-column: 1 / -1;
+  min-block-size: 2.75rem;
+  border-bottom: 0;
+  color: var(--muted);
+  font-size: .92rem;
+}
+[data-screen="paused"] .round-actions button:last-child { border-bottom: 0; }
 :is([data-screen="home"], [data-screen="paused"]) .round-actions button:hover,
 :is([data-screen="home"], [data-screen="paused"]) .round-actions button:first-child {
   background: #f5d6a122;
@@ -775,10 +798,11 @@ kbd {
 :is([data-screen="home"], [data-screen="paused"]) .round-actions button:first-child:hover { background: #f5d6a133; }
 [data-screen="home"] .round-actions span {
   display: block;
-  margin-top: var(--space-1);
+  margin-top: 2px;
   color: var(--muted);
-  font-size: .875rem;
+  font-size: .8rem;
   font-weight: 500;
+  line-height: 1.3;
 }
 
 /* Upgraded Fighter Portrait Grid & Arena Picker */
@@ -1446,6 +1470,9 @@ kbd {
   .fighter-select { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
   .arena-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #preview-quote { display: none; }
+  [data-screen="home"] .round-actions { grid-template-columns: 1fr; }
+  [data-screen="home"] .round-actions button:nth-child(odd):not(:last-child) { border-right: 0; }
+  [data-screen="home"] .round-actions button { min-block-size: 3.1rem; }
 }
 
 @media (max-height: 480px) and (min-aspect-ratio: 6 / 5) {
