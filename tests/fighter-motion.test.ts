@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
-import { computeFighterMotion, impactCameraShake, resetMotionSprings, stepSpring } from '../src/render/fighter-motion'
+import { computeFighterMotion, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stepSpring } from '../src/render/fighter-motion'
 import { getMultiFrameClip, selectClipFrameIndex, spriteFor } from '../src/render/komiks'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
@@ -183,5 +183,19 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
         expect(footCenter).toBeLessThan(right)
       }
     }
+  })
+
+  it('selects authentic Filipino komiks onomatopoeia words for impactful combat events', () => {
+    expect(selectKomiksImpactWord('block', 'clash', true, 'Lira')?.text).toBe('PINGKIAN!')
+    expect(selectKomiksImpactWord('block', 'throwTech', true, 'Simo')?.text).toBe('KAWALA!')
+    expect(selectKomiksImpactWord('hit', 'wallBounce', true, 'Simo')?.text).toBe('BLAG!')
+    expect(selectKomiksImpactWord('block', 'guardBreak', true, 'Belen')?.text).toBe('BASAG!')
+    expect(selectKomiksImpactWord('parry', undefined, true, 'Lira')?.text).toBe('KLANG!')
+    expect(selectKomiksImpactWord('block', 'armor', true, 'Dangal')?.text).toBe('TIGAS!')
+    expect(selectKomiksImpactWord('hit', undefined, true, 'Lira')?.text).toBe('PAK!')
+    expect(selectKomiksImpactWord('hit', undefined, true, 'Dangal')?.text).toBe('TUG!')
+    // Quiet light pokes and normal blocks stay clutter-free
+    expect(selectKomiksImpactWord('hit', undefined, false, 'Lira')).toBeNull()
+    expect(selectKomiksImpactWord('block', undefined, false, 'Lira')).toBeNull()
   })
 })

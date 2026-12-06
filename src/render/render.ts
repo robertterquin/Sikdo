@@ -7,6 +7,7 @@ import {
   drawStrikeArc,
   impactCameraShake,
   updateAndDrawFighterDust,
+  updateAndDrawKomiksImpacts,
   ZERO_RIG,
 } from './fighter-motion'
 import { artDensity, camera, duelCamera } from './resolution'
@@ -667,6 +668,7 @@ function drawCombatants(
     }
     ctx.restore()
   }
+  updateAndDrawKomiksImpacts(ctx, round, dtSeconds, options.reduced)
   if (!options.hitboxes) return
 
   const drawBox = (rect: Rect, fill: string, stroke: string) => {

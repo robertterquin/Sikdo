@@ -1,4 +1,4 @@
-import { arena, attackPhase, type Direction, type Fighter, type Round } from '../game/combat'
+import { arena, attackPhase, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, movementPose } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
 import type { Pose } from './art'
@@ -896,5 +896,165 @@ export function drawStrikeArc(
     drawRibbon(reach * .18, -98 * scale, reach * .88, 34 * scale, -.72, .26, false)
   }
 
+  ctx.restore()
+}
+
+type KomiksImpact = {
+  text: string
+  x: number
+  y: number
+  fill: string
+  size: number
+  tilt: number
+  age: number
+  life: number
+}
+
+const komiksImpacts: KomiksImpact[] = []
+let lastImpactElapsed = -1
+let lastImpactClash: Round['clash'] = null
+let lastImpactWall: Round['wallBounce'] = null
+let lastImpactResult: Round['result'] = null
+let lastPlayerFeedback: Fighter['feedback'] = null
+let lastOpponentFeedback: Fighter['feedback'] = null
+
+const HEAVY_SOUND_FIGHTERS = new Set<FighterName>(['Dangal', 'Simo', 'Belen', 'Sela'])
+
+/** Selects an authentic Filipino komiks onomatopoeia word & palette for notable combat impacts. */
+export function selectKomiksImpactWord(
+  kind: 'hit' | 'block' | 'parry',
+  trait: FeedbackTrait | undefined,
+  heavy: boolean,
+  attackerName: FighterName,
+): { text: string; fill: string; size: number } | null {
+  if (trait === 'clash') return { text: 'PINGKIAN!', fill: '#ffd985', size: 28 }
+  if (trait === 'throwTech') return { text: 'KAWALA!', fill: '#d6efe2', size: 26 }
+  if (trait === 'wallBounce') return { text: 'BLAG!', fill: '#f2b179', size: 30 }
+  if (trait === 'guardBreak') return { text: 'BASAG!', fill: '#f48e66', size: 28 }
+  if (kind === 'parry') return { text: 'KLANG!', fill: '#fff1c2', size: 27 }
+  if (trait === 'armor') return { text: 'TIGAS!', fill: '#e7bd74', size: 25 }
+  if (kind === 'hit' && (heavy || trait === 'counterHit')) {
+    return HEAVY_SOUND_FIGHTERS.has(attackerName)
+      ? { text: 'TUG!', fill: '#f2c480', size: 27 }
+      : { text: 'PAK!', fill: '#f8e6be', size: 26 }
+  }
+  return null
+}
+
+function pushKomiksImpact(text: string, x: number, y: number, fill: string, size: number, side: number) {
+  const clampedX = clamp(x, arena.left + 64, arena.right - 64)
+  const clampedY = clamp(y, 92, arena.floor - 54)
+  komiksImpacts.push({
+    text,
+    x: clampedX,
+    y: clampedY,
+    fill,
+    size,
+    tilt: (side >= 0 ? -.11 : .11) + ((komiksImpacts.length % 3) - 1) * .035,
+    age: 0,
+    life: .52,
+  })
+  if (komiksImpacts.length > 8) komiksImpacts.shift()
+}
+
+/** Updates and renders hand-inked Filipino komiks onomatopoeia bursts on canvas over combat impacts. */
+export function updateAndDrawKomiksImpacts(
+  ctx: CanvasRenderingContext2D,
+  round: Round,
+  dtSeconds: number,
+  reduced: boolean,
+) {
+  if (round.elapsed < lastImpactElapsed) {
+    komiksImpacts.length = 0
+    lastImpactClash = null
+    lastImpactWall = null
+    lastImpactResult = null
+    lastPlayerFeedback = null
+    lastOpponentFeedback = null
+  }
+  lastImpactElapsed = round.elapsed
+  if (reduced) {
+    komiksImpacts.length = 0
+    lastImpactClash = round.clash
+    lastImpactWall = round.wallBounce
+    lastImpactResult = round.result
+    lastPlayerFeedback = round.player.feedback
+    lastOpponentFeedback = round.opponent.feedback
+    return
+  }
+
+  if (round.clash && round.clash !== lastImpactClash) {
+    pushKomiksImpact('PINGKIAN!', round.clash.x, round.clash.y - 34, '#ffd985', 28, 1)
+  }
+  if (round.wallBounce && round.wallBounce !== lastImpactWall) {
+    pushKomiksImpact('BLAG!', round.wallBounce.x - round.wallBounce.side * 46, round.wallBounce.y - 24, '#f2b179', 30, -round.wallBounce.side)
+  }
+  if (round.result && round.result !== lastImpactResult && round.result.reason === 'knockout') {
+    const midX = (round.player.x + round.opponent.x) * .5
+    pushKomiksImpact('BAGSAK!', midX, arena.floor - 190, '#ffe49e', 34, 1)
+  }
+
+  const pairs: Array<[Fighter, Fighter, Fighter['feedback']]> = [
+    [round.player, round.opponent, lastPlayerFeedback],
+    [round.opponent, round.player, lastOpponentFeedback],
+  ]
+  let sawThrowTech = false
+  for (const [defender, attacker, prevFb] of pairs) {
+    const fb = defender.feedback
+    if (!fb || fb === prevFb) continue
+    if (fb.trait === 'clash' || fb.trait === 'wallBounce') continue
+    if (fb.trait === 'throwTech') {
+      if (sawThrowTech) continue
+      sawThrowTech = true
+      pushKomiksImpact('KAWALA!', (defender.x + attacker.x) * .5, arena.floor - 165, '#d6efe2', 26, defender.facing)
+      continue
+    }
+    const word = selectKomiksImpactWord(fb.kind, fb.trait, fb.heavy, attacker.name)
+    if (!word) continue
+    const x = defender.x + defender.facing * 22
+    const y = arena.floor - defender.lift - (defender.crouching ? 115 : 158)
+    pushKomiksImpact(word.text, x, y, word.fill, word.size, attacker.facing)
+  }
+
+  lastImpactClash = round.clash
+  lastImpactWall = round.wallBounce
+  lastImpactResult = round.result
+  lastPlayerFeedback = round.player.feedback
+  lastOpponentFeedback = round.opponent.feedback
+
+  if (komiksImpacts.length === 0) return
+  const stepDt = clamp(dtSeconds, 0, .05)
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  for (let i = komiksImpacts.length - 1; i >= 0; i--) {
+    const item = komiksImpacts[i]
+    item.age += stepDt
+    if (item.age >= item.life) {
+      komiksImpacts.splice(i, 1)
+      continue
+    }
+    const p = item.age / item.life
+    const pop = p < .18 ? .62 + (p / .18) * .5 : p < .34 ? 1.12 - ((p - .18) / .16) * .12 : 1
+    const alpha = p > .68 ? Math.max(0, 1 - (p - .68) / .32) : 1
+    const rise = p * 22
+
+    ctx.save()
+    ctx.globalAlpha = alpha
+    ctx.translate(item.x, item.y - rise)
+    ctx.rotate(item.tilt)
+    ctx.scale(pop, pop)
+    ctx.font = `900 italic ${item.size}px "Trebuchet MS", "Arial Narrow", Impact, sans-serif`
+    // Solid print-offset komiks ink drop shadow (zero blurry glow)
+    ctx.fillStyle = '#172834'
+    ctx.fillText(item.text, 3, 3)
+    ctx.strokeStyle = '#172834'
+    ctx.lineWidth = 5.5
+    ctx.strokeText(item.text, 0, 0)
+    ctx.fillStyle = item.fill
+    ctx.fillText(item.text, 0, 0)
+    ctx.restore()
+  }
   ctx.restore()
 }
