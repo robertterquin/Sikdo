@@ -2,6 +2,48 @@ import { createRound, type Round } from './combat'
 import type { FighterName } from './moves'
 import { DEFAULT_STAGE, type StageId } from './stages'
 
+export type FighterMatchStats = {
+  hits: number
+  damage: number
+  maxCombo: number
+  parries: number
+  counters: number
+  echoes: number
+  clashes: number
+  throwTechs: number
+}
+
+export type MatchStats = {
+  player: FighterMatchStats
+  opponent: FighterMatchStats
+}
+
+export type MatchStatEvent = 'parry' | 'counter' | 'echo' | 'clash' | 'throwTech'
+
+export function createFighterStats(): FighterMatchStats {
+  return { hits: 0, damage: 0, maxCombo: 0, parries: 0, counters: 0, echoes: 0, clashes: 0, throwTechs: 0 }
+}
+
+export function createMatchStats(): MatchStats {
+  return { player: createFighterStats(), opponent: createFighterStats() }
+}
+
+export function recordMatchHit(stats: MatchStats, side: 'player' | 'opponent', damage: number, comboCount: number) {
+  const s = stats[side]
+  s.hits += 1
+  s.damage += Math.max(0, Math.round(damage))
+  if (comboCount > s.maxCombo) s.maxCombo = comboCount
+}
+
+export function recordMatchEvent(stats: MatchStats, side: 'player' | 'opponent', event: MatchStatEvent) {
+  const s = stats[side]
+  if (event === 'parry') s.parries += 1
+  else if (event === 'counter') s.counters += 1
+  else if (event === 'echo') s.echoes += 1
+  else if (event === 'clash') s.clashes += 1
+  else if (event === 'throwTech') s.throwTechs += 1
+}
+
 export type Match = {
   stage: StageId
   round: Round
@@ -9,12 +51,19 @@ export type Match = {
   wins: Partial<Record<FighterName, number>>
   status: 'playing' | 'betweenRounds' | 'finished'
   winner: FighterName | null
+  stats: MatchStats
 }
 
 export function createMatch(fighter: FighterName, rival?: FighterName, stage: StageId = DEFAULT_STAGE): Match {
   const round = createRound(fighter, false, rival)
   return {
-    stage, round, roundNumber: 1, wins: { [round.player.name]: 0, [round.opponent.name]: 0 }, status: 'playing', winner: null,
+    stage,
+    round,
+    roundNumber: 1,
+    wins: { [round.player.name]: 0, [round.opponent.name]: 0 },
+    status: 'playing',
+    winner: null,
+    stats: createMatchStats(),
   }
 }
 

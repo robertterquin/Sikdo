@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createMatch, nextRound, scoreRound, type Match } from '../src/game/match'
+import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from '../src/game/match'
 import { freePracticeInput } from '../src/game/practice'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, type FighterName } from '../src/game/moves'
@@ -111,4 +111,34 @@ it('tracks wins and keeps both selected fighters on their sides between rounds',
   expect(match.round.player.x).toBeLessThan(match.round.opponent.x)
   endRound(match, 'Simo')
   expect(match.winner).toBe('Simo')
+})
+
+it('accumulates per-match fight highlights across rounds without resetting between rounds', () => {
+  const match = createMatch('Lira', 'Dangal')
+  recordMatchHit(match.stats, 'player', 9, 1)
+  recordMatchHit(match.stats, 'player', 14, 2)
+  recordMatchHit(match.stats, 'player', 12, 3)
+  recordMatchEvent(match.stats, 'player', 'parry')
+  recordMatchEvent(match.stats, 'player', 'echo')
+  recordMatchEvent(match.stats, 'opponent', 'counter')
+  recordMatchEvent(match.stats, 'player', 'clash')
+  recordMatchEvent(match.stats, 'opponent', 'clash')
+  recordMatchEvent(match.stats, 'player', 'throwTech')
+
+  endRound(match, 'Lira')
+  nextRound(match)
+  recordMatchHit(match.stats, 'player', 8, 1)
+
+  expect(match.stats.player).toEqual({
+    hits: 4,
+    damage: 43,
+    maxCombo: 3,
+    parries: 1,
+    counters: 0,
+    echoes: 1,
+    clashes: 1,
+    throwTechs: 1,
+  })
+  expect(match.stats.opponent.counters).toBe(1)
+  expect(match.stats.opponent.clashes).toBe(1)
 })
