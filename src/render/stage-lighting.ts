@@ -86,6 +86,29 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
   },
 }
 
+export type LocalRimVector = {
+  /** Horizontal offset in sprite-local pixels (positive = light strikes front/right of sprite). */
+  offsetX: number
+  /** Vertical offset in sprite-local pixels (negative = light strikes from above). */
+  offsetY: number
+}
+
+/**
+ * Converts a stage's world-space light direction into sprite-local rim offsets,
+ * accounting for horizontal character flip (`facing = 1 | -1`) so the lit rim
+ * always faces the arena's true sun or lantern side.
+ */
+export function computeLocalRimVector(stage: StageId, facing: 1 | -1): LocalRimVector {
+  const profile = stageLightingProfiles[stage]
+  const localDirX = profile.lightDirX * facing
+  // Clamp minimum horizontal rim so overhead stages (like Night Market lanterns) still show a crisp edge highlight.
+  const signedX = localDirX === 0 ? 0 : Math.sign(localDirX) * Math.max(.9, Math.abs(localDirX) * 2.6)
+  return {
+    offsetX: signedX,
+    offsetY: profile.rimOffsetY,
+  }
+}
+
 export type FighterShadowSpec = {
   castX: number
   castRadiusX: number

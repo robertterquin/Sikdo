@@ -69,6 +69,7 @@ function drawCharacter(
   phaseOffset = 0,
   slot = 'p',
   dtSeconds = 1 / 60,
+  stage?: StageId,
 ) {
   const motion = computeFighterMotion(fighter, timeSeconds, fraction, reduced, hitstop, phaseOffset, slot, dtSeconds)
   const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, rig } = motion
@@ -85,7 +86,7 @@ function drawCharacter(
         ctx.globalAlpha *= alpha
         drawKomiksFighter(
           ctx, { ...positioned, x: positioned.x - dir * step }, pose, false, figureScale,
-          lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig,
+          lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage,
         )
         ctx.restore()
       }
@@ -96,7 +97,7 @@ function drawCharacter(
       ctx.globalAlpha *= .15
       drawKomiksFighter(
         ctx, { ...positioned, x: positioned.x - travelSign * 16, lift: Math.max(0, positioned.lift - liftTrail) },
-        pose, false, figureScale, lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig,
+        pose, false, figureScale, lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage,
       )
       ctx.restore()
     }
@@ -104,7 +105,7 @@ function drawCharacter(
 
   if (drawKomiksFighter(
     ctx, positioned, pose, ghost, figureScale,
-    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig,
+    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage,
   )) return
 
   const art = fallbackArt(ctx)
@@ -621,7 +622,7 @@ function drawCombatants(
     drawCharacter(
       ctx, fighter, false, duelFighterScale,
       options.motion?.progress ?? 1, options.reduced, timeSeconds, round.hitstop, phaseOffset,
-      isPlayer ? 'p' : 'o', dtSeconds,
+      isPlayer ? 'p' : 'o', dtSeconds, options.stage,
     )
     drawStrikeArc(ctx, fighter, duelFighterScale, options.motion?.progress ?? 1, options.reduced)
     effects(ctx, fighter, options.reduced)
