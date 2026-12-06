@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRound, idleInput, stepRound } from '../src/game/combat'
+import { comboScaleFactor, createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters } from '../src/game/moves'
 import { cloneRound } from '../src/net/rollback'
 
@@ -124,5 +124,33 @@ describe('Phase 1 combat depth — Pingkian, Kawala, Wall-Bounce & Scaling', () 
     const snap = cloneRound(round)
     expect(snap.wallBounce).toEqual(round.wallBounce)
     expect(snap.wallBounce).not.toBe(round.wallBounce)
+  })
+
+  it('prorates extended 3+ hit combos while keeping hits 1-2 at full damage and resetting after hitstun', () => {
+    expect(comboScaleFactor(0)).toBe(1)
+    expect(comboScaleFactor(1)).toBe(1)
+    expect(comboScaleFactor(2)).toBe(.85)
+    expect(comboScaleFactor(3)).toBe(.72)
+    expect(comboScaleFactor(5)).toBe(.6)
+
+    const round = createRound('Lira', false, 'Dangal')
+    round.player.x = 460
+    round.opponent.x = 525
+    // Simulate defender already stunned on hit 2 of an ongoing combo
+    round.opponent.stun = 16
+    round.opponent.comboHits = 2
+    const heavy = fighters.Lira.moves.heavy
+    stepRound(round, { ...idleInput, attack: 'heavy' }, idleInput)
+    round.player.attack!.age = heavy.startup - 1
+    stepRound(round, idleInput, idleInput)
+
+    const expectedThirdHit = Math.max(1, Math.round(heavy.damage * .85))
+    expect(round.opponent.health).toBe(100 - expectedThirdHit)
+    expect(round.opponent.comboHits).toBe(3)
+
+    // Once hitstun & knockback fully expire, comboHits resets cleanly to 0
+    for (let t = 0; t < 40; t++) stepRound(round, idleInput, idleInput)
+    expect(round.opponent.stun).toBe(0)
+    expect(round.opponent.comboHits).toBe(0)
   })
 })

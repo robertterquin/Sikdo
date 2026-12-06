@@ -12,6 +12,14 @@ export const THROW_TECH_WINDOW = 6
 export const ATTACK_PATTERN_TICKS = 120
 export const arena = { width: 1000, height: 430, floor: 340, left: 62, right: 938 }
 
+const COMBO_SCALING = [1, 1, .85, .72, .6] as const
+
+/** Returns progressive combo damage scaling (full damage on hits 1–2, smooth proration on 3+ hit chains). */
+export function comboScaleFactor(priorHits: number): number {
+  const index = Math.max(0, Math.min(COMBO_SCALING.length - 1, Math.floor(priorHits)))
+  return COMBO_SCALING[index]
+}
+
 export type Direction = -1 | 1
 export type Rect = { x: number; y: number; width: number; height: number }
 type AttackPhase = 'windup' | 'active' | 'recovery'
@@ -75,6 +83,7 @@ export type Fighter = {
   parryLockout: number
   stun: number
   guardStun: boolean
+  comboHits: number
   throwTechReady: number
   feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait } | null
 }
@@ -99,7 +108,7 @@ export function createRound(player: FighterName, practice = false, rival = defau
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
     lateralSpeed: 0, stride: 0, landing: 0, footwork: null, dash: null,
     attack: null, bufferedAttack: null, projectile: null, thrown: null, latestStrike: null, attackPattern: null, echo: null, charge: false, parry: 0, parryLockout: 0,
-    stun: 0, guardStun: false, throwTechReady: 0, feedback: null,
+    stun: 0, guardStun: false, comboHits: 0, throwTechReady: 0, feedback: null,
   })
   const spacing = practice ? 53 : 170
   return {
@@ -245,6 +254,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   if (fighter.landing > 0) fighter.landing--
   if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
   if (fighter.stun > 0 && --fighter.stun === 0) fighter.guardStun = false
+  if (fighter.stun === 0 && !fighter.thrown) fighter.comboHits = 0
   if (fighter.parryLockout > 0) fighter.parryLockout--
   if (fighter.parry > 0) fighter.parry--
   if (fighter.throwTechReady > 0) fighter.throwTechReady--
@@ -599,6 +609,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     return
   }
 
+  const wasInCombo = (defender.stun > 0 && !defender.guardStun) || Boolean(defender.thrown)
   defender.guardStun = contact.kind === 'block'
   defender.stun = defender.guardStun ? 6 : contact.echo ? 10 : move.hitStun ?? 14
   if (defender.guardStun) {
@@ -613,8 +624,11 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   const wasCounterHit = !contact.echo && Boolean(defender.attack)
   const bonusDamage = wasCounterHit && move.counterBonus ? move.counterBonus : 0
   if (bonusDamage > 0) defender.stun += 6
+  const priorHits = wasInCombo ? defender.comboHits : 0
   const baseDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage + bonusDamage
-  defender.health = Math.max(0, defender.health - baseDamage)
+  const scaledDamage = Math.max(1, Math.round(baseDamage * comboScaleFactor(priorHits)))
+  defender.comboHits = priorHits + 1
+  defender.health = Math.max(0, defender.health - scaledDamage)
 
   let trait: FeedbackTrait | undefined
   if (bonusDamage > 0) trait = 'counterHit'
