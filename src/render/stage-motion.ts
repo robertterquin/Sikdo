@@ -2,13 +2,16 @@ import { rainLayers } from './harbor-motion'
 import {
   cloudDark,
   cloudWarm,
+  dawnSkyGlow,
   drawCanopySway,
   drawDistantBird,
   drawFeatheredPatch,
   drawWaveRegion,
   makeRng,
+  millWheelShadow,
   mistDawn,
   TAU,
+  warmLampGlow,
   windGust,
   wrap,
   type Region,
@@ -81,17 +84,18 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
   ctx.beginPath()
   ctx.rect(592, 294, 242, 82)
   ctx.clip()
-  for (let y = 296; y < 375; y += 3) {
+  ctx.globalAlpha = .65
+  for (let y = 296; y < 375; y += 6) {
     const shift = Math.sin(y * .42 - time * 2.8) * 1.8
-    ctx.globalAlpha = .65
-    ctx.drawImage(art, (592 - shift) * sx, y * sy, 242 * sx, 3 * sy, 592, y, 242, 3)
+    ctx.drawImage(art, (592 - shift) * sx, y * sy, 242 * sx, 6 * sy, 592, y, 242, 6)
   }
   ctx.restore()
   const boatBob = Math.sin(time * 1.5) * 1.5
   drawFeatheredPatch(ctx, art, 600, 314, 196, 46, 600, 314 + boatBob, 196, 46, Math.cos(time * 1.5) * .012, .5, .7, .16)
 
-  // True pendulum-swinging hanging lanterns with synced warm halos
+  // True pendulum-swinging hanging lanterns with cached patches & pre-baked warm halos
   const swingShifts: number[] = []
+  const lampGlow = warmLampGlow()
   for (const l of marketLanterns) {
     const ang = (Math.sin(time * 1.65 + l.phase) + .35 * Math.sin(time * 2.9 + l.phase)) * l.maxAng * Math.min(1.5, .65 + gust * .65)
     swingShifts.push(ang * 90)
@@ -103,12 +107,8 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
     const r = l.big ? 92 : 46
     ctx.save()
     ctx.globalCompositeOperation = 'screen'
-    const gr = ctx.createRadialGradient(cx, cy, 4, cx, cy, r)
-    gr.addColorStop(0, `rgba(255,210,126,${flicker * 1.35})`)
-    gr.addColorStop(.45, `rgba(255,172,78,${flicker * .55})`)
-    gr.addColorStop(1, 'rgba(255,150,60,0)')
-    ctx.fillStyle = gr
-    ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+    ctx.globalAlpha = flicker * 1.35
+    ctx.drawImage(lampGlow, cx - r, cy - r, r * 2, r * 2)
     ctx.restore()
   }
 
@@ -201,16 +201,11 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
   }
   ctx.restore()
 
-  // Breathing dawn light warming the central valley notch
+  // Breathing dawn light warming the central valley notch (pre-baked radial sprite)
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
-  const dawnAlpha = .08 + .045 * Math.sin(time * .45)
-  const dg = ctx.createRadialGradient(575, 195, 15, 575, 220, 260)
-  dg.addColorStop(0, `rgba(255,214,174,${dawnAlpha * 1.4})`)
-  dg.addColorStop(.6, `rgba(195,212,228,${dawnAlpha * .5})`)
-  dg.addColorStop(1, 'rgba(195,212,228,0)')
-  ctx.fillStyle = dg
-  ctx.fillRect(300, 60, 560, 320)
+  ctx.globalAlpha = (.08 + .045 * Math.sin(time * .45)) * 1.4
+  ctx.drawImage(dawnSkyGlow(), 575 - 260, 210 - 260, 520, 520)
   ctx.restore()
 
   // Multi-layer parallax valley fog rolling between mountain ridges
@@ -302,12 +297,8 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
   // Warm interior lamp glow in the left brick building's capiz window
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
-  const wgAlpha = .1 + .045 * Math.sin(time * 2.6) + .025 * Math.sin(time * 5.9)
-  const wg = ctx.createRadialGradient(88, 240, 8, 88, 240, 74)
-  wg.addColorStop(0, `rgba(255,198,108,${wgAlpha * 1.5})`)
-  wg.addColorStop(1, 'rgba(255,160,70,0)')
-  ctx.fillStyle = wg
-  ctx.fillRect(14, 165, 150, 150)
+  ctx.globalAlpha = (.1 + .045 * Math.sin(time * 2.6) + .025 * Math.sin(time * 5.9)) * 1.5
+  ctx.drawImage(warmLampGlow(), 88 - 74, 240 - 74, 148, 148)
   ctx.restore()
 
   // Swaying skyline palm crowns
@@ -321,14 +312,7 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
   ctx.clip(millWheelClip)
   ctx.translate(944, 319)
   ctx.scale(.66, 1)
-  const wheelGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, 56)
-  wheelGrad.addColorStop(0, 'rgba(42,30,22,0.78)')
-  wheelGrad.addColorStop(.75, 'rgba(34,24,18,0.62)')
-  wheelGrad.addColorStop(1, 'rgba(28,18,12,0)')
-  ctx.fillStyle = wheelGrad
-  ctx.beginPath()
-  ctx.arc(0, 0, 52, 0, TAU)
-  ctx.fill()
+  ctx.drawImage(millWheelShadow(), -56, -56, 112, 112)
 
   ctx.rotate(theta)
   for (let s = 0; s < 6; s++) {
@@ -504,16 +488,13 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   }
   ctx.restore()
 
-  // Warm breathing glow in the bahay-na-bato capiz windows
+  // Warm breathing glow in the bahay-na-bato capiz windows (pre-baked glow sprite)
+  const lampGlow = warmLampGlow()
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
-  const wGlow = .08 + .04 * Math.sin(time * 2.2)
+  ctx.globalAlpha = (.08 + .04 * Math.sin(time * 2.2)) * 1.3
   for (const [wx, wy, r] of plazaWindows) {
-    const gr = ctx.createRadialGradient(wx, wy, 4, wx, wy, r)
-    gr.addColorStop(0, `rgba(255,204,118,${wGlow * 1.3})`)
-    gr.addColorStop(1, 'rgba(255,175,90,0)')
-    ctx.fillStyle = gr
-    ctx.fillRect(wx - r, wy - r, r * 2, r * 2)
+    ctx.drawImage(lampGlow, wx - r, wy - r, r * 2, r * 2)
   }
   ctx.restore()
 
@@ -548,13 +529,10 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   for (let i = 0; i < 12; i++) {
     const lx = 85 + i * 38 + Math.sin(time * 1.05 + i * 1.1) * 13 * gust
     const ly = 432 + (i * 31) % 98 + Math.cos(time * .85 + i) * 4 * gust
-    const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 26 + (i % 3) * 9)
-    lg.addColorStop(0, `rgba(255,212,138,${.12 + .04 * Math.sin(time * 1.3 + i)})`)
-    lg.addColorStop(1, 'rgba(255,196,112,0)')
-    ctx.fillStyle = lg
-    ctx.beginPath()
-    ctx.ellipse(lx, ly, 28 + (i % 3) * 9, 8 + (i % 2) * 3, 0, 0, TAU)
-    ctx.fill()
+    const rx = 28 + (i % 3) * 9
+    const ry = 8 + (i % 2) * 3
+    ctx.globalAlpha = .12 + .04 * Math.sin(time * 1.3 + i)
+    ctx.drawImage(lampGlow, lx - rx, ly - ry, rx * 2, ry * 2)
   }
   ctx.restore()
 

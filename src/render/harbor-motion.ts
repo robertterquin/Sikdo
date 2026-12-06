@@ -1,12 +1,14 @@
 import {
   cloudDark,
   cloudWarm,
+  coolFlashGlow,
   drawCanopySway,
   drawFeatheredPatch,
   drawWaveRegion,
   makeRng,
   mistLight,
   TAU,
+  warmLampGlow,
   windGust,
   wrap,
 } from './motion-helpers'
@@ -97,26 +99,20 @@ export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImag
     ? Math.max(0, Math.sin(((boltCycle - .94) / .06) * Math.PI * 3)) * .22
     : 0
   if (flash > .01) {
-    const lg = ctx.createRadialGradient(730, 120, 15, 730, 140, 390)
-    lg.addColorStop(0, `rgba(225,238,255,${flash})`)
-    lg.addColorStop(.55, `rgba(170,196,225,${flash * .45})`)
-    lg.addColorStop(1, 'rgba(170,196,225,0)')
-    ctx.globalAlpha = 1
-    ctx.fillStyle = lg
-    ctx.fillRect(280, 0, 720, 290)
+    ctx.globalAlpha = flash
+    ctx.drawImage(coolFlashGlow(), 730 - 390, 140 - 390, 780, 780)
   }
   ctx.restore()
 
-  // Subtle warm candle/lamp breathing in the three capiz windows
+  // Subtle warm candle/lamp breathing in the three capiz windows (pre-baked glow sprite)
   const glow = .06 + .045 * Math.sin(seconds * 2.7) + .025 * Math.sin(seconds * 6.1)
+  const lampGlow = warmLampGlow()
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
+  ctx.globalAlpha = glow * 1.4
   for (const [wx, wy, ww, wh] of capizWindows) {
-    const wg = ctx.createRadialGradient(wx + ww / 2, wy + wh / 2, 8, wx + ww / 2, wy + wh / 2, ww * .95)
-    wg.addColorStop(0, `rgba(255,198,108,${glow * 1.4})`)
-    wg.addColorStop(1, 'rgba(255,170,70,0)')
-    ctx.fillStyle = wg
-    ctx.fillRect(wx - 20, wy - 20, ww + 40, wh + 40)
+    const r = ww * .95
+    ctx.drawImage(lampGlow, wx + ww * .5 - r, wy + wh * .5 - r, r * 2, r * 2)
   }
   ctx.restore()
 
@@ -128,11 +124,11 @@ export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImag
   // Upper river surface wave refraction
   ctx.save()
   ctx.clip(fullWaterClip)
-  for (let y = 340; y < 405; y += 3) {
+  ctx.globalAlpha = .55
+  for (let y = 340; y < 405; y += 6) {
     const p = (y - 340) / 65
     const shift = Math.sin(y * .45 - seconds * 2.6) * (.6 + p * 1.2) + Math.sin(y * .19 + seconds * 1.4) * .5
-    ctx.globalAlpha = .55
-    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 714 * sx, 3 * sy, 286, y, 714, 3)
+    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 714 * sx, 6 * sy, 286, y, 714, 6)
   }
   ctx.restore()
 
@@ -166,11 +162,11 @@ export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImag
   // Lower river cross-swell
   ctx.save()
   ctx.clip(lowerWaterClip)
-  for (let y = 404; y < 454; y += 3) {
+  for (let y = 404; y < 454; y += 6) {
     const depth = (y - 404) / 50
     const shift = Math.sin(y * .36 - seconds * 3.1) * (1.4 + depth * 2.6) + Math.cos(y * .21 + seconds * 1.9) * (.7 + depth)
     ctx.globalAlpha = .65 + depth * .25
-    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 620 * sx, 3 * sy, 286, y, 620, 3)
+    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 620 * sx, 6 * sy, 286, y, 620, 6)
   }
   ctx.restore()
 

@@ -47,31 +47,54 @@ let cachedMistLight: HTMLCanvasElement | undefined
 let cachedMistDawn: HTMLCanvasElement | undefined
 let cachedCloudDark: HTMLCanvasElement | undefined
 let cachedCloudWarm: HTMLCanvasElement | undefined
+let cachedWarmGlow: HTMLCanvasElement | undefined
+let cachedDawnGlow: HTMLCanvasElement | undefined
+let cachedCoolGlow: HTMLCanvasElement | undefined
+let cachedWheelShadow: HTMLCanvasElement | undefined
+
+function makeRadialGlow(stops: readonly [number, string][], size = 128) {
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  const half = size / 2
+  const grad = ctx.createRadialGradient(half, half, size * .04, half, half, half)
+  for (const [offset, color] of stops) grad.addColorStop(offset, color)
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, size, size)
+  return canvas
+}
 
 export const mistLight = () => (cachedMistLight ??= makeSoftPuff(186, 210, 212))
 export const mistDawn = () => (cachedMistDawn ??= makeSoftPuff(204, 218, 228))
 export const cloudDark = () => (cachedCloudDark ??= makeSoftPuff(42, 54, 66))
 export const cloudWarm = () => (cachedCloudWarm ??= makeSoftPuff(218, 152, 114))
+export const warmLampGlow = () => (cachedWarmGlow ??= makeRadialGlow([
+  [0, 'rgba(255,212,128,1)'],
+  [.45, 'rgba(255,176,84,0.45)'],
+  [1, 'rgba(255,155,65,0)'],
+]))
+export const dawnSkyGlow = () => (cachedDawnGlow ??= makeRadialGlow([
+  [0, 'rgba(255,214,174,1)'],
+  [.58, 'rgba(195,212,228,0.38)'],
+  [1, 'rgba(195,212,228,0)'],
+]))
+export const coolFlashGlow = () => (cachedCoolGlow ??= makeRadialGlow([
+  [0, 'rgba(225,238,255,1)'],
+  [.55, 'rgba(170,196,225,0.45)'],
+  [1, 'rgba(170,196,225,0)'],
+]))
+export const millWheelShadow = () => (cachedWheelShadow ??= makeRadialGlow([
+  [0, 'rgba(42,30,22,0.78)'],
+  [.75, 'rgba(34,24,18,0.62)'],
+  [1, 'rgba(28,18,12,0)'],
+]))
 
-let scratchCanvas: HTMLCanvasElement | undefined
-let scratchCtx: CanvasRenderingContext2D | undefined
-
-function getScratch(pw: number, ph: number) {
-  if (!scratchCanvas || !scratchCtx) {
-    scratchCanvas = document.createElement('canvas')
-    scratchCanvas.width = Math.max(512, pw)
-    scratchCanvas.height = Math.max(256, ph)
-    scratchCtx = scratchCanvas.getContext('2d')!
-  } else if (scratchCanvas.width < pw || scratchCanvas.height < ph) {
-    scratchCanvas.width = Math.max(scratchCanvas.width, pw)
-    scratchCanvas.height = Math.max(scratchCanvas.height, ph)
-  }
-  return { canvas: scratchCanvas, ctx: scratchCtx }
-}
+const featheredPatchCache = new Map<string, HTMLCanvasElement>()
 
 /**
- * Draws a transformed slice of stage art with a soft elliptical edge feather so moving elements
- * (rocking boats, pendulum lanterns) blend invisibly into the surrounding painting.
+ * Draws a transformed slice of stage art with a cached soft elliptical edge feather so moving elements
+ * (rocking boats, pendulum lanterns) blend invisibly into the painting with zero per-frame compositing cost.
  */
 export function drawFeatheredPatch(
   ctx: CanvasRenderingContext2D,
@@ -89,31 +112,39 @@ export function drawFeatheredPatch(
   pivotY = .5,
   feather = .16,
 ) {
-  const rx = img.naturalWidth / camera.width
-  const ry = img.naturalHeight / camera.height
-  const pw = Math.ceil(dw * 1.6)
-  const ph = Math.ceil(dh * 1.6)
-  const { canvas, ctx: sctx } = getScratch(pw, ph)
+  const key = `${img.src}:${sx0},${sy0},${sw},${sh},${feather}`
+  let patch = featheredPatchCache.get(key)
+  if (!patch) {
+    const rx = img.naturalWidth / camera.width
+    const ry = img.naturalHeight / camera.height
+    const pw = Math.max(2, Math.ceil(sw * 1.4))
+    const ph = Math.max(2, Math.ceil(sh * 1.4))
+    patch = document.createElement('canvas')
+    patch.width = pw
+    patch.height = ph
+    const sctx = patch.getContext('2d')!
+    sctx.globalCompositeOperation = 'source-over'
+    sctx.drawImage(img, sx0 * rx, sy0 * ry, sw * rx, sh * ry, 0, 0, pw, ph)
 
-  sctx.clearRect(0, 0, pw, ph)
-  sctx.globalCompositeOperation = 'source-over'
-  sctx.drawImage(img, sx0 * rx, sy0 * ry, sw * rx, sh * ry, 0, 0, pw, ph)
+    sctx.globalCompositeOperation = 'destination-in'
+    const gr = sctx.createRadialGradient(
+      pw / 2, ph / 2, Math.min(pw, ph) * (.5 - feather),
+      pw / 2, ph / 2, Math.max(pw, ph) * .52,
+    )
+    gr.addColorStop(0, 'rgba(0,0,0,1)')
+    gr.addColorStop(.78, 'rgba(0,0,0,0.92)')
+    gr.addColorStop(1, 'rgba(0,0,0,0)')
+    sctx.fillStyle = gr
+    sctx.fillRect(0, 0, pw, ph)
 
-  sctx.globalCompositeOperation = 'destination-in'
-  const gr = sctx.createRadialGradient(
-    pw / 2, ph / 2, Math.min(pw, ph) * (.5 - feather),
-    pw / 2, ph / 2, Math.max(pw, ph) * .52,
-  )
-  gr.addColorStop(0, 'rgba(0,0,0,1)')
-  gr.addColorStop(.78, 'rgba(0,0,0,0.92)')
-  gr.addColorStop(1, 'rgba(0,0,0,0)')
-  sctx.fillStyle = gr
-  sctx.fillRect(0, 0, pw, ph)
+    if (featheredPatchCache.size >= 40) featheredPatchCache.clear()
+    featheredPatchCache.set(key, patch)
+  }
 
   ctx.save()
   ctx.translate(dx + dw * pivotX, dy + dh * pivotY)
   if (angle) ctx.rotate(angle)
-  ctx.drawImage(canvas, 0, 0, pw, ph, -dw * pivotX, -dh * pivotY, dw, dh)
+  ctx.drawImage(patch, 0, 0, patch.width, patch.height, -dw * pivotX, -dh * pivotY, dw, dh)
   ctx.restore()
 }
 
@@ -133,7 +164,7 @@ export function drawWaveRegion(
   const [x, y, w, h] = region
   const rx = img.naturalWidth / camera.width
   const ry = img.naturalHeight / camera.height
-  const step = 4
+  const step = Math.max(7, Math.ceil(h / 10))
   for (let offset = 0; offset < h; offset += step) {
     const p = offset / h
     const env = pinTop && pinBottom
@@ -163,7 +194,7 @@ export function drawCanopySway(
   const [x, y, w, h] = region
   const rx = img.naturalWidth / camera.width
   const ry = img.naturalHeight / camera.height
-  const step = 5
+  const step = Math.max(9, Math.ceil(h / 11))
   for (let offset = 0; offset < h; offset += step) {
     const p = offset / h
     const factor = pinEdge === 'bottom' ? 1 - p : pinEdge === 'top' ? p : Math.sin(Math.PI * p)
