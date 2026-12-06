@@ -72,7 +72,7 @@ import { renderVectorPortrait } from './render/art'
 import { hasKomiksArt } from './render/komiks'
 import { drawArena, type MovementSample } from './render/render'
 import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
-import { defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
+import { buildFighterCommandList, defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import {
   freePracticeInput,
   practiceInput,
@@ -177,6 +177,8 @@ const previewBadge = get('preview-badge')
 const previewQuote = get('preview-quote')
 const previewStats = get('preview-stats')
 const previewSkills = get('preview-skills')
+const previewMovesToggle = get<HTMLButtonElement>('preview-moves-toggle')
+const previewMoveList = get('preview-movelist')
 const previewCareer = get('preview-career')
 const arenaPicker = get('arena-picker')
 const arenaPickerValue = get('arena-picker-value')
@@ -913,6 +915,7 @@ function previewFighter(fighter: FighterName) {
     makeSkillChip(formatKeyCode(keybinds.ability), profile.moves.ability.name),
     makeSkillChip(`${formatKeyCode(keybinds.crouch)}+${formatKeyCode(keybinds.ability)}`, profile.moves.special.name),
   )
+  if (!previewMoveList.hidden) renderCommandList(previewMoveList, fighter)
   const career = getFighterCareer(careerRecord, fighter)
   const hasCareer = career.wins > 0 || career.parries > 0 || career.bestSurvival > 0
   previewCareer.hidden = !hasCareer
@@ -1192,6 +1195,17 @@ function openSettings() {
   showScreen('settings')
 }
 
+function openMoveList() {
+  if (screen !== 'settings') {
+    settingsFrom = screen
+    showScreen('settings')
+  }
+  const keyboardTab = categories.find(btn => btn.getAttribute('aria-controls') === 'keyboard-panel')
+  if (keyboardTab) showSettingsCategory(keyboardTab)
+  showMoves()
+  get('move-guide').scrollIntoView({ block: 'nearest' })
+}
+
 function showSettingsCategory(active: HTMLButtonElement) {
   for (const category of categories) {
     const current = category === active
@@ -1210,26 +1224,56 @@ function closeSettings() {
   showScreen(settingsFrom)
 }
 
+function renderCommandList(target: HTMLElement, fighter: FighterName) {
+  const entries = buildFighterCommandList(fighter, currentMoveKeys()).flatMap((entry) => {
+    const dt = document.createElement('dt')
+    dt.textContent = entry.name
+    const dd = document.createElement('dd')
+    const input = document.createElement('span')
+    input.className = 'cmd-input'
+    input.textContent = entry.input
+    const cat = document.createElement('span')
+    cat.className = 'cmd-tag'
+    cat.dataset.cat = entry.category
+    cat.textContent = entry.category
+    const meta = document.createElement('span')
+    meta.className = 'cmd-meta'
+    meta.textContent = `${entry.damage} dmg · S${entry.startup}f`
+    dd.append(input, cat, meta)
+    for (const tag of entry.tags) {
+      const badge = document.createElement('span')
+      badge.className = 'cmd-tag'
+      badge.textContent = tag
+      dd.append(badge)
+    }
+    if (entry.summary) {
+      const summary = document.createElement('span')
+      summary.className = 'cmd-summary'
+      summary.textContent = entry.summary
+      dd.append(summary)
+    }
+    return [dt, dd]
+  })
+  target.replaceChildren(...entries)
+}
+
 function showMoves() {
   const activeFighter = online ? online.localFighter : selected
   const { moves } = fighters[activeFighter]
   const activeMoveKeys = currentMoveKeys()
   get('move-heading').textContent = activeFighter + '’s moves'
-  const entries = (Object.keys(activeMoveKeys) as MoveId[]).flatMap((id) => {
-    const name = document.createElement('dt')
-    const keys = document.createElement('dd')
-    name.textContent = moves[id].name
-    const move = moves[id]
-    const category = id === 'antiAir' ? 'anti-air' : move.throwDistance ? 'throw' : move.guard
-    keys.textContent = move.summary
-      ? `${activeMoveKeys[id]} · ${category} — ${move.summary}`
-      : `${activeMoveKeys[id]} · ${category}`
-    return [name, keys]
-  })
-  get('moves').replaceChildren(...entries)
+  renderCommandList(get('moves'), activeFighter)
   const followup = moves.light.combo!
-  get('combo').textContent = 'Combo · Land ' + moves.light.name + ', then press ' + activeMoveKeys[followup] + ' as it connects.'
+  get('combo').textContent = 'Target combo · Land ' + moves.light.name + ', then press ' + activeMoveKeys[followup] + ' as it connects.'
+  if (!previewMoveList.hidden) renderCommandList(previewMoveList, preview)
 }
+
+previewMovesToggle.addEventListener('click', () => {
+  const nextOpen = previewMoveList.hidden
+  previewMoveList.hidden = !nextOpen
+  previewMovesToggle.setAttribute('aria-expanded', String(nextOpen))
+  if (nextOpen) renderCommandList(previewMoveList, preview)
+})
 
 function syncControlLabels() {
   const k = {
@@ -1533,7 +1577,7 @@ function showScreen(next: Screen, focus = true) {
     showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), 'Round ' + match!.roundNumber)
   } else if (screen === 'paused') {
     showMessage(online ? 'Online menu' : 'Paused', online ? 'Match remains live while connected.' : '', [
-      ['Resume', () => showScreen(pausedFrom)], ['Settings', openSettings], goHome,
+      ['Resume', () => showScreen(pausedFrom)], ['Move list', openMoveList], ['Settings', openSettings], goHome,
     ])
   } else {
     const result = round.result!
