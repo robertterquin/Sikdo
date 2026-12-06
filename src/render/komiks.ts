@@ -437,14 +437,13 @@ const HIP_SPLIT = .68
 const ANKLE_LOCK = .93
 const LEG_STRIPS = 10
 
-function hasRigMotion(rig: StanceRig) {
+function hasBodyRigMotion(rig: StanceRig) {
   return (
     Math.abs(rig.hipShiftX) +
     Math.abs(rig.kneeDrop) +
     Math.abs(rig.upperPitch) +
     Math.abs(rig.legSwing ?? 0) +
-    Math.abs(rig.breathY ?? 0) +
-    Math.abs((rig.turnScaleX ?? 1) - 1) * 10
+    Math.abs(rig.breathY ?? 0)
   ) > .02
 }
 
@@ -469,8 +468,16 @@ function drawRiggedSprite(
   rig: StanceRig,
   scale: number,
 ) {
-  if (!hasRigMotion(rig)) {
-    ctx.drawImage(source, srcX, srcY, srcW, srcH, destX, destY, destW, destH)
+  const turnScale = rig.turnScaleX ?? 1
+  if (!hasBodyRigMotion(rig)) {
+    if (Math.abs(turnScale - 1) > .002) {
+      ctx.save()
+      ctx.scale(turnScale, 1)
+      ctx.drawImage(source, srcX, srcY, srcW, srcH, destX, destY, destW, destH)
+      ctx.restore()
+    } else {
+      ctx.drawImage(source, srcX, srcY, srcW, srcH, destX, destY, destW, destH)
+    }
     return
   }
 
@@ -478,47 +485,49 @@ function drawRiggedSprite(
   const dyHip = rig.kneeDrop * scale
   const swingPx = (rig.legSwing ?? 0) * scale
   const breathPx = (rig.breathY ?? 0) * scale
-  const turnScale = rig.turnScaleX ?? 1
-  const lowerSrcTop = srcY + srcH * HIP_SPLIT
-  const lowerSrcH = srcH * (1 - HIP_SPLIT)
-  const lowerDestTop = destY + destH * HIP_SPLIT
-  const lowerDestH = destH * (1 - HIP_SPLIT)
+  const lowerSrcTop = Math.round(srcY + srcH * HIP_SPLIT)
+  const srcBottom = srcY + srcH
+  const lowerSrcH = Math.max(1, srcBottom - lowerSrcTop)
+  const splitRatio = (lowerSrcTop - srcY) / srcH
+  const lowerDestTop = destY + destH * splitRatio
+  const lowerDestH = destH * (1 - splitRatio)
 
   ctx.save()
-  if (turnScale !== 1) ctx.scale(turnScale, 1)
+  if (Math.abs(turnScale - 1) > .002) ctx.scale(turnScale, 1)
 
-  // 1. Lower legs (hips -> knees -> shins -> feet)
-  const stripSrcH = lowerSrcH / LEG_STRIPS
-  const stripDestH = lowerDestH / LEG_STRIPS
+  // 1. Lower legs (hips -> knees -> shins -> feet), snapped to integer source rows to keep shin ink crisp.
   const legWeight = (v: number) => {
     if (v >= ANKLE_LOCK) return 0
-    if (v <= HIP_SPLIT) return 1
-    const t = (ANKLE_LOCK - v) / (ANKLE_LOCK - HIP_SPLIT)
+    if (v <= splitRatio) return 1
+    const t = (ANKLE_LOCK - v) / (ANKLE_LOCK - splitRatio)
     return t * t * (3 - 2 * t)
   }
 
   for (let i = 0; i < LEG_STRIPS; i++) {
-    const v0 = HIP_SPLIT + (i / LEG_STRIPS) * (1 - HIP_SPLIT)
-    const v1 = HIP_SPLIT + ((i + 1) / LEG_STRIPS) * (1 - HIP_SPLIT)
+    const sy0 = lowerSrcTop + Math.round((i / LEG_STRIPS) * lowerSrcH)
+    const sy1 = lowerSrcTop + Math.round(((i + 1) / LEG_STRIPS) * lowerSrcH)
+    const sh = sy1 - sy0
+    if (sh <= 0) continue
+    const v0 = (sy0 - srcY) / srcH
+    const v1 = (sy1 - srcY) / srcH
     const w0 = legWeight(v0)
     const w1 = legWeight(v1)
     const wMid = (w0 + w1) * .5
-    const y0 = lowerDestTop + i * stripDestH + dyHip * w0
-    const y1 = lowerDestTop + (i + 1) * stripDestH + dyHip * w1
-    const dh = Math.max(.5, y1 - y0 + (i < LEG_STRIPS - 1 ? .6 : 0))
+    const y0 = lowerDestTop + ((sy0 - lowerSrcTop) / lowerSrcH) * lowerDestH + dyHip * w0
+    const y1 = lowerDestTop + ((sy1 - lowerSrcTop) / lowerSrcH) * lowerDestH + dyHip * w1
+    const dh = Math.max(.5, y1 - y0 + (i < LEG_STRIPS - 1 ? .35 : 0))
     const swingOffset = swingPx * (1 - wMid)
     ctx.drawImage(
       source,
-      srcX, lowerSrcTop + i * stripSrcH, srcW, stripSrcH,
+      srcX, sy0, srcW, sh,
       destX + dxHip * wMid + swingOffset, y0, destW, dh,
     )
   }
 
   // 2. Solid rigid upper body (hips -> torso -> arms -> weapons -> head) pivoting cleanly at the hips
-  const seamOverlapSrc = Math.min(4, srcH * .015)
-  const seamOverlapDest = seamOverlapSrc * (destH / srcH)
-  const upperSrcH = srcH * HIP_SPLIT + seamOverlapSrc
-  const upperDestH = destH * HIP_SPLIT + seamOverlapDest
+  const seamOverlapSrc = Math.min(3, Math.round(srcH * .012))
+  const upperSrcH = Math.min(srcH, (lowerSrcTop - srcY) + seamOverlapSrc)
+  const upperDestH = (upperSrcH / srcH) * destH
   const hipPivotX = dxHip
   const hipPivotY = lowerDestTop + dyHip - breathPx
 
@@ -528,7 +537,7 @@ function drawRiggedSprite(
   ctx.drawImage(
     source,
     srcX, srcY, srcW, upperSrcH,
-    destX, -destH * HIP_SPLIT, destW, upperDestH,
+    destX, -destH * splitRatio, destW, upperDestH,
   )
   ctx.restore()
   ctx.restore()
