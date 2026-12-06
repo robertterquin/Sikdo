@@ -3,6 +3,7 @@ import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters } from '../src/game/moves'
 import {
   formatInputToken,
+  freePracticeInput,
   pushInputTape,
   samplePracticeFrameData,
   type FrameDataReadout,
@@ -59,5 +60,26 @@ describe('Practice mode training lab — frame data & input tape', () => {
       pushInputTape(tape, { ...idleInput, move: i % 2 === 0 ? -1 : 1, attack: i % 2 === 0 ? 'light' : 'heavy' }, 1)
     }
     expect(tape).toHaveLength(8)
+  })
+
+  it('drives Crouch, Jump, Guard-After-First-Hit, and Auto-Reversal dummy behaviors accurately', () => {
+    const round = createRound('Lira', true, 'Dangal')
+    expect(freePracticeInput(round, 'crouch', 'heavy').crouch).toBe(true)
+
+    round.elapsed = 10
+    expect(freePracticeInput(round, 'jump', 'heavy').jump).toBe(true)
+    round.elapsed = 11
+    expect(freePracticeInput(round, 'jump', 'heavy').jump).toBe(false)
+
+    // Guard-after-first-hit stays open in neutral, then guards once struck
+    expect(freePracticeInput(round, 'guardAfterHit', 'heavy').guard).toBe(false)
+    round.opponent.stun = 8
+    expect(freePracticeInput(round, 'guardAfterHit', 'heavy').guard).toBe(true)
+
+    // Auto-reversal guards incoming threat and throws a light jab on frame-1 recovery
+    round.opponent.stun = 1
+    expect(freePracticeInput(round, 'reversal', 'heavy').attack).toBe('light')
+    round.opponent.stun = 5
+    expect(freePracticeInput(round, 'reversal', 'heavy').guard).toBe(true)
   })
 })

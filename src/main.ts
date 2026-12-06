@@ -1562,10 +1562,14 @@ function showScreen(next: Screen, focus = true) {
   } else if (screen === 'practice') {
     const mode = trainingMode()
     const move = mode === 'repeat' ? (practiceMove.value as MoveId) : 'heavy'
-    const descriptions = {
+    const descriptions: Record<PracticeMode, string> = {
       guided: round.opponent.name + ' repeats ' + fighters[round.opponent.name].moves.heavy.name + '.',
-      stand: 'Practice spacing against an idle opponent.',
-      guard: 'The opponent guards and responds to low attacks.',
+      stand: 'Practice spacing and combos against an idle opponent.',
+      crouch: 'Dummy holds crouch — practice overheads and low-crushing vaults.',
+      jump: 'Dummy jumps rhythmically — practice anti-airs and air-to-airs.',
+      guard: 'Dummy guards every strike and blocks lows — test guard breaks and throws.',
+      guardAfterHit: 'Dummy takes the first hit, then blocks — verifies true combos with zero gaps.',
+      reversal: 'Dummy blocks pressure and jabs on frame 1 — practice frame traps.',
       repeat: round.opponent.name + ' repeats ' + fighters[round.opponent.name].moves[move].name + '.',
     }
     showMessage(mode === 'guided' ? 'Practice Alingawngaw' : 'Free Practice', descriptions[mode], [

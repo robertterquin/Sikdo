@@ -41,13 +41,44 @@ export function practiceInput(round: Round, drill: Drill): Input {
   }
 }
 
-export type PracticeMode = 'guided' | 'stand' | 'guard' | 'repeat'
+export type PracticeMode =
+  | 'guided'
+  | 'stand'
+  | 'crouch'
+  | 'jump'
+  | 'guard'
+  | 'guardAfterHit'
+  | 'reversal'
+  | 'repeat'
 
 export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'guided'>, id: MoveId): Input {
   if (mode === 'stand') return idleInput
+  if (mode === 'crouch') return { ...idleInput, crouch: true }
+  if (mode === 'jump') {
+    return { ...idleInput, jump: round.opponent.lift === 0 && round.elapsed % 66 === 10 }
+  }
+  const threat = round.player.projectile?.move ?? round.player.attack?.move
   if (mode === 'guard') {
-    const threat = round.player.projectile?.move ?? round.player.attack?.move
     return { ...idleInput, guard: true, crouch: threat?.guard === 'low' }
+  }
+  if (mode === 'guardAfterHit') {
+    const recoveringFromHit =
+      round.opponent.stun > 0 ||
+      round.opponent.comboHits > 0 ||
+      round.opponent.feedback?.kind === 'hit' ||
+      round.opponent.feedback?.kind === 'block'
+    if (!recoveringFromHit) return idleInput
+    return { ...idleInput, guard: true, crouch: threat?.guard === 'low' }
+  }
+  if (mode === 'reversal') {
+    const opp = round.opponent
+    // Guard incoming pressure, then fire a crisp frame-1 jab reversal as stun expires.
+    if (opp.stun > 1) return { ...idleInput, guard: true, crouch: threat?.guard === 'low' }
+    if (opp.stun === 1 || (opp.stun === 0 && opp.feedback && opp.feedback.ticks >= 8 && !opp.attack)) {
+      return { ...idleInput, attack: 'light' }
+    }
+    if (threat) return { ...idleInput, guard: true, crouch: threat.guard === 'low' }
+    return idleInput
   }
 
   const { player, opponent } = round
