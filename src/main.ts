@@ -85,7 +85,7 @@ import {
   type PracticeMode,
 } from './game/practice'
 import { plantedStep } from './game/footwork'
-import { moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
+import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
 import { preloadStage, stageSources } from './render/stage-art'
 import { DEFAULT_STAGE, randomStage, stageIds, stageMoods, stageNames, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
@@ -172,6 +172,7 @@ const previewName = get('preview-name')
 const previewRole = get('preview-role')
 const previewBadge = get('preview-badge')
 const previewQuote = get('preview-quote')
+const previewStats = get('preview-stats')
 const previewSkills = get('preview-skills')
 const previewCareer = get('preview-career')
 const arenaPicker = get('arena-picker')
@@ -874,6 +875,26 @@ function previewFighter(fighter: FighterName) {
   previewName.textContent = fighter
   previewRole.textContent = profile.role
   previewQuote.textContent = '“' + profile.quote + '”'
+  const ratings = fighterStatRatings(fighter)
+  previewStats.replaceChildren(...([
+    ['Speed', ratings.speed],
+    ['Power', ratings.power],
+    ['Reach', ratings.reach],
+  ] as const).map(([label, value]) => {
+    const row = document.createElement('span')
+    row.className = 'preview-stat'
+    row.textContent = label
+    const pips = document.createElement('span')
+    pips.className = 'preview-pips'
+    pips.setAttribute('aria-label', `${label} ${value} of 5`)
+    for (let i = 1; i <= 5; i++) {
+      const pip = document.createElement('i')
+      pip.dataset.filled = String(i <= value)
+      pips.append(pip)
+    }
+    row.append(pips)
+    return row
+  }))
   const makeSkillChip = (key: string, label: string) => {
     const span = document.createElement('span')
     const kbd = document.createElement('kbd')

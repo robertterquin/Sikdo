@@ -887,6 +887,36 @@ kbd {
   font-style: italic;
   opacity: .9;
 }
+.preview-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-top: 6px;
+  padding-right: var(--space-2);
+}
+.preview-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.preview-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.preview-pips i {
+  display: block;
+  width: 9px;
+  height: 5px;
+  background: #a093773d;
+  transform: skewX(-16deg);
+  font-style: normal;
+}
+.preview-pips i[data-filled="true"] { background: var(--fighter-color, var(--gold)); }
 .preview-skills {
   display: flex;
   flex-wrap: wrap;

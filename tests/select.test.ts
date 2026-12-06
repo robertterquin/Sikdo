@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isArenaChoice, isStageId, moveGridFocus, resolveArenaChoice } from '../src/game/select'
+import { fighterStatRatings, isArenaChoice, isStageId, moveGridFocus, resolveArenaChoice } from '../src/game/select'
+import { roster } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
 
 describe('fighter & arena selection helpers', () => {
@@ -43,5 +44,20 @@ describe('fighter & arena selection helpers', () => {
 
   it('handles empty grids safely', () => {
     expect(moveGridFocus(0, 0, 5, 'right')).toBe(-1)
+  })
+
+  it('derives authentic 1..5 Speed, Power, and Reach stat ratings from combat data', () => {
+    for (const name of roster) {
+      const s = fighterStatRatings(name)
+      expect(s.speed).toBeGreaterThanOrEqual(1)
+      expect(s.speed).toBeLessThanOrEqual(5)
+      expect(s.power).toBeGreaterThanOrEqual(1)
+      expect(s.power).toBeLessThanOrEqual(5)
+      expect(s.reach).toBeGreaterThanOrEqual(1)
+      expect(s.reach).toBeLessThanOrEqual(5)
+    }
+    expect(fighterStatRatings('Mina').speed).toBeGreaterThan(fighterStatRatings('Simo').speed)
+    expect(fighterStatRatings('Dangal').reach).toBeGreaterThan(fighterStatRatings('Simo').reach)
+    expect(fighterStatRatings('Simo').power).toBeGreaterThan(fighterStatRatings('Lira').power)
   })
 })
