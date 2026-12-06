@@ -4,6 +4,8 @@ import {
   formatKeyCode,
   gameplayKeySet,
   isBindableKeyCode,
+  p2GameplayKeySet,
+  readP2KeyboardInput,
   rebindAction,
 } from '../src/game/keybinds'
 
@@ -35,5 +37,30 @@ describe('Custom keybind store & formatting', () => {
     expect(keys.has('KeyA')).toBe(true)
     expect(keys.has('ShiftLeft')).toBe(true)
     expect(keys.has('KeyP')).toBe(false)
+  })
+
+  it('maps Local Player 2 keyboard inputs cleanly without colliding with Player 1 defaults', () => {
+    const p1 = gameplayKeySet(DEFAULT_KEYBINDS)
+    const p2 = p2GameplayKeySet()
+    // Only ShiftRight is shared as a dash modifier; all direction & action keys are disjoint
+    for (const code of p2) {
+      if (code !== 'ShiftRight') expect(p1.has(code)).toBe(false)
+    }
+
+    const input = readP2KeyboardInput(
+      new Set(['ArrowLeft', 'ArrowDown', 'Slash']),
+      new Set(['Comma', 'Slash', 'Semicolon']),
+      -1,
+    )
+    expect(input).toEqual({
+      move: -1,
+      dash: -1,
+      jump: false,
+      crouch: true,
+      guard: true,
+      guardPressed: true,
+      attack: 'light',
+      echo: true,
+    })
   })
 })

@@ -1,3 +1,5 @@
+import type { Direction, Input } from './combat'
+
 export type BindAction =
   | 'left'
   | 'right'
@@ -121,5 +123,56 @@ export function saveKeybinds(binds: Keybinds) {
     }
   } catch {
     // Ignore restricted storage environments.
+  }
+}
+
+/** Ergonomic right-hand keyboard layout for Local 2-Player Versus (works on laptops & full keyboards). */
+export const P2_KEYBINDS = {
+  left: ['ArrowLeft'],
+  right: ['ArrowRight'],
+  jump: ['ArrowUp'],
+  crouch: ['ArrowDown'],
+  light: ['Comma', 'Numpad1'],
+  heavy: ['Period', 'Numpad2'],
+  guard: ['Slash', 'Numpad3'],
+  ability: ['Quote', 'Numpad4'],
+  echo: ['Semicolon', 'Numpad0'],
+  dashMod: ['ShiftRight', 'BracketRight'],
+} as const
+
+export function p2GameplayKeySet(): Set<string> {
+  return new Set(Object.values(P2_KEYBINDS).flat())
+}
+
+function anyCode(set: ReadonlySet<string>, codes: readonly string[]): boolean {
+  for (const code of codes) if (set.has(code)) return true
+  return false
+}
+
+/** Reads Local Player 2 keyboard input from shared held/pressed code sets. */
+export function readP2KeyboardInput(
+  held: ReadonlySet<string>,
+  pressed: ReadonlySet<string>,
+  dashRequest: Direction | 0,
+): Input {
+  const left = anyCode(held, P2_KEYBINDS.left)
+  const right = anyCode(held, P2_KEYBINDS.right)
+  const move: Direction | 0 = left === right ? 0 : left ? -1 : 1
+  const guardHeld = anyCode(held, P2_KEYBINDS.guard) || anyCode(pressed, P2_KEYBINDS.guard)
+  return {
+    move,
+    dash: dashRequest,
+    jump: anyCode(pressed, P2_KEYBINDS.jump),
+    crouch: anyCode(held, P2_KEYBINDS.crouch),
+    guard: guardHeld,
+    guardPressed: anyCode(pressed, P2_KEYBINDS.guard),
+    attack: anyCode(pressed, P2_KEYBINDS.ability)
+      ? 'ability'
+      : anyCode(pressed, P2_KEYBINDS.light)
+        ? 'light'
+        : anyCode(pressed, P2_KEYBINDS.heavy)
+          ? 'heavy'
+          : null,
+    echo: anyCode(pressed, P2_KEYBINDS.echo),
   }
 }
