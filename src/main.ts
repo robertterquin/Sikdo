@@ -208,6 +208,7 @@ const audio = new FightAudio()
 const preferences = {
   effects: get<HTMLInputElement>('combat-sound'),
   ambience: get<HTMLInputElement>('harbor-sound'),
+  duelMusic: get<HTMLInputElement>('duel-music'),
   reduced: get<HTMLInputElement>('reduced-effects'),
   controlsHint: get<HTMLInputElement>('controls-hint-toggle'),
   touchControls: get<HTMLInputElement>('touch-controls-toggle'),
@@ -1502,7 +1503,7 @@ function showScreen(next: Screen, focus = true) {
   }
   get('result-score').hidden = screen !== 'matchResult'
   get('result-stats').hidden = screen !== 'matchResult'
-  audio.setActive(inFight, round.practice ? practiceStage : match?.stage)
+  audio.setActive(inFight, round.practice ? practiceStage : match?.stage, screen === 'playing' && !round.practice)
   updateTensionAudio()
   difficultyPicker.hidden = screen !== 'home'
   fighterPreview.hidden = screen !== 'select'
@@ -2688,6 +2689,7 @@ for (const [key, input] of Object.entries(preferences)) {
     view.dataset.reduced = String(preferences.reduced.checked)
     audio.effects = preferences.effects.checked
     audio.ambience = preferences.ambience.checked
+    audio.music = preferences.duelMusic.checked
     audio.unlock()
     audio.levels()
   })
@@ -2696,6 +2698,7 @@ view.dataset.touchUi = String(preferences.touchControls.checked)
 view.dataset.reduced = String(preferences.reduced.checked)
 audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
+audio.music = preferences.duelMusic.checked
 const onFirstGesture = () => {
   audio.unlock()
   tryLaunchFullscreen()
