@@ -2356,12 +2356,14 @@ for (const [key, input] of Object.entries(preferences)) {
   }
   input.addEventListener('change', () => {
     try { localStorage.setItem('sikdo:' + key, String(input.checked)) } catch { /* session only */ }
+    view.dataset.touchUi = String(preferences.touchControls.checked)
     audio.effects = preferences.effects.checked
     audio.ambience = preferences.ambience.checked
     audio.unlock()
     audio.levels()
   })
 }
+view.dataset.touchUi = String(preferences.touchControls.checked)
 audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 const onFirstGesture = () => {

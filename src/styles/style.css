@@ -121,6 +121,28 @@ kbd {
   width: var(--match-menu-width);
   justify-content: center;
 }
+#game-view[data-touch-ui="true"]:is([data-screen="playing"], [data-screen="countdown"]) #game-menu {
+  top: calc(var(--frame-top) + var(--edge-y) + clamp(54px, 7.5vw, 76px));
+  bottom: auto;
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto;
+  min-block-size: 2.1rem;
+  padding: 4px 14px;
+  font-size: .78rem;
+}
+#game-view[data-touch-ui="true"] #pause-key { display: none; }
+#game-view[data-touch-ui="true"] .input-tape { display: none; }
+#game-view[data-touch-ui="true"] .frame-data-bar {
+  top: calc(var(--frame-top) + var(--edge-y) + clamp(96px, 12vw, 120px));
+}
+#game-view[data-touch-ui="true"] .match-ping {
+  bottom: auto;
+  top: calc(var(--frame-top) + var(--edge-y) + clamp(54px, 7.5vw, 76px));
+  right: var(--gutter);
+  min-block-size: 2.1rem;
+}
 .match-ping {
   position: absolute;
   z-index: 3;
