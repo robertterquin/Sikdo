@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { fighters, roster, type MoveId } from '../src/game/moves'
+import {
+  buildFighterTrials,
+  evaluateCompletedTrials,
+  fighterTrialCount,
+  isFighterMastered,
+  loadTrialProgress,
+  markTrialComplete,
+  saveTrialProgress,
+} from '../src/game/trials'
+
+const sampleKeys: Record<MoveId, string> = {
+  light: 'J', low: 'S+J', heavy: 'K', forward: 'D+K', back: 'A+K',
+  antiAir: 'S+K', air: 'Air J/K', ability: 'I', special: 'S+I',
+}
+
+describe('fighter combo trials & mastery tracking', () => {
+  it('builds 3 distinct progressive trials for every fighter on the roster', () => {
+    for (const name of roster) {
+      const trials = buildFighterTrials(name, sampleKeys)
+      expect(trials).toHaveLength(3)
+      expect(trials.map(t => t.id)).toEqual(['target', 'skill', 'echo'])
+      expect(trials[0].recipe).toContain(fighters[name].moves.light.name)
+      expect(trials[1].recipe).toContain(fighters[name].moves.ability.name)
+    }
+  })
+
+  it('detects target combos, signature skill hits, and Echo/heavy finishers accurately', () => {
+    expect(evaluateCompletedTrials({
+      fighter: 'Lira', comboCount: 1, comboDamage: 7, comboEcho: false,
+      lastHitMove: fighters.Lira.moves.light.name, lastFeedbackTrait: null,
+    })).toEqual([])
+
+    expect(evaluateCompletedTrials({
+      fighter: 'Lira', comboCount: 2, comboDamage: 18, comboEcho: false,
+      lastHitMove: fighters.Lira.moves.heavy.name, lastFeedbackTrait: null,
+    })).toEqual(['target'])
+
+    expect(evaluateCompletedTrials({
+      fighter: 'Lira', comboCount: 1, comboDamage: 13, comboEcho: false,
+      lastHitMove: fighters.Lira.moves.special.name, lastFeedbackTrait: null,
+    })).toEqual(['skill'])
+
+    expect(evaluateCompletedTrials({
+      fighter: 'Lira', comboCount: 2, comboDamage: 24, comboEcho: true,
+      lastHitMove: fighters.Lira.moves.ability.name, lastFeedbackTrait: null,
+    })).toEqual(['target', 'skill', 'echo'])
+  })
+
+  it('tracks and persists mastery progress safely without duplicates', () => {
+    const store = new Map<string, string>()
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v) },
+    }
+    let progress = loadTrialProgress(mockStorage)
+    expect(fighterTrialCount(progress, 'Dangal')).toBe(0)
+    expect(isFighterMastered(progress, 'Dangal')).toBe(false)
+
+    ;({ progress } = markTrialComplete(progress, 'Dangal', 'target'))
+    const dup = markTrialComplete(progress, 'Dangal', 'target')
+    expect(dup.added).toBe(false)
+    ;({ progress } = markTrialComplete(progress, 'Dangal', 'skill'))
+    ;({ progress } = markTrialComplete(progress, 'Dangal', 'echo'))
+
+    expect(fighterTrialCount(progress, 'Dangal')).toBe(3)
+    expect(isFighterMastered(progress, 'Dangal')).toBe(true)
+
+    saveTrialProgress(progress, mockStorage)
+    const reloaded = loadTrialProgress(mockStorage)
+    expect(isFighterMastered(reloaded, 'Dangal')).toBe(true)
+  })
+})
