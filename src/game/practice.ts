@@ -1,4 +1,4 @@
-import { idleInput, type Input, type Round, type Strike } from './combat'
+import { attackPhase, idleInput, type Direction, type Input, type Round, type Strike } from './combat'
 import { fighters, type MoveId } from './moves'
 
 type Phase = 'parry' | 'strike' | 'retreat' | 'echo' | 'complete'
@@ -71,4 +71,99 @@ export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'gui
     move: id === 'forward' ? toward : id === 'back' ? toward === 1 ? -1 : 1 : 0,
     attack: id === 'light' || id === 'low' ? 'light' : 'heavy',
   }
+}
+
+export type FrameDataReadout = {
+  moveName: string
+  startup: number
+  active: number
+  recovery: number
+  age: number
+  phase: 'windup' | 'active' | 'recovery' | 'idle'
+  advantage: number | null
+  contact: string | null
+}
+
+/** Computes live Practice-mode startup/active/recovery & frame advantage for the player. */
+export function samplePracticeFrameData(round: Round, previous: FrameDataReadout | null): FrameDataReadout | null {
+  const { player, opponent } = round
+  const attack = player.attack
+  if (!attack) {
+    if (!previous) return null
+    return { ...previous, phase: 'idle', age: previous.startup + previous.active + previous.recovery }
+  }
+  const { move } = attack
+  const total = move.startup + move.active + move.recovery
+  const phase = attackPhase(attack) ?? 'recovery'
+  let advantage = previous?.moveName === move.name ? previous.advantage : null
+  let contact = previous?.moveName === move.name ? previous.contact : null
+
+  if (attack.contact && attack.contact !== 'spent') {
+    const remaining = Math.max(0, total - attack.age)
+    const oppBusy = opponent.stun > 0 ? opponent.stun : 0
+    if (previous?.moveName !== move.name || previous.contact === null) {
+      advantage = oppBusy - remaining
+      contact = attack.contact === 'hit' ? 'Hit' : attack.contact === 'block' ? 'Block' : 'Parry'
+    }
+  } else if (previous?.moveName !== move.name) {
+    advantage = null
+    contact = null
+  }
+
+  return {
+    moveName: move.name,
+    startup: move.startup,
+    active: move.active,
+    recovery: move.recovery,
+    age: Math.min(total, Math.max(0, attack.age)),
+    phase,
+    advantage,
+    contact,
+  }
+}
+
+export type InputTapeEntry = {
+  signature: string
+  direction: string
+  action: string
+  frames: number
+}
+
+const MAX_INPUT_TAPE = 8
+
+/** Formats a single combat Input relative to fighter facing into a crisp arcade-notation token. */
+export function formatInputToken(input: Input, facing: Direction): { signature: string; direction: string; action: string } | null {
+  const forward = input.move !== 0 ? (input.move === facing ? '→' : '←') : ''
+  const vertical = input.jump ? '↑' : input.crouch ? '↓' : ''
+  const direction = input.dash
+    ? (input.dash === facing ? '→→' : '←←')
+    : vertical && forward
+      ? (vertical === '↓' ? (forward === '→' ? '↘' : '↙') : (forward === '→' ? '↗' : '↖'))
+      : vertical || forward
+
+  const actions: string[] = []
+  if (input.attack === 'light') actions.push('Lgt')
+  else if (input.attack === 'heavy') actions.push('Hvy')
+  else if (input.attack === 'ability') actions.push('Skl')
+  if (input.guardPressed) actions.push('Parry')
+  else if (input.guard) actions.push('Grd')
+  if (input.echo) actions.push('Echo')
+
+  const action = actions.join('+')
+  if (!direction && !action) return null
+  return { signature: `${direction}|${action}`, direction, action }
+}
+
+/** Appends or extends the rolling Practice input history tape (bounded to last 8 entries). */
+export function pushInputTape(tape: InputTapeEntry[], input: Input, facing: Direction): InputTapeEntry[] {
+  const token = formatInputToken(input, facing)
+  if (!token) return tape
+  const latest = tape[tape.length - 1]
+  if (latest && latest.signature === token.signature) {
+    latest.frames = Math.min(999, latest.frames + 1)
+    return tape
+  }
+  tape.push({ ...token, frames: 1 })
+  if (tape.length > MAX_INPUT_TAPE) tape.splice(0, tape.length - MAX_INPUT_TAPE)
+  return tape
 }
