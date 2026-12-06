@@ -1116,6 +1116,35 @@ kbd {
   border-block: 1px solid var(--rule);
 }
 .result-score strong { color: var(--gold); font: 900 clamp(30px, 3vw, 48px)/1.1 var(--display); }
+.result-stats {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  font-size: .84rem;
+  font-variant-numeric: tabular-nums;
+}
+.result-stat-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.result-stat-row dt {
+  color: var(--muted);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: .72rem;
+}
+.result-stat-row dd {
+  margin: 0;
+  color: var(--paper);
+  font-weight: 700;
+}
+.result-stat-row dd:last-child { text-align: right; }
+.result-stat-row dd[data-lead="true"] { color: var(--gold); }
 
 [data-screen="settings"] .round-overlay {
   align-items: safe start;

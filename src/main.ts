@@ -1,7 +1,7 @@
 import './styles/style.css'
 import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input } from './game/combat'
 import { difficultyLabels, type Difficulty } from './game/ai'
-import { createMatch, nextRound, scoreRound, type Match } from './game/match'
+import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from './game/match'
 import {
   advanceArcadeRun,
   applyRunToRecord,
@@ -1128,6 +1128,7 @@ function showScreen(next: Screen, focus = true) {
     delete view.dataset.stagePending
   }
   get('result-score').hidden = screen !== 'matchResult'
+  get('result-stats').hidden = screen !== 'matchResult'
   audio.setActive(inFight, round.practice ? practiceStage : match?.stage)
   updateTensionAudio()
   difficultyPicker.hidden = screen !== 'home'
@@ -1231,6 +1232,29 @@ function showScreen(next: Screen, focus = true) {
       const opponent = round.opponent.name
       score.textContent = (wins[player] ?? 0) + '–' + (wins[opponent] ?? 0)
       get('result-score').replaceChildren(player, score, opponent)
+      const { player: ps, opponent: os } = match!.stats
+      const statRows: Array<[string, number, number]> = [
+        ['Max combo', ps.maxCombo, os.maxCombo],
+        ['Perfect parries', ps.parries, os.parries],
+        ['Alingawngaw', ps.echoes, os.echoes],
+        ['Counters', ps.counters, os.counters],
+      ]
+      if (ps.clashes > 0) statRows.push(['Pingkian clashes', ps.clashes, os.clashes])
+      if (ps.throwTechs > 0 || os.throwTechs > 0) statRows.push(['Kawala breaks', ps.throwTechs, os.throwTechs])
+      get('result-stats').replaceChildren(...statRows.map(([label, leftVal, rightVal]) => {
+        const row = document.createElement('div')
+        row.className = 'result-stat-row'
+        const leftCell = document.createElement('dd')
+        leftCell.textContent = String(leftVal)
+        if (leftVal > rightVal) leftCell.dataset.lead = 'true'
+        const term = document.createElement('dt')
+        term.textContent = label
+        const rightCell = document.createElement('dd')
+        rightCell.textContent = String(rightVal)
+        if (rightVal > leftVal) rightCell.dataset.lead = 'true'
+        row.append(leftCell, term, rightCell)
+        return row
+      }))
       if (online) {
         const rematchLabel = online.localRematch
           ? 'Waiting for opponent…'
@@ -1647,13 +1671,23 @@ function step() {
     const attackerIndex = i === 0 ? 1 : 0
     const attacker = combatants[attackerIndex]
     const attackerMeter = attackerIndex === 0 ? playerMeter : opponentMeter
+    const attackerSide = attackerIndex === 0 ? 'player' : 'opponent'
+    const defenderSide = i === 0 ? 'player' : 'opponent'
     if (fighter.feedback && fighter.feedback !== previous.feedback) {
       const { kind, heavy, trait } = fighter.feedback
       if (trait === 'clash') {
-        if (i === 0) audio.play('clash', fighter.name, true)
+        if (i === 0) {
+          audio.play('clash', fighter.name, true)
+          if (match) {
+            recordMatchEvent(match.stats, 'player', 'clash')
+            recordMatchEvent(match.stats, 'opponent', 'clash')
+          }
+        }
         triggerCallout(defenderMeter.calloutState, 'clash')
       } else if (trait === 'throwTech') {
         if (i === 0) audio.play('throwTech', fighter.name, true)
+        if (match && i === 0) recordMatchEvent(match.stats, 'player', 'throwTech')
+        if (match && i === 1) recordMatchEvent(match.stats, 'opponent', 'throwTech')
         triggerCallout(defenderMeter.calloutState, 'throwTech')
       } else if (trait === 'wallBounce') {
         audio.play('wallBounce', fighter.name, true)
@@ -1670,11 +1704,15 @@ function step() {
               ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
               : attacker.attack?.move.damage ?? 0
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
-          if (trait === 'counterHit' || previous.phase === 'windup') triggerCallout(attackerMeter.calloutState, 'counter')
-          else if (trait === 'pull') triggerCallout(attackerMeter.calloutState, 'pull')
+          if (match) recordMatchHit(match.stats, attackerSide, dealt, attackerMeter.comboState.count)
+          if (trait === 'counterHit' || previous.phase === 'windup') {
+            triggerCallout(attackerMeter.calloutState, 'counter')
+            if (match) recordMatchEvent(match.stats, attackerSide, 'counter')
+          } else if (trait === 'pull') triggerCallout(attackerMeter.calloutState, 'pull')
           else if (trait === 'echoGrant') triggerCallout(attackerMeter.calloutState, 'echoGrant')
         } else if (kind === 'parry') {
           triggerCallout(defenderMeter.calloutState, trait === 'counterStance' ? 'counterStance' : 'parry')
+          if (match) recordMatchEvent(match.stats, defenderSide, 'parry')
         } else if (kind === 'block') {
           if (trait === 'guardBreak') triggerCallout(attackerMeter.calloutState, 'guardBreak')
           else if (trait === 'armor') triggerCallout(defenderMeter.calloutState, 'armor')
@@ -1685,6 +1723,7 @@ function step() {
     if (fighter.echo && fighter.echo !== previous.echo) {
       audio.play('echo', fighter.name)
       triggerCallout(defenderMeter.calloutState, 'echo')
+      if (match) recordMatchEvent(match.stats, defenderSide, 'echo')
     }
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
       const moveset = fighters[fighter.name].moves
