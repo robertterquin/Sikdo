@@ -1,0 +1,109 @@
+import { fighters, type FighterName } from './moves'
+
+export type FaceoffExchange = [playerLine: string, opponentLine: string]
+
+const rivalPairs: Record<string, FaceoffExchange> = {
+  'Lira:Dangal': [
+    'May liham pa akong ihahatid bago dumilim, Mang Dangal.',
+    'Walang dadaan sa pantalan hangga’t hawak ko ang baston.',
+  ],
+  'Dangal:Lira': [
+    'Mabilis ka nga, Lira, pero bakal ang harang ng daungan.',
+    'Subukan mo akong habulin sa gitna ng hangin.',
+  ],
+  'Belen:Simo': [
+    'Matigas ang balikat mo, Simo—tingnan natin kung mas matigas sa palihan.',
+    'Hindi natatakot ang kargador sa init ng baga.',
+  ],
+  'Simo:Belen': [
+    'Baka mabasag ang martilyo mo sa bigat ng buhat ko.',
+    'Walang bakal na sumusuko sa apoy, Simo.',
+  ],
+  'Sela:Kiko': [
+    'Ako ang gumawa ng bangka mo, Kiko—alam ko bawat liko niyan.',
+    'Pero ako ang sumasagwan sa alon araw-araw, Sela.',
+  ],
+  'Kiko:Sela': [
+    'Huwag kang kumurap—malakas ang hila ng lambat ngayon.',
+    'Basta may kahoy sa kamay ko, makakatawid ako.',
+  ],
+  'Ines:Mina': [
+    'Pakinggan mo ang tambol—hindi mo masasabayan ang kumpas ko.',
+    'Isang maling pulso lang, mahuhuli na kita sa habi.',
+  ],
+  'Mina:Ines': [
+    'Malakas ang tunog ng parada, pero mas matalas ang tahimik na kamay.',
+    'Tingnan natin kung sino ang mawawala sa ritmo.',
+  ],
+  'Aris:Lira': [
+    'Curfew na sa bayan, Lira. Itabi mo muna ang liham.',
+    'Hindi marunong maghintay ang balita, Sereno.',
+  ],
+  'Lira:Aris': [
+    'Bawat eskinita kabisado ko na, Aris.',
+    'Kaya nga dala ko ang parol—walang maitatago sa ilaw.',
+  ],
+  'Tala:Dangal': [
+    'Sa kabundukan, mas mabilis ang paa kaysa sa kahoy na harang.',
+    'Dito sa patag, bigat at tindig ang nagwawagi.',
+  ],
+  'Aris:Sela': [
+    'May nag-ulat ng gulo sa may pampang, Sela.',
+    'Kung gusto mo ng katahimikan, subukan mo akong pigilan.',
+  ],
+  'Mina:Belen': [
+    'Mabigat ang hampas ng panday—kaya madaling basahin.',
+    'Isang tama lang ng palihan, sira ang depensa mo.',
+  ],
+  'Tala:Ines': [
+    'Ang hangin sa hagdan ng palayan ang sarili kong musika.',
+    'Sasabayan ko ang lipad mo ng palo ng tambol.',
+  ],
+}
+
+const mirrorLines: Record<FighterName, FaceoffExchange> = {
+  Lira: ['Parang sarili kong anino ang kaharap ko.', 'Tingnan natin kung sino ang mas mabilis sa hangin.'],
+  Dangal: ['Dalawang bantay sa iisang pantalan?', 'Isa lang ang matitira sa dulo ng tulay.'],
+  Sela: ['Pamilyar ang kapit mo sa maso.', 'Galing din ako sa parehong gawaan.'],
+  Simo: ['Sa wakas—may ka-bigat ako sa laban.', 'Huwag kang uurong sa unang salpok.'],
+  Ines: ['Sabay ba tayo sa kumpas?', 'Hindi ako pumapayag na pangalawa sa parada.'],
+  Belen: ['Bakal laban sa bakal—maganda ito.', 'Buhayin ang baga ng palihan.'],
+  Kiko: ['Pareho tayong sanay sa agos ng ilog.', 'Tingnan natin kung kaninong sagwan ang mas matibay.'],
+  Mina: ['Nabasa mo agad ang tindig ko.', 'Kaya hindi kita bibigyan ng pagkakataon.'],
+  Aris: ['Dalawang ronda sa iisang gabi.', 'Isa lang ang may hawak ng ilaw dito.'],
+  Tala: ['Kaya mo bang sabayan ang talon ng bundok?', 'Ipakita mo kung hanggang saan ang lakas mo.'],
+}
+
+export const victoryQuotes: Record<FighterName, string> = {
+  Lira: 'Naihatid na ang mensahe. Walang makakapigil sa hangin.',
+  Dangal: 'Tahimik na ulit ang pantalan. Bumalik ka kapag matatag na ang tindig mo.',
+  Sela: 'Maayos ang agos, matibay ang bangka—tapos na ang trabaho.',
+  Simo: 'Hindi nadadaan sa bilis ang bigat ng karanasan.',
+  Ines: 'Hanggang sa huling palo, akin pa rin ang kumpas ng bayan.',
+  Belen: 'Sa apoy at hampas ng bakal nalalaman kung sino ang tunay na matibay.',
+  Kiko: 'Kapag natuto kang sumabay sa alon, kahit malakas na agos ay kakampi mo.',
+  Mina: 'Bawat galaw mo ay nakita ko na bago pa tumama.',
+  Aris: 'Ligtas na ang gabi. Balik na sa ronda.',
+  Tala: 'Mula sa itaas ng hagdan ng palayan, kita ko na ang dulo ng laban.',
+}
+
+/** Returns authentic rival pre-fight banter for any matchup, including iconic pairs and mirrors. */
+export function getFaceoffBanter(player: FighterName, opponent: FighterName): FaceoffExchange {
+  if (player === opponent) return mirrorLines[player]
+  const pair = rivalPairs[`${player}:${opponent}`]
+  if (pair) return pair
+  return [fighters[player].quote, fighters[opponent].quote]
+}
+
+/** Returns the winning fighter's signature post-match Filipino komiks quote. */
+export function getVictoryQuote(winner: FighterName): string {
+  return victoryQuotes[winner]
+}
+
+/** Formats crisp Filipino komiks round-start callouts for countdown & fight start. */
+export function formatRoundCallout(roundNumber: number, decisive: boolean): { title: string; subtitle: string } {
+  return {
+    title: decisive ? 'HULING LABAN' : `ROUND ${roundNumber}`,
+    subtitle: decisive ? 'Handa… itaya ang lahat!' : 'Handa… basahin ang galaw.',
+  }
+}
