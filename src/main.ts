@@ -72,6 +72,7 @@ import { renderVectorPortrait } from './render/art'
 import { hasKomiksArt } from './render/komiks'
 import { drawArena, type MovementSample } from './render/render'
 import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
+import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import { buildFighterCommandList, defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import {
   freePracticeInput,
@@ -201,6 +202,8 @@ const touchEchoBtn = get('touch-echo')
 const homeGamepadStatus = get('home-gamepad-status')
 const settingsGamepadStatus = get('settings-gamepad-status')
 const koBanner = get('ko-banner')
+const resultQuoteEl = get('result-quote')
+let fightBannerUntil = 0
 const leftRoleTag = get('left-role-tag')
 const rightRoleTag = get('right-role-tag')
 const timer = get<HTMLOutputElement>('timer')
@@ -1502,6 +1505,7 @@ function showScreen(next: Screen, focus = true) {
     delete view.dataset.stagePending
   }
   get('result-score').hidden = screen !== 'matchResult'
+  resultQuoteEl.hidden = screen !== 'matchResult'
   get('result-stats').hidden = screen !== 'matchResult'
   audio.setActive(inFight, round.practice ? practiceStage : match?.stage, screen === 'playing' && !round.practice)
   updateTensionAudio()
@@ -1576,13 +1580,14 @@ function showScreen(next: Screen, focus = true) {
       showMessage(heading, selectDetail)
     }
   } else if (screen === 'faceoff') {
-    faceoffLines.replaceChildren(...[round.player.name, round.opponent.name].map(name => {
+    const [playerBanter, opponentBanter] = getFaceoffBanter(round.player.name, round.opponent.name)
+    faceoffLines.replaceChildren(...([[round.player.name, playerBanter], [round.opponent.name, opponentBanter]] as const).map(([name, text]) => {
       const line = document.createElement('p')
       const label = document.createElement('strong')
       const quote = document.createElement('span')
       label.textContent = name
       quote.lang = 'fil'
-      quote.textContent = '“' + fighters[name].quote + '”'
+      quote.textContent = '“' + text + '”'
       line.dataset.fighter = name
       line.append(label, quote)
       return line
@@ -1616,7 +1621,9 @@ function showScreen(next: Screen, focus = true) {
       ['Change Fighter', () => chooseFighter('practice')],
     ])
   } else if (screen === 'countdown') {
-    showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), 'Round ' + match!.roundNumber)
+    const isFinalArcadeBout = Boolean(arcade && currentArcadeBout(arcade).final)
+    const callout = formatRoundCallout(match!.roundNumber, isDecisiveRound(match, isFinalArcadeBout))
+    showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), `${callout.title} · ${callout.subtitle}`)
   } else if (screen === 'paused') {
     showMessage(online ? 'Online menu' : 'Paused', online ? 'Match remains live while connected.' : '', [
       ['Resume', () => showScreen(pausedFrom)], ['Move list', openMoveList], ['Settings', openSettings], goHome,
@@ -1631,6 +1638,8 @@ function showScreen(next: Screen, focus = true) {
       const opponent = round.opponent.name
       score.textContent = (wins[player] ?? 0) + '–' + (wins[opponent] ?? 0)
       get('result-score').replaceChildren(player, score, opponent)
+      resultQuoteEl.textContent = winner ? `“${getVictoryQuote(winner)}” — ${winner}` : ''
+      resultQuoteEl.hidden = !winner
       const { player: ps, opponent: os } = match!.stats
       const statRows: Array<[string, number, number]> = [
         ['Max combo', ps.maxCombo, os.maxCombo],
@@ -2158,6 +2167,11 @@ function step() {
     if (--countdown === 0) {
       audio.play('fight')
       showScreen('playing')
+      if (!preferences.reduced.checked) {
+        fightBannerUntil = performance.now() + 650
+        koBanner.textContent = 'LABAN!'
+        koBanner.hidden = false
+      }
     } else if (countdown % TICKS_PER_SECOND === 0) {
       title.textContent = String(Math.ceil(countdown / TICKS_PER_SECOND))
       audio.play('count')
@@ -2496,6 +2510,9 @@ function frame(now: number) {
       koBanner.hidden = true
       completeRound()
     }
+  } else if (fightBannerUntil > 0 && now >= fightBannerUntil) {
+    fightBannerUntil = 0
+    koBanner.hidden = true
   }
   if (screen !== 'playing' && screen !== 'countdown') {
     const pads = activeGamepads()

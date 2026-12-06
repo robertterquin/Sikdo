@@ -1750,3 +1750,15 @@ kbd {
   font-size: .68rem;
   opacity: .85;
 }
+
+.result-quote {
+  margin: 0 0 12px;
+  padding: 7px 12px;
+  border-left: 3px solid var(--ink);
+  background: rgba(221, 179, 116, .24);
+  color: var(--ink);
+  font-style: italic;
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.result-quote[hidden] { display: none; }
