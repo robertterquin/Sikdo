@@ -192,6 +192,10 @@ const frameMoveNameEl = get('frame-move-name')
 const frameCountsEl = get('frame-counts')
 const frameAdvantageEl = get('frame-advantage')
 const frameSegmentsEl = get('frame-segments')
+const practiceQuickbarEl = get('practice-quickbar')
+const pqDummyBtn = get<HTMLButtonElement>('pq-dummy')
+const pqEchoBtn = get<HTMLButtonElement>('pq-echo')
+const pqResetBtn = get<HTMLButtonElement>('pq-reset')
 const touchControlsEl = get('touch-controls')
 const touchEchoBtn = get('touch-echo')
 const homeGamepadStatus = get('home-gamepad-status')
@@ -1171,6 +1175,38 @@ function trainingMode() {
   return practiceMode.value as PracticeMode
 }
 
+const QUICK_DUMMY_LABELS: Record<PracticeMode, string> = {
+  guided: 'Guided',
+  stand: 'Stand',
+  crouch: 'Crouch',
+  jump: 'Jump',
+  guard: 'Guard all',
+  guardAfterHit: 'Guard 2nd',
+  reversal: 'Reversal',
+  repeat: 'Repeat',
+}
+const QUICK_DUMMY_CYCLE: readonly PracticeMode[] = [
+  'stand', 'crouch', 'jump', 'guard', 'guardAfterHit', 'reversal', 'repeat', 'guided',
+]
+
+function syncPracticeQuickbar() {
+  const mode = trainingMode()
+  pqDummyBtn.textContent = `Dummy: ${QUICK_DUMMY_LABELS[mode]}`
+  pqEchoBtn.disabled = mode === 'guided'
+}
+
+function resetPracticeLive() {
+  if (!round.practice) return
+  round = createRound(selected, true, rival)
+  resetHudEffects()
+  drill = startDrill()
+  syncPracticeQuickbar()
+  if (screen === 'playing') {
+    drillText.hidden = trainingMode() !== 'guided'
+    if (!drillText.hidden) drillText.textContent = drillInstructions[drill.phase]
+  }
+}
+
 function preparePractice() {
   round = createRound(selected, true, rival)
   resetHudEffects()
@@ -1179,6 +1215,7 @@ function preparePractice() {
   const previous = practiceMove.value || 'heavy'
   practiceMove.replaceChildren(...(Object.keys(currentMoveKeys()) as MoveId[]).map((id) => new Option(moves[id].name, id)))
   practiceMove.value = previous
+  syncPracticeQuickbar()
   if (screen === 'settings') showPracticeSettings()
   else showScreen('practice')
 }
@@ -1949,6 +1986,23 @@ chargeButton.addEventListener('click', () => {
     showPracticeSettings()
   }
 })
+pqDummyBtn.addEventListener('click', () => {
+  if (!round.practice) return
+  const idx = QUICK_DUMMY_CYCLE.indexOf(trainingMode())
+  practiceMode.value = QUICK_DUMMY_CYCLE[(idx + 1) % QUICK_DUMMY_CYCLE.length]
+  resetPracticeLive()
+  arena.focus({ preventScroll: true })
+})
+pqEchoBtn.addEventListener('click', () => {
+  if (round.practice && trainingMode() !== 'guided') {
+    round.player.charge = true
+  }
+  arena.focus({ preventScroll: true })
+})
+pqResetBtn.addEventListener('click', () => {
+  resetPracticeLive()
+  arena.focus({ preventScroll: true })
+})
 
 function updateFullscreen() {
   needsResize = true
@@ -2030,6 +2084,11 @@ window.addEventListener('keydown', (event) => {
     if (event.code === keybinds.pause && screen !== 'playing' && screen !== 'countdown' && screen !== 'paused') return
     event.preventDefault()
     handleMenuBack()
+    return
+  }
+  if (screen === 'playing' && round.practice && event.code === 'KeyR' && !gameKeys.has('KeyR') && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault()
+    resetPracticeLive()
     return
   }
   if (screen !== 'playing' && screen !== 'countdown') {
@@ -2574,6 +2633,11 @@ function frame(now: number) {
   }
   const hideHint = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden || Boolean(koFinish) || preferences.touchControls.checked
   if (controlsHint.hidden !== hideHint) controlsHint.hidden = hideHint
+  const hideQuickbar = screen !== 'playing' || !round.practice || Boolean(koFinish)
+  if (practiceQuickbarEl.hidden !== hideQuickbar) {
+    practiceQuickbarEl.hidden = hideQuickbar
+    if (!hideQuickbar) syncPracticeQuickbar()
+  }
   const hideTouch = screen !== 'playing' || !preferences.touchControls.checked || Boolean(koFinish)
   if (touchControlsEl.hidden !== hideTouch) touchControlsEl.hidden = hideTouch
   const localCombatant = online?.room.slot === 1 ? round.opponent : round.player

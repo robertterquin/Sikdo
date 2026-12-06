@@ -1711,3 +1711,42 @@ kbd {
   [data-screen="settings"] .round-overlay { padding-top: var(--space-3); }
   .settings-group { min-height: 0; }
 }
+
+.practice-quickbar {
+  position: absolute;
+  right: 16px;
+  bottom: 52px;
+  z-index: 6;
+  display: flex;
+  gap: 6px;
+}
+.practice-quickbar[hidden] { display: none; }
+[data-touch-ui="true"] .practice-quickbar { display: none; }
+.practice-quickbar button {
+  padding: 5px 10px;
+  border: 1px solid rgba(241, 223, 186, .48);
+  background: rgba(16, 35, 41, .88);
+  color: var(--paper);
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.practice-quickbar button:hover {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.practice-quickbar button:disabled {
+  opacity: .42;
+  cursor: default;
+}
+.practice-quickbar kbd {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  font-size: .68rem;
+  opacity: .85;
+}
