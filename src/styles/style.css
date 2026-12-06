@@ -1236,15 +1236,16 @@ kbd {
 .input-tape {
   position: absolute;
   z-index: 2;
-  left: clamp(12px, 2vw, 24px);
-  top: calc(var(--frame-top) + clamp(132px, 28vh, 210px));
+  left: var(--gutter);
+  bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-2));
   display: grid;
   gap: 3px;
+  min-width: 112px;
   margin: 0;
   padding: 6px 8px;
-  list-style: none;
-  border-left: 2px solid var(--gold);
+  border: 1px solid #a0937760;
   background: #0f1f26cc;
+  list-style: none;
   font: 700 .74rem/1.15 var(--body);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -1263,12 +1264,11 @@ kbd {
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: clamp(46px, 8vh, 72px);
+  top: calc(var(--frame-top) + var(--edge-y) + clamp(68px, 8.2vw, 94px));
   transform: translateX(-50%);
-  width: min(460px, calc(100% - 32px));
-  padding: 7px 11px;
+  width: min(390px, calc(100% - 2 * var(--gutter)));
+  padding: 6px 10px;
   border: 1px solid var(--rule);
-  border-top: 2px solid var(--gold);
   background: #0f1f26d9;
   color: var(--paper);
   font-variant-numeric: tabular-nums;
