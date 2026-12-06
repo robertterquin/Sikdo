@@ -346,7 +346,7 @@ export function tensionPatternStep(step: number, urgent: boolean): TensionBeat[]
   return []
 }
 
-type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'echo' | 'count' | 'fight' | 'finish' | 'step' | 'land'
+type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'count' | 'fight' | 'finish' | 'step' | 'land'
 
 export class FightAudio {
   effects = true
@@ -482,6 +482,11 @@ export class FightAudio {
       this.burst(1480, .07, .21, 1.4)
       this.tone(360, 155, .12, .17, 'triangle')
       this.tone(620, 410, .10, .09, 'sine', .018)
+    } else if (cue === 'wallBounce') {
+      // Heavy corner wall-slam thud + splintering rumble
+      this.burst(340, .16, .25, .65)
+      this.tone(112, 38, .22, .25, 'triangle')
+      this.burst(980, .09, .14, 1.3, .02)
     } else if (cue === 'echo') {
       this.tone(205, 480, .29, .16, 'sine')
       this.tone(310, 620, .27, .07, 'triangle')
