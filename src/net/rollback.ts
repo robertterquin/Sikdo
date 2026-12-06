@@ -129,6 +129,7 @@ export function cloneRound(round: Round): Round {
     practice: round.practice,
     elapsed: round.elapsed,
     hitstop: round.hitstop,
+    clash: round.clash ? { ...round.clash } : null,
     result: round.result ? { ...round.result } : null,
   }
 }

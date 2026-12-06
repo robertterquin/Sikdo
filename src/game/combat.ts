@@ -15,7 +15,7 @@ export type Direction = -1 | 1
 export type Rect = { x: number; y: number; width: number; height: number }
 type AttackPhase = 'windup' | 'active' | 'recovery'
 type Impact = 'hit' | 'block' | 'parry'
-export type FeedbackTrait = 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant'
+export type FeedbackTrait = 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant' | 'clash'
 
 export type Input = {
   move: Direction | 0
@@ -83,6 +83,7 @@ export type Round = {
   practice: boolean
   elapsed: number
   hitstop: number
+  clash: { x: number; y: number; ticks: number } | null
   result: { winner: FighterName | null; reason: 'knockout' | 'time' } | null
 }
 
@@ -101,7 +102,7 @@ export function createRound(player: FighterName, practice = false, rival = defau
   return {
     player: makeFighter(player, 500 - spacing, 1),
     opponent: makeFighter(rival === player ? defaultRival(player) : rival, 500 + spacing, -1),
-    practice, elapsed: 0, hitstop: 0, result: null,
+    practice, elapsed: 0, hitstop: 0, clash: null, result: null,
   }
 }
 
@@ -399,6 +400,45 @@ function strikeImpact(attacker: Fighter, defender: Fighter, strike: ActiveStrike
   return impactFor(defender, strike.move.guard, echo || defender.facing === (x > defender.x ? 1 : -1))
 }
 
+function resolveWeaponClash(round: Round): boolean {
+  const { player, opponent } = round
+  const pa = player.attack
+  const oa = opponent.attack
+  if (!pa || !oa || pa.contact || oa.contact) return false
+  if (pa.move.projectile || oa.move.projectile || pa.move.throwDistance || oa.move.throwDistance) return false
+  if (attackPhase(pa) !== 'active' || attackPhase(oa) !== 'active') return false
+
+  const pZone = strikeZone(player.name, player.x, pa, player.lift)
+  const oZone = strikeZone(opponent.name, opponent.x, oa, opponent.lift)
+  if (!overlaps(pZone, oZone)) return false
+
+  // Comparable-weight weapons clash; heavy/armored swings are not stopped by quick light jabs.
+  const pHeavy = pa.move.damage >= 11 || Boolean(pa.move.armor)
+  const oHeavy = oa.move.damage >= 11 || Boolean(oa.move.armor)
+  if (pHeavy !== oHeavy) return false
+
+  // Point-blank light-vs-light body trades still resolve normally (preserving simultaneous Double-KOs);
+  // mid-range blade intercepts and heavy-vs-heavy collisions trigger Pingkian.
+  if (!pHeavy && overlaps(pZone, hurtbox(opponent)) && overlaps(oZone, hurtbox(player))) return false
+
+  const cx = (Math.max(pZone.x, oZone.x) + Math.min(pZone.x + pZone.width, oZone.x + oZone.width)) / 2
+  const cy = (Math.max(pZone.y, oZone.y) + Math.min(pZone.y + pZone.height, oZone.y + oZone.height)) / 2
+  round.clash = { x: cx, y: cy, ticks: 14 }
+  round.hitstop = Math.max(round.hitstop, 6)
+
+  const playerDir: Direction = player.x <= opponent.x ? -1 : 1
+  for (const [fighter, away] of [[player, playerDir], [opponent, -playerDir as Direction]] as const) {
+    fighter.attack = null
+    fighter.dash = null
+    fighter.lateralSpeed = 0
+    fighter.guardStun = false
+    fighter.stun = 4
+    fighter.thrown = { speed: away * 22 / 6, ticks: 6 }
+    fighter.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'clash' }
+  }
+  return true
+}
+
 function checkContact(attacker: Fighter, defender: Fighter): Contact | null {
   const live = attacker.attack
   const echo = attacker.echo
@@ -585,14 +625,18 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
     fighter.walking = distance > .001
     if (fighter.walking) fighter.stride += distance
   }
+  if (round.clash && --round.clash.ticks <= 0) round.clash = null
   advanceProjectile(player)
   advanceProjectile(opponent)
 
-  // Collect both contacts before either fighter can be put in hit stun.
-  const playerContact = checkContact(opponent, player)
-  const opponentContact = checkContact(player, opponent)
-  applyContact(round, player, opponent, playerContact)
-  applyContact(round, opponent, player, opponentContact)
+  // Check for Pingkian (weapon clash) before applying individual body contacts.
+  if (!resolveWeaponClash(round)) {
+    // Collect both contacts before either fighter can be put in hit stun.
+    const playerContact = checkContact(opponent, player)
+    const opponentContact = checkContact(player, opponent)
+    applyContact(round, player, opponent, playerContact)
+    applyContact(round, opponent, player, opponentContact)
+  }
 
   const [oldPlayer, oldOpponent] = previous
   updateFootwork(player, playerInput, oldPlayer.stride, oldPlayer.facing, oldPlayer.dash)
