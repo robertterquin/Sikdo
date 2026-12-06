@@ -838,7 +838,33 @@ export function updateAndDrawFighterDust(
   ctx.restore()
 }
 
-/** Draws a sleek Tekken/MK-inspired kinetic weapon & strike motion-blur arc during active attack frames. */
+export type WeaponArcStyle = {
+  /** Primary weapon-material smear color (rattan, iron, timber, brass, river spray, etc.). */
+  bodyColor: string
+  /** Crisp leading highlight edge along the tip of the strike. */
+  highlightColor: string
+  /** Relative ribbon thickness multiplier reflecting weapon heft (thin shuttle vs heavy hammer). */
+  weight: number
+}
+
+const weaponArcStyles: Record<FighterName, WeaponArcStyle> = {
+  Lira: { bodyColor: '#d9b176', highlightColor: '#fff3d4', weight: .95 },
+  Dangal: { bodyColor: '#c97b4c', highlightColor: '#ffe2a6', weight: 1.2 },
+  Sela: { bodyColor: '#b89162', highlightColor: '#f6e9cc', weight: 1.1 },
+  Simo: { bodyColor: '#c7bca6', highlightColor: '#f5ebd6', weight: 1.25 },
+  Ines: { bodyColor: '#d98b5f', highlightColor: '#ffefd0', weight: .95 },
+  Belen: { bodyColor: '#6e7b86', highlightColor: '#ffbe73', weight: 1.25 },
+  Kiko: { bodyColor: '#5ea095', highlightColor: '#e7f7f2', weight: 1.1 },
+  Mina: { bodyColor: '#8d9f6c', highlightColor: '#ffe49c', weight: .85 },
+  Aris: { bodyColor: '#765d54', highlightColor: '#f3cb7a', weight: 1.0 },
+  Tala: { bodyColor: '#d8b86a', highlightColor: '#f8f1d4', weight: 1.05 },
+}
+
+export function weaponArcStyleFor(name: FighterName): WeaponArcStyle {
+  return weaponArcStyles[name]
+}
+
+/** Draws a hand-inked komiks weapon smear arc tinted to each fighter's authentic trade weapon material. */
 export function drawStrikeArc(
   ctx: CanvasRenderingContext2D,
   fighter: Fighter,
@@ -852,16 +878,16 @@ export function drawStrikeArc(
   if (phase !== 'active' && !(phase === 'recovery' && attack.age < attack.move.startup + attack.move.active + 2)) return
 
   const progress = clamp((attack.age - attack.move.startup + fraction) / (attack.move.active + 2), 0, 1)
-  const alpha = Math.sin(Math.min(1, progress) * Math.PI) * .62
+  const alpha = Math.sin(Math.min(1, progress) * Math.PI) * .72
   if (alpha <= .04) return
 
   const { move } = attack
-  const reach = move.reach * scale * .82
+  const reach = move.reach * scale * .84
   const footY = arena.floor - fighter.lift
   const facing = fighter.facing
   const heavy = move.damage >= 12 || move.guard === 'overhead'
-  const coreColor = heavy ? 'rgba(255,232,190,' : 'rgba(235,244,248,'
-  const edgeColor = fighters[fighter.name].color
+  const style = weaponArcStyles[fighter.name]
+  const widthScale = style.weight * (heavy ? 1.28 : 1)
 
   ctx.save()
   ctx.translate(fighter.x, footY)
@@ -869,18 +895,39 @@ export function drawStrikeArc(
   ctx.lineCap = 'round'
 
   const drawRibbon = (cx: number, cy: number, rx: number, ry: number, start: number, end: number, ccw = false) => {
+    const dir = ccw ? -1 : 1
+    const baseWidth = (heavy ? 11.5 : 7.5) * widthScale
+
+    // 1. Crisp komiks ink contour backing so the weapon smear belongs to the hand-inked world.
     ctx.beginPath()
     ctx.ellipse(cx, cy, rx, ry, 0, start, end, ccw)
-    ctx.strokeStyle = edgeColor
-    ctx.globalAlpha = alpha * .55
-    ctx.lineWidth = heavy ? 13 : 8
+    ctx.strokeStyle = '#172834'
+    ctx.globalAlpha = alpha * .52
+    ctx.lineWidth = baseWidth + 3.2
     ctx.stroke()
 
+    // 2. Weapon-material body ribbon (rattan, iron, bamboo, drift-paddle, etc.).
     ctx.beginPath()
-    ctx.ellipse(cx, cy, rx, ry, 0, start + (ccw ? -.12 : .12), end, ccw)
-    ctx.strokeStyle = `${coreColor}${alpha})`
-    ctx.globalAlpha = 1
-    ctx.lineWidth = heavy ? 4.5 : 3
+    ctx.ellipse(cx, cy, rx, ry, 0, start + dir * .04, end, ccw)
+    ctx.strokeStyle = style.bodyColor
+    ctx.globalAlpha = alpha * .76
+    ctx.lineWidth = baseWidth
+    ctx.stroke()
+
+    // 3. Bright leading tip highlight along the outer swing edge.
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, rx + 2.2, ry + 1.4, 0, start + dir * .16, end, ccw)
+    ctx.strokeStyle = style.highlightColor
+    ctx.globalAlpha = alpha * .92
+    ctx.lineWidth = Math.max(2.2, (heavy ? 4.2 : 2.8) * style.weight)
+    ctx.stroke()
+
+    // 4. Fine inner komiks kinetic speed-line.
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, Math.max(8, rx - 10), Math.max(6, ry - 7), 0, start + dir * .08, end - dir * .08, ccw)
+    ctx.strokeStyle = '#172834'
+    ctx.globalAlpha = alpha * .42
+    ctx.lineWidth = heavy ? 1.8 : 1.3
     ctx.stroke()
   }
 

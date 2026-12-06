@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
-import { computeFighterMotion, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stepSpring } from '../src/render/fighter-motion'
+import { computeFighterMotion, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
 import { getMultiFrameClip, selectClipFrameIndex, spriteFor } from '../src/render/komiks'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
@@ -197,5 +197,16 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     // Quiet light pokes and normal blocks stay clutter-free
     expect(selectKomiksImpactWord('hit', undefined, false, 'Lira')).toBeNull()
     expect(selectKomiksImpactWord('block', undefined, false, 'Lira')).toBeNull()
+  })
+
+  it('assigns weapon-material strike arc palettes and weights across the full roster', () => {
+    for (const name of roster) {
+      const style = weaponArcStyleFor(name)
+      expect(style.bodyColor).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(style.highlightColor).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(style.weight).toBeGreaterThanOrEqual(.8)
+      expect(style.weight).toBeLessThanOrEqual(1.3)
+    }
+    expect(weaponArcStyleFor('Belen').weight).toBeGreaterThan(weaponArcStyleFor('Mina').weight)
   })
 })
