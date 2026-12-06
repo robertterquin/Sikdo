@@ -1175,7 +1175,8 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: 5px 9px;
+  min-block-size: 2.35rem;
+  padding: 5px 10px;
   border: 1px solid var(--rule);
   background: #13252c99;
   color: var(--paper);
@@ -1370,12 +1371,17 @@ kbd {
 }
 
 [data-screen="settings"] .round-overlay {
-  align-items: safe start;
-  padding-top: clamp(24px, 12vh, 113px);
+  align-items: safe center;
+  padding-block: clamp(16px, 4vh, 48px);
   background: linear-gradient(90deg, #102329c6, #15292f60);
 }
 [data-screen="settings"] .round-card {
   width: min(100%, 875px);
+  max-height: calc(100dvh - clamp(32px, 8vh, 96px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--rule) var(--ink);
+  scrollbar-width: thin;
   padding: clamp(var(--space-4), 2vw, 2rem);
   background: #162b32f2;
   border-block: 1px solid var(--rule);
@@ -1424,8 +1430,14 @@ kbd {
 .settings-row select { min-width: min(100%, 10rem); margin-left: auto; }
 #practice-stage-status:empty { margin: 0; }
 #practice-stage-status, #fullscreen-note { margin-top: var(--space-2); color: var(--muted); font-size: .875rem; }
-.keyboard-controls { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); color: var(--muted); font-size: .875rem; }
-.keyboard-controls > span { white-space: nowrap; }
+.keyboard-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: .875rem;
+}
 .move-list { margin-top: var(--space-5); }
 .move-list dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: var(--space-3) 0; font-size: .875rem; }
 .move-list dd, #combo { margin: 0; color: var(--muted); font-size: .875rem; }
@@ -1442,6 +1454,7 @@ kbd {
   .settings-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
   .settings-nav button { font-size: .875rem; }
   .settings-group { padding-left: 0; border-left: 0; min-height: 0; }
+  .keyboard-controls { grid-template-columns: 1fr; }
   .drill {
     bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-2));
     max-width: calc(100% - 2 * var(--gutter));
