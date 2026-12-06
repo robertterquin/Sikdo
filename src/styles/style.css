@@ -244,6 +244,27 @@ kbd {
   align-items: baseline;
   font: 750 clamp(16px, 1.7vw, 27px)/1.12 var(--display);
 }
+.health-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.health--right .health-name-wrap { flex-direction: row-reverse; }
+.role-tag {
+  padding: 1px 5px;
+  border: 1px solid #a0937780;
+  background: #102329cc;
+  color: var(--muted);
+  font: 800 .62rem/1.2 var(--display);
+  font-style: normal;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+.role-tag[data-local="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
 .health--right :is(.health-label, .score-detail) { flex-direction: row-reverse; }
 .health-label span + span { color: var(--paper); font: 650 clamp(.75rem, 1.15vw, 1.125rem)/1.2 "Avenir Next", system-ui, sans-serif; }
 .health-label span.critical { color: #ffbb9c; }

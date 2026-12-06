@@ -192,6 +192,8 @@ const touchEchoBtn = get('touch-echo')
 const homeGamepadStatus = get('home-gamepad-status')
 const settingsGamepadStatus = get('settings-gamepad-status')
 const koBanner = get('ko-banner')
+const leftRoleTag = get('left-role-tag')
+const rightRoleTag = get('right-role-tag')
 const timer = get<HTMLOutputElement>('timer')
 const audio = new FightAudio()
 const preferences = {
@@ -1304,6 +1306,25 @@ function showRoundHud() {
     : survival
       ? `Survival · Bout ${survival.bout}`
       : match ? 'Round ' + match.roundNumber : ''
+  if (online) {
+    const isLeftLocal = online.room.slot === 0
+    leftRoleTag.hidden = false
+    rightRoleTag.hidden = false
+    leftRoleTag.textContent = isLeftLocal ? 'YOU' : 'RIVAL'
+    rightRoleTag.textContent = isLeftLocal ? 'RIVAL' : 'YOU'
+    leftRoleTag.dataset.local = String(isLeftLocal)
+    rightRoleTag.dataset.local = String(!isLeftLocal)
+  } else if (localVersus) {
+    leftRoleTag.hidden = false
+    rightRoleTag.hidden = false
+    leftRoleTag.textContent = 'P1'
+    rightRoleTag.textContent = 'P2'
+    leftRoleTag.dataset.local = 'true'
+    rightRoleTag.dataset.local = 'false'
+  } else {
+    leftRoleTag.hidden = true
+    rightRoleTag.hidden = true
+  }
   for (const [fighter, meter] of [[round.player, playerMeter], [round.opponent, opponentMeter]] as const) {
     const { name } = fighter
     meter.panel.dataset.fighter = name
