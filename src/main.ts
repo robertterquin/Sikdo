@@ -137,6 +137,7 @@ function resizeArena() {
 }
 const hitboxes = get<HTMLInputElement>('hitboxes')
 const overlay = get('round-overlay')
+const roundCard = overlay.querySelector<HTMLElement>('.round-card')!
 const title = get('round-title')
 const wordmark = get('title-wordmark')
 const titleTopbar = get('title-topbar')
@@ -1365,8 +1366,14 @@ function updateTensionAudio() {
 }
 
 function showScreen(next: Screen, focus = true) {
+  const changed = next !== screen
   screen = next
   resetInput()
+  if (changed && next !== 'playing' && next !== 'countdown' && !preferences.reduced.checked) {
+    roundCard.classList.remove('card-enter')
+    void roundCard.offsetWidth
+    roundCard.classList.add('card-enter')
+  }
   const titleScreen = screen === 'title'
   const preparing = screen === 'home' || screen === 'online' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
