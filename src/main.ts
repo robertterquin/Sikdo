@@ -44,7 +44,17 @@ import { hasKomiksArt } from './render/komiks'
 import { drawArena, type MovementSample } from './render/render'
 import { backingSize, camera } from './render/resolution'
 import { defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
-import { freePracticeInput, practiceInput, startDrill, updateDrill, type PracticeMode } from './game/practice'
+import {
+  freePracticeInput,
+  practiceInput,
+  pushInputTape,
+  samplePracticeFrameData,
+  startDrill,
+  updateDrill,
+  type FrameDataReadout,
+  type InputTapeEntry,
+  type PracticeMode,
+} from './game/practice'
 import { plantedStep } from './game/footwork'
 import { moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
 import { preloadStage, stageSources } from './render/stage-art'
@@ -140,6 +150,12 @@ const arenaOptions = get('arena-options')
 const drillText = get('drill')
 const controlsHint = get('controls-hint')
 let controlsHintEcho = get('controls-hint-echo')
+const inputTapeEl = get('input-tape')
+const frameDataBarEl = get('frame-data-bar')
+const frameMoveNameEl = get('frame-move-name')
+const frameCountsEl = get('frame-counts')
+const frameAdvantageEl = get('frame-advantage')
+const frameSegmentsEl = get('frame-segments')
 const koBanner = get('ko-banner')
 const timer = get<HTMLOutputElement>('timer')
 const audio = new FightAudio()
@@ -148,6 +164,7 @@ const preferences = {
   ambience: get<HTMLInputElement>('harbor-sound'),
   reduced: get<HTMLInputElement>('reduced-effects'),
   controlsHint: get<HTMLInputElement>('controls-hint-toggle'),
+  practiceLab: get<HTMLInputElement>('practice-lab-toggle'),
 }
 const practiceStageControl = get<HTMLSelectElement>('practice-stage')
 const practiceStageStatus = get('practice-stage-status')
@@ -260,6 +277,8 @@ let titleStageChangedAt = 0
 let titleRotateAt = performance.now() + TITLE_ROTATE_MS
 let round = createRound(selected)
 let drill = startDrill()
+let practiceFrameData: FrameDataReadout | null = null
+const practiceInputTape: InputTapeEntry[] = []
 let pausedFrom: 'playing' | 'countdown' = 'playing'
 let countdown = 0
 let lastFrame: number | null = null
@@ -292,6 +311,10 @@ function resetHudEffects() {
   opponentMeter.combo.hidden = true
   playerMeter.callout.hidden = true
   opponentMeter.callout.hidden = true
+  practiceFrameData = null
+  practiceInputTape.length = 0
+  inputTapeEl.hidden = true
+  frameDataBarEl.hidden = true
   playerMeter.bar.style.setProperty('--trail', round.player.health + '%')
   opponentMeter.bar.style.setProperty('--trail', round.opponent.health + '%')
 }
@@ -1884,10 +1907,14 @@ function step() {
       if (dashPlant || plantedStep(fighter, previous.footwork, previous.stride)) audio.play('step', fighter.name)
     }
   })
-  if (!activeOnline && !frozen && round.practice && training === 'guided') {
-    const next = updateDrill(drill, round)
-    if (next !== drill) drillText.textContent = drillInstructions[next.phase]
-    drill = next
+  if (!activeOnline && !frozen && round.practice) {
+    pushInputTape(practiceInputTape, input, round.player.facing)
+    practiceFrameData = samplePracticeFrameData(round, practiceFrameData)
+    if (training === 'guided') {
+      const next = updateDrill(drill, round)
+      if (next !== drill) drillText.textContent = drillInstructions[next.phase]
+      drill = next
+    }
   }
   if (round.result && round.hitstop === 0 && match && !koFinish) {
     audio.play('finish')
@@ -2074,6 +2101,59 @@ function frame(now: number) {
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
   renderFighter(round.opponent, round.player, opponentMeter, hudDt, reduced)
+  const showLab = screen === 'playing' && round.practice && preferences.practiceLab.checked
+  inputTapeEl.hidden = !showLab || practiceInputTape.length === 0
+  frameDataBarEl.hidden = !showLab
+  if (showLab) {
+    if (practiceInputTape.length > 0) {
+      inputTapeEl.replaceChildren(...practiceInputTape.map((entry) => {
+        const li = document.createElement('li')
+        const dir = document.createElement('span')
+        dir.className = 'tape-dir'
+        dir.textContent = entry.direction || '·'
+        const act = document.createElement('span')
+        act.className = 'tape-act'
+        act.textContent = entry.action
+        const frames = document.createElement('span')
+        frames.className = 'tape-frames'
+        frames.textContent = `${entry.frames}f`
+        li.append(dir, act, frames)
+        return li
+      }))
+    }
+    if (practiceFrameData) {
+      const fd = practiceFrameData
+      const total = Math.max(1, fd.startup + fd.active + fd.recovery)
+      frameMoveNameEl.textContent = fd.moveName
+      frameCountsEl.textContent = `S ${fd.startup} · A ${fd.active} · R ${fd.recovery}`
+      if (fd.advantage !== null && fd.contact) {
+        const sign = fd.advantage > 0 ? '+' : ''
+        frameAdvantageEl.textContent = `${fd.contact} ${sign}${fd.advantage}f`
+        frameAdvantageEl.dataset.sign = fd.advantage > 0 ? 'plus' : fd.advantage < 0 ? 'minus' : 'even'
+        frameAdvantageEl.hidden = false
+      } else {
+        frameAdvantageEl.hidden = true
+      }
+      const sSeg = document.createElement('span')
+      sSeg.className = 'frame-seg-startup'
+      sSeg.style.width = `${(fd.startup / total) * 100}%`
+      const aSeg = document.createElement('span')
+      aSeg.className = 'frame-seg-active'
+      aSeg.style.width = `${(fd.active / total) * 100}%`
+      const rSeg = document.createElement('span')
+      rSeg.className = 'frame-seg-recovery'
+      rSeg.style.width = `${(fd.recovery / total) * 100}%`
+      const playhead = document.createElement('i')
+      playhead.className = 'frame-playhead'
+      playhead.style.left = `${Math.min(99, (fd.age / total) * 100)}%`
+      frameSegmentsEl.replaceChildren(sSeg, aSeg, rSeg, playhead)
+    } else {
+      frameMoveNameEl.textContent = 'Frame lab'
+      frameCountsEl.textContent = 'Strike to inspect Startup · Active · Recovery'
+      frameAdvantageEl.hidden = true
+      frameSegmentsEl.replaceChildren()
+    }
+  }
   controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden || Boolean(koFinish)
   const localCombatant = online?.room.slot === 1 ? round.opponent : round.player
   controlsHintEcho.dataset.ready = String(localCombatant.charge)

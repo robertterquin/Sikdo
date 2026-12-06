@@ -43,6 +43,15 @@
             <div class="combo-counter" id="right-combo" hidden></div>
             <p class="combat-callout" id="right-callout" hidden></p>
           </div>
+          <ol class="input-tape" id="input-tape" aria-hidden="true" hidden></ol>
+          <div class="frame-data-bar" id="frame-data-bar" aria-hidden="true" hidden>
+            <div class="frame-data-head">
+              <strong id="frame-move-name">Ready</strong>
+              <span id="frame-counts">Startup · Active · Recovery</span>
+              <span id="frame-advantage" class="frame-advantage"></span>
+            </div>
+            <div class="frame-segments" id="frame-segments"></div>
+          </div>
           <div id="ko-banner" class="ko-banner" aria-hidden="true" hidden></div>
           <div class="round-overlay" id="round-overlay">
             <div class="title-topbar" id="title-topbar">
@@ -148,6 +157,7 @@
                     <label for="practice-move">Attack</label>
                     <select id="practice-move"></select>
                   </div>
+                  <label class="settings-row">Show frame data &amp; input tape <input id="practice-lab-toggle" type="checkbox" checked /></label>
                   <div class="settings-actions">
                     <button id="charge" type="button">Give Echo charge</button>
                     <button id="reset" type="button">Reset practice</button>

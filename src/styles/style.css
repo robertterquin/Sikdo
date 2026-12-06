@@ -1188,6 +1188,83 @@ kbd {
 }
 #reset-keybinds:hover, #reset-keybinds:focus-visible { border-color: var(--gold); color: var(--gold); }
 
+.input-tape {
+  position: absolute;
+  z-index: 2;
+  left: clamp(12px, 2vw, 24px);
+  top: calc(var(--frame-top) + clamp(132px, 28vh, 210px));
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 6px 8px;
+  list-style: none;
+  border-left: 2px solid var(--gold);
+  background: #0f1f26cc;
+  font: 700 .74rem/1.15 var(--body);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.input-tape li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--paper);
+}
+.input-tape .tape-dir { color: var(--gold); min-width: 18px; text-align: center; }
+.input-tape .tape-act { color: #f4dfba; }
+.input-tape .tape-frames { margin-left: auto; color: var(--muted); font-size: .68rem; }
+
+.frame-data-bar {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: clamp(46px, 8vh, 72px);
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 32px));
+  padding: 7px 11px;
+  border: 1px solid var(--rule);
+  border-top: 2px solid var(--gold);
+  background: #0f1f26d9;
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.frame-data-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: .76rem;
+}
+.frame-data-head strong { color: var(--paper); font-weight: 800; letter-spacing: .02em; }
+.frame-data-head span { color: var(--muted); }
+.frame-advantage {
+  margin-left: auto;
+  font-weight: 800;
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+}
+.frame-advantage[data-sign="plus"] { color: #a7e4be; border-color: #6cb88c; }
+.frame-advantage[data-sign="minus"] { color: #f3a184; border-color: #c77459; }
+.frame-advantage[data-sign="even"] { color: var(--gold); border-color: var(--gold); }
+.frame-segments {
+  position: relative;
+  display: flex;
+  height: 8px;
+  margin-top: 6px;
+  background: #172a32;
+  overflow: hidden;
+}
+.frame-seg-startup { background: #5a9e9b; }
+.frame-seg-active { background: #d97254; }
+.frame-seg-recovery { background: #586c7d; }
+.frame-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff3cf;
+}
+
 [data-screen="settings"] .round-overlay {
   align-items: safe start;
   padding-top: clamp(24px, 12vh, 113px);
