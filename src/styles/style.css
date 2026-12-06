@@ -1246,6 +1246,25 @@ kbd {
   font-size: .76rem;
 }
 .p2-controls-legend strong { color: var(--paper); font-weight: 700; }
+.gamepad-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 600;
+}
+.gamepad-status::before {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  content: "";
+}
+.gamepad-status[data-connected="true"] { color: var(--gold); }
+.gamepad-status[data-connected="true"]::before { background: currentColor; }
 .preview-career {
   margin: var(--space-1) 0 0;
   color: var(--muted);

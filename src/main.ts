@@ -188,6 +188,8 @@ const frameAdvantageEl = get('frame-advantage')
 const frameSegmentsEl = get('frame-segments')
 const touchControlsEl = get('touch-controls')
 const touchEchoBtn = get('touch-echo')
+const homeGamepadStatus = get('home-gamepad-status')
+const settingsGamepadStatus = get('settings-gamepad-status')
 const koBanner = get('ko-banner')
 const timer = get<HTMLOutputElement>('timer')
 const audio = new FightAudio()
@@ -336,6 +338,22 @@ function activeGamepads() {
     if (pad && pad.connected) connected.push(pad)
   }
   return connected
+}
+
+function updateGamepadStatus() {
+  const count = activeGamepads().length
+  const connected = count > 0
+  settingsGamepadStatus.dataset.connected = String(connected)
+  settingsGamepadStatus.textContent = count === 0
+    ? 'No controller connected · plug in any USB or Bluetooth gamepad to play.'
+    : count === 1
+      ? '1 controller connected (Player 1 ready · D-pad/Stick + face buttons).'
+      : `${count} controllers connected (Player 1 & Player 2 ready).`
+  homeGamepadStatus.dataset.connected = String(connected)
+  homeGamepadStatus.hidden = screen !== 'home' || !connected
+  homeGamepadStatus.textContent = count === 1
+    ? 'Controller ready (P1) · D-pad to navigate, A/Cross to select'
+    : `${count} controllers ready (P1 & P2) · Local 2P ready`
 }
 
 function resetHudEffects() {
@@ -1360,6 +1378,7 @@ function showScreen(next: Screen, focus = true) {
   renderArcadeLadder()
   renderOnlineBar()
   renderArenaPicker()
+  updateGamepadStatus()
 
   const goHome: Action = [online ? 'Leave room' : 'Main menu', openMenu]
   if (screen === 'playing') {
@@ -2543,7 +2562,10 @@ try {
   }
 } catch { /* session only */ }
 
+window.addEventListener('gamepadconnected', updateGamepadStatus)
+window.addEventListener('gamepaddisconnected', updateGamepadStatus)
 syncControlLabels()
+updateGamepadStatus()
 setTitleStage(DEFAULT_STAGE)
 const inviteRoomCode = readRoomCodeFromUrl(window.location.search)
 if (inviteRoomCode) {
