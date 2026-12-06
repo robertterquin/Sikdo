@@ -52,6 +52,22 @@
             </div>
             <div class="frame-segments" id="frame-segments"></div>
           </div>
+          <div id="touch-controls" class="touch-controls" aria-label="Touch controls" hidden>
+            <div class="touch-dpad">
+              <button type="button" class="touch-btn touch-up" data-touch="up" aria-label="Jump">↑</button>
+              <button type="button" class="touch-btn touch-left" data-touch="left" aria-label="Move left">←</button>
+              <button type="button" class="touch-btn touch-right" data-touch="right" aria-label="Move right">→</button>
+              <button type="button" class="touch-btn touch-down" data-touch="down" aria-label="Crouch">↓</button>
+              <button type="button" class="touch-btn touch-dash" data-touch="dash">Dash</button>
+            </div>
+            <div class="touch-actions">
+              <button type="button" class="touch-btn touch-light" data-touch="light">Light</button>
+              <button type="button" class="touch-btn touch-heavy" data-touch="heavy">Heavy</button>
+              <button type="button" class="touch-btn touch-skill" data-touch="skill">Skill</button>
+              <button type="button" class="touch-btn touch-guard" data-touch="guard">Guard</button>
+              <button type="button" class="touch-btn touch-echo" id="touch-echo" data-touch="echo">Echo</button>
+            </div>
+          </div>
           <div id="ko-banner" class="ko-banner" aria-hidden="true" hidden></div>
           <div class="round-overlay" id="round-overlay">
             <div class="title-topbar" id="title-topbar">
@@ -176,6 +192,7 @@
                   </div>
                   <label class="settings-row">Show hitboxes <input id="hitboxes" type="checkbox" /></label>
                   <label class="settings-row">Show controls hint <input id="controls-hint-toggle" type="checkbox" checked /></label>
+                  <label class="settings-row">Show touch controls <input id="touch-controls-toggle" type="checkbox" /></label>
                   <label class="settings-row">Reduced effects <input id="reduced-effects" type="checkbox" /></label>
                   <div class="settings-row" id="fullscreen-row"><span>Screen mode</span><button id="fullscreen" type="button">Fullscreen</button></div>
                   <p id="fullscreen-note" role="status" hidden></p>
