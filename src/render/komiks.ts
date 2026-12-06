@@ -53,18 +53,18 @@ export type ClipSlot = 'idle' | 'walk'
 
 const frames: Record<FighterName, Record<Sprite, Frame>> = {
   Lira: {
-    ready: [63, 20, 310, 317, 186],
-    step: [465, 11, 683, 316, 566],
-    crouch: [830, 114, 1066, 316, 948],
-    jump: [1219, 16, 1418, 234, 1297],
-    guard: [50, 353, 310, 654, 180],
-    hurt: [440, 368, 693, 654, 578],
-    'windup-mid': [777, 388, 1052, 649, 934],
-    'strike-mid': [1181, 378, 1521, 654, 1317],
-    'windup-low': [45, 727, 279, 1004, 162],
-    'strike-low': [382, 794, 770, 1001, 520],
-    'windup-overhead': [814, 689, 1081, 1003, 949],
-    'strike-overhead': [1150, 751, 1491, 1003, 1274],
+    ready: [126, 40, 620, 634, 372],
+    step: [930, 22, 1366, 632, 1132],
+    crouch: [1660, 228, 2132, 632, 1896],
+    jump: [2438, 32, 2836, 468, 2594],
+    guard: [100, 706, 620, 1308, 360],
+    hurt: [880, 736, 1386, 1308, 1156],
+    'windup-mid': [1554, 776, 2104, 1298, 1868],
+    'strike-mid': [2362, 756, 3042, 1308, 2634],
+    'windup-low': [90, 1454, 558, 2008, 324],
+    'strike-low': [764, 1588, 1540, 2002, 1040],
+    'windup-overhead': [1628, 1378, 2162, 2006, 1898],
+    'strike-overhead': [2300, 1502, 2982, 2006, 2548],
   },
   Dangal: {
     ready: [34, 34, 313, 335, 168],
@@ -473,8 +473,9 @@ function buildCombatFlashCanvas(
   fCtx.fillRect(0, 0, w, h)
   if (flash.mode === 'rim') {
     // Carve out the interior slightly behind the front edge so guard/parry sheen traces the forward weapon & limbs.
+    const resScale = Math.max(1, h / 320)
     fCtx.globalCompositeOperation = 'destination-out'
-    fCtx.drawImage(sheet, sx, sy, w, h, -3.4, 1.1, w, h)
+    fCtx.drawImage(sheet, sx, sy, w, h, -3.4 * resScale, 1.1 * resScale, w, h)
   }
   return flashScratch
 }
@@ -503,8 +504,10 @@ function shadeStageSprite(
   const cached = litFrames.get(key)
   if (cached) return cached
 
-  const outW = w + litPad * 2
-  const outH = h + litPad * 2
+  const resScale = Math.max(1, h / 320)
+  const pad = Math.max(litPad, Math.ceil(resScale * 1.6))
+  const outW = w + pad * 2
+  const outH = h + pad * 2
   const out = document.createElement('canvas')
   out.width = outW
   out.height = outH
@@ -519,31 +522,32 @@ function shadeStageSprite(
   fxCtx.imageSmoothingEnabled = true
   fxCtx.imageSmoothingQuality = 'high'
 
-  // 1. Subtle 1px ink-separation silhouette behind sprite (seals pale fringes on dark stages & pops ink outline).
+  // 1. Subtle 1px-equivalent ink-separation silhouette behind sprite (pops ink outline cleanly off busy stages).
   fxCtx.globalCompositeOperation = 'source-over'
   fxCtx.clearRect(0, 0, outW, outH)
-  fxCtx.drawImage(sheet, sx, sy, w, h, litPad, litPad, w, h)
+  fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
   fxCtx.globalCompositeOperation = 'source-in'
   fxCtx.fillStyle = '#102329'
   fxCtx.fillRect(0, 0, outW, outH)
 
+  const inkStep = Math.max(1, Math.round(resScale))
   outCtx.save()
-  outCtx.globalAlpha = profile.inkPopAlpha * .38
-  outCtx.drawImage(scratch, -1, 0)
-  outCtx.drawImage(scratch, 1, 0)
-  outCtx.drawImage(scratch, 0, -1)
-  outCtx.drawImage(scratch, 0, 1)
+  outCtx.globalAlpha = profile.inkPopAlpha * .34
+  outCtx.drawImage(scratch, -inkStep, 0)
+  outCtx.drawImage(scratch, inkStep, 0)
+  outCtx.drawImage(scratch, 0, -inkStep)
+  outCtx.drawImage(scratch, 0, inkStep)
   outCtx.restore()
 
   // 2. Crisp original hand-inked artwork on top.
   outCtx.globalCompositeOperation = 'source-over'
   outCtx.globalAlpha = 1
-  outCtx.drawImage(sheet, sx, sy, w, h, litPad, litPad, w, h)
+  outCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
 
   // 3. Stage-matched ambient grading clipped strictly to sprite alpha.
   fxCtx.globalCompositeOperation = 'source-over'
   fxCtx.clearRect(0, 0, outW, outH)
-  fxCtx.drawImage(sheet, sx, sy, w, h, litPad, litPad, w, h)
+  fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
   fxCtx.globalCompositeOperation = 'source-in'
   fxCtx.fillStyle = profile.ambientTint
   fxCtx.fillRect(0, 0, outW, outH)
@@ -557,12 +561,12 @@ function shadeStageSprite(
   const rim = computeLocalRimVector(stage, facing)
   fxCtx.globalCompositeOperation = 'source-over'
   fxCtx.clearRect(0, 0, outW, outH)
-  fxCtx.drawImage(sheet, sx, sy, w, h, litPad, litPad, w, h)
+  fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
   fxCtx.globalCompositeOperation = 'source-in'
   fxCtx.fillStyle = profile.rimColor
   fxCtx.fillRect(0, 0, outW, outH)
   fxCtx.globalCompositeOperation = 'destination-out'
-  fxCtx.drawImage(sheet, sx, sy, w, h, litPad - rim.offsetX, litPad - rim.offsetY, w, h)
+  fxCtx.drawImage(sheet, sx, sy, w, h, pad - rim.offsetX * resScale, pad - rim.offsetY * resScale, w, h)
 
   outCtx.save()
   outCtx.globalCompositeOperation = 'screen'
@@ -780,7 +784,7 @@ export function drawKomiksFighter(
     } else if (stage) {
       const lit = shadeStageSprite(sourceSheet, stage, fighter.facing, sx, sy, w, h)
       if (lit) {
-        const padScaled = litPad * scale
+        const padScaled = ((lit.width - w) * .5) * scale
         drawRiggedSprite(
           ctx, lit, 0, 0, lit.width, lit.height,
           left - padScaled, top - padScaled, lit.width * scale, lit.height * scale,
