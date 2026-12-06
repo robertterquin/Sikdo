@@ -2527,6 +2527,7 @@ for (const [key, input] of Object.entries(preferences)) {
   input.addEventListener('change', () => {
     try { localStorage.setItem('sikdo:' + key, String(input.checked)) } catch { /* session only */ }
     view.dataset.touchUi = String(preferences.touchControls.checked)
+    view.dataset.reduced = String(preferences.reduced.checked)
     audio.effects = preferences.effects.checked
     audio.ambience = preferences.ambience.checked
     audio.unlock()
@@ -2534,6 +2535,7 @@ for (const [key, input] of Object.entries(preferences)) {
   })
 }
 view.dataset.touchUi = String(preferences.touchControls.checked)
+view.dataset.reduced = String(preferences.reduced.checked)
 audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 const onFirstGesture = () => {
