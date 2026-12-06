@@ -4,6 +4,15 @@ import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from './game/match'
 import { createGamepadEdgeState, mergeInputs, sampleGamepad } from './game/gamepad'
 import {
+  clearTouchPadState,
+  consumeTouchInput,
+  createTouchPadState,
+  isTouchHeld,
+  pressTouchControl,
+  releaseTouchControl,
+  type TouchControl,
+} from './game/touch'
+import {
   BIND_ACTIONS,
   BIND_LABELS,
   DEFAULT_KEYBINDS,
@@ -170,6 +179,8 @@ const frameMoveNameEl = get('frame-move-name')
 const frameCountsEl = get('frame-counts')
 const frameAdvantageEl = get('frame-advantage')
 const frameSegmentsEl = get('frame-segments')
+const touchControlsEl = get('touch-controls')
+const touchEchoBtn = get('touch-echo')
 const koBanner = get('ko-banner')
 const timer = get<HTMLOutputElement>('timer')
 const audio = new FightAudio()
@@ -178,6 +189,7 @@ const preferences = {
   ambience: get<HTMLInputElement>('harbor-sound'),
   reduced: get<HTMLInputElement>('reduced-effects'),
   controlsHint: get<HTMLInputElement>('controls-hint-toggle'),
+  touchControls: get<HTMLInputElement>('touch-controls-toggle'),
   practiceLab: get<HTMLInputElement>('practice-lab-toggle'),
 }
 const practiceStageControl = get<HTMLSelectElement>('practice-stage')
@@ -233,6 +245,7 @@ const held = new Set<string>()
 const pressed = new Set<string>()
 let dashRequest: Direction | 0 = 0
 let p2DashRequest: Direction | 0 = 0
+const touchPad = createTouchPadState()
 let keybinds = loadKeybinds()
 let gameKeys = gameplayKeySet(keybinds)
 const p2GameKeys = p2GameplayKeySet()
@@ -343,6 +356,8 @@ function resetInput() {
   pressed.clear()
   dashRequest = 0
   p2DashRequest = 0
+  clearTouchPadState(touchPad)
+  syncTouchVisuals()
   round.player.bufferedAttack = null
   round.opponent.bufferedAttack = null
   accumulated = 0
@@ -1886,8 +1901,9 @@ function step() {
         echo: pressed.has(keybinds.echo),
       }
     : idleInput
-  const input = localInteractive ? mergeInputs(kbInput, pad1.input) : idleInput
   const frozen = round.hitstop > 0
+  const touchInput = localInteractive ? consumeTouchInput(touchPad, frozen) : idleInput
+  const input = localInteractive ? mergeInputs(mergeInputs(kbInput, pad1.input), touchInput) : idleInput
   const p2KbInput = localInteractive && localVersus ? readP2KeyboardInput(held, pressed, p2DashRequest) : idleInput
   if (frozen && !activeOnline) {
     // Attack edges go into the combat buffer. Other actions can wait for the next live tick.
@@ -2295,15 +2311,42 @@ function frame(now: number) {
       frameSegmentsEl.replaceChildren()
     }
   }
-  controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden || Boolean(koFinish)
+  controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden || Boolean(koFinish) || preferences.touchControls.checked
+  touchControlsEl.hidden = screen !== 'playing' || !preferences.touchControls.checked || Boolean(koFinish)
   const localCombatant = online?.room.slot === 1 ? round.opponent : round.player
   controlsHintEcho.dataset.ready = String(localCombatant.charge)
+  touchEchoBtn.dataset.ready = String(localCombatant.charge)
   const time = round.practice ? '—' : String(secondsLeft(round))
   if (timer.value !== time) timer.value = time
   requestAnimationFrame(frame)
 }
 
+const touchButtons = Array.from(touchControlsEl.querySelectorAll<HTMLButtonElement>('[data-touch]'))
+function syncTouchVisuals() {
+  for (const button of touchButtons) {
+    const control = button.dataset.touch as TouchControl
+    button.dataset.active = String(isTouchHeld(touchPad, control))
+  }
+}
+for (const button of touchButtons) {
+  const control = button.dataset.touch as TouchControl
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault()
+    try { button.setPointerCapture(event.pointerId) } catch { /* ignore */ }
+    pressTouchControl(touchPad, event.pointerId, control)
+    syncTouchVisuals()
+  })
+  const release = (event: PointerEvent) => {
+    releaseTouchControl(touchPad, event.pointerId)
+    syncTouchVisuals()
+  }
+  button.addEventListener('pointerup', release)
+  button.addEventListener('pointercancel', release)
+  button.addEventListener('lostpointercapture', release)
+}
+
 preferences.reduced.checked = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+preferences.touchControls.checked = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
 for (const [key, input] of Object.entries(preferences)) {
   try {
     const saved = localStorage.getItem('sikdo:' + key)
