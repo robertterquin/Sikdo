@@ -13,6 +13,7 @@ import {
 import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase } from './komiks'
 import { drawStage } from './stage-art'
+import { computeFighterShadow } from './stage-lighting'
 import type { StageId } from '../game/stages'
 
 const ink = '#172834'
@@ -581,20 +582,40 @@ function drawCombatants(
   for (const fighter of roster) {
     const isPlayer = fighter.name === round.player.name
     const phaseOffset = isPlayer ? 0 : 2.15
-    // Height- and stance-reactive ground shadow (shrinks & softens as the fighter jumps).
-    const airFactor = Math.max(.38, 1 - fighter.lift / 260)
-    const crouchWide = fighter.crouching || fighter.landing > 0 ? 1.12 : 1
+    // Two-layer grounded shadow: directional stage cast shadow + crisp heel-contact anchor.
+    const shadow = computeFighterShadow(
+      options.stage,
+      fighter.x,
+      fighters[fighter.name].width,
+      fighter.lift,
+      fighter.crouching,
+      fighter.landing,
+      duelFighterScale,
+    )
+    const [sr, sg, sb] = shadow.rgb
     ctx.save()
     ctx.beginPath()
-    ctx.fillStyle = `rgba(34,48,40,${.56 * airFactor})`
+    ctx.fillStyle = `rgba(${sr},${sg},${sb},${shadow.castAlpha})`
     ctx.ellipse(
-      fighter.x,
-      arena.floor + 3,
-      fighters[fighter.name].width * .79 * duelFighterScale * airFactor * crouchWide,
-      5.5 * duelFighterScale * airFactor,
+      shadow.castX,
+      arena.floor + 4,
+      shadow.castRadiusX,
+      shadow.castRadiusY,
       0, 0, Math.PI * 2,
     )
     ctx.fill()
+    if (shadow.contactAlpha > .01) {
+      ctx.beginPath()
+      ctx.fillStyle = `rgba(12,22,28,${shadow.contactAlpha})`
+      ctx.ellipse(
+        shadow.contactX,
+        arena.floor + 2.5,
+        shadow.contactRadiusX,
+        shadow.contactRadiusY,
+        0, 0, Math.PI * 2,
+      )
+      ctx.fill()
+    }
     ctx.restore()
 
     drawCharacter(
