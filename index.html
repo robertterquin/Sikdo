@@ -176,20 +176,11 @@
                 </section>
                 <section id="keyboard-panel" class="settings-group" aria-labelledby="keyboard-heading" hidden>
                   <h3 id="keyboard-heading">Keyboard and moves</h3>
-                  <p id="keyboard-controls" class="keyboard-controls">
-                    <span><kbd>A</kbd> <kbd>D</kbd> Move</span>
-                    <span><kbd>Shift</kbd> + <kbd>A</kbd> or <kbd>D</kbd> Dash</span>
-                    <span><kbd>W</kbd> Jump</span>
-                    <span><kbd>W</kbd> + <kbd>A</kbd> or <kbd>D</kbd> Directional jump</span>
-                    <span><kbd>S</kbd> Crouch</span>
-                    <span><kbd>J</kbd> Light</span>
-                    <span><kbd>K</kbd> Heavy</span>
-                    <span><kbd>L</kbd> Guard or parry</span>
-                    <span><kbd>I</kbd> Signature skill</span>
-                    <span><kbd>S</kbd> + <kbd>I</kbd> Special skill</span>
-                    <span><kbd>Space</kbd> Echo</span>
-                    <span><kbd>P</kbd> Pause</span>
-                  </p>
+                  <div id="keyboard-controls" class="keyboard-controls" role="group" aria-label="Key bindings"></div>
+                  <div class="keybind-bar">
+                    <p id="keybind-status" class="keybind-status" role="status">Click any key to rebind · Shift + Left/Right dashes · Gamepads work automatically.</p>
+                    <button id="reset-keybinds" type="button">Reset defaults</button>
+                  </div>
                   <div class="move-list" id="move-guide">
                     <h3 id="move-heading">Lira’s moves</h3>
                     <dl id="moves"></dl>

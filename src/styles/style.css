@@ -1146,6 +1146,48 @@ kbd {
 .result-stat-row dd:last-child { text-align: right; }
 .result-stat-row dd[data-lead="true"] { color: var(--gold); }
 
+.keybind-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 5px 9px;
+  border: 1px solid var(--rule);
+  background: #13252c99;
+  color: var(--paper);
+  font: 600 .8rem/1.2 var(--body);
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+.keybind-btn:hover, .keybind-btn:focus-visible { border-color: var(--gold); background: #1c353ecc; }
+.keybind-btn[data-listening="true"] {
+  border-color: var(--gold);
+  background: #463a22cc;
+  color: var(--gold);
+}
+.keybind-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
+}
+.keybind-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: .78rem;
+}
+#reset-keybinds {
+  padding: 5px 11px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--paper);
+  font: 600 .76rem/1.2 var(--body);
+  cursor: pointer;
+}
+#reset-keybinds:hover, #reset-keybinds:focus-visible { border-color: var(--gold); color: var(--gold); }
+
 [data-screen="settings"] .round-overlay {
   align-items: safe start;
   padding-top: clamp(24px, 12vh, 113px);

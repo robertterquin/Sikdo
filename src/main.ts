@@ -4,6 +4,18 @@ import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from './game/match'
 import { createGamepadEdgeState, mergeInputs, sampleGamepad } from './game/gamepad'
 import {
+  BIND_ACTIONS,
+  BIND_LABELS,
+  DEFAULT_KEYBINDS,
+  formatKeyCode,
+  gameplayKeySet,
+  isBindableKeyCode,
+  loadKeybinds,
+  rebindAction,
+  saveKeybinds,
+  type BindAction,
+} from './game/keybinds'
+import {
   advanceArcadeRun,
   applyRunToRecord,
   createArcadeRun,
@@ -127,7 +139,7 @@ const arenaPickerValue = get('arena-picker-value')
 const arenaOptions = get('arena-options')
 const drillText = get('drill')
 const controlsHint = get('controls-hint')
-const controlsHintEcho = get('controls-hint-echo')
+let controlsHintEcho = get('controls-hint-echo')
 const koBanner = get('ko-banner')
 const timer = get<HTMLOutputElement>('timer')
 const audio = new FightAudio()
@@ -189,11 +201,26 @@ type OnlineSession = {
 const held = new Set<string>()
 const pressed = new Set<string>()
 let dashRequest: Direction | 0 = 0
-const gameKeys = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'Space', 'ShiftLeft', 'ShiftRight'])
+let keybinds = loadKeybinds()
+let gameKeys = gameplayKeySet(keybinds)
+let rebindingAction: BindAction | null = null
 const tickLength = 1000 / TICKS_PER_SECOND
-const moveKeys: Record<MoveId, string> = {
-  light: 'J', low: 'S + J', heavy: 'K', forward: 'Toward + K', back: 'Away + K',
-  air: 'J or K in the air', antiAir: 'S + K', ability: 'I', special: 'S + I',
+function currentMoveKeys(): Record<MoveId, string> {
+  const s = formatKeyCode(keybinds.crouch)
+  const j = formatKeyCode(keybinds.light)
+  const k = formatKeyCode(keybinds.heavy)
+  const i = formatKeyCode(keybinds.ability)
+  return {
+    light: j,
+    low: `${s} + ${j}`,
+    heavy: k,
+    forward: `Toward + ${k}`,
+    back: `Away + ${k}`,
+    air: `${j} or ${k} in the air`,
+    antiAir: `${s} + ${k}`,
+    ability: i,
+    special: `${s} + ${i}`,
+  }
 }
 const drillInstructions = {
   parry: '1 / 4 · Parry the repeated strike. Time L just before impact.',
@@ -998,7 +1025,7 @@ function preparePractice() {
   drill = startDrill()
   const moves = fighters[round.opponent.name].moves
   const previous = practiceMove.value || 'heavy'
-  practiceMove.replaceChildren(...(Object.keys(moveKeys) as MoveId[]).map((id) => new Option(moves[id].name, id)))
+  practiceMove.replaceChildren(...(Object.keys(currentMoveKeys()) as MoveId[]).map((id) => new Option(moves[id].name, id)))
   practiceMove.value = previous
   if (screen === 'settings') showPracticeSettings()
   else showScreen('practice')
@@ -1025,6 +1052,7 @@ function showSettingsCategory(active: HTMLButtonElement) {
 }
 
 function closeSettings() {
+  rebindingAction = null
   if (practiceStageControl.value !== practiceStage) {
     practiceStageRequest++
     practiceStageControl.value = practiceStage
@@ -1036,22 +1064,97 @@ function closeSettings() {
 function showMoves() {
   const activeFighter = online ? online.localFighter : selected
   const { moves } = fighters[activeFighter]
+  const activeMoveKeys = currentMoveKeys()
   get('move-heading').textContent = activeFighter + '’s moves'
-  const entries = (Object.keys(moveKeys) as MoveId[]).flatMap((id) => {
+  const entries = (Object.keys(activeMoveKeys) as MoveId[]).flatMap((id) => {
     const name = document.createElement('dt')
     const keys = document.createElement('dd')
     name.textContent = moves[id].name
     const move = moves[id]
     const category = id === 'antiAir' ? 'anti-air' : move.throwDistance ? 'throw' : move.guard
     keys.textContent = move.summary
-      ? `${moveKeys[id]} · ${category} — ${move.summary}`
-      : `${moveKeys[id]} · ${category}`
+      ? `${activeMoveKeys[id]} · ${category} — ${move.summary}`
+      : `${activeMoveKeys[id]} · ${category}`
     return [name, keys]
   })
   get('moves').replaceChildren(...entries)
   const followup = moves.light.combo!
-  get('combo').textContent = 'Combo · Land ' + moves.light.name + ', then press ' + moveKeys[followup] + ' as it connects.'
+  get('combo').textContent = 'Combo · Land ' + moves.light.name + ', then press ' + activeMoveKeys[followup] + ' as it connects.'
 }
+
+function syncControlLabels() {
+  const k = {
+    left: formatKeyCode(keybinds.left),
+    right: formatKeyCode(keybinds.right),
+    jump: formatKeyCode(keybinds.jump),
+    crouch: formatKeyCode(keybinds.crouch),
+    light: formatKeyCode(keybinds.light),
+    heavy: formatKeyCode(keybinds.heavy),
+    guard: formatKeyCode(keybinds.guard),
+    ability: formatKeyCode(keybinds.ability),
+    echo: formatKeyCode(keybinds.echo),
+    pause: formatKeyCode(keybinds.pause),
+  }
+  get('pause-key').textContent = k.pause
+  const makeHint = (keys: string[], label: string, id?: string) => {
+    const span = document.createElement('span')
+    if (id) span.id = id
+    keys.forEach((keyLabel, idx) => {
+      if (idx > 0) span.append(' ')
+      const kbd = document.createElement('kbd')
+      kbd.textContent = keyLabel
+      span.append(kbd)
+    })
+    span.append(' ' + label)
+    return span
+  }
+  const echoHint = makeHint([k.echo], 'Echo', 'controls-hint-echo')
+  echoHint.dataset.ready = String(round.player.charge)
+  controlsHintEcho = echoHint
+  controlsHint.replaceChildren(
+    makeHint([k.left, k.right], 'Move'),
+    makeHint([k.jump], 'Jump'),
+    makeHint([k.crouch], 'Crouch'),
+    makeHint([k.light], 'Light'),
+    makeHint([k.heavy], 'Heavy'),
+    makeHint([k.guard], 'Guard / Parry'),
+    makeHint([k.ability], `/ ${k.crouch}+${k.ability} Skills`),
+    echoHint,
+  )
+
+  const grid = get('keyboard-controls')
+  grid.replaceChildren(...BIND_ACTIONS.map((action) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'keybind-btn'
+    button.dataset.action = action
+    const listening = rebindingAction === action
+    button.dataset.listening = String(listening)
+    const label = document.createElement('span')
+    label.textContent = BIND_LABELS[action]
+    const kbd = document.createElement('kbd')
+    kbd.textContent = listening ? 'Press key…' : formatKeyCode(keybinds[action])
+    button.append(label, kbd)
+    button.addEventListener('click', () => {
+      rebindingAction = rebindingAction === action ? null : action
+      get('keybind-status').textContent = rebindingAction
+        ? `Press a new key for ${BIND_LABELS[rebindingAction]} (Esc to cancel).`
+        : 'Click any key to rebind · Shift + Left/Right dashes · Gamepads work automatically.'
+      syncControlLabels()
+    })
+    return button
+  }))
+  showMoves()
+}
+
+get('reset-keybinds').addEventListener('click', () => {
+  rebindingAction = null
+  keybinds = { ...DEFAULT_KEYBINDS }
+  gameKeys = gameplayKeySet(keybinds)
+  saveKeybinds(keybinds)
+  get('keybind-status').textContent = 'Key bindings reset to defaults.'
+  syncControlLabels()
+})
 
 function showRoundHud() {
   get('round-number').textContent = round.practice ? 'Practice' : match ? 'Round ' + match.roundNumber : ''
@@ -1543,15 +1646,37 @@ fullscreenButton.addEventListener('click', () => {
 })
 
 window.addEventListener('keydown', (event) => {
+  if (rebindingAction) {
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.code === 'Escape') {
+      rebindingAction = null
+      get('keybind-status').textContent = 'Rebinding cancelled.'
+      syncControlLabels()
+      return
+    }
+    if (!isBindableKeyCode(event.code)) {
+      get('keybind-status').textContent = `${formatKeyCode(event.code)} is reserved — choose another key.`
+      return
+    }
+    const action = rebindingAction
+    keybinds = rebindAction(keybinds, action, event.code)
+    gameKeys = gameplayKeySet(keybinds)
+    saveKeybinds(keybinds)
+    rebindingAction = null
+    get('keybind-status').textContent = `${BIND_LABELS[action]} bound to ${formatKeyCode(event.code)}.`
+    syncControlLabels()
+    return
+  }
   if (screen === 'title' && event.code === 'Enter' && event.target === document.body && !event.repeat) {
     event.preventDefault()
     play()
     return
   }
-  if (event.code === 'KeyP' || event.code === 'Escape') {
+  if (event.code === keybinds.pause || event.code === 'Escape') {
     if ((event.target as HTMLElement).matches('select, input') || event.repeat) return
     if (event.code === 'Escape' && document.fullscreenElement === view) return
-    if (event.code === 'KeyP' && screen !== 'playing' && screen !== 'countdown' && screen !== 'paused') return
+    if (event.code === keybinds.pause && screen !== 'playing' && screen !== 'countdown' && screen !== 'paused') return
     event.preventDefault()
     if (screen === 'settings') closeSettings()
     else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
@@ -1568,10 +1693,10 @@ window.addEventListener('keydown', (event) => {
   event.preventDefault()
   if (!event.repeat && !held.has(event.code)) {
     pressed.add(event.code)
-    const moving = event.code === 'KeyA' ? -1 : event.code === 'KeyD' ? 1 : 0
+    const moving = event.code === keybinds.left ? -1 : event.code === keybinds.right ? 1 : 0
     if (event.shiftKey && moving) dashRequest = moving
     if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
-      if (held.has('KeyA') !== held.has('KeyD')) dashRequest = held.has('KeyA') ? -1 : 1
+      if (held.has(keybinds.left) !== held.has(keybinds.right)) dashRequest = held.has(keybinds.left) ? -1 : 1
     }
   }
   held.add(event.code)
@@ -1617,26 +1742,26 @@ function step() {
     togglePause()
     return
   }
-  const move = localInteractive ? (held.has('KeyA') === held.has('KeyD') ? 0 : held.has('KeyA') ? -1 : 1) : 0
+  const move = localInteractive ? (held.has(keybinds.left) === held.has(keybinds.right) ? 0 : held.has(keybinds.left) ? -1 : 1) : 0
   const kbInput: Input = localInteractive
     ? {
         move,
         dash: dashRequest,
-        jump: pressed.has('KeyW'),
-        crouch: held.has('KeyS'),
-        guard: held.has('KeyL') || pressed.has('KeyL'),
-        guardPressed: pressed.has('KeyL'),
-        attack: pressed.has('KeyI') ? 'ability' : pressed.has('KeyJ') ? 'light' : pressed.has('KeyK') ? 'heavy' : null,
-        echo: pressed.has('Space'),
+        jump: pressed.has(keybinds.jump),
+        crouch: held.has(keybinds.crouch),
+        guard: held.has(keybinds.guard) || pressed.has(keybinds.guard),
+        guardPressed: pressed.has(keybinds.guard),
+        attack: pressed.has(keybinds.ability) ? 'ability' : pressed.has(keybinds.light) ? 'light' : pressed.has(keybinds.heavy) ? 'heavy' : null,
+        echo: pressed.has(keybinds.echo),
       }
     : idleInput
   const input = localInteractive ? mergeInputs(kbInput, pad1.input) : idleInput
   const frozen = round.hitstop > 0
   if (frozen && !activeOnline) {
     // Attack edges go into the combat buffer. Other actions can wait for the next live tick.
-    pressed.delete('KeyI')
-    pressed.delete('KeyJ')
-    pressed.delete('KeyK')
+    pressed.delete(keybinds.ability)
+    pressed.delete(keybinds.light)
+    pressed.delete(keybinds.heavy)
   } else {
     pressed.clear()
     dashRequest = 0
@@ -2043,6 +2168,7 @@ try {
   }
 } catch { /* session only */ }
 
+syncControlLabels()
 setTitleStage(DEFAULT_STAGE)
 const inviteRoomCode = readRoomCodeFromUrl(window.location.search)
 if (inviteRoomCode) {
