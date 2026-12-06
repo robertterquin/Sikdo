@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DUEL_RHYTHM_STEPS,
+  duelRhythmIntervalMs,
+  duelRhythmStep,
   isDecisiveRound,
   TENSION_PATTERN_STEPS,
   tensionPatternStep,
@@ -8,6 +11,7 @@ import {
 } from '../src/audio/audio'
 import { createMatch } from '../src/game/match'
 import { roster } from '../src/game/moves'
+import { stageIds } from '../src/game/stages'
 
 describe('per-fighter weapon audio profiles', () => {
   it('assigns a unique weapon timbre to every fighter on the roster', () => {
@@ -81,6 +85,19 @@ describe('decisive final-round tension percussion', () => {
     // All tension beats stay subtle so they never overpower weapon impacts
     for (const beat of urgentBeats.flat()) {
       expect(beat.volume).toBeLessThan(0.08)
+    }
+  })
+
+  it('builds a subtle 16-step kulintang, agong, and dabakan duel rhythm per arena', () => {
+    for (const id of stageIds) {
+      expect(duelRhythmIntervalMs(id, true)).toBeLessThan(duelRhythmIntervalMs(id, false))
+      const notes = Array.from({ length: DUEL_RHYTHM_STEPS }, (_, i) => duelRhythmStep(id, i, true)).flat()
+      expect(notes.some(n => n.kind === 'gong')).toBe(true)
+      expect(notes.some(n => n.kind === 'agong')).toBe(true)
+      expect(notes.some(n => n.kind === 'dabakan')).toBe(true)
+      for (const note of notes) {
+        expect(note.volume).toBeLessThan(0.05)
+      }
     }
   })
 })

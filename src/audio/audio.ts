@@ -322,6 +322,71 @@ export type TensionBeat =
   | { kind: 'stick'; freq: number; q: number; duration: number; volume: number }
 
 export const TENSION_PATTERN_STEPS = 8
+export const DUEL_RHYTHM_STEPS = 16
+
+export type KulintangNote = {
+  kind: 'gong' | 'agong' | 'dabakan'
+  freq: number
+  duration: number
+  volume: number
+}
+
+const stageKulintangScales: Record<StageId, readonly [number, number, number, number, number]> = {
+  harbor: [293.66, 349.23, 392.0, 440.0, 523.25],
+  market: [329.63, 392.0, 440.0, 493.88, 587.33],
+  terraces: [261.63, 293.66, 329.63, 392.0, 440.0],
+  mill: [220.0, 261.63, 293.66, 329.63, 392.0],
+  plaza: [392.0, 440.0, 493.88, 587.33, 659.25],
+}
+
+const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
+  harbor:   [0, null, 2, null, 3, null, 2, 1,   0, null, 4, null, 3, 2, 1, null],
+  market:   [0, 2, null, 3, 4, null, 3, 2,      0, 3, null, 4, 2, null, 1, 2],
+  terraces: [0, null, null, 2, 4, null, 3, null, 2, null, null, 1, 0, null, 2, null],
+  mill:     [0, null, 1, 2, null, 3, 2, null,   0, null, 2, 4, null, 3, 1, null],
+  plaza:    [0, 2, 3, null, 4, null, 3, 2,      4, 3, 2, null, 1, 2, 0, null],
+}
+
+const stageRhythmTempoMs: Record<StageId, number> = {
+  harbor: 235,
+  market: 205,
+  terraces: 255,
+  mill: 215,
+  plaza: 210,
+}
+
+export function duelRhythmIntervalMs(stage: StageId, intense: boolean): number {
+  const base = stageRhythmTempoMs[stage]
+  return intense ? Math.round(base * .88) : base
+}
+
+/** Synthesizes a 16-step Filipino kulintang, agong, and dabakan pattern tailored to each arena. */
+export function duelRhythmStep(stage: StageId, step: number, intense: boolean): KulintangNote[] {
+  const slot = ((step % DUEL_RHYTHM_STEPS) + DUEL_RHYTHM_STEPS) % DUEL_RHYTHM_STEPS
+  const scale = stageKulintangScales[stage]
+  const notes: KulintangNote[] = []
+
+  // Deep resonant agong gong anchoring phrase downbeats
+  if (slot === 0 || slot === 8) {
+    notes.push({ kind: 'agong', freq: scale[0] * .25, duration: .62, volume: intense ? .042 : .032 })
+  }
+  // Crisp dabakan hand-drum cadence
+  if (slot === 0 || slot === 4 || slot === 6 || slot === 10 || slot === 12 || (intense && slot === 14)) {
+    const accent = slot === 0 || slot === 12
+    notes.push({ kind: 'dabakan', freq: accent ? 124 : 158, duration: accent ? .11 : .075, volume: accent ? .034 : .022 })
+  }
+  // Melodic pentatonic kulintang bronze gong-chime
+  const degree = stageKulintangMelodies[stage][slot]
+  if (degree !== null) {
+    notes.push({
+      kind: 'gong',
+      freq: scale[degree],
+      duration: .34,
+      volume: intense ? .030 : .024,
+    })
+  }
+  return notes
+}
 
 export function isDecisiveRound(match: Match | null, isArcadeFinalBout = false): boolean {
   if (!match || match.status !== 'playing') return false
@@ -351,20 +416,25 @@ type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armo
 export class FightAudio {
   effects = true
   ambience = true
+  music = true
   private context: AudioContext | null = null
   private ambienceGain: GainNode | null = null
   private ambienceFilter: BiquadFilterNode | null = null
   private tensionGain: GainNode | null = null
+  private musicGain: GainNode | null = null
   private stage: StageId = DEFAULT_STAGE
   private noise: AudioBuffer | null = null
   private active = false
+  private duelMusicActive = false
   private tension = false
   private tensionUrgent = false
   private tensionStep = 0
   private tensionTimer: number | null = null
+  private musicStep = 0
+  private musicTimer: number | null = null
 
   unlock() {
-    if (!this.effects && !this.ambience) return
+    if (!this.effects && !this.ambience && !this.music) return
     if (!this.context) {
       if (!window.AudioContext) return
       const context = new AudioContext()
@@ -392,14 +462,19 @@ export class FightAudio {
       this.tensionGain = context.createGain()
       this.tensionGain.gain.value = 0
       this.tensionGain.connect(context.destination)
+
+      this.musicGain = context.createGain()
+      this.musicGain.gain.value = 0
+      this.musicGain.connect(context.destination)
     }
     if (this.context.state === 'suspended') void this.context.resume().catch(() => {})
     this.levels()
   }
 
-  setActive(active: boolean, stage: StageId = DEFAULT_STAGE) {
+  setActive(active: boolean, stage: StageId = DEFAULT_STAGE, duelMusic = false) {
     this.active = active
     this.stage = stage
+    this.duelMusicActive = active && duelMusic
     if (!active) {
       this.tension = false
       this.tensionUrgent = false
@@ -417,13 +492,16 @@ export class FightAudio {
   levels() {
     const context = this.context
     const shouldPulse = this.ambience && this.active && this.tension
+    const shouldPlayMusic = this.music && this.active && this.duelMusicActive
     if (context && this.ambienceGain) {
       const profile = ambienceProfiles[this.stage]
       this.ambienceFilter?.frequency.setTargetAtTime(profile.cutoff, context.currentTime, .12)
       this.ambienceGain.gain.setTargetAtTime(this.ambience && this.active ? profile.volume : 0, context.currentTime, .12)
       this.tensionGain?.gain.setTargetAtTime(shouldPulse ? 1 : 0, context.currentTime, shouldPulse ? .18 : .14)
+      this.musicGain?.gain.setTargetAtTime(shouldPlayMusic ? 1 : 0, context.currentTime, shouldPlayMusic ? .22 : .16)
     }
     this.syncTensionLoop(shouldPulse)
+    this.syncMusicLoop(shouldPlayMusic)
   }
 
   play(cue: Cue, fighter?: FighterName, heavyHit = false) {
@@ -529,6 +607,43 @@ export class FightAudio {
         this.tensionStep = (this.tensionStep + 1) % TENSION_PATTERN_STEPS
       }
       this.tensionTimer = window.setTimeout(tick, tensionStepIntervalMs(this.tensionUrgent))
+    }
+    tick()
+  }
+
+  private syncMusicLoop(shouldPlay: boolean) {
+    if (!shouldPlay) {
+      if (this.musicTimer !== null) {
+        window.clearTimeout(this.musicTimer)
+        this.musicTimer = null
+      }
+      this.musicStep = 0
+      return
+    }
+    if (this.musicTimer !== null) return
+    const tick = () => {
+      if (!this.music || !this.active || !this.duelMusicActive) {
+        this.musicTimer = null
+        return
+      }
+      if (this.context?.state === 'running' && this.musicGain) {
+        const intense = this.tension || this.tensionUrgent
+        const notes = duelRhythmStep(this.stage, this.musicStep, intense)
+        for (const note of notes) {
+          if (note.kind === 'gong') {
+            // Bronze kulintang bossed gong: warm fundamental + slightly inharmonic shimmer overtone
+            this.tone(note.freq, note.freq * .996, note.duration, note.volume, 'triangle', 0, this.musicGain)
+            this.tone(note.freq * 2.02, note.freq * 2.0, note.duration * .55, note.volume * .38, 'sine', 0, this.musicGain)
+          } else if (note.kind === 'agong') {
+            this.tone(note.freq, note.freq * .97, note.duration, note.volume, 'sine', 0, this.musicGain)
+            this.tone(note.freq * 1.5, note.freq * 1.48, note.duration * .6, note.volume * .35, 'triangle', 0, this.musicGain)
+          } else {
+            this.tone(note.freq, note.freq * .56, note.duration, note.volume, 'sine', 0, this.musicGain)
+          }
+        }
+        this.musicStep = (this.musicStep + 1) % DUEL_RHYTHM_STEPS
+      }
+      this.musicTimer = window.setTimeout(tick, duelRhythmIntervalMs(this.stage, this.tension || this.tensionUrgent))
     }
     tick()
   }
