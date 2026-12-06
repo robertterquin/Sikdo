@@ -1199,6 +1199,14 @@ kbd {
   font-size: .76rem;
 }
 .p2-controls-legend strong { color: var(--paper); font-weight: 700; }
+.preview-career {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+.preview-career strong { color: var(--gold); font-weight: 700; }
 
 .input-tape {
   position: absolute;

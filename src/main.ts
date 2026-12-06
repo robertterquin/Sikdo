@@ -157,6 +157,7 @@ const previewRole = get('preview-role')
 const previewBadge = get('preview-badge')
 const previewQuote = get('preview-quote')
 const previewSkills = get('preview-skills')
+const previewCareer = get('preview-career')
 const arenaPicker = get('arena-picker')
 const arenaPickerValue = get('arena-picker-value')
 const arenaOptions = get('arena-options')
@@ -840,9 +841,21 @@ function previewFighter(fighter: FighterName) {
     return span
   }
   previewSkills.replaceChildren(
-    makeSkillChip('I', profile.moves.ability.name),
-    makeSkillChip('S+I', profile.moves.special.name),
+    makeSkillChip(formatKeyCode(keybinds.ability), profile.moves.ability.name),
+    makeSkillChip(`${formatKeyCode(keybinds.crouch)}+${formatKeyCode(keybinds.ability)}`, profile.moves.special.name),
   )
+  const career = getFighterCareer(careerRecord, fighter)
+  const hasCareer = career.wins > 0 || career.parries > 0 || career.bestSurvival > 0
+  previewCareer.hidden = !hasCareer
+  if (hasCareer) {
+    const parts = [
+      `${career.wins} ${career.wins === 1 ? 'win' : 'wins'}`,
+      `${career.kos} KO`,
+      `${career.parries} ${career.parries === 1 ? 'parry' : 'parries'}`,
+    ]
+    if (career.bestSurvival > 0) parts.push(`Survival best ${career.bestSurvival}`)
+    previewCareer.textContent = 'Career · ' + parts.join(' · ')
+  }
   previewBadge.hidden = selection !== 'arcade' || !arcadeRecord.clearedFighters.includes(fighter)
   for (const choice of chooser.querySelectorAll('button')) {
     choice.classList.toggle('previewing', choice.dataset.fighter === preview)
