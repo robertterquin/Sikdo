@@ -586,7 +586,7 @@ function drawCombatants(
     ctx.restore()
   }
 
-  updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced)
+  updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced, options.stage)
 
   for (const { fighter, slot } of roster) {
     const isPlayer = slot === 'p'

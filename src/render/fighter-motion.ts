@@ -1,6 +1,7 @@
 import { arena, attackPhase, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, movementPose } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
+import { DEFAULT_STAGE, type StageId } from '../game/stages'
 import type { Pose } from './art'
 
 /**
@@ -742,11 +743,45 @@ type FighterSnapshot = {
   feedbackTicks: number
 }
 
+export type StageFloorPalette = {
+  /** Primary airborne dust puff RGB triplet. */
+  dustPrimary: string
+  /** Secondary airborne dust puff RGB triplet. */
+  dustSecondary: string
+  /** Grounded floor scuff / sandal skid RGB triplet matching planks, cobbles, or earth. */
+  scuffRgb: string
+}
+
+const stageFloorPalettes: Record<StageId, StageFloorPalette> = {
+  harbor: { dustPrimary: '190,204,210', dustSecondary: '154,172,182', scuffRgb: '24,38,48' },
+  market: { dustPrimary: '196,178,156', dustSecondary: '158,144,136', scuffRgb: '28,26,38' },
+  terraces: { dustPrimary: '198,194,174', dustSecondary: '164,162,140', scuffRgb: '56,52,40' },
+  mill: { dustPrimary: '224,202,162', dustSecondary: '188,162,126', scuffRgb: '78,56,36' },
+  plaza: { dustPrimary: '228,208,176', dustSecondary: '192,168,136', scuffRgb: '68,48,38' },
+}
+
+export function stageFloorPaletteFor(stage: StageId): StageFloorPalette {
+  return stageFloorPalettes[stage]
+}
+
+type ScuffMark = {
+  x: number
+  y: number
+  length: number
+  direction: Direction
+  kind: 'skid' | 'impact'
+  age: number
+  life: number
+  alpha: number
+  rgb: string
+}
+
 const dustPool: DustPuff[] = []
+const scuffPool: ScuffMark[] = []
 const lastSnapshots = new Map<string, FighterSnapshot>()
 let lastRoundElapsed = -1
 
-function emitDust(x: number, direction: Direction, count: number, power: number, heavy: boolean) {
+function emitDust(x: number, direction: Direction, count: number, power: number, heavy: boolean, palette: StageFloorPalette) {
   for (let i = 0; i < count; i++) {
     const spread = (i / Math.max(1, count - 1) - .5) * 2
     const speed = (18 + Math.abs(spread) * 22 + (i % 3) * 8) * power
@@ -759,10 +794,31 @@ function emitDust(x: number, direction: Direction, count: number, power: number,
       age: 0,
       life: .28 + (i % 3) * .09,
       alpha: heavy ? .38 : .26,
-      color: i % 2 === 0 ? '216,204,184' : '178,168,152',
+      color: i % 2 === 0 ? palette.dustPrimary : palette.dustSecondary,
     })
   }
   if (dustPool.length > 60) dustPool.splice(0, dustPool.length - 60)
+}
+
+function emitScuff(
+  x: number,
+  direction: Direction,
+  kind: 'skid' | 'impact',
+  heavy: boolean,
+  palette: StageFloorPalette,
+) {
+  scuffPool.push({
+    x,
+    y: arena.floor + 2.5,
+    length: kind === 'skid' ? (heavy ? 36 : 26) : (heavy ? 28 : 18),
+    direction,
+    kind,
+    age: 0,
+    life: heavy ? 1.55 : 1.15,
+    alpha: heavy ? .38 : .28,
+    rgb: palette.scuffRgb,
+  })
+  if (scuffPool.length > 28) scuffPool.shift()
 }
 
 export function updateAndDrawFighterDust(
@@ -770,38 +826,46 @@ export function updateAndDrawFighterDust(
   round: Round,
   dtSeconds: number,
   reduced: boolean,
+  stage: StageId = DEFAULT_STAGE,
 ) {
   if (round.elapsed < lastRoundElapsed) {
     dustPool.length = 0
+    scuffPool.length = 0
     lastSnapshots.clear()
     slotStates.clear()
   }
   lastRoundElapsed = round.elapsed
   if (reduced) {
     dustPool.length = 0
+    scuffPool.length = 0
     return
   }
 
+  const palette = stageFloorPalettes[stage]
   for (const [slot, f] of [['p', round.player], ['o', round.opponent]] as const) {
     const prev = lastSnapshots.get(slot)
     const heavyBody = f.name === 'Simo' || f.name === 'Dangal' || f.name === 'Belen'
     if (prev) {
       if (prev.lift > 6 && f.lift === 0) {
-        emitDust(f.x, f.facing, heavyBody ? 8 : 5, heavyBody ? 1.25 : .9, heavyBody)
+        emitDust(f.x, f.facing, heavyBody ? 8 : 5, heavyBody ? 1.25 : .9, heavyBody, palette)
+        emitScuff(f.x, f.facing, 'impact', heavyBody || prev.lift > 68, palette)
       }
       if (prev.lift === 0 && f.lift > 4) {
-        emitDust(f.x, f.facing, 4, .75, false)
+        emitDust(f.x, f.facing, 4, .75, false, palette)
       }
       if (!prev.dash && f.dash) {
-        emitDust(f.x, f.dash.direction, 6, 1.15, heavyBody)
+        emitDust(f.x, f.dash.direction, 6, 1.15, heavyBody, palette)
+        emitScuff(f.x, f.dash.direction, 'skid', heavyBody, palette)
       }
       const curPhase = f.footwork?.phase ?? null
       if (curPhase && curPhase !== prev.footworkPhase && (curPhase === 'pivot' || curPhase === 'brake')) {
-        emitDust(f.x, f.footwork?.direction ?? f.facing, 3, .7, false)
+        emitDust(f.x, f.footwork?.direction ?? f.facing, 3, .7, false, palette)
+        if (curPhase === 'brake') emitScuff(f.x, f.footwork?.direction ?? f.facing, 'skid', false, palette)
       }
       const fbTicks = f.feedback?.ticks ?? 0
       if (fbTicks > prev.feedbackTicks && f.lift === 0 && (f.feedback?.kind === 'block' || f.feedback?.heavy)) {
-        emitDust(f.x, f.facing, 5, .95, Boolean(f.feedback?.heavy))
+        emitDust(f.x, f.facing, 5, .95, Boolean(f.feedback?.heavy), palette)
+        if (f.feedback?.heavy) emitScuff(f.x, f.facing, 'skid', true, palette)
       }
     }
     lastSnapshots.set(slot, {
@@ -813,9 +877,49 @@ export function updateAndDrawFighterDust(
     })
   }
 
+  const stepDt = clamp(dtSeconds, 0, .05)
+  if (scuffPool.length > 0) {
+    ctx.save()
+    ctx.lineCap = 'round'
+    for (let i = scuffPool.length - 1; i >= 0; i--) {
+      const s = scuffPool[i]
+      s.age += stepDt
+      if (s.age >= s.life) {
+        scuffPool.splice(i, 1)
+        continue
+      }
+      const progress = s.age / s.life
+      const alpha = s.alpha * (1 - easeInOut(progress))
+      ctx.strokeStyle = `rgba(${s.rgb},${alpha})`
+      if (s.kind === 'skid') {
+        const back = -s.direction
+        ctx.lineWidth = 2.4
+        ctx.beginPath()
+        ctx.moveTo(s.x - back * 4, s.y - 1.2)
+        ctx.lineTo(s.x + back * s.length, s.y - .4)
+        ctx.stroke()
+
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        ctx.moveTo(s.x - back * 1, s.y + 2.4)
+        ctx.lineTo(s.x + back * (s.length * .78), s.y + 3.0)
+        ctx.stroke()
+      } else {
+        // Splayed heel-impact landing scuff marks on the arena floor
+        ctx.lineWidth = 2.2
+        ctx.beginPath()
+        ctx.moveTo(s.x - s.length * .55, s.y + .6)
+        ctx.lineTo(s.x - s.length * .16, s.y + 1.8)
+        ctx.moveTo(s.x + s.length * .55, s.y + .6)
+        ctx.lineTo(s.x + s.length * .16, s.y + 1.8)
+        ctx.stroke()
+      }
+    }
+    ctx.restore()
+  }
+
   if (dustPool.length === 0) return
   ctx.save()
-  const stepDt = clamp(dtSeconds, 0, .05)
   for (let i = dustPool.length - 1; i >= 0; i--) {
     const p = dustPool[i]
     p.age += stepDt

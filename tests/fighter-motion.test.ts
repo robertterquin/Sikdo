@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
-import { computeFighterMotion, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
+import { stageIds } from '../src/game/stages'
+import { computeFighterMotion, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
 import { getMultiFrameClip, selectClipFrameIndex, spriteFor } from '../src/render/komiks'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
@@ -208,5 +209,15 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
       expect(style.weight).toBeLessThanOrEqual(1.3)
     }
     expect(weaponArcStyleFor('Belen').weight).toBeGreaterThan(weaponArcStyleFor('Mina').weight)
+  })
+
+  it('defines stage-matched floor dust and scuff palettes for every arena', () => {
+    for (const id of stageIds) {
+      const palette = stageFloorPaletteFor(id)
+      expect(palette.dustPrimary).toMatch(/^\d+,\d+,\d+$/)
+      expect(palette.dustSecondary).toMatch(/^\d+,\d+,\d+$/)
+      expect(palette.scuffRgb).toMatch(/^\d+,\d+,\d+$/)
+    }
+    expect(stageFloorPaletteFor('harbor').scuffRgb).not.toBe(stageFloorPaletteFor('mill').scuffRgb)
   })
 })
