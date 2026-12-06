@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound, type Input, type Round } from '../src/game/combat'
-import { fighters, roster } from '../src/game/moves'
+import { buildFighterCommandList, fighters, roster, type MoveId } from '../src/game/moves'
 
 const ability: Input = { ...idleInput, attack: 'ability' }
 const special: Input = { ...idleInput, crouch: true, attack: 'ability' }
@@ -153,5 +153,27 @@ describe('character-specific skills (I & S + I)', () => {
       advance(round, fighters[name].moves.special.startup + 4)
       expect(round.opponent.health).toBeLessThan(100)
     }
+  })
+
+  it('builds a structured 9-move command list with accurate tags and stats for every fighter', () => {
+    const keys: Record<MoveId, string> = {
+      light: 'J', low: 'S+J', heavy: 'K', forward: 'D+K', back: 'A+K',
+      antiAir: 'S+K', air: 'Air J/K', ability: 'I', special: 'S+I',
+    }
+    for (const name of roster) {
+      const list = buildFighterCommandList(name, keys)
+      expect(list).toHaveLength(9)
+      for (const entry of list) {
+        expect(entry.name.length).toBeGreaterThan(0)
+        expect(entry.startup).toBeGreaterThan(0)
+        expect(entry.damage).toBeGreaterThanOrEqual(0)
+        expect(entry.input).toBe(keys[entry.id])
+      }
+    }
+    const belenList = buildFighterCommandList('Belen', keys)
+    expect(belenList.find(e => e.id === 'ability')?.tags).toContain('Guard Break')
+    expect(belenList.find(e => e.id === 'special')?.tags).toContain('Armor')
+    const minaList = buildFighterCommandList('Mina', keys)
+    expect(minaList.find(e => e.id === 'ability')?.tags).toContain('Counter')
   })
 })

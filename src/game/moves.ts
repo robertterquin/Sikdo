@@ -293,3 +293,56 @@ export const fighters: Record<FighterName, {
     },
   },
 }
+
+export type CommandEntry = {
+  id: MoveId
+  name: string
+  input: string
+  category: 'Mid' | 'Low' | 'Overhead' | 'Anti-Air' | 'Throw'
+  damage: number
+  startup: number
+  tags: string[]
+  summary: string
+}
+
+const COMMAND_ORDER: readonly MoveId[] = [
+  'light', 'low', 'heavy', 'forward', 'back', 'antiAir', 'air', 'ability', 'special',
+]
+
+/** Builds a structured command list for any fighter with dynamic key labels, frame startup, damage, and property tags. */
+export function buildFighterCommandList(
+  name: FighterName,
+  moveKeys: Record<MoveId, string>,
+): CommandEntry[] {
+  const { moves } = fighters[name]
+  return COMMAND_ORDER.map((id) => {
+    const move = moves[id]
+    const category: CommandEntry['category'] =
+      id === 'antiAir' ? 'Anti-Air'
+        : move.throwDistance ? 'Throw'
+          : move.guard === 'low' ? 'Low'
+            : move.guard === 'overhead' ? 'Overhead'
+              : 'Mid'
+    const tags: string[] = []
+    if (move.combo) tags.push('Target Combo')
+    if (move.projectile) tags.push('Projectile')
+    if (move.armor) tags.push('Armor')
+    if (move.guardBreak) tags.push('Guard Break')
+    if (move.counterStance) tags.push('Counter')
+    if (move.counterBonus) tags.push(`+${move.counterBonus} Counter`)
+    if (move.pullDistance) tags.push('Pull')
+    if (move.vault) tags.push('Vault')
+    if (move.echoGrant) tags.push('Echo+')
+    if (move.shockwave) tags.push('Shockwave')
+    return {
+      id,
+      name: move.name,
+      input: moveKeys[id],
+      category,
+      damage: move.damage,
+      startup: move.startup,
+      tags,
+      summary: move.summary ?? '',
+    }
+  })
+}
