@@ -29,6 +29,16 @@ import {
   type ArcadeRun,
 } from './game/arcade'
 import {
+  advanceSurvivalRun,
+  createSurvivalRun,
+  getFighterCareer,
+  loadCareerRecord,
+  recordCareerMatch,
+  recordSurvivalStreak,
+  saveCareerRecord,
+  type SurvivalRun,
+} from './game/survival'
+import {
   createCalloutState,
   createComboState,
   createDamageTrail,
@@ -254,7 +264,7 @@ const drillInstructions = {
 
 let screen: Screen = 'title'
 let settingsFrom: Exclude<Screen, 'settings'> = 'title'
-let selection: 'arcade' | 'match' | 'versus' | 'online' | 'practice' = 'match'
+let selection: 'arcade' | 'survival' | 'match' | 'versus' | 'online' | 'practice' = 'match'
 let localVersus = false
 let selected: FighterName = 'Lira'
 let rival = defaultRival(selected)
@@ -263,6 +273,8 @@ let preview: FighterName = selected
 let match: Match | null = null
 let arcade: ArcadeRun | null = null
 let arcadeRecord = loadArcadeRecord()
+let survival: SurvivalRun | null = null
+let careerRecord = loadCareerRecord()
 let online: OnlineSession | null = null
 let onlineRoomStatus = ''
 let onlineRoomError = false
@@ -382,6 +394,7 @@ function openMenu() {
   closeOnlineSession()
   match = null
   arcade = null
+  survival = null
   localVersus = false
   stagePick = null
   round = createRound(selected)
@@ -392,6 +405,7 @@ function openTitle() {
   closeOnlineSession()
   match = null
   arcade = null
+  survival = null
   localVersus = false
   stagePick = null
   round = createRound(selected)
@@ -802,6 +816,7 @@ function chooseFighter(mode = selection) {
   choosingOpponent = false
   match = null
   arcade = null
+  survival = null
   stagePick = null
   round = createRound(selected)
   if (mode === 'practice') practiceArenaChoice = practiceStage
@@ -853,7 +868,7 @@ function setSelectStage(next: StageId, animate = true) {
 }
 
 function syncSelectStage(animate = true) {
-  if (selection === 'arcade') {
+  if (selection === 'arcade' || selection === 'survival') {
     setSelectStage(DEFAULT_STAGE, animate)
     return
   }
@@ -862,7 +877,7 @@ function syncSelectStage(animate = true) {
 }
 
 function renderArenaPicker() {
-  const show = screen === 'select' && selection !== 'arcade'
+  const show = screen === 'select' && selection !== 'arcade' && selection !== 'survival'
   arenaPicker.hidden = !show
   if (!show) return
   const readOnly = Boolean(online && online.room.role === 'guest')
@@ -942,6 +957,9 @@ function setFighter(fighter: FighterName) {
   if (selection === 'arcade') {
     arcade = createArcadeRun(fighter, cpuDifficulty)
     openArcadeBout()
+  } else if (selection === 'survival') {
+    survival = createSurvivalRun(fighter)
+    openSurvivalBout()
   } else if (selection === 'versus') {
     chooseOpponent()
   } else if (selection === 'match') {
@@ -967,6 +985,16 @@ function openArcadeBout() {
   rival = bout.rival
   round = createRound(arcade.player, false, bout.rival)
   pickMatchStage(bout.stage)
+  showScreen('faceoff')
+}
+
+function openSurvivalBout() {
+  if (!survival) return
+  match = null
+  rival = survival.rival
+  round = createRound(survival.player, false, survival.rival)
+  round.player.health = survival.carryHealth
+  pickMatchStage(survival.stage)
   showScreen('faceoff')
 }
 
@@ -1032,6 +1060,10 @@ function startMatch() {
   const stage = match?.stage ?? stagePick?.stage
   if (!stage) return
   match = createMatch(selected, rival, stage)
+  if (survival) {
+    match.round.player.health = survival.carryHealth
+    match.roundNumber = survival.bout
+  }
   beginMatchRound()
 }
 
@@ -1192,7 +1224,11 @@ get('reset-keybinds').addEventListener('click', () => {
 })
 
 function showRoundHud() {
-  get('round-number').textContent = round.practice ? 'Practice' : match ? 'Round ' + match.roundNumber : ''
+  get('round-number').textContent = round.practice
+    ? 'Practice'
+    : survival
+      ? `Survival · Bout ${survival.bout}`
+      : match ? 'Round ' + match.roundNumber : ''
   for (const [fighter, meter] of [[round.player, playerMeter], [round.opponent, opponentMeter]] as const) {
     const { name } = fighter
     meter.panel.dataset.fighter = name
@@ -1304,8 +1340,12 @@ function showScreen(next: Screen, focus = true) {
     const arcadeHint = arcadeRecord.clears > 0 || arcadeRecord.bestStreak > 0
       ? `5-arena gauntlet · Best streak ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`
       : 'Battle through all 5 Philippine arenas in sequence'
+    const survivalHint = careerRecord.bestSurvivalStreak > 0
+      ? `Endless bouts · HP carries over · Best ${careerRecord.bestSurvivalStreak}${careerRecord.bestSurvivalFighter ? ' (' + careerRecord.bestSurvivalFighter + ')' : ''}`
+      : 'Endless gauntlet · carry HP forward with +28 HP per win'
     showMessage('Choose a mode', '', [
       ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint],
+      ['Survival', () => chooseFighter('survival'), survivalHint],
       ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`],
       ['Local 2P Versus', () => chooseFighter('versus'), '2 players · Shared keyboard or 2 controllers'],
       ['Online Duel', () => openOnlineLobby(), 'Private room code · direct P2P rollback'],
@@ -1333,7 +1373,9 @@ function showScreen(next: Screen, focus = true) {
     } else {
       const selectDetail = selection === 'arcade'
         ? '5-arena gauntlet · Lumang Pantalan to Plasa ng Bayan'
-        : selection === 'versus'
+        : selection === 'survival'
+          ? 'Endless gauntlet · remaining HP carries over (+28 HP per win)'
+          : selection === 'versus'
           ? (choosingOpponent
             ? `P1 locked ${selected} · P2 uses Arrows + , . / ' ; or Controller 2`
             : 'Player 1 picks first · Player 2 picks next')
@@ -1355,9 +1397,15 @@ function showScreen(next: Screen, focus = true) {
       line.append(label, quote)
       return line
     }))
-    showMessage(selected + ' vs ' + round.opponent.name, 'Picking arena…', arcade
-      ? [['Begin bout', startMatch], ['Change fighter', () => chooseFighter('arcade')]]
-      : [['Begin duel', startMatch], ['Change opponent', chooseOpponent]])
+    showMessage(
+      selected + ' vs ' + round.opponent.name,
+      survival ? `Survival Bout ${survival.bout} · ${survival.carryHealth} HP · ${difficultyLabels[survival.difficulty]} CPU` : 'Picking arena…',
+      arcade
+        ? [['Begin bout', startMatch], ['Change fighter', () => chooseFighter('arcade')]]
+        : survival
+          ? [['Begin bout', startMatch], ['Change fighter', () => chooseFighter('survival')]]
+          : [['Begin duel', startMatch], ['Change opponent', chooseOpponent]],
+    )
     showPickedStage()
   } else if (screen === 'practice') {
     const mode = trainingMode()
@@ -1432,6 +1480,24 @@ function showScreen(next: Screen, focus = true) {
         if (online.localRematch) {
           const btn = actions.querySelector('button')
           if (btn) btn.disabled = true
+        }
+      } else if (survival) {
+        const wonBout = winner === player
+        const fighterBest = getFighterCareer(careerRecord, player).bestSurvival
+        if (wonBout) {
+          const healNote = survival.lastHealed > 0 ? `+${survival.lastHealed} HP recovered` : 'Full HP'
+          showMessage(
+            `${player} survives Bout ${survival.wins}`,
+            `${survival.carryHealth} HP ready (${healNote}) · Next: ${survival.rival} (${difficultyLabels[survival.difficulty]} CPU) · Best ${fighterBest}`,
+            [['Next challenger', openSurvivalBout], goHome],
+          )
+        } else {
+          const winsCount = survival.wins
+          showMessage(
+            `${winner ?? 'Time'} ends the streak`,
+            `${winsCount} ${winsCount === 1 ? 'win' : 'wins'} in Survival · Best ${fighterBest}`,
+            [['New Survival run', () => setFighter(player)], ['Change fighter', () => chooseFighter('survival')], goHome],
+          )
         }
       } else if (arcade) {
         if (arcade.status === 'cleared') {
@@ -1857,13 +1923,14 @@ function step() {
     activeOnline.stallResendTicks = 0
   } else {
     training = trainingMode()
-    const pad2Connected = Boolean(pads[1]) && !arcade && (!round.practice || training === 'stand')
+    const pad2Connected = Boolean(pads[1]) && !arcade && !survival && (!round.practice || training === 'stand')
     const pad2 = pad2Connected ? sampleGamepad(pads[1], gamepadEdges[1]) : null
     const humanP2 = localVersus ? mergeInputs(p2KbInput, pad2?.input ?? idleInput) : pad2?.input ?? null
+    const cpuTier = survival ? survival.difficulty : arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty
     const opponent = frozen ? idleInput : humanP2
       ? humanP2
       : !round.practice
-        ? sparringInput(round, arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty)
+        ? sparringInput(round, cpuTier)
         : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
     stepRound(round, input, opponent)
   }
@@ -1972,11 +2039,37 @@ function step() {
 
 function completeRound() {
   if (!match) return
+  if (survival) {
+    const res = round.result
+    const won = res?.winner === survival.player
+    match.winner = res?.winner ?? null
+    match.status = 'finished'
+    if (won) {
+      match.wins[survival.player] = 1
+      survival = advanceSurvivalRun(survival, round.player.health)
+      careerRecord = recordCareerMatch(careerRecord, survival.player, true, res?.reason === 'knockout', match.stats.player.parries)
+      careerRecord = recordSurvivalStreak(careerRecord, survival.player, survival.wins)
+    } else {
+      if (res?.winner) match.wins[res.winner] = 1
+      careerRecord = recordCareerMatch(careerRecord, survival.player, false, false, match.stats.player.parries)
+      careerRecord = recordSurvivalStreak(careerRecord, survival.player, survival.wins)
+    }
+    saveCareerRecord(careerRecord)
+    showScreen('matchResult')
+    return
+  }
   scoreRound(match)
-  if (match.status === 'finished' && arcade && match.winner === arcade.player) {
-    arcade = advanceArcadeRun(arcade)
-    arcadeRecord = applyRunToRecord(arcadeRecord, arcade)
-    saveArcadeRecord(arcadeRecord)
+  if (match.status === 'finished') {
+    const localPlayer = online?.room.slot === 1 ? round.opponent.name : round.player.name
+    const localStats = online?.room.slot === 1 ? match.stats.opponent : match.stats.player
+    const won = match.winner === localPlayer
+    careerRecord = recordCareerMatch(careerRecord, localPlayer, won, round.result?.reason === 'knockout', localStats.parries)
+    saveCareerRecord(careerRecord)
+    if (arcade && match.winner === arcade.player) {
+      arcade = advanceArcadeRun(arcade)
+      arcadeRecord = applyRunToRecord(arcadeRecord, arcade)
+      saveArcadeRecord(arcadeRecord)
+    }
   }
   showScreen(match.status === 'finished' ? 'matchResult' : 'roundResult')
 }
