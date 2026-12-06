@@ -4,6 +4,13 @@ import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from './game/match'
 import { createGamepadEdgeState, mergeInputs, sampleGamepad } from './game/gamepad'
 import {
+  createGamepadMenuState,
+  sampleGamepadMenu,
+  stepGridIndex,
+  type MenuDirection,
+  type MenuNavEvent,
+} from './game/menu-nav'
+import {
   clearTouchPadState,
   consumeTouchInput,
   createTouchPadState,
@@ -320,6 +327,7 @@ let accumulated = 0
 let previousMotion: [MovementSample, MovementSample] | null = null
 let koFinish: { startedAt: number; duration: number; label: string } | null = null
 const gamepadEdges = [createGamepadEdgeState(), createGamepadEdgeState()]
+const gamepadMenuState = createGamepadMenuState()
 
 function activeGamepads() {
   const list = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []
@@ -1572,6 +1580,92 @@ function showScreen(next: Screen, focus = true) {
   focusTarget.focus({ preventScroll: true })
 }
 
+function visibleButtons(container: ParentNode): HTMLButtonElement[] {
+  return Array.from(container.querySelectorAll<HTMLButtonElement>('button')).filter(b => !b.hidden && !b.disabled)
+}
+
+function liveGridColumns(element: Element): number {
+  const cols = window.getComputedStyle(element).gridTemplateColumns
+  if (!cols || cols === 'none') return 1
+  return Math.max(1, cols.trim().split(/\s+/).length)
+}
+
+function handleMenuBack() {
+  if (screen === 'settings') closeSettings()
+  else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
+  else if (screen === 'online') openMenu()
+  else if (screen === 'select') backFromSelection()
+  else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : survival ? 'survival' : localVersus ? 'versus' : 'match')
+  else if (screen === 'home') openTitle()
+  else if (screen !== 'title') openMenu()
+}
+
+function handleMenuNav(event: MenuNavEvent) {
+  if (event === 'back') {
+    handleMenuBack()
+    return
+  }
+  const active = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null
+  if (event === 'confirm') {
+    if (screen === 'title') {
+      if (active && actions.contains(active) && !active.disabled) active.click()
+      else play()
+      return
+    }
+    if (screen === 'select') {
+      if (active && (chooser.contains(active) || arenaOptions.contains(active) || actions.contains(active)) && !active.disabled) {
+        active.click()
+      } else {
+        const tile = chooser.querySelector<HTMLButtonElement>(`button[data-fighter="${preview}"]`)
+        if (tile && !tile.hidden && !tile.disabled) tile.click()
+      }
+      return
+    }
+    if (active && overlay.contains(active) && !active.disabled) {
+      active.click()
+      return
+    }
+    const primary = visibleButtons(actions)[0]
+    if (primary) primary.click()
+    return
+  }
+
+  const dir: MenuDirection = event
+  if (screen === 'select') {
+    const tiles = visibleButtons(chooser)
+    if (tiles.length === 0) return
+    const curIdx = active ? tiles.indexOf(active) : tiles.findIndex(b => b.dataset.fighter === preview)
+    const nextIdx = stepGridIndex(curIdx, tiles.length, liveGridColumns(chooser), dir)
+    const next = tiles[nextIdx]
+    if (next) {
+      const fighter = next.dataset.fighter as FighterName | undefined
+      if (fighter) previewFighter(fighter)
+      next.focus({ preventScroll: true })
+    }
+    return
+  }
+
+  if (screen === 'settings') {
+    const navBtns = visibleButtons(get('settings-nav'))
+    if (navBtns.length === 0) return
+    const curIdx = active ? navBtns.indexOf(active) : navBtns.findIndex(b => b.getAttribute('aria-pressed') === 'true')
+    const nextIdx = stepGridIndex(curIdx, navBtns.length, 1, dir === 'left' ? 'up' : dir === 'right' ? 'down' : dir)
+    const next = navBtns[nextIdx]
+    if (next) {
+      next.click()
+      next.focus({ preventScroll: true })
+    }
+    return
+  }
+
+  const btns = visibleButtons(actions)
+  if (btns.length === 0) return
+  const cols = screen === 'home' ? liveGridColumns(actions) : (dir === 'left' || dir === 'right' ? btns.length : 1)
+  const curIdx = active ? btns.indexOf(active) : 0
+  const nextIdx = stepGridIndex(curIdx, btns.length, cols, dir)
+  btns[nextIdx]?.focus({ preventScroll: true })
+}
+
 function togglePause(focus = true) {
   if (screen === 'playing' || screen === 'countdown') {
     pausedFrom = screen
@@ -1815,13 +1909,23 @@ window.addEventListener('keydown', (event) => {
     if (event.code === 'Escape' && document.fullscreenElement === view) return
     if (event.code === keybinds.pause && screen !== 'playing' && screen !== 'countdown' && screen !== 'paused') return
     event.preventDefault()
-    if (screen === 'settings') closeSettings()
-    else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
-    else if (screen === 'online') openMenu()
-    else if (screen === 'select') backFromSelection()
-    else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
-    else if (screen === 'home') openTitle()
-    else if (screen !== 'title') openMenu()
+    handleMenuBack()
+    return
+  }
+  if (screen !== 'playing' && screen !== 'countdown') {
+    const target = event.target as HTMLElement
+    if (!target.matches('input, select, textarea') && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      const dirMap: Partial<Record<string, MenuDirection>> = {
+        ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+        [keybinds.left]: 'left', [keybinds.right]: 'right', [keybinds.jump]: 'up', [keybinds.crouch]: 'down',
+      }
+      const navDir = dirMap[event.code]
+      if (navDir && (screen === 'select' || screen === 'home' || screen === 'paused' || screen === 'roundResult' || screen === 'matchResult' || screen === 'faceoff' || screen === 'title')) {
+        event.preventDefault()
+        handleMenuNav(navDir)
+        return
+      }
+    }
     return
   }
   const activeKey = gameKeys.has(event.code) || (localVersus && p2GameKeys.has(event.code))
@@ -2193,11 +2297,16 @@ function frame(now: number) {
       completeRound()
     }
   }
-  if (screen === 'paused') {
+  if (screen !== 'playing' && screen !== 'countdown') {
     const pads = activeGamepads()
-    if (pads[0] && sampleGamepad(pads[0], gamepadEdges[0]).pausePressed) {
-      togglePause()
+    const navPad = screen === 'select' && localVersus && choosingOpponent && pads[1] ? pads[1] : pads[0]
+    const menuEvt = sampleGamepadMenu(navPad, gamepadMenuState, rawDt * 1000)
+    if (menuEvt) {
+      if (screen === 'paused' && menuEvt === 'back') togglePause()
+      else handleMenuNav(menuEvt)
     }
+  } else {
+    sampleGamepadMenu(null, gamepadMenuState, 0)
   }
   const onlineLive = Boolean(online?.rollback && online.room.state === 'connected' && (screen === 'paused' || screen === 'settings') && match?.status === 'playing')
   if (screen === 'playing' || screen === 'countdown' || onlineLive) {
