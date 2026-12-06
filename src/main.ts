@@ -382,6 +382,7 @@ function openMenu() {
   closeOnlineSession()
   match = null
   arcade = null
+  localVersus = false
   stagePick = null
   round = createRound(selected)
   showScreen('home')
@@ -391,6 +392,7 @@ function openTitle() {
   closeOnlineSession()
   match = null
   arcade = null
+  localVersus = false
   stagePick = null
   round = createRound(selected)
   showScreen('title')

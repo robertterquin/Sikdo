@@ -1187,6 +1187,18 @@ kbd {
   cursor: pointer;
 }
 #reset-keybinds:hover, #reset-keybinds:focus-visible { border-color: var(--gold); color: var(--gold); }
+.p2-controls-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: .76rem;
+}
+.p2-controls-legend strong { color: var(--paper); font-weight: 700; }
 
 .input-tape {
   position: absolute;
