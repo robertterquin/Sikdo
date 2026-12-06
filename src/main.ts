@@ -73,6 +73,16 @@ import { hasKomiksArt } from './render/komiks'
 import { drawArena, type MovementSample } from './render/render'
 import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
+import {
+  buildFighterTrials,
+  evaluateCompletedTrials,
+  fighterTrialCount,
+  isFighterMastered,
+  loadTrialProgress,
+  markTrialComplete,
+  saveTrialProgress,
+  TRIALS_PER_FIGHTER,
+} from './game/trials'
 import { buildFighterCommandList, defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import {
   freePracticeInput,
@@ -175,6 +185,7 @@ const fighterPreview = get('fighter-preview')
 const previewName = get('preview-name')
 const previewRole = get('preview-role')
 const previewBadge = get('preview-badge')
+const previewMastery = get('preview-mastery')
 const previewQuote = get('preview-quote')
 const previewStats = get('preview-stats')
 const previewSkills = get('preview-skills')
@@ -195,8 +206,13 @@ const frameAdvantageEl = get('frame-advantage')
 const frameSegmentsEl = get('frame-segments')
 const practiceQuickbarEl = get('practice-quickbar')
 const pqDummyBtn = get<HTMLButtonElement>('pq-dummy')
+const pqTrialsBtn = get<HTMLButtonElement>('pq-trials')
 const pqEchoBtn = get<HTMLButtonElement>('pq-echo')
 const pqResetBtn = get<HTMLButtonElement>('pq-reset')
+const trialHudEl = get('trial-hud')
+const trialHudTitleEl = get('trial-hud-title')
+const trialHudCountEl = get('trial-hud-count')
+const trialHudListEl = get('trial-hud-list')
 const touchControlsEl = get('touch-controls')
 const touchEchoBtn = get('touch-echo')
 const homeGamepadStatus = get('home-gamepad-status')
@@ -316,6 +332,8 @@ let arcade: ArcadeRun | null = null
 let arcadeRecord = loadArcadeRecord()
 let survival: SurvivalRun | null = null
 let careerRecord = loadCareerRecord()
+let trialProgress = loadTrialProgress()
+let showTrialHud = false
 let online: OnlineSession | null = null
 let onlineRoomStatus = ''
 let onlineRoomError = false
@@ -937,6 +955,13 @@ function previewFighter(fighter: FighterName) {
     previewCareer.textContent = 'Career · ' + parts.join(' · ')
   }
   previewBadge.hidden = selection !== 'arcade' || !arcadeRecord.clearedFighters.includes(fighter)
+  const completedTrials = fighterTrialCount(trialProgress, fighter)
+  const mastered = isFighterMastered(trialProgress, fighter)
+  previewMastery.hidden = completedTrials === 0
+  previewMastery.dataset.mastered = String(mastered)
+  previewMastery.textContent = mastered
+    ? 'Mastered'
+    : `Trials ${completedTrials}/${TRIALS_PER_FIGHTER}`
   for (const choice of chooser.querySelectorAll('button')) {
     choice.classList.toggle('previewing', choice.dataset.fighter === preview)
   }
@@ -1193,10 +1218,58 @@ const QUICK_DUMMY_CYCLE: readonly PracticeMode[] = [
   'stand', 'crouch', 'jump', 'guard', 'guardAfterHit', 'reversal', 'repeat', 'guided',
 ]
 
+function renderTrialHud() {
+  const fighter = selected
+  const doneSet = new Set(trialProgress[fighter] ?? [])
+  const trials = buildFighterTrials(fighter, currentMoveKeys())
+  trialHudTitleEl.textContent = `${fighter} · Combo Trials`
+  trialHudCountEl.textContent = `${doneSet.size}/${TRIALS_PER_FIGHTER}`
+  trialHudListEl.replaceChildren(...trials.map((trial) => {
+    const li = document.createElement('li')
+    const done = doneSet.has(trial.id)
+    li.dataset.done = String(done)
+    const strong = document.createElement('strong')
+    strong.textContent = (done ? '✓ ' : '') + trial.title
+    const recipe = document.createElement('span')
+    recipe.textContent = trial.recipe
+    const hint = document.createElement('small')
+    hint.textContent = trial.hint
+    li.append(strong, recipe, hint)
+    return li
+  }))
+}
+
+function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: string | null) {
+  if (!round.practice) return
+  const completed = evaluateCompletedTrials({
+    fighter: round.player.name,
+    comboCount: playerMeter.comboState.count,
+    comboDamage: playerMeter.comboState.damage,
+    comboEcho: playerMeter.comboState.echo,
+    lastHitMove,
+    lastFeedbackTrait,
+  })
+  let changed = false
+  for (const trialId of completed) {
+    const res = markTrialComplete(trialProgress, round.player.name, trialId)
+    if (res.added) {
+      trialProgress = res.progress
+      changed = true
+    }
+  }
+  if (changed) {
+    saveTrialProgress(trialProgress)
+    audio.play('parry', round.player.name)
+    renderTrialHud()
+  }
+}
+
 function syncPracticeQuickbar() {
   const mode = trainingMode()
   pqDummyBtn.textContent = `Dummy: ${QUICK_DUMMY_LABELS[mode]}`
+  pqTrialsBtn.setAttribute('aria-pressed', String(showTrialHud))
   pqEchoBtn.disabled = mode === 'guided'
+  if (showTrialHud) renderTrialHud()
 }
 
 function resetPracticeLive() {
@@ -2003,6 +2076,17 @@ pqDummyBtn.addEventListener('click', () => {
   resetPracticeLive()
   arena.focus({ preventScroll: true })
 })
+pqTrialsBtn.addEventListener('click', () => {
+  if (!round.practice) return
+  showTrialHud = !showTrialHud
+  if (showTrialHud && trainingMode() === 'guided') {
+    practiceMode.value = 'stand'
+    resetPracticeLive()
+  } else {
+    syncPracticeQuickbar()
+  }
+  arena.focus({ preventScroll: true })
+})
 pqEchoBtn.addEventListener('click', () => {
   if (round.practice && trainingMode() !== 'guided') {
     round.player.charge = true
@@ -2303,6 +2387,12 @@ function step() {
               ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
               : attacker.attack?.move.damage ?? 0
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
+          if (round.practice && attacker === round.player) {
+            const hitMoveName = viaEcho
+              ? attacker.echo?.move.name ?? null
+              : attacker.attack?.move.name ?? attacker.projectile?.move.name ?? null
+            checkPracticeTrials(hitMoveName, trait ?? null)
+          }
           if (match) recordMatchHit(match.stats, attackerSide, dealt, attackerMeter.comboState.count)
           if (trait === 'counterHit' || previous.phase === 'windup') {
             triggerCallout(attackerMeter.calloutState, 'counter')
@@ -2311,9 +2401,15 @@ function step() {
           else if (trait === 'echoGrant') triggerCallout(attackerMeter.calloutState, 'echoGrant')
         } else if (kind === 'parry') {
           triggerCallout(defenderMeter.calloutState, trait === 'counterStance' ? 'counterStance' : 'parry')
+          if (round.practice && fighter === round.player && trait === 'counterStance') {
+            checkPracticeTrials(null, 'counterStance')
+          }
           if (match) recordMatchEvent(match.stats, defenderSide, 'parry')
         } else if (kind === 'block') {
-          if (trait === 'guardBreak') triggerCallout(attackerMeter.calloutState, 'guardBreak')
+          if (trait === 'guardBreak') {
+            triggerCallout(attackerMeter.calloutState, 'guardBreak')
+            if (round.practice && attacker === round.player) checkPracticeTrials(null, 'guardBreak')
+          }
           else if (trait === 'armor') triggerCallout(defenderMeter.calloutState, 'armor')
           else triggerCallout(defenderMeter.calloutState, 'block')
         }
@@ -2655,6 +2751,11 @@ function frame(now: number) {
   if (practiceQuickbarEl.hidden !== hideQuickbar) {
     practiceQuickbarEl.hidden = hideQuickbar
     if (!hideQuickbar) syncPracticeQuickbar()
+  }
+  const hideTrials = hideQuickbar || !showTrialHud
+  if (trialHudEl.hidden !== hideTrials) {
+    trialHudEl.hidden = hideTrials
+    if (!hideTrials) renderTrialHud()
   }
   const hideTouch = screen !== 'playing' || !preferences.touchControls.checked || Boolean(koFinish)
   if (touchControlsEl.hidden !== hideTouch) touchControlsEl.hidden = hideTouch
