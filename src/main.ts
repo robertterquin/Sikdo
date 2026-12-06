@@ -11,6 +11,9 @@ import {
   gameplayKeySet,
   isBindableKeyCode,
   loadKeybinds,
+  P2_KEYBINDS,
+  p2GameplayKeySet,
+  readP2KeyboardInput,
   rebindAction,
   saveKeybinds,
   type BindAction,
@@ -218,8 +221,10 @@ type OnlineSession = {
 const held = new Set<string>()
 const pressed = new Set<string>()
 let dashRequest: Direction | 0 = 0
+let p2DashRequest: Direction | 0 = 0
 let keybinds = loadKeybinds()
 let gameKeys = gameplayKeySet(keybinds)
+const p2GameKeys = p2GameplayKeySet()
 let rebindingAction: BindAction | null = null
 const tickLength = 1000 / TICKS_PER_SECOND
 function currentMoveKeys(): Record<MoveId, string> {
@@ -249,7 +254,8 @@ const drillInstructions = {
 
 let screen: Screen = 'title'
 let settingsFrom: Exclude<Screen, 'settings'> = 'title'
-let selection: 'arcade' | 'match' | 'online' | 'practice' = 'match'
+let selection: 'arcade' | 'match' | 'versus' | 'online' | 'practice' = 'match'
+let localVersus = false
 let selected: FighterName = 'Lira'
 let rival = defaultRival(selected)
 let choosingOpponent = false
@@ -323,6 +329,7 @@ function resetInput() {
   held.clear()
   pressed.clear()
   dashRequest = 0
+  p2DashRequest = 0
   round.player.bufferedAttack = null
   round.opponent.bufferedAttack = null
   accumulated = 0
@@ -789,6 +796,7 @@ function play() {
 
 function chooseFighter(mode = selection) {
   selection = mode
+  localVersus = mode === 'versus'
   choosingOpponent = false
   match = null
   arcade = null
@@ -932,6 +940,8 @@ function setFighter(fighter: FighterName) {
   if (selection === 'arcade') {
     arcade = createArcadeRun(fighter, cpuDifficulty)
     openArcadeBout()
+  } else if (selection === 'versus') {
+    chooseOpponent()
   } else if (selection === 'match') {
     round = createRound(fighter, false, rival)
     pickMatchStage(matchArenaChoice === 'random' ? undefined : matchArenaChoice)
@@ -1295,6 +1305,7 @@ function showScreen(next: Screen, focus = true) {
     showMessage('Choose a mode', '', [
       ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint],
       ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`],
+      ['Local 2P Versus', () => chooseFighter('versus'), '2 players · Shared keyboard or 2 controllers'],
       ['Online Duel', () => openOnlineLobby(), 'Private room code · direct P2P rollback'],
       ['Practice', () => chooseFighter('practice'), 'Try jumps, moves, and Alingawngaw'],
       ['Title screen', openTitle],
@@ -1320,8 +1331,15 @@ function showScreen(next: Screen, focus = true) {
     } else {
       const selectDetail = selection === 'arcade'
         ? '5-arena gauntlet · Lumang Pantalan to Plasa ng Bayan'
-        : ''
-      showMessage(choosingOpponent ? 'Choose opponent' : 'Choose your fighter', selectDetail)
+        : selection === 'versus'
+          ? (choosingOpponent
+            ? `P1 locked ${selected} · P2 uses Arrows + , . / ' ; or Controller 2`
+            : 'Player 1 picks first · Player 2 picks next')
+          : ''
+      const heading = selection === 'versus'
+        ? (choosingOpponent ? 'Player 2 — Choose fighter' : 'Player 1 — Choose fighter')
+        : (choosingOpponent ? 'Choose opponent' : 'Choose your fighter')
+      showMessage(heading, selectDetail)
     }
   } else if (screen === 'faceoff') {
     faceoffLines.replaceChildren(...[round.player.name, round.opponent.name].map(name => {
@@ -1438,8 +1456,8 @@ function showScreen(next: Screen, focus = true) {
           )
         }
       } else {
-        showMessage(winner + ' wins', 'Match result · ' + reason, [
-          ['Rematch', startMatch], ['Change fighter', () => chooseFighter('match')], goHome,
+        showMessage(winner + ' wins', (localVersus ? 'Local 2P result · ' : 'Match result · ') + reason, [
+          ['Rematch', startMatch], ['Change fighters', () => chooseFighter(localVersus ? 'versus' : 'match')], goHome,
         ])
       }
     } else {
@@ -1710,7 +1728,8 @@ window.addEventListener('keydown', (event) => {
     else if (screen !== 'title') openMenu()
     return
   }
-  if (screen !== 'playing' || event.altKey || event.ctrlKey || event.metaKey || !gameKeys.has(event.code)) return
+  const activeKey = gameKeys.has(event.code) || (localVersus && p2GameKeys.has(event.code))
+  if (screen !== 'playing' || event.altKey || event.ctrlKey || event.metaKey || !activeKey) return
   const target = event.target as HTMLElement
   if (target.matches('select') || (event.code === 'Space' && target.matches('button, input, summary'))) return
   event.preventDefault()
@@ -1718,8 +1737,16 @@ window.addEventListener('keydown', (event) => {
     pressed.add(event.code)
     const moving = event.code === keybinds.left ? -1 : event.code === keybinds.right ? 1 : 0
     if (event.shiftKey && moving) dashRequest = moving
-    if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+    if (event.code === 'ShiftLeft' || (!localVersus && event.code === 'ShiftRight')) {
       if (held.has(keybinds.left) !== held.has(keybinds.right)) dashRequest = held.has(keybinds.left) ? -1 : 1
+    }
+    if (localVersus) {
+      const p2Moving = event.code === 'ArrowLeft' ? -1 : event.code === 'ArrowRight' ? 1 : 0
+      const p2DashHeld = held.has('ShiftRight') || held.has('BracketRight')
+      if (p2DashHeld && p2Moving) p2DashRequest = p2Moving
+      if (event.code === 'ShiftRight' || event.code === 'BracketRight') {
+        if (held.has('ArrowLeft') !== held.has('ArrowRight')) p2DashRequest = held.has('ArrowLeft') ? -1 : 1
+      }
     }
   }
   held.add(event.code)
@@ -1780,14 +1807,19 @@ function step() {
     : idleInput
   const input = localInteractive ? mergeInputs(kbInput, pad1.input) : idleInput
   const frozen = round.hitstop > 0
+  const p2KbInput = localInteractive && localVersus ? readP2KeyboardInput(held, pressed, p2DashRequest) : idleInput
   if (frozen && !activeOnline) {
     // Attack edges go into the combat buffer. Other actions can wait for the next live tick.
     pressed.delete(keybinds.ability)
     pressed.delete(keybinds.light)
     pressed.delete(keybinds.heavy)
+    if (localVersus) {
+      for (const code of [...P2_KEYBINDS.ability, ...P2_KEYBINDS.light, ...P2_KEYBINDS.heavy]) pressed.delete(code)
+    }
   } else {
     pressed.clear()
     dashRequest = 0
+    p2DashRequest = 0
   }
 
   const sample = ({ x, lift, stride, velocity }: Fighter) => ({ x, lift, stride, velocity })
@@ -1825,8 +1857,9 @@ function step() {
     training = trainingMode()
     const pad2Connected = Boolean(pads[1]) && !arcade && (!round.practice || training === 'stand')
     const pad2 = pad2Connected ? sampleGamepad(pads[1], gamepadEdges[1]) : null
-    const opponent = frozen ? idleInput : pad2
-      ? pad2.input
+    const humanP2 = localVersus ? mergeInputs(p2KbInput, pad2?.input ?? idleInput) : pad2?.input ?? null
+    const opponent = frozen ? idleInput : humanP2
+      ? humanP2
       : !round.practice
         ? sparringInput(round, arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty)
         : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
