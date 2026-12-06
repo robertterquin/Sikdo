@@ -2,6 +2,7 @@ import './styles/style.css'
 import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input } from './game/combat'
 import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from './game/match'
+import { createGamepadEdgeState, mergeInputs, sampleGamepad } from './game/gamepad'
 import {
   advanceArcadeRun,
   applyRunToRecord,
@@ -240,6 +241,16 @@ let weatherTime = 0
 let accumulated = 0
 let previousMotion: [MovementSample, MovementSample] | null = null
 let koFinish: { startedAt: number; duration: number; label: string } | null = null
+const gamepadEdges = [createGamepadEdgeState(), createGamepadEdgeState()]
+
+function activeGamepads() {
+  const list = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []
+  const connected: Gamepad[] = []
+  for (const pad of list) {
+    if (pad && pad.connected) connected.push(pad)
+  }
+  return connected
+}
 
 function resetHudEffects() {
   koFinish = null
@@ -1600,8 +1611,14 @@ function step() {
   }
   const activeOnline = online?.rollback && online.room.state === 'connected' ? online : null
   const localInteractive = screen === 'playing'
+  const pads = activeGamepads()
+  const pad1 = localInteractive ? sampleGamepad(pads[0], gamepadEdges[0]) : { input: idleInput, pausePressed: false }
+  if (pad1.pausePressed && localInteractive) {
+    togglePause()
+    return
+  }
   const move = localInteractive ? (held.has('KeyA') === held.has('KeyD') ? 0 : held.has('KeyA') ? -1 : 1) : 0
-  const input: Input = localInteractive
+  const kbInput: Input = localInteractive
     ? {
         move,
         dash: dashRequest,
@@ -1613,6 +1630,7 @@ function step() {
         echo: pressed.has('Space'),
       }
     : idleInput
+  const input = localInteractive ? mergeInputs(kbInput, pad1.input) : idleInput
   const frozen = round.hitstop > 0
   if (frozen && !activeOnline) {
     // Attack edges go into the combat buffer. Other actions can wait for the next live tick.
@@ -1657,9 +1675,13 @@ function step() {
     activeOnline.stallResendTicks = 0
   } else {
     training = trainingMode()
-    const opponent = frozen ? idleInput : !round.practice
-      ? sparringInput(round, arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty)
-      : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
+    const pad2Connected = Boolean(pads[1]) && !arcade && (!round.practice || training === 'stand')
+    const pad2 = pad2Connected ? sampleGamepad(pads[1], gamepadEdges[1]) : null
+    const opponent = frozen ? idleInput : pad2
+      ? pad2.input
+      : !round.practice
+        ? sparringInput(round, arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty)
+        : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
     stepRound(round, input, opponent)
   }
 
@@ -1860,6 +1882,12 @@ function frame(now: number) {
       koFinish = null
       koBanner.hidden = true
       completeRound()
+    }
+  }
+  if (screen === 'paused') {
+    const pads = activeGamepads()
+    if (pads[0] && sampleGamepad(pads[0], gamepadEdges[0]).pausePressed) {
+      togglePause()
     }
   }
   const onlineLive = Boolean(online?.rollback && online.room.state === 'connected' && (screen === 'paused' || screen === 'settings') && match?.status === 'playing')
