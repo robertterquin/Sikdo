@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
-import { fighters, roster } from '../src/game/moves'
+import { fighters, roster, type FighterName } from '../src/game/moves'
 import { computeFighterMotion, impactCameraShake, resetMotionSprings, stepSpring } from '../src/render/fighter-motion'
 import { getMultiFrameClip, selectClipFrameIndex, spriteFor } from '../src/render/komiks'
 
@@ -147,10 +147,8 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(Math.abs(walking.rig.legSwing ?? 0)).toBeGreaterThan(0.5)
   })
 
-  it('registers valid hand-drawn multi-frame idle and walk clips for Lira', () => {
+  it('registers valid hand-drawn multi-frame walk and idle clips for the flagship roster', () => {
     const idle = getMultiFrameClip('Lira', 'idle')
-    const walk = getMultiFrameClip('Lira', 'walk')
-
     expect(idle).toBeDefined()
     expect(idle!.url).toBeTruthy()
     expect(idle!.mode).toBe('time')
@@ -163,31 +161,27 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
       expect(footCenter).toBeLessThan(right)
     }
 
-    expect(walk).toBeDefined()
-    expect(walk!.url).toBeTruthy()
-    expect(walk!.mode).toBe('stride')
-    expect(walk!.rate).toBe(fighters.Lira.strideLength * 2)
-    expect(walk!.frames.length).toBe(5)
-    expect(walk!.scaleHeight).toBeGreaterThan(300)
-    for (const [x, y, right, bottom, footCenter] of walk!.frames) {
-      expect(right).toBeGreaterThan(x)
-      expect(bottom).toBeGreaterThan(y)
-      expect(footCenter).toBeGreaterThan(x)
-      expect(footCenter).toBeLessThan(right)
-    }
-
-    const selaWalk = getMultiFrameClip('Sela', 'walk')
-    expect(selaWalk).toBeDefined()
-    expect(selaWalk!.url).toBeTruthy()
-    expect(selaWalk!.mode).toBe('stride')
-    expect(selaWalk!.rate).toBe(fighters.Sela.strideLength * 2)
-    expect(selaWalk!.frames.length).toBe(6)
-    expect(selaWalk!.scaleHeight).toBeGreaterThan(350)
-    for (const [x, y, right, bottom, footCenter] of selaWalk!.frames) {
-      expect(right).toBeGreaterThan(x)
-      expect(bottom).toBeGreaterThan(y)
-      expect(footCenter).toBeGreaterThan(x)
-      expect(footCenter).toBeLessThan(right)
+    const walkFighters: Array<[FighterName, number]> = [
+      ['Lira', 5],
+      ['Dangal', 6],
+      ['Sela', 6],
+      ['Simo', 6],
+      ['Ines', 6],
+    ]
+    for (const [name, expectedFrames] of walkFighters) {
+      const walk = getMultiFrameClip(name, 'walk')
+      expect(walk, `${name} walk clip`).toBeDefined()
+      expect(walk!.url).toBeTruthy()
+      expect(walk!.mode).toBe('stride')
+      expect(walk!.rate).toBe(fighters[name].strideLength * 2)
+      expect(walk!.frames.length).toBe(expectedFrames)
+      expect(walk!.scaleHeight).toBeGreaterThan(300)
+      for (const [x, y, right, bottom, footCenter] of walk!.frames) {
+        expect(right).toBeGreaterThan(x)
+        expect(bottom).toBeGreaterThan(y)
+        expect(footCenter).toBeGreaterThan(x)
+        expect(footCenter).toBeLessThan(right)
+      }
     }
   })
 })

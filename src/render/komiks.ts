@@ -6,12 +6,15 @@ import liraUrl from '../assets/fighters/lira-komiks.webp'
 import liraIdleUrl from '../assets/fighters/lira-idle.webp'
 import liraWalkUrl from '../assets/fighters/lira-walk.webp'
 import dangalUrl from '../assets/fighters/dangal-komiks.webp'
+import dangalWalkUrl from '../assets/fighters/dangal-walk.webp'
 import liraShowcaseUrl from '../assets/fighters/lira-showcase.webp'
 import dangalShowcaseUrl from '../assets/fighters/dangal-showcase.webp'
 import selaUrl from '../assets/fighters/sela-komiks.webp'
 import selaWalkUrl from '../assets/fighters/sela-walk.webp'
 import simoUrl from '../assets/fighters/simo-komiks.webp'
+import simoWalkUrl from '../assets/fighters/simo-walk.webp'
 import inesUrl from '../assets/fighters/ines-komiks.webp'
+import inesWalkUrl from '../assets/fighters/ines-walk.webp'
 import selaShowcaseUrl from '../assets/fighters/sela-showcase.webp'
 import simoShowcaseUrl from '../assets/fighters/simo-showcase.webp'
 import inesShowcaseUrl from '../assets/fighters/ines-showcase.webp'
@@ -270,20 +273,68 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       scaleHeight: 348,
     },
   },
+  Dangal: {
+    walk: {
+      url: dangalWalkUrl,
+      frames: [
+        [8, 22, 364, 402, 177],
+        [372, 34, 720, 402, 533],
+        [728, 8, 1035, 402, 867],
+        [1043, 13, 1393, 402, 1213],
+        [1401, 29, 1746, 402, 1561],
+        [1754, 11, 2091, 402, 1909],
+      ],
+      mode: 'stride',
+      rate: 102,
+      scaleHeight: 386,
+    },
+  },
   Sela: {
     walk: {
       url: selaWalkUrl,
       frames: [
-        [8, 20, 300, 409, 156],
-        [308, 39, 545, 409, 416],
-        [553, 9, 714, 409, 642],
-        [722, 15, 965, 409, 848],
-        [973, 35, 1217, 409, 1090],
-        [1225, 8, 1390, 409, 1310],
+        [8, 20, 300, 409, 148],
+        [308, 39, 545, 409, 445],
+        [553, 9, 714, 409, 625],
+        [722, 15, 965, 409, 849],
+        [973, 35, 1217, 409, 1119],
+        [1225, 8, 1390, 409, 1309],
       ],
       mode: 'stride',
       rate: 88,
       scaleHeight: 392,
+    },
+  },
+  Simo: {
+    walk: {
+      url: simoWalkUrl,
+      frames: [
+        [8, 17, 285, 404, 150],
+        [293, 59, 588, 404, 433],
+        [596, 8, 826, 404, 693],
+        [834, 11, 1082, 404, 940],
+        [1090, 49, 1382, 404, 1238],
+        [1390, 10, 1629, 404, 1494],
+      ],
+      mode: 'stride',
+      rate: 102,
+      scaleHeight: 390,
+    },
+  },
+  Ines: {
+    walk: {
+      url: inesWalkUrl,
+      frames: [
+        [8, 26, 255, 414, 137],
+        [263, 32, 475, 414, 367],
+        [483, 12, 689, 414, 582],
+        [697, 10, 939, 414, 818],
+        [947, 15, 1177, 414, 1060],
+        [1185, 8, 1387, 414, 1275],
+      ],
+      mode: 'stride',
+      rate: 98,
+      scaleHeight: 404,
     },
   },
 }
