@@ -60,4 +60,41 @@ describe('Phase 1 combat depth — Pingkian, Kawala, Wall-Bounce & Scaling', () 
     expect(round.clash).toBeNull()
     expect(round.player.health).toBeLessThan(100)
   })
+
+  it('breaks Simo Karga with Kawala throw tech when the defender inputs ability or guard+light within the tech window', () => {
+    const round = createRound('Simo', false, 'Lira')
+    round.player.x = 460
+    round.opponent.x = 535
+    const startGap = round.opponent.x - round.player.x
+
+    stepRound(round, { ...idleInput, attack: 'ability' }, idleInput)
+    const startup = fighters.Simo.moves.ability.startup
+    // Defender taps guard + light 2 ticks before grab connects (inside 6-tick Kawala tech window)
+    for (let t = 0; t < startup; t++) {
+      const defInput = t === startup - 2 ? { ...idleInput, guard: true, attack: 'light' as const } : idleInput
+      stepRound(round, idleInput, defInput)
+    }
+
+    expect(round.opponent.health).toBe(100)
+    expect(round.player.health).toBe(100)
+    expect(round.hitstop).toBe(5)
+    expect(round.opponent.feedback?.trait).toBe('throwTech')
+    expect(round.player.feedback?.trait).toBe('throwTech')
+
+    // After hitstop, both fighters separate cleanly from the shove
+    for (let t = 0; t < 12; t++) stepRound(round, idleInput, idleInput)
+    expect(round.opponent.x - round.player.x).toBeGreaterThan(startGap)
+  })
+
+  it('still lets Karga beat passive blocking without a tech input', () => {
+    const round = createRound('Simo', false, 'Lira')
+    round.player.x = 460
+    round.opponent.x = 535
+    stepRound(round, { ...idleInput, attack: 'ability' }, { ...idleInput, guard: true })
+    for (let t = 0; t < fighters.Simo.moves.ability.startup; t++) {
+      stepRound(round, idleInput, { ...idleInput, guard: true })
+    }
+    expect(round.opponent.health).toBe(100 - fighters.Simo.moves.ability.damage)
+    expect(round.opponent.feedback?.trait).not.toBe('throwTech')
+  })
 })

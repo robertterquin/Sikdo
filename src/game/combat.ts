@@ -8,6 +8,7 @@ export const PARRY_WINDOW = 4
 export const PARRY_LOCKOUT = 20
 export const ECHO_CUE = 8
 export const ATTACK_BUFFER_TICKS = 5
+export const THROW_TECH_WINDOW = 6
 export const ATTACK_PATTERN_TICKS = 120
 export const arena = { width: 1000, height: 430, floor: 340, left: 62, right: 938 }
 
@@ -15,7 +16,7 @@ export type Direction = -1 | 1
 export type Rect = { x: number; y: number; width: number; height: number }
 type AttackPhase = 'windup' | 'active' | 'recovery'
 type Impact = 'hit' | 'block' | 'parry'
-export type FeedbackTrait = 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant' | 'clash'
+export type FeedbackTrait = 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant' | 'clash' | 'throwTech'
 
 export type Input = {
   move: Direction | 0
@@ -74,6 +75,7 @@ export type Fighter = {
   parryLockout: number
   stun: number
   guardStun: boolean
+  throwTechReady: number
   feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait } | null
 }
 
@@ -96,7 +98,7 @@ export function createRound(player: FighterName, practice = false, rival = defau
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
     lateralSpeed: 0, stride: 0, landing: 0, footwork: null, dash: null,
     attack: null, bufferedAttack: null, projectile: null, thrown: null, latestStrike: null, attackPattern: null, echo: null, charge: false, parry: 0, parryLockout: 0,
-    stun: 0, guardStun: false, feedback: null,
+    stun: 0, guardStun: false, throwTechReady: 0, feedback: null,
   })
   const spacing = practice ? 53 : 170
   return {
@@ -244,6 +246,10 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
   if (fighter.stun > 0 && --fighter.stun === 0) fighter.guardStun = false
   if (fighter.parryLockout > 0) fighter.parryLockout--
   if (fighter.parry > 0) fighter.parry--
+  if (fighter.throwTechReady > 0) fighter.throwTechReady--
+  if (grounded && fighter.stun === 0 && (input.attack === 'ability' || (input.guard && input.attack === 'light'))) {
+    fighter.throwTechReady = THROW_TECH_WINDOW
+  }
   if (fighter.echo && (!tickStrike(fighter.echo) || (
     fighter.echo.airborne && fighter.echo.age >= 0 && echoLift(fighter) === 0
   ))) fighter.echo = null
@@ -465,6 +471,32 @@ function checkContact(attacker: Fighter, defender: Fighter): Contact | null {
 function applyContact(round: Round, defender: Fighter, attacker: Fighter, contact: Contact | null) {
   if (!contact) return
   const move = contact.move
+
+  // 0. Kawala (Throw Tech): an alert grounded defender who pressed ability (I) or guard+light within
+  // THROW_TECH_WINDOW breaks the grab cleanly with zero damage and mutual pushback.
+  if (
+    contact.kind === 'hit' &&
+    move.throwDistance &&
+    !contact.echo &&
+    defender.lift === 0 &&
+    defender.stun === 0 &&
+    defender.throwTechReady > 0
+  ) {
+    round.hitstop = Math.max(round.hitstop, 5)
+    const awayDef: Direction = defender.x >= attacker.x ? 1 : -1
+    for (const [f, dir] of [[defender, awayDef], [attacker, -awayDef as Direction]] as const) {
+      f.attack = null
+      f.dash = null
+      f.lateralSpeed = 0
+      f.guardStun = false
+      f.guarding = false
+      f.stun = 5
+      f.throwTechReady = 0
+      f.thrown = { speed: dir * 32 / 6, ticks: 6 }
+      f.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'throwTech' }
+    }
+    return
+  }
 
   // 1. Active counter stance (e.g. Mina's Balik-Sikdo): deflects non-throw strikes into an instant Echo riposte.
   const stance = defender.attack?.move.counterStance
