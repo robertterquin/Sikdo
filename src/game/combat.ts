@@ -16,7 +16,7 @@ export type Direction = -1 | 1
 export type Rect = { x: number; y: number; width: number; height: number }
 type AttackPhase = 'windup' | 'active' | 'recovery'
 type Impact = 'hit' | 'block' | 'parry'
-export type FeedbackTrait = 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant' | 'clash' | 'throwTech'
+export type FeedbackTrait = 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant' | 'clash' | 'throwTech' | 'wallBounce'
 
 export type Input = {
   move: Direction | 0
@@ -66,7 +66,7 @@ export type Fighter = {
   attack: ActiveStrike | null
   bufferedAttack: { move: MoveId; expiresAt: number } | null
   projectile: Projectile | null
-  thrown: { speed: number; ticks: number } | null
+  thrown: { speed: number; ticks: number; bounceable?: boolean } | null
   latestStrike: Strike | null
   attackPattern: { move: MoveId; repetitions: number; startedAt: number } | null
   echo: ActiveStrike | null
@@ -86,6 +86,7 @@ export type Round = {
   elapsed: number
   hitstop: number
   clash: { x: number; y: number; ticks: number } | null
+  wallBounce: { x: number; y: number; side: Direction; ticks: number } | null
   result: { winner: FighterName | null; reason: 'knockout' | 'time' } | null
 }
 
@@ -104,7 +105,7 @@ export function createRound(player: FighterName, practice = false, rival = defau
   return {
     player: makeFighter(player, 500 - spacing, 1),
     opponent: makeFighter(rival === player ? defaultRival(player) : rival, 500 + spacing, -1),
-    practice, elapsed: 0, hitstop: 0, clash: null, result: null,
+    practice, elapsed: 0, hitstop: 0, clash: null, wallBounce: null, result: null,
   }
 }
 
@@ -235,7 +236,7 @@ function moveLaterally(fighter: Fighter, direction: Direction | 0, airborne: boo
   fighter.x = x
 }
 
-function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
+function move(round: Round, fighter: Fighter, opponentX: number, input: Input, tick: number) {
   const data = fighters[fighter.name]
   const toward = facingToward(fighter, opponentX)
   const grounded = fighter.lift === 0
@@ -255,8 +256,27 @@ function move(fighter: Fighter, opponentX: number, input: Input, tick: number) {
   ))) fighter.echo = null
 
   if (fighter.thrown) {
-    fighter.x = withinArena(fighter.name, fighter.x + fighter.thrown.speed)
-    if (--fighter.thrown.ticks === 0) fighter.thrown = null
+    const nextX = fighter.x + fighter.thrown.speed
+    const clamped = withinArena(fighter.name, nextX)
+    if (fighter.thrown.bounceable && Math.abs(clamped - nextX) > .5 && Math.abs(fighter.thrown.speed) >= 4.5) {
+      const side: Direction = nextX < clamped ? -1 : 1
+      fighter.x = clamped
+      fighter.thrown = { speed: -side * 4.2, ticks: 8, bounceable: false }
+      fighter.velocity = Math.max(fighter.velocity, 7.2)
+      fighter.lift = Math.max(fighter.lift, 2)
+      fighter.stun = Math.max(fighter.stun, 14)
+      fighter.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'wallBounce' }
+      round.hitstop = Math.max(round.hitstop, 4)
+      round.wallBounce = {
+        x: side === -1 ? arena.left : arena.right,
+        y: arena.floor - Math.max(54, fighter.lift + 68),
+        side,
+        ticks: 14,
+      }
+    } else {
+      fighter.x = clamped
+      if (--fighter.thrown.ticks === 0) fighter.thrown = null
+    }
   }
   if (fighter.dash && fighter.dash.age === fighter.dash.duration) fighter.dash = null
   if (fighter.dash) {
@@ -603,6 +623,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     defender.thrown = {
       speed: contact.strike.facing * move.throwDistance / THROW_TRAVEL_TICKS,
       ticks: THROW_TRAVEL_TICKS,
+      bounceable: true,
     }
     defender.velocity = 6
   } else if (move.pullDistance && !contact.echo) {
@@ -617,7 +638,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     trait ??= 'pull'
   } else if (move.pushback && !contact.echo) {
     const away: Direction = defender.x >= attacker.x ? 1 : -1
-    defender.thrown = { speed: away * move.pushback / 8, ticks: 8 }
+    defender.thrown = { speed: away * move.pushback / 8, ticks: 8, bounceable: move.pushback >= 36 }
     defender.velocity = 3
   }
 
@@ -648,8 +669,10 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   const opponentX = opponent.x
   const previousOrder = playerX <= opponentX ? -1 : 1
   const previous = [player, opponent].map(({ facing, stride, dash }) => ({ facing, stride, dash: dash?.direction }))
-  move(player, opponentX, playerInput, round.elapsed)
-  move(opponent, playerX, opponentInput, round.elapsed)
+  if (round.clash && --round.clash.ticks <= 0) round.clash = null
+  if (round.wallBounce && --round.wallBounce.ticks <= 0) round.wallBounce = null
+  move(round, player, opponentX, playerInput, round.elapsed)
+  move(round, opponent, playerX, opponentInput, round.elapsed)
   separateBodies(player, opponent, previousOrder)
   for (const [fighter, start] of [[player, playerX], [opponent, opponentX]] as const) {
     if (!fighter.walking) continue
@@ -657,7 +680,6 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
     fighter.walking = distance > .001
     if (fighter.walking) fighter.stride += distance
   }
-  if (round.clash && --round.clash.ticks <= 0) round.clash = null
   advanceProjectile(player)
   advanceProjectile(opponent)
 

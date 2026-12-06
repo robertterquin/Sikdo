@@ -130,6 +130,7 @@ export function cloneRound(round: Round): Round {
     elapsed: round.elapsed,
     hitstop: round.hitstop,
     clash: round.clash ? { ...round.clash } : null,
+    wallBounce: round.wallBounce ? { ...round.wallBounce } : null,
     result: round.result ? { ...round.result } : null,
   }
 }

@@ -97,4 +97,32 @@ describe('Phase 1 combat depth — Pingkian, Kawala, Wall-Bounce & Scaling', () 
     expect(round.opponent.health).toBe(100 - fighters.Simo.moves.ability.damage)
     expect(round.opponent.feedback?.trait).not.toBe('throwTech')
   })
+
+  it('triggers a single corner wall-bounce rebound when a heavy throw slams a defender into the stage edge', () => {
+    const round = createRound('Simo', false, 'Lira')
+    // Position Lira near the right arena corner so Simo's Karga slams her into arena.right
+    round.player.x = 820
+    round.opponent.x = 895
+    stepRound(round, { ...idleInput, attack: 'ability' }, idleInput)
+    for (let t = 0; t < fighters.Simo.moves.ability.startup; t++) stepRound(round, idleInput, idleInput)
+    // Advance past hitstop until Lira slams the corner wall
+    let bounced = false
+    for (let t = 0; t < 16; t++) {
+      stepRound(round, idleInput, idleInput)
+      if (round.wallBounce) {
+        bounced = true
+        break
+      }
+    }
+
+    expect(bounced).toBe(true)
+    expect(round.wallBounce!.side).toBe(1)
+    expect(round.opponent.feedback?.trait).toBe('wallBounce')
+    expect(round.opponent.thrown?.bounceable).toBe(false)
+    expect(round.opponent.thrown!.speed).toBeLessThan(0) // rebounding inward!
+
+    const snap = cloneRound(round)
+    expect(snap.wallBounce).toEqual(round.wallBounce)
+    expect(snap.wallBounce).not.toBe(round.wallBounce)
+  })
 })
