@@ -242,7 +242,7 @@ const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null
 let fxScratch: HTMLCanvasElement | null = null
 let flashScratch: HTMLCanvasElement | null = null
-const litPad = 2
+const MAX_LIT_DIM = 560
 const spritePadding = 3
 
 /**
@@ -442,10 +442,15 @@ function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: num
   return sprite
 }
 
+function getGrowScratch(existing: HTMLCanvasElement | null, width: number, height: number): HTMLCanvasElement {
+  const canvas = existing ?? document.createElement('canvas')
+  if (canvas.width < width) canvas.width = Math.max(width, Math.ceil(canvas.width * 1.25))
+  if (canvas.height < height) canvas.height = Math.max(height, Math.ceil(canvas.height * 1.25))
+  return canvas
+}
+
 function getFxScratch(width: number, height: number) {
-  if (!fxScratch) fxScratch = document.createElement('canvas')
-  if (fxScratch.width !== width) fxScratch.width = width
-  if (fxScratch.height !== height) fxScratch.height = height
+  fxScratch = getGrowScratch(fxScratch, width, height)
   return fxScratch
 }
 
@@ -458,32 +463,32 @@ function buildCombatFlashCanvas(
   flash: CombatFlashSpec,
 ) {
   if (typeof document === 'undefined') return null
-  if (!flashScratch) flashScratch = document.createElement('canvas')
-  if (flashScratch.width !== w) flashScratch.width = w
-  if (flashScratch.height !== h) flashScratch.height = h
+  const down = Math.min(1, MAX_LIT_DIM / Math.max(w, h))
+  const tw = Math.max(1, Math.round(w * down))
+  const th = Math.max(1, Math.round(h * down))
+  flashScratch = getGrowScratch(flashScratch, tw, th)
   const fCtx = flashScratch.getContext('2d')
   if (!fCtx) return null
   fCtx.imageSmoothingEnabled = true
-  fCtx.imageSmoothingQuality = 'high'
+  fCtx.imageSmoothingQuality = 'medium'
   fCtx.globalCompositeOperation = 'source-over'
-  fCtx.clearRect(0, 0, w, h)
-  fCtx.drawImage(sheet, sx, sy, w, h, 0, 0, w, h)
+  fCtx.clearRect(0, 0, tw, th)
+  fCtx.drawImage(sheet, sx, sy, w, h, 0, 0, tw, th)
   fCtx.globalCompositeOperation = 'source-in'
   fCtx.fillStyle = flash.color
-  fCtx.fillRect(0, 0, w, h)
+  fCtx.fillRect(0, 0, tw, th)
   if (flash.mode === 'rim') {
-    // Carve out the interior slightly behind the front edge so guard/parry sheen traces the forward weapon & limbs.
-    const resScale = Math.max(1, h / 320)
+    const resScale = Math.max(1, th / 320)
     fCtx.globalCompositeOperation = 'destination-out'
-    fCtx.drawImage(sheet, sx, sy, w, h, -3.4 * resScale, 1.1 * resScale, w, h)
+    fCtx.drawImage(sheet, sx, sy, w, h, -3.4 * resScale, 1.1 * resScale, tw, th)
   }
-  return flashScratch
+  return { canvas: flashScratch, w: tw, h: th }
 }
 
 /**
- * Composites and caches a stage-lit komiks fighter frame:
- * 1) Subtle 1px deep ink backing (#102329) to seal legacy cutout fringes and sharpen silhouette readability.
- * 2) Subtle stage ambient grading strictly inside the character alpha (preserving deep ink blacks).
+ * Composites and caches a stage-lit komiks fighter frame (capped to MAX_LIT_DIM for fast GPU sampling):
+ * 1) Crisp hand-inked artwork (+ optional mirror-match P2 ink-wash colorway).
+ * 2) Stage-matched ambient grading strictly inside sprite alpha (preserving deep ink blacks).
  * 3) Hard-edged directional komiks cel-rim highlight facing the arena's true light source.
  */
 function shadeStageSprite(
@@ -506,10 +511,9 @@ function shadeStageSprite(
   const cached = litFrames.get(key)
   if (cached) return cached
 
-  const resScale = Math.max(1, h / 320)
-  const pad = Math.max(litPad, Math.ceil(resScale * 1.6))
-  const outW = w + pad * 2
-  const outH = h + pad * 2
+  const down = Math.min(1, MAX_LIT_DIM / Math.max(w, h))
+  const outW = Math.max(1, Math.round(w * down))
+  const outH = Math.max(1, Math.round(h * down))
   const out = document.createElement('canvas')
   out.width = outW
   out.height = outH
@@ -520,38 +524,22 @@ function shadeStageSprite(
 
   const profile = stageLightingProfiles[stage]
   const mirror = alternatePalette ? mirrorMatchPaletteFor(fighterName) : null
+  const resScale = Math.max(1, outH / 320)
   outCtx.imageSmoothingEnabled = true
   outCtx.imageSmoothingQuality = 'high'
   fxCtx.imageSmoothingEnabled = true
-  fxCtx.imageSmoothingQuality = 'high'
+  fxCtx.imageSmoothingQuality = 'medium'
 
-  // 1. Subtle 1px-equivalent ink-separation silhouette behind sprite (pops ink outline cleanly off busy stages).
-  fxCtx.globalCompositeOperation = 'source-over'
-  fxCtx.clearRect(0, 0, outW, outH)
-  fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
-  fxCtx.globalCompositeOperation = 'source-in'
-  fxCtx.fillStyle = '#102329'
-  fxCtx.fillRect(0, 0, outW, outH)
-
-  const inkStep = Math.max(1, Math.round(resScale))
-  outCtx.save()
-  outCtx.globalAlpha = profile.inkPopAlpha * .34
-  outCtx.drawImage(scratch, -inkStep, 0)
-  outCtx.drawImage(scratch, inkStep, 0)
-  outCtx.drawImage(scratch, 0, -inkStep)
-  outCtx.drawImage(scratch, 0, inkStep)
-  outCtx.restore()
-
-  // 2. Crisp original hand-inked artwork on top.
+  // 1. Crisp hand-inked artwork (already cleaned to a=255 with deepened ink contours).
   outCtx.globalCompositeOperation = 'source-over'
   outCtx.globalAlpha = 1
-  outCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
+  outCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
 
-  // 2b. Optional mirror-match P2 komiks ink-wash colorway (shifts clothing hue while preserving luminance & deep ink).
+  // 2. Optional mirror-match P2 komiks ink-wash colorway (preserves luminance & deep ink blacks).
   if (mirror) {
     fxCtx.globalCompositeOperation = 'source-over'
     fxCtx.clearRect(0, 0, outW, outH)
-    fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
+    fxCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
     fxCtx.globalCompositeOperation = 'source-in'
     fxCtx.fillStyle = mirror.washColor
     fxCtx.fillRect(0, 0, outW, outH)
@@ -559,38 +547,38 @@ function shadeStageSprite(
     outCtx.save()
     outCtx.globalCompositeOperation = 'color'
     outCtx.globalAlpha = mirror.washAlpha
-    outCtx.drawImage(scratch, 0, 0)
+    outCtx.drawImage(scratch, 0, 0, outW, outH, 0, 0, outW, outH)
     outCtx.restore()
   }
 
   // 3. Stage-matched ambient grading clipped strictly to sprite alpha.
   fxCtx.globalCompositeOperation = 'source-over'
   fxCtx.clearRect(0, 0, outW, outH)
-  fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
+  fxCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
   fxCtx.globalCompositeOperation = 'source-in'
   fxCtx.fillStyle = profile.ambientTint
   fxCtx.fillRect(0, 0, outW, outH)
 
   outCtx.save()
   outCtx.globalCompositeOperation = profile.ambientMode
-  outCtx.drawImage(scratch, 0, 0)
+  outCtx.drawImage(scratch, 0, 0, outW, outH, 0, 0, outW, outH)
   outCtx.restore()
 
   // 4. Hard-edged directional komiks cel-rim highlight along the lit silhouette edge.
   const rim = computeLocalRimVector(stage, facing)
   fxCtx.globalCompositeOperation = 'source-over'
   fxCtx.clearRect(0, 0, outW, outH)
-  fxCtx.drawImage(sheet, sx, sy, w, h, pad, pad, w, h)
+  fxCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
   fxCtx.globalCompositeOperation = 'source-in'
   fxCtx.fillStyle = mirror ? mirror.rimAccent : profile.rimColor
   fxCtx.fillRect(0, 0, outW, outH)
   fxCtx.globalCompositeOperation = 'destination-out'
-  fxCtx.drawImage(sheet, sx, sy, w, h, pad - rim.offsetX * resScale, pad - rim.offsetY * resScale, w, h)
+  fxCtx.drawImage(sheet, sx, sy, w, h, -rim.offsetX * resScale, -rim.offsetY * resScale, outW, outH)
 
   outCtx.save()
   outCtx.globalCompositeOperation = 'screen'
   outCtx.globalAlpha = profile.rimAlpha
-  outCtx.drawImage(scratch, 0, 0)
+  outCtx.drawImage(scratch, 0, 0, outW, outH, 0, 0, outW, outH)
   outCtx.restore()
 
   if (litFrames.size >= 160) litFrames.clear()
@@ -598,9 +586,30 @@ function shadeStageSprite(
   return out
 }
 
+const PREWARM_POSES: readonly Sprite[] = ['ready', 'guard', 'step', 'windup-mid', 'strike-mid', 'hurt', 'crouch']
+
+/** Incrementally pre-warms at most 1 uncached stage-lit fighter pose per call (used during faceoff to eliminate combat hitches). */
+export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1 | -1, alternatePalette = false) {
+  const sheet = loadArt(sheets[name])
+  if (!sheet || !sheet.complete || !sheet.naturalWidth) return
+  const fighterFrames = frames[name]
+  for (const pose of PREWARM_POSES) {
+    const [x, y, endX, bottom] = fighterFrames[pose]
+    const sx = Math.max(0, x - spritePadding)
+    const sy = Math.max(0, y - spritePadding)
+    const w = Math.min(sheet.naturalWidth - sx, endX - x + spritePadding * 2)
+    const h = Math.min(sheet.naturalHeight - sy, bottom - y + spritePadding * 2)
+    const key = `${alternatePalette ? '2:' : '1:'}${facing}:${sx},${sy},${w},${h}:${sheet.src}`
+    if (!litFrames.has(key)) {
+      shadeStageSprite(sheet, name, stage, facing, sx, sy, w, h, alternatePalette)
+      return
+    }
+  }
+}
+
 const HIP_SPLIT = .68
 const ANKLE_LOCK = .93
-const LEG_STRIPS = 10
+const LEG_STRIPS = 6
 
 function hasBodyRigMotion(rig: StanceRig) {
   return (
@@ -786,12 +795,15 @@ export function drawKomiksFighter(
       if (ghost) return
       const combatFlash = computeCombatFlash(fighter.feedback, fighter.parry, reduced)
       if (!combatFlash) return
-      const flashCanvas = buildCombatFlashCanvas(sourceSheet, sx, sy, w, h, combatFlash)
-      if (!flashCanvas) return
+      const flashResult = buildCombatFlashCanvas(sourceSheet, sx, sy, w, h, combatFlash)
+      if (!flashResult) return
       ctx.save()
       ctx.globalAlpha *= combatFlash.alpha
       if (combatFlash.mode === 'rim') ctx.globalCompositeOperation = 'screen'
-      drawRiggedSprite(ctx, flashCanvas, 0, 0, w, h, left, top, w * scale, h * scale, activeRig, scale)
+      drawRiggedSprite(
+        ctx, flashResult.canvas, 0, 0, flashResult.w, flashResult.h,
+        left, top, w * scale, h * scale, activeRig, scale,
+      )
       ctx.restore()
     }
 
@@ -804,10 +816,9 @@ export function drawKomiksFighter(
     } else if (stage) {
       const lit = shadeStageSprite(sourceSheet, fighter.name, stage, fighter.facing, sx, sy, w, h, alternatePalette)
       if (lit) {
-        const padScaled = ((lit.width - w) * .5) * scale
         drawRiggedSprite(
           ctx, lit, 0, 0, lit.width, lit.height,
-          left - padScaled, top - padScaled, lit.width * scale, lit.height * scale,
+          left, top, w * scale, h * scale,
           activeRig, scale,
         )
         drawOverlayFlash()

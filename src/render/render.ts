@@ -11,7 +11,7 @@ import {
   ZERO_RIG,
 } from './fighter-motion'
 import { artDensity, camera, duelCamera } from './resolution'
-import { drawKomiksFighter, drawKomiksShowcase } from './komiks'
+import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter } from './komiks'
 import { drawStage } from './stage-art'
 import { computeFighterShadow } from './stage-lighting'
 import type { StageId } from '../game/stages'
@@ -481,6 +481,9 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
   ctx.translate(0, cameraOffset)
   if (options.scene === 'faceoff') {
+    const mirror = round.player.name === round.opponent.name
+    prewarmStageFighter(round.player.name, options.stage, 1, false)
+    prewarmStageFighter(round.opponent.name, options.stage, -1, mirror)
     for (const [index, [fighter, position]] of ([[round.player, .21], [round.opponent, .79]] as const).entries()) {
       drawShowcase(ctx, {
         ...fighter, x: arena.width * position, lift: -198, guarding: fighter.name === 'Lira',

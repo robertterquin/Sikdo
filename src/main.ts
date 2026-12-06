@@ -111,7 +111,7 @@ const categories = Array.from(settingsNav.querySelectorAll('button'))
 const [practiceCategory, displayCategory] = categories
 const faceoffLines = get('faceoff-lines')
 const arena = get<HTMLCanvasElement>('arena')
-const context = arena.getContext('2d')
+const context = arena.getContext('2d', { alpha: false })
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
 const canvas = context
 let needsResize = true
@@ -133,7 +133,7 @@ function resizeArena() {
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
   canvas.imageSmoothingEnabled = true
-  canvas.imageSmoothingQuality = 'high'
+  canvas.imageSmoothingQuality = 'medium'
   canvas.setTransform(width / camera.width, 0, 0, height / camera.height, 0, 0)
 }
 const hitboxes = get<HTMLInputElement>('hitboxes')
