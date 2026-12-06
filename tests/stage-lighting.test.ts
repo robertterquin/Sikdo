@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stageIds } from '../src/game/stages'
-import { computeFighterShadow, computeLocalRimVector, stageLightingProfiles } from '../src/render/stage-lighting'
+import { computeCombatFlash, computeFighterShadow, computeLocalRimVector, stageLightingProfiles } from '../src/render/stage-lighting'
 
 describe('stage lighting & grounded fighter shadows', () => {
   it('defines a complete lighting profile for every stage', () => {
@@ -40,5 +40,31 @@ describe('stage lighting & grounded fighter shadows', () => {
 
     const marketRight = computeLocalRimVector('market', 1)
     expect(Math.abs(marketRight.offsetX)).toBeGreaterThanOrEqual(.9)
+  })
+
+  it('produces crisp silhouette hit-flash, guard/parry rim sheen, and respects reduced-effects mode', () => {
+    expect(computeCombatFlash(null, 0, false)).toBeNull()
+
+    const heavyHit = computeCombatFlash({ kind: 'hit', ticks: 12, heavy: true }, 0, false)
+    expect(heavyHit?.mode).toBe('fill')
+    expect(heavyHit?.alpha).toBeGreaterThan(.5)
+
+    const reducedHit = computeCombatFlash({ kind: 'hit', ticks: 12, heavy: true }, 0, true)
+    expect(reducedHit?.mode).toBe('rim')
+    expect(reducedHit?.alpha).toBeLessThanOrEqual(.22)
+
+    const expiredHit = computeCombatFlash({ kind: 'hit', ticks: 6, heavy: true }, 0, false)
+    expect(expiredHit).toBeNull()
+
+    const blockRim = computeCombatFlash({ kind: 'block', ticks: 11, heavy: false }, 0, false)
+    expect(blockRim?.mode).toBe('rim')
+    expect(blockRim?.color).toBe('#bce7ef')
+
+    const guardBreak = computeCombatFlash({ kind: 'block', ticks: 13, heavy: true, trait: 'guardBreak' }, 0, false)
+    expect(guardBreak?.mode).toBe('fill')
+
+    const activeParry = computeCombatFlash(null, 4, false)
+    expect(activeParry?.mode).toBe('rim')
+    expect(activeParry?.color).toBe('#ffe8a3')
   })
 })

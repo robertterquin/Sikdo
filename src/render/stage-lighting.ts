@@ -1,3 +1,4 @@
+import type { Fighter } from '../game/combat'
 import type { StageId } from '../game/stages'
 
 export type StageLightingProfile = {
@@ -158,4 +159,71 @@ export function computeFighterShadow(
     contactAlpha: profile.contactAlpha * airContact * airContact,
     rgb: profile.shadowRgb,
   }
+}
+
+export type CombatFlashSpec = {
+  color: string
+  alpha: number
+  /** 'fill' flashes the full silhouette (hit / guard break); 'rim' highlights the front guard/parry edge. */
+  mode: 'fill' | 'rim'
+}
+
+/**
+ * Computes crisp komiks silhouette feedback for landed hits, blocks, armor, parries, and active parry frames.
+ * Respects reduced-effects mode by capping opacity and softening full-body flashes.
+ */
+export function computeCombatFlash(
+  feedback: Fighter['feedback'],
+  parryWindow: number,
+  reduced: boolean,
+): CombatFlashSpec | null {
+  if (feedback) {
+    if (feedback.kind === 'hit' && feedback.ticks >= 9) {
+      const intensity = Math.min(1, (feedback.ticks - 8) / 4)
+      const base = feedback.heavy ? .62 : .46
+      return {
+        color: '#fff4d9',
+        alpha: reduced ? Math.min(.22, base * .45) * intensity : base * intensity,
+        mode: reduced ? 'rim' : 'fill',
+      }
+    }
+    if (feedback.kind === 'parry' && feedback.ticks >= 6) {
+      const intensity = Math.min(1, (feedback.ticks - 5) / 6)
+      return {
+        color: '#ffe79e',
+        alpha: (reduced ? .32 : .58) * intensity,
+        mode: feedback.ticks >= 10 && !reduced ? 'fill' : 'rim',
+      }
+    }
+    if (feedback.kind === 'block' && feedback.ticks >= 7) {
+      const intensity = Math.min(1, (feedback.ticks - 6) / 5)
+      if (feedback.trait === 'guardBreak') {
+        return {
+          color: '#ffb07a',
+          alpha: (reduced ? .24 : .46) * intensity,
+          mode: reduced ? 'rim' : 'fill',
+        }
+      }
+      if (feedback.trait === 'armor') {
+        return {
+          color: '#e6c387',
+          alpha: (reduced ? .34 : .66) * intensity,
+          mode: 'rim',
+        }
+      }
+      return {
+        color: '#bce7ef',
+        alpha: (reduced ? .32 : .64) * intensity,
+        mode: 'rim',
+      }
+    }
+  }
+  if (parryWindow > 0) {
+    return {
+      color: '#ffe8a3',
+      alpha: reduced ? .30 : .52,
+      mode: 'rim',
+    }
+  }
+  return null
 }

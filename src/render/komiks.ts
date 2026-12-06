@@ -3,7 +3,7 @@ import { fighters, type FighterName, type GuardType } from '../game/moves'
 import type { StageId } from '../game/stages'
 import type { Pose } from './art'
 import { ZERO_RIG, type StanceRig } from './fighter-motion'
-import { computeLocalRimVector, stageLightingProfiles } from './stage-lighting'
+import { computeCombatFlash, computeLocalRimVector, stageLightingProfiles, type CombatFlashSpec } from './stage-lighting'
 import liraUrl from '../assets/fighters/lira-komiks.webp'
 import liraIdleUrl from '../assets/fighters/lira-idle.webp'
 import liraWalkUrl from '../assets/fighters/lira-walk.webp'
@@ -241,6 +241,7 @@ const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
 const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null
 let fxScratch: HTMLCanvasElement | null = null
+let flashScratch: HTMLCanvasElement | null = null
 const litPad = 2
 const spritePadding = 3
 
@@ -446,6 +447,36 @@ function getFxScratch(width: number, height: number) {
   if (fxScratch.width !== width) fxScratch.width = width
   if (fxScratch.height !== height) fxScratch.height = height
   return fxScratch
+}
+
+function buildCombatFlashCanvas(
+  sheet: HTMLImageElement,
+  sx: number,
+  sy: number,
+  w: number,
+  h: number,
+  flash: CombatFlashSpec,
+) {
+  if (typeof document === 'undefined') return null
+  if (!flashScratch) flashScratch = document.createElement('canvas')
+  if (flashScratch.width !== w) flashScratch.width = w
+  if (flashScratch.height !== h) flashScratch.height = h
+  const fCtx = flashScratch.getContext('2d')
+  if (!fCtx) return null
+  fCtx.imageSmoothingEnabled = true
+  fCtx.imageSmoothingQuality = 'high'
+  fCtx.globalCompositeOperation = 'source-over'
+  fCtx.clearRect(0, 0, w, h)
+  fCtx.drawImage(sheet, sx, sy, w, h, 0, 0, w, h)
+  fCtx.globalCompositeOperation = 'source-in'
+  fCtx.fillStyle = flash.color
+  fCtx.fillRect(0, 0, w, h)
+  if (flash.mode === 'rim') {
+    // Carve out the interior slightly behind the front edge so guard/parry sheen traces the forward weapon & limbs.
+    fCtx.globalCompositeOperation = 'destination-out'
+    fCtx.drawImage(sheet, sx, sy, w, h, -3.4, 1.1, w, h)
+  }
+  return flashScratch
 }
 
 /**
@@ -727,6 +758,19 @@ export function drawKomiksFighter(
     const h = Math.min(sourceSheet.naturalHeight - sy, bottom - y + spritePadding * 2)
     const left = (sx - footCenter) * scale
     const top = (sy - bottom) * scale
+    const drawOverlayFlash = () => {
+      if (ghost) return
+      const combatFlash = computeCombatFlash(fighter.feedback, fighter.parry, reduced)
+      if (!combatFlash) return
+      const flashCanvas = buildCombatFlashCanvas(sourceSheet, sx, sy, w, h, combatFlash)
+      if (!flashCanvas) return
+      ctx.save()
+      ctx.globalAlpha *= combatFlash.alpha
+      if (combatFlash.mode === 'rim') ctx.globalCompositeOperation = 'screen'
+      drawRiggedSprite(ctx, flashCanvas, 0, 0, w, h, left, top, w * scale, h * scale, activeRig, scale)
+      ctx.restore()
+    }
+
     if (ghost) {
       const tinted = tintEcho(sourceSheet, frame, sx, sy, w, h)
       if (tinted) {
@@ -742,10 +786,12 @@ export function drawKomiksFighter(
           left - padScaled, top - padScaled, lit.width * scale, lit.height * scale,
           activeRig, scale,
         )
+        drawOverlayFlash()
         return
       }
     }
     drawRiggedSprite(ctx, sourceSheet, sx, sy, w, h, left, top, w * scale, h * scale, activeRig, scale)
+    drawOverlayFlash()
   }
 
   ctx.save()
