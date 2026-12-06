@@ -229,6 +229,8 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   calloutState: createCalloutState(),
   lastSeq: 0,
   lastCalloutSeq: 0,
+  lastTrailText: '',
+  lastLingerText: '',
 }))
 
 type Screen = 'title' | 'home' | 'online' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
@@ -2293,7 +2295,11 @@ function renderFighter(
     bar.classList.toggle('critical', fighter.health > 0 && fighter.health <= 25)
   }
   updateDamageTrail(trailState, fighter.health, dtSeconds, reduced)
-  bar.style.setProperty('--trail', trailState.trail.toFixed(1) + '%')
+  const trailText = trailState.trail.toFixed(1) + '%'
+  if (meter.lastTrailText !== trailText) {
+    meter.lastTrailText = trailText
+    bar.style.setProperty('--trail', trailText)
+  }
 
   const ready = String(fighter.charge)
   if (charge.dataset.ready !== ready) {
@@ -2304,11 +2310,16 @@ function renderFighter(
   const inHitstun = defender.stun > 0 || Boolean(defender.thrown)
   updateComboState(comboState, inHitstun, dtSeconds)
   const showCombo = screen === 'playing' && !koFinish && comboState.count >= 2
-  combo.hidden = !showCombo
+  if (combo.hidden !== !showCombo) combo.hidden = !showCombo
   if (showCombo) {
-    combo.dataset.echo = String(comboState.echo)
+    const echoFlag = String(comboState.echo)
+    if (combo.dataset.echo !== echoFlag) combo.dataset.echo = echoFlag
     const lingerPct = comboState.active ? 100 : Math.max(0, Math.min(100, (comboState.linger / 1.25) * 100))
-    combo.style.setProperty('--linger', lingerPct.toFixed(1) + '%')
+    const lingerText = lingerPct.toFixed(1) + '%'
+    if (meter.lastLingerText !== lingerText) {
+      meter.lastLingerText = lingerText
+      combo.style.setProperty('--linger', lingerText)
+    }
     if (meter.lastSeq !== comboState.hitSeq) {
       meter.lastSeq = comboState.hitSeq
       const head = document.createElement('div')
@@ -2340,7 +2351,7 @@ function renderFighter(
 
   updateCalloutState(calloutState, dtSeconds)
   const showCallout = screen === 'playing' && !koFinish && Boolean(calloutState.kind)
-  callout.hidden = !showCallout
+  if (callout.hidden !== !showCallout) callout.hidden = !showCallout
   if (showCallout && calloutState.kind) {
     if (meter.lastCalloutSeq !== calloutState.seq) {
       meter.lastCalloutSeq = calloutState.seq
@@ -2355,7 +2366,15 @@ function renderFighter(
   }
 }
 
+let lastTapeKey = ''
+let lastFrameDataKey = ''
+
 function frame(now: number) {
+  if (document.hidden) {
+    lastWeatherFrame = now
+    requestAnimationFrame(frame)
+    return
+  }
   if (needsResize || pixelRatio !== (window.devicePixelRatio || 1)) resizeArena()
   const rawDt = lastWeatherFrame === null ? 1 / 60 : Math.min(50, now - lastWeatherFrame) / 1000
   if (koFinish && match) {
@@ -2437,63 +2456,78 @@ function frame(now: number) {
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
   renderFighter(round.opponent, round.player, opponentMeter, hudDt, reduced)
   const showLab = screen === 'playing' && round.practice && preferences.practiceLab.checked
-  inputTapeEl.hidden = !showLab || practiceInputTape.length === 0
-  frameDataBarEl.hidden = !showLab
+  const hideTape = !showLab || practiceInputTape.length === 0
+  if (inputTapeEl.hidden !== hideTape) inputTapeEl.hidden = hideTape
+  if (frameDataBarEl.hidden !== !showLab) frameDataBarEl.hidden = !showLab
   if (showLab) {
     if (practiceInputTape.length > 0) {
-      inputTapeEl.replaceChildren(...practiceInputTape.map((entry) => {
-        const li = document.createElement('li')
-        const dir = document.createElement('span')
-        dir.className = 'tape-dir'
-        dir.textContent = entry.direction || '·'
-        const act = document.createElement('span')
-        act.className = 'tape-act'
-        act.textContent = entry.action
-        const frames = document.createElement('span')
-        frames.className = 'tape-frames'
-        frames.textContent = `${entry.frames}f`
-        li.append(dir, act, frames)
-        return li
-      }))
-    }
-    if (practiceFrameData) {
-      const fd = practiceFrameData
-      const total = Math.max(1, fd.startup + fd.active + fd.recovery)
-      frameMoveNameEl.textContent = fd.moveName
-      frameCountsEl.textContent = `S ${fd.startup} · A ${fd.active} · R ${fd.recovery}`
-      if (fd.advantage !== null && fd.contact) {
-        const sign = fd.advantage > 0 ? '+' : ''
-        frameAdvantageEl.textContent = `${fd.contact} ${sign}${fd.advantage}f`
-        frameAdvantageEl.dataset.sign = fd.advantage > 0 ? 'plus' : fd.advantage < 0 ? 'minus' : 'even'
-        frameAdvantageEl.hidden = false
-      } else {
-        frameAdvantageEl.hidden = true
+      const top = practiceInputTape[0]
+      const tapeKey = `${practiceInputTape.length}:${top.direction}:${top.action}:${top.frames}`
+      if (tapeKey !== lastTapeKey) {
+        lastTapeKey = tapeKey
+        inputTapeEl.replaceChildren(...practiceInputTape.map((entry) => {
+          const li = document.createElement('li')
+          const dir = document.createElement('span')
+          dir.className = 'tape-dir'
+          dir.textContent = entry.direction || '·'
+          const act = document.createElement('span')
+          act.className = 'tape-act'
+          act.textContent = entry.action
+          const frames = document.createElement('span')
+          frames.className = 'tape-frames'
+          frames.textContent = `${entry.frames}f`
+          li.append(dir, act, frames)
+          return li
+        }))
       }
-      const sSeg = document.createElement('span')
-      sSeg.className = 'frame-seg-startup'
-      sSeg.style.width = `${(fd.startup / total) * 100}%`
-      const aSeg = document.createElement('span')
-      aSeg.className = 'frame-seg-active'
-      aSeg.style.width = `${(fd.active / total) * 100}%`
-      const rSeg = document.createElement('span')
-      rSeg.className = 'frame-seg-recovery'
-      rSeg.style.width = `${(fd.recovery / total) * 100}%`
-      const playhead = document.createElement('i')
-      playhead.className = 'frame-playhead'
-      playhead.style.left = `${Math.min(99, (fd.age / total) * 100)}%`
-      frameSegmentsEl.replaceChildren(sSeg, aSeg, rSeg, playhead)
     } else {
-      frameMoveNameEl.textContent = 'Frame lab'
-      frameCountsEl.textContent = 'Strike to inspect Startup · Active · Recovery'
-      frameAdvantageEl.hidden = true
-      frameSegmentsEl.replaceChildren()
+      lastTapeKey = ''
+    }
+    const fd = practiceFrameData
+    const fdKey = fd ? `${fd.moveName}:${fd.age}:${fd.advantage}:${fd.contact}` : 'empty'
+    if (fdKey !== lastFrameDataKey) {
+      lastFrameDataKey = fdKey
+      if (fd) {
+        const total = Math.max(1, fd.startup + fd.active + fd.recovery)
+        frameMoveNameEl.textContent = fd.moveName
+        frameCountsEl.textContent = `S ${fd.startup} · A ${fd.active} · R ${fd.recovery}`
+        if (fd.advantage !== null && fd.contact) {
+          const sign = fd.advantage > 0 ? '+' : ''
+          frameAdvantageEl.textContent = `${fd.contact} ${sign}${fd.advantage}f`
+          frameAdvantageEl.dataset.sign = fd.advantage > 0 ? 'plus' : fd.advantage < 0 ? 'minus' : 'even'
+          frameAdvantageEl.hidden = false
+        } else {
+          frameAdvantageEl.hidden = true
+        }
+        const sSeg = document.createElement('span')
+        sSeg.className = 'frame-seg-startup'
+        sSeg.style.width = `${(fd.startup / total) * 100}%`
+        const aSeg = document.createElement('span')
+        aSeg.className = 'frame-seg-active'
+        aSeg.style.width = `${(fd.active / total) * 100}%`
+        const rSeg = document.createElement('span')
+        rSeg.className = 'frame-seg-recovery'
+        rSeg.style.width = `${(fd.recovery / total) * 100}%`
+        const playhead = document.createElement('i')
+        playhead.className = 'frame-playhead'
+        playhead.style.left = `${Math.min(99, (fd.age / total) * 100)}%`
+        frameSegmentsEl.replaceChildren(sSeg, aSeg, rSeg, playhead)
+      } else {
+        frameMoveNameEl.textContent = 'Frame lab'
+        frameCountsEl.textContent = 'Strike to inspect Startup · Active · Recovery'
+        frameAdvantageEl.hidden = true
+        frameSegmentsEl.replaceChildren()
+      }
     }
   }
-  controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden || Boolean(koFinish) || preferences.touchControls.checked
-  touchControlsEl.hidden = screen !== 'playing' || !preferences.touchControls.checked || Boolean(koFinish)
+  const hideHint = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden || Boolean(koFinish) || preferences.touchControls.checked
+  if (controlsHint.hidden !== hideHint) controlsHint.hidden = hideHint
+  const hideTouch = screen !== 'playing' || !preferences.touchControls.checked || Boolean(koFinish)
+  if (touchControlsEl.hidden !== hideTouch) touchControlsEl.hidden = hideTouch
   const localCombatant = online?.room.slot === 1 ? round.opponent : round.player
-  controlsHintEcho.dataset.ready = String(localCombatant.charge)
-  touchEchoBtn.dataset.ready = String(localCombatant.charge)
+  const echoReadyText = String(localCombatant.charge)
+  if (controlsHintEcho.dataset.ready !== echoReadyText) controlsHintEcho.dataset.ready = echoReadyText
+  if (touchEchoBtn.dataset.ready !== echoReadyText) touchEchoBtn.dataset.ready = echoReadyText
   const time = round.practice ? '—' : String(secondsLeft(round))
   if (timer.value !== time) timer.value = time
   requestAnimationFrame(frame)
