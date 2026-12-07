@@ -1720,7 +1720,7 @@ function showScreen(next: Screen, focus = true) {
     ])
   } else {
     const result = round.result!
-    const reason = result.reason === 'knockout' ? 'Knockout' : 'Time expired'
+    const reason = result.reason === 'knockout' ? 'Tumba (K.O.)' : 'Ubos ang Oras'
     if (screen === 'matchResult') {
       const { wins, winner } = match!
       const score = document.createElement('strong')
@@ -1733,12 +1733,12 @@ function showScreen(next: Screen, focus = true) {
       const { player: ps, opponent: os } = match!.stats
       const statRows: Array<[string, number, number]> = [
         ['Max combo', ps.maxCombo, os.maxCombo],
-        ['Perfect parries', ps.parries, os.parries],
+        ['Salag (Parry)', ps.parries, os.parries],
         ['Alingawngaw', ps.echoes, os.echoes],
-        ['Counters', ps.counters, os.counters],
+        ['Ganti (Counter)', ps.counters, os.counters],
       ]
-      if (ps.clashes > 0) statRows.push(['Pingkian clashes', ps.clashes, os.clashes])
-      if (ps.throwTechs > 0 || os.throwTechs > 0) statRows.push(['Kawala breaks', ps.throwTechs, os.throwTechs])
+      if (ps.clashes > 0) statRows.push(['Pingkian', ps.clashes, os.clashes])
+      if (ps.throwTechs > 0 || os.throwTechs > 0) statRows.push(['Kawala', ps.throwTechs, os.throwTechs])
       get('result-stats').replaceChildren(...statRows.map(([label, leftVal, rightVal]) => {
         const row = document.createElement('div')
         row.className = 'result-stat-row'
@@ -1755,16 +1755,16 @@ function showScreen(next: Screen, focus = true) {
       }))
       if (online) {
         const rematchLabel = online.localRematch
-          ? 'Waiting for opponent…'
-          : online.remoteRematch ? 'Accept rematch' : 'Rematch'
+          ? 'Naghihintay ng katunggali…'
+          : online.remoteRematch ? 'Tanggapin ang Rematch' : 'Muling Lumaban'
         const statusNote = online.localRematch
-          ? 'Rematch requested · waiting for opponent'
+          ? 'Humiling ng rematch · naghihintay ng katunggali'
           : online.remoteRematch
-            ? 'Opponent wants a rematch!'
-            : 'Match result · ' + reason
-        showMessage(winner + ' wins', statusNote, [
+            ? 'Gusto ng katunggali ng muling laban!'
+            : 'Resulta ng laban · ' + reason
+        showMessage(`Panalo si ${winner}!`, statusNote, [
           [rematchLabel, requestOnlineRematch],
-          ['Change fighters', () => {
+          ['Palitan ang Mandirigma', () => {
             online?.room.send({ t: 'toSelect' })
             enterOnlineSelect()
           }],
@@ -1778,53 +1778,53 @@ function showScreen(next: Screen, focus = true) {
         const wonBout = winner === player
         const fighterBest = getFighterCareer(careerRecord, player).bestSurvival
         if (wonBout) {
-          const healNote = survival.lastHealed > 0 ? `+${survival.lastHealed} HP recovered` : 'Full HP'
+          const healNote = survival.lastHealed > 0 ? `+${survival.lastHealed} HP balik-lakas` : 'Buong HP'
           showMessage(
-            `${player} survives Bout ${survival.wins}`,
-            `${survival.carryHealth} HP ready (${healNote}) · Next: ${survival.rival} (${difficultyLabels[survival.difficulty]} CPU) · Best ${fighterBest}`,
-            [['Next challenger', openSurvivalBout], goHome],
+            `${player} · Ligtas sa Laban ${survival.wins}!`,
+            `${survival.carryHealth} HP handa (${healNote}) · Susunod: ${survival.rival} (${difficultyLabels[survival.difficulty]} CPU) · Pinakamahaba ${fighterBest}`,
+            [['Susunod na Katunggali', openSurvivalBout], goHome],
           )
         } else {
           const winsCount = survival.wins
           showMessage(
-            `${winner ?? 'Time'} ends the streak`,
-            `${winsCount} ${winsCount === 1 ? 'win' : 'wins'} in Survival · Best ${fighterBest}`,
-            [['New Survival run', () => setFighter(player)], ['Change fighter', () => chooseFighter('survival')], goHome],
+            winner ? `Pinigil ni ${winner}!` : 'Ubos ang Oras!',
+            `${winsCount} sunod-sunod na panalo · Pinakamahaba ${fighterBest}`,
+            [['Bagong Walang Humpay', () => setFighter(player)], ['Palitan ang Mandirigma', () => chooseFighter('survival')], goHome],
           )
         }
       } else if (arcade) {
         if (arcade.status === 'cleared') {
           const runNote = arcade.continues === 0
-            ? 'Undefeated'
-            : `${arcade.continues} ${arcade.continues === 1 ? 'retry' : 'retries'}`
+            ? 'Walang talo'
+            : `${arcade.continues} ${arcade.continues === 1 ? 'ulit' : 'ulit'}`
           showMessage(
-            'Arcade cleared',
-            `${player} conquered all ${arcade.bouts.length} arenas · ${runNote} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`,
-            [['New Arcade run', () => setFighter(player)], ['Change fighter', () => chooseFighter('arcade')], goHome],
+            'Kampeon ng Kapuluan!',
+            `Nagwagi si ${player} sa lahat ng ${arcade.bouts.length} tanghalan · ${runNote} · ${arcadeRecord.clears} kampeonato`,
+            [['Bagong Landas', () => setFighter(player)], ['Palitan ang Mandirigma', () => chooseFighter('arcade')], goHome],
           )
         } else if (winner === player) {
           showMessage(
-            player + ' advances',
-            `Bout ${arcade.index} of ${arcade.bouts.length} cleared · Streak ${arcade.streak}`,
-            [['Next bout', openArcadeBout], goHome],
+            `Pasok si ${player}!`,
+            `Tapos ang Laban ${arcade.index} sa ${arcade.bouts.length} · Sunod-sunod ${arcade.streak}`,
+            [['Susunod na Laban', openArcadeBout], goHome],
           )
         } else {
           const bout = currentArcadeBout(arcade)
           showMessage(
-            winner + ' stops the run',
-            `Bout ${arcade.index + 1} of ${arcade.bouts.length} · ${stageNames[bout.stage]}`,
-            [['Retry bout', retryCurrentArcadeBout], ['Restart ladder', () => setFighter(player)], goHome],
+            `Pinigil ni ${winner}!`,
+            `Laban ${arcade.index + 1} sa ${arcade.bouts.length} · ${stageNames[bout.stage]}`,
+            [['Ulitin ang Laban', retryCurrentArcadeBout], ['Bagong Landas', () => setFighter(player)], goHome],
           )
         }
       } else {
-        showMessage(winner + ' wins', (localVersus ? 'Local 2P result · ' : 'Match result · ') + reason, [
-          ['Rematch', startMatch], ['Change fighters', () => chooseFighter(localVersus ? 'versus' : 'match')], goHome,
+        showMessage(`Panalo si ${winner}!`, (localVersus ? 'Harapan 2P · ' : 'Resulta ng laban · ') + reason, [
+          ['Muling Lumaban', startMatch], ['Palitan ang Mandirigma', () => chooseFighter(localVersus ? 'versus' : 'match')], goHome,
         ])
       }
     } else {
       const nextAction = online ? requestOnlineNextRound : continueMatch
-      showMessage(result.winner ? result.winner + ' wins round ' + match!.roundNumber : 'Round drawn', reason, [
-        [result.winner ? 'Next round' : 'Replay round', nextAction], goHome,
+      showMessage(result.winner ? `Panalo si ${result.winner} · Yugto ${match!.roundNumber}` : 'Tabla ang Yugto', reason, [
+        [result.winner ? 'Susunod na Yugto' : 'Ulitin ang Yugto', nextAction], goHome,
       ])
     }
   }
@@ -2464,7 +2464,7 @@ function step() {
       koFinish = {
         startedAt: performance.now(),
         duration: 780,
-        label: round.result.winner ? 'K.O.' : 'Double K.O.',
+        label: round.result.winner ? 'TUMBA!' : 'SABAY TUMBA!',
       }
       koBanner.textContent = koFinish.label
       koBanner.hidden = false

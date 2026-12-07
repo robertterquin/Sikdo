@@ -27,18 +27,18 @@ const TRAIL_DRAIN_PER_SECOND = 48
 const COMBO_LINGER_SECONDS = 1.25
 
 export const CALLOUT_LABELS: Record<CalloutKind, string> = {
-  parry: 'Perfect parry',
-  counter: 'Counter',
-  echo: 'Alingawngaw',
-  block: 'Blocked',
-  guardBreak: 'Guard break',
-  armor: 'Iron armor',
-  counterStance: 'Balik-Sikdo',
-  pull: 'Snared',
-  echoGrant: 'Echo gained',
-  clash: 'Pingkian!',
-  throwTech: 'Kawala!',
-  wallBounce: 'Wall slam!',
+  parry: 'SALAG!',
+  counter: 'GANTI!',
+  echo: 'ALINGAWNGAW!',
+  block: 'HARANG',
+  guardBreak: 'BASAG-DEPENSA!',
+  armor: 'BAKAL NA TINDIG',
+  counterStance: 'BALIK-SIKDO!',
+  pull: 'HILA NG LAMBAT!',
+  echoGrant: '+ALINGAWNGAW',
+  clash: 'PINGKIAN!',
+  throwTech: 'KAWALA!',
+  wallBounce: 'SALPOK!',
 }
 
 export const CALLOUT_DURATIONS: Record<CalloutKind, number> = {

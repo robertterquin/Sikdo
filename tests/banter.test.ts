@@ -21,8 +21,11 @@ describe('rival banter, victory quotes, and komiks round callouts', () => {
 
   it('formats standard and decisive round-start Filipino komiks callouts', () => {
     const r1 = formatRoundCallout(1, false)
-    expect(r1.title).toBe('ROUND 1')
+    expect(r1.title).toBe('UNANG YUGTO')
     expect(r1.subtitle).toContain('Handa')
+
+    const r2 = formatRoundCallout(2, false)
+    expect(r2.title).toBe('IKALAWANG YUGTO')
 
     const final = formatRoundCallout(3, true)
     expect(final.title).toBe('HULING LABAN')

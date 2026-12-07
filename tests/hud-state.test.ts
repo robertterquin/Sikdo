@@ -72,9 +72,9 @@ describe('combat HUD state', () => {
     const callout = createCalloutState()
     triggerCallout(callout, 'parry')
     expect(callout.kind).toBe('parry')
-    expect(callout.label).toBe('Perfect parry')
+    expect(callout.label).toBe('SALAG!')
 
-    // Lower-priority block should not immediately clobber a fresh Perfect parry
+    // Lower-priority block should not immediately clobber a fresh SALAG! parry
     triggerCallout(callout, 'block')
     expect(callout.kind).toBe('parry')
 
@@ -84,7 +84,7 @@ describe('combat HUD state', () => {
     expect(callout.label).toBe('')
 
     triggerCallout(callout, 'echo')
-    expect(callout.label).toBe('Alingawngaw')
+    expect(callout.label).toBe('ALINGAWNGAW!')
     resetCalloutState(callout)
     expect(callout.kind).toBeNull()
   })
