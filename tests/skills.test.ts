@@ -176,4 +176,39 @@ describe('character-specific skills (I & S + I)', () => {
     const minaList = buildFighterCommandList('Mina', keys)
     expect(minaList.find(e => e.id === 'ability')?.tags).toContain('Counter')
   })
+
+  it('keeps all 10 fighters balanced across target-combo damage, skill burst, and projectile hierarchy', () => {
+    for (const name of roster) {
+      const { moves } = fighters[name]
+      const followup = moves[moves.light.combo!]
+      const comboDmg = moves.light.damage + followup.damage
+      expect(comboDmg, `${name} target combo damage`).toBeGreaterThanOrEqual(18)
+      expect(comboDmg, `${name} target combo damage`).toBeLessThanOrEqual(26)
+      expect(moves.light.hitStun!, `${name} target combo links`).toBeGreaterThanOrEqual(followup.startup + 2)
+
+      for (const skillId of ['ability', 'special'] as const) {
+        const skill = moves[skillId]
+        expect(skill.damage, `${name}.${skillId} base damage`).toBeGreaterThanOrEqual(9)
+        expect(skill.damage, `${name}.${skillId} base damage`).toBeLessThanOrEqual(20)
+        expect(skill.damage + (skill.counterBonus ?? 0), `${name}.${skillId} max counter burst`).toBeLessThanOrEqual(22)
+      }
+    }
+
+    // Dedicated zoners (Dangal & Kiko) strictly out-range close-range rushdown (Lira)
+    expect(fighters.Dangal.moves.ability.reach).toBeGreaterThan(fighters.Lira.moves.ability.reach)
+    expect(fighters.Kiko.moves.ability.reach).toBeGreaterThan(fighters.Lira.moves.ability.reach)
+
+    // Fast light starters (5-6f) trade slightly lower target-combo damage vs heavy starters (8f)
+    const fastComboMax = Math.max(
+      ...roster
+        .filter(n => fighters[n].moves.light.startup <= 6)
+        .map(n => fighters[n].moves.light.damage + fighters[n].moves[fighters[n].moves.light.combo!].damage),
+    )
+    const heavyComboMin = Math.min(
+      ...roster
+        .filter(n => fighters[n].moves.light.startup >= 8)
+        .map(n => fighters[n].moves.light.damage + fighters[n].moves[fighters[n].moves.light.combo!].damage),
+    )
+    expect(fastComboMax).toBeLessThan(heavyComboMin)
+  })
 })
