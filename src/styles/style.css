@@ -77,7 +77,13 @@ kbd {
 #game-view:fullscreen { width: 100%; height: 100%; }
 #game-view::backdrop { background: var(--ink); }
 .duel, .stage, .stage canvas { position: absolute; inset: 0; }
-.stage canvas { width: 100%; height: 100%; object-fit: contain; }
+.stage canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  contain: strict;
+  transform: translateZ(0);
+}
 :is([data-screen="title"], [data-screen="home"], [data-screen="online"]) .stage canvas { object-fit: cover; }
 #game-view:is([data-screen="title"], [data-screen="home"], [data-screen="online"]) {
   --frame: 100vw;
@@ -175,7 +181,8 @@ kbd {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(52px, 6vw, 97px) minmax(0, 1fr);
   gap: clamp(var(--space-2), 1.7vw, var(--space-6));
-  text-shadow: 0 2px 4px #0a171a;
+  contain: layout style;
+  text-shadow: 0 2px 0 #0a171a;
   pointer-events: none;
 }
 .health {
@@ -335,7 +342,11 @@ kbd {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.22); }
 }
-@keyframes komiksCardIn {
+@keyframes komiksCardInA {
+  from { opacity: .01; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes komiksCardInB {
   from { opacity: .01; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
@@ -343,8 +354,11 @@ kbd {
   0% { opacity: .01; transform: scale(1.12) skewX(-6deg); }
   100% { opacity: 1; transform: scale(1) skewX(-6deg); }
 }
-.round-card.card-enter {
-  animation: komiksCardIn 170ms cubic-bezier(.16, 1, .3, 1) both;
+.round-card.card-enter-a {
+  animation: komiksCardInA 170ms cubic-bezier(.16, 1, .3, 1) both;
+}
+.round-card.card-enter-b {
+  animation: komiksCardInB 170ms cubic-bezier(.16, 1, .3, 1) both;
 }
 .komiks-stamp {
   display: inline-flex;
@@ -369,12 +383,14 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .meter.critical span,
   .charge[data-ready="true"]::before,
-  .round-card.card-enter,
+  .round-card.card-enter-a,
+  .round-card.card-enter-b,
   .ko-banner { animation: none; }
 }
 #game-view[data-reduced="true"] .meter.critical span,
 #game-view[data-reduced="true"] .charge[data-ready="true"]::before,
-#game-view[data-reduced="true"] .round-card.card-enter,
+#game-view[data-reduced="true"] .round-card.card-enter-a,
+#game-view[data-reduced="true"] .round-card.card-enter-b,
 #game-view[data-reduced="true"] .ko-banner { animation: none; }
 .round-score { display: flex; gap: 7px; color: var(--gold); }
 .round-score[data-wins="1"]::before, .round-score[data-wins="2"]::before, .round-score[data-wins="2"]::after {
@@ -394,6 +410,7 @@ kbd {
   top: calc(var(--frame-top) + clamp(96px, 23vh, 178px));
   display: grid;
   gap: var(--space-2);
+  contain: layout style;
   pointer-events: none;
   user-select: none;
 }
@@ -455,11 +472,16 @@ kbd {
 .combat-feed--right .combo-bar > i { margin-left: auto; }
 .combo-counter[data-echo="true"] .combo-count { color: var(--echo); }
 .combo-counter[data-echo="true"] .combo-bar > i { background: var(--echo); }
-@keyframes comboHit {
+@keyframes comboHitA {
   0% { transform: scale(1.16) translateY(-2px); }
   100% { transform: scale(1) translateY(0); }
 }
-.combo-counter.pop .combo-count { animation: comboHit 135ms ease-out; }
+@keyframes comboHitB {
+  0% { transform: scale(1.16) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+.combo-counter.pop-a .combo-count { animation: comboHitA 135ms ease-out; }
+.combo-counter.pop-b .combo-count { animation: comboHitB 135ms ease-out; }
 
 .combat-callout {
   padding: 5px var(--space-3);
@@ -487,16 +509,26 @@ kbd {
 .combat-callout[data-kind="counterStance"] { border-color: #b5cf7d; color: #e4f3c2; }
 .combat-callout[data-kind="pull"] { border-color: #5ea3b6; color: #bfe8f2; }
 .combat-callout[data-kind="echoGrant"] { border-color: var(--echo); color: var(--echo); }
-@keyframes calloutLeft {
-  0% { opacity: .45; transform: translateX(-8px); }
-  100% { opacity: 1; transform: translateX(0); }
+@keyframes calloutLeftA {
+  0% { opacity: .45; transform: skewX(-6deg) translateX(-8px); }
+  100% { opacity: 1; transform: skewX(-6deg) translateX(0); }
 }
-@keyframes calloutRight {
-  0% { opacity: .45; transform: translateX(8px); }
-  100% { opacity: 1; transform: translateX(0); }
+@keyframes calloutLeftB {
+  0% { opacity: .45; transform: skewX(-6deg) translateX(-8px); }
+  100% { opacity: 1; transform: skewX(-6deg) translateX(0); }
 }
-.combat-feed--left .combat-callout.pop { animation: calloutLeft 120ms ease-out; }
-.combat-feed--right .combat-callout.pop { animation: calloutRight 120ms ease-out; }
+@keyframes calloutRightA {
+  0% { opacity: .45; transform: skewX(-6deg) translateX(8px); }
+  100% { opacity: 1; transform: skewX(-6deg) translateX(0); }
+}
+@keyframes calloutRightB {
+  0% { opacity: .45; transform: skewX(-6deg) translateX(8px); }
+  100% { opacity: 1; transform: skewX(-6deg) translateX(0); }
+}
+.combat-feed--left .combat-callout.pop-a { animation: calloutLeftA 120ms ease-out; }
+.combat-feed--left .combat-callout.pop-b { animation: calloutLeftB 120ms ease-out; }
+.combat-feed--right .combat-callout.pop-a { animation: calloutRightA 120ms ease-out; }
+.combat-feed--right .combat-callout.pop-b { animation: calloutRightB 120ms ease-out; }
 
 .ko-banner {
   position: absolute;
@@ -504,29 +536,22 @@ kbd {
   left: 50%;
   top: 44%;
   transform: translate(-50%, -50%) skewX(-7deg);
-  padding: var(--space-2) var(--space-6);
+  padding: var(--space-2) clamp(28px, 4vw, 64px);
+  border-block: 3px solid var(--gold);
+  background: linear-gradient(90deg, transparent, #09171de6 16% 84%, transparent);
   color: #ffe8a8;
-  font: 900 clamp(62px, calc(var(--frame) * .092), 144px)/.86 var(--display);
+  font: 900 clamp(62px, calc(var(--frame) * .092), 144px)/.88 var(--display);
   letter-spacing: .02em;
   text-transform: uppercase;
-  -webkit-text-stroke: 3px var(--ink-deep);
-  paint-order: stroke fill;
-  text-shadow: 5px 5px 0 var(--ink-deep), 8px 8px 0 var(--stamp), 0 10px 26px #071318e6;
+  text-shadow:
+    -2px -2px 0 var(--ink-deep),
+    2px -2px 0 var(--ink-deep),
+    -2px 2px 0 var(--ink-deep),
+    4px 4px 0 var(--ink-deep),
+    7px 7px 0 var(--stamp);
+  contain: layout style;
   pointer-events: none;
   white-space: nowrap;
-}
-.ko-banner::before {
-  position: absolute;
-  inset: -44% -30%;
-  z-index: -1;
-  border-radius: 50%;
-  background: repeating-conic-gradient(
-    from 0deg,
-    #ddb37428 0deg 8deg,
-    transparent 8deg 20deg
-  );
-  mask-image: radial-gradient(circle, #000 0%, transparent 68%);
-  content: "";
 }
 .controls-hint {
   position: absolute;
@@ -576,6 +601,7 @@ kbd {
   padding: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-3))
     var(--left-column) var(--space-6);
   background: linear-gradient(90deg, #10232bf5, #13262ddd 31%, #13262d88 52%, #1323290c 80%);
+  contain: layout style;
 }
 .round-card { width: min(100%, 480px); }
 .round-card h2 {
@@ -584,9 +610,12 @@ kbd {
   font: 900 clamp(40px, 4.3vw, 68px)/.95 var(--display);
   letter-spacing: .015em;
   text-transform: uppercase;
-  -webkit-text-stroke: 1.5px var(--ink-deep);
-  paint-order: stroke fill;
-  text-shadow: 3px 3px 0 var(--ink-deep), 5px 5px 0 #c84b3175;
+  text-shadow:
+    -1.5px -1.5px 0 var(--ink-deep),
+    1.5px -1.5px 0 var(--ink-deep),
+    -1.5px 1.5px 0 var(--ink-deep),
+    3px 3px 0 var(--ink-deep),
+    5px 5px 0 #c84b3175;
   transform: skewX(-5deg);
 }
 .round-card h2:focus { outline: none; }
@@ -613,7 +642,7 @@ kbd {
     linear-gradient(0deg, #0b181ee0, transparent 34%);
 }
 #title-wordmark img {
-  filter: drop-shadow(0 6px 14px #061217cc);
+  display: block;
 }
 .title-eyebrow {
   margin-top: var(--space-1);
@@ -1386,9 +1415,11 @@ kbd {
   font: 900 clamp(24px, 2.5vw, 40px)/1 var(--display);
   letter-spacing: .03em;
   text-transform: uppercase;
-  -webkit-text-stroke: 1px var(--ink-deep);
-  paint-order: stroke fill;
-  text-shadow: 2.5px 2.5px 0 var(--ink-deep);
+  text-shadow:
+    -1px -1px 0 var(--ink-deep),
+    1px -1px 0 var(--ink-deep),
+    -1px 1px 0 var(--ink-deep),
+    2.5px 2.5px 0 var(--ink-deep);
   transform: skewX(-6deg);
 }
 .faceoff-lines span {
@@ -1446,8 +1477,12 @@ kbd {
   color: #ffe9aa;
   font-size: clamp(76px, calc(var(--frame) * .096), 146px);
   line-height: .88;
-  -webkit-text-stroke: 3px var(--ink-deep);
-  text-shadow: 5px 5px 0 var(--ink-deep), 8px 8px 0 var(--stamp);
+  text-shadow:
+    -2px -2px 0 var(--ink-deep),
+    2px -2px 0 var(--ink-deep),
+    -2px 2px 0 var(--ink-deep),
+    5px 5px 0 var(--ink-deep),
+    8px 8px 0 var(--stamp);
   animation: komiksSlam 220ms cubic-bezier(.16, 1, .3, 1) both;
 }
 [data-screen="countdown"] .round-actions { display: none; }

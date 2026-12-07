@@ -1527,14 +1527,16 @@ function updateTensionAudio() {
   audio.setTension(active, urgent)
 }
 
+let cardEnterParity = false
+
 function showScreen(next: Screen, focus = true) {
   const changed = next !== screen
   screen = next
   resetInput()
   if (changed && next !== 'playing' && next !== 'countdown' && !preferences.reduced.checked) {
-    roundCard.classList.remove('card-enter')
-    void roundCard.offsetWidth
-    roundCard.classList.add('card-enter')
+    cardEnterParity = !cardEnterParity
+    roundCard.classList.remove('card-enter-a', 'card-enter-b')
+    roundCard.classList.add(cardEnterParity ? 'card-enter-a' : 'card-enter-b')
   }
   const titleScreen = screen === 'title'
   const preparing = screen === 'home' || screen === 'online' || screen === 'select' || screen === 'faceoff'
@@ -2578,9 +2580,9 @@ function renderFighter(
       meterBar.append(document.createElement('i'))
       combo.replaceChildren(head, meterBar)
       if (!reduced) {
-        combo.classList.remove('pop')
-        void combo.offsetWidth
-        combo.classList.add('pop')
+        const popClass = comboState.hitSeq % 2 === 0 ? 'pop-a' : 'pop-b'
+        combo.classList.remove('pop-a', 'pop-b')
+        combo.classList.add(popClass)
       }
     }
   }
@@ -2594,9 +2596,9 @@ function renderFighter(
       callout.dataset.kind = calloutState.kind
       callout.textContent = calloutState.label
       if (!reduced) {
-        callout.classList.remove('pop')
-        void callout.offsetWidth
-        callout.classList.add('pop')
+        const popClass = calloutState.seq % 2 === 0 ? 'pop-a' : 'pop-b'
+        callout.classList.remove('pop-a', 'pop-b')
+        callout.classList.add(popClass)
       }
     }
   }
