@@ -1542,6 +1542,7 @@ function showScreen(next: Screen, focus = true) {
   const inFight = screen === 'playing' || screen === 'countdown'
   view.dataset.screen = screen
   wordmark.hidden = !titleScreen
+  get('title-eyebrow').hidden = !titleScreen
   title.hidden = titleScreen
   title.parentElement!.setAttribute('aria-labelledby', titleScreen ? wordmark.id : title.id)
   get('small-wordmark').hidden = !preparing
@@ -1600,7 +1601,23 @@ function showScreen(next: Screen, focus = true) {
   if (settings) {
     showMessage('Settings', '', [['Back', closeSettings]])
   } else if (titleScreen) {
-    showMessage('Sikdo', 'Read the strike, parry the moment, and leave an Echo across the waters and towns of the islands.', [['Play', play], ['Settings', openSettings]])
+    showMessage('Sikdo', '', [['Simulan', play], ['Mga Opsyon', openSettings]])
+    detail.hidden = false
+    detail.lang = 'fil'
+    const hook = document.createElement('strong')
+    hook.className = 'title-hook'
+    const beat1 = document.createTextNode('BASAHIN ANG HAMPAS. ')
+    const beat2 = document.createElement('span')
+    beat2.className = 'title-hook-gold'
+    beat2.textContent = 'SALAGIN ANG SANDALI. '
+    const beat3 = document.createElement('span')
+    beat3.className = 'title-hook-echo'
+    beat3.textContent = 'MAG-IWAN NG ALINGAWNGAW.'
+    hook.append(beat1, beat2, beat3)
+    const sub = document.createElement('span')
+    sub.className = 'title-hook-sub'
+    sub.textContent = '10 Mandirigma · 5 Tanghalan sa Kapuluan'
+    detail.replaceChildren(hook, sub)
   } else if (screen === 'online') {
     renderOnlineScreen()
   } else if (screen === 'home') {
