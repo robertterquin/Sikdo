@@ -10,8 +10,8 @@
   --panel: #172d34;
   --rule: #a09377;
   --gold: #ddb374;
-  --stamp: #c84b31;
-  --stamp-bright: #e36544;
+  --stamp: #ad4632;
+  --stamp-bright: #c95c44;
   --blue: #8fbac4;
   --clay: #cc8568;
   --echo: #efd1ff;
@@ -615,7 +615,7 @@ kbd {
     1.5px -1.5px 0 var(--ink-deep),
     -1.5px 1.5px 0 var(--ink-deep),
     3px 3px 0 var(--ink-deep),
-    5px 5px 0 #c84b3175;
+    5px 5px 0 #ad463280;
   transform: skewX(-5deg);
 }
 .round-card h2:focus { outline: none; }
