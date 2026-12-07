@@ -148,18 +148,9 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(Math.abs(walking.rig.legSwing ?? 0)).toBeGreaterThan(0.5)
   })
 
-  it('registers valid hand-drawn multi-frame walk and idle clips for the flagship roster', () => {
-    const idle = getMultiFrameClip('Lira', 'idle')
-    expect(idle).toBeDefined()
-    expect(idle!.url).toBeTruthy()
-    expect(idle!.mode).toBe('time')
-    expect(idle!.frames.length).toBe(6)
-    expect(idle!.scaleHeight).toBeGreaterThan(300)
-    for (const [x, y, right, bottom, footCenter] of idle!.frames) {
-      expect(right).toBeGreaterThan(x)
-      expect(bottom).toBeGreaterThan(y)
-      expect(footCenter).toBeGreaterThan(x)
-      expect(footCenter).toBeLessThan(right)
+  it('uses unified spring-damped standing idle across all 10 fighters and valid walk strips for the flagship roster', () => {
+    for (const name of roster) {
+      expect(getMultiFrameClip(name, 'idle'), `${name} should use unified spring stance idle`).toBeUndefined()
     }
 
     const walkFighters: Array<[FighterName, number]> = [

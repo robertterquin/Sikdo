@@ -5,7 +5,6 @@ import type { Pose } from './art'
 import { ZERO_RIG, type StanceRig } from './fighter-motion'
 import { computeCombatFlash, computeLocalRimVector, mirrorMatchPaletteFor, stageLightingProfiles, type CombatFlashSpec } from './stage-lighting'
 import liraUrl from '../assets/fighters/lira-komiks.webp'
-import liraIdleUrl from '../assets/fighters/lira-idle.webp'
 import liraWalkUrl from '../assets/fighters/lira-walk.webp'
 import dangalUrl from '../assets/fighters/dangal-komiks.webp'
 import dangalWalkUrl from '../assets/fighters/dangal-walk.webp'
@@ -252,20 +251,6 @@ const spritePadding = 3
  */
 const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, MultiFrameClip>>>> = {
   Lira: {
-    idle: {
-      url: liraIdleUrl,
-      frames: [
-        [16, 18, 650, 764, 332],
-        [666, 48, 1296, 764, 980],
-        [1312, 90, 1916, 768, 1612],
-        [1932, 42, 2590, 764, 2260],
-        [2606, 16, 3266, 764, 2936],
-        [3282, 16, 3938, 764, 3608],
-      ],
-      mode: 'time',
-      rate: 6.5,
-      scaleHeight: 708,
-    },
     walk: {
       url: liraWalkUrl,
       frames: [
@@ -277,7 +262,7 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       ],
       mode: 'stride',
       rate: 94,
-      scaleHeight: 696,
+      scaleHeight: 736,
     },
   },
   Dangal: {
