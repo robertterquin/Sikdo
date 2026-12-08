@@ -84,8 +84,8 @@ kbd {
   contain: strict;
   transform: translateZ(0);
 }
-:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"]) .stage canvas { object-fit: cover; }
-#game-view:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"]) {
+:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"], [data-screen="guide"]) .stage canvas { object-fit: cover; }
+#game-view:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"], [data-screen="guide"]) {
   --frame: 100vw;
   --frame-top: 0px;
 }
@@ -975,7 +975,42 @@ kbd {
   margin-top: var(--space-6);
 }
 [data-screen="home"] .round-card { width: min(100%, 620px); }
-[data-screen="dossier"] .round-card { width: min(100%, 760px); }
+[data-screen="dossier"] .round-card,
+[data-screen="guide"] .round-card { width: min(100%, 760px); }
+.guide-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: var(--space-4);
+}
+@media (max-width: 640px) {
+  .guide-panel { grid-template-columns: 1fr; }
+}
+.guide-card {
+  display: grid;
+  gap: 5px;
+  padding: 11px 14px;
+  border: 2px solid var(--gold);
+  background: #0c1b21eb;
+  box-shadow: 4px 4px 0 var(--ink-deep);
+}
+.guide-card strong {
+  color: #fff4da;
+  font: 900 1.02rem/1.15 var(--display);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.guide-keys {
+  color: var(--gold);
+  font-size: .78rem;
+  font-weight: 750;
+  letter-spacing: .02em;
+}
+.guide-card p {
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.4;
+}
 .dossier-panel {
   display: grid;
   gap: var(--space-3);

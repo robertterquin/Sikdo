@@ -170,6 +170,7 @@ const onlinePingTag = get('online-ping-tag')
 const matchPing = get('match-ping')
 const onlinePanel = get('online-panel')
 const dossierPanel = get('dossier-panel')
+const guidePanel = get('guide-panel')
 const onlineEntry = get('online-entry')
 const onlineCreateButton = get<HTMLButtonElement>('online-create')
 const onlineJoinForm = get<HTMLFormElement>('online-join-form')
@@ -262,7 +263,7 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   lastLingerText: '',
 }))
 
-type Screen = 'title' | 'home' | 'online' | 'dossier' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
+type Screen = 'title' | 'home' | 'online' | 'dossier' | 'guide' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
 type StagePick = { stage: StageId | null; revealedAt: number }
 type OnlineSession = {
@@ -313,16 +314,26 @@ function currentMoveKeys(): Record<MoveId, string> {
     special: `${s} + ${i}`,
   }
 }
-const drillInstructions = {
-  parry: '1 / 4 · Parry the repeated strike. Time L just before impact.',
-  strike: '2 / 4 · Throw a strike with J or K to record it.',
-  retreat: '3 / 4 · Move away from where you threw the strike.',
-  echo: '4 / 4 · Press Space to replay the strike from its old spot.',
-  complete: 'Drill complete · Reset practice in Settings to try again.',
+type DrillPhase = ReturnType<typeof startDrill>['phase']
+
+function drillPromptFor(phase: DrillPhase): string {
+  const j = formatKeyCode(keybinds.light)
+  const k = formatKeyCode(keybinds.heavy)
+  const l = formatKeyCode(keybinds.guard)
+  const echoKey = formatKeyCode(keybinds.echo)
+  const prompts: Record<DrillPhase, string> = {
+    parry: `1 / 4 · Salagin ang hampas! Pindutin ang ${l} eksakto bago tumama para sa SALAG!`,
+    strike: `2 / 4 · Sumagot ng hampas (${j} o ${k}) para itala ang iyong galaw.`,
+    retreat: '3 / 4 · Lumayo nang kaunti mula sa puwesto kung saan ka humampas.',
+    echo: `4 / 4 · Pindutin ang ${echoKey} para pakawalan ang ALINGAWNGAW mula sa dating puwesto!`,
+    complete: 'Tapos ang Pagsasanay! Pindutin ang R para ulitin o buksan ang Combo Trials.',
+  }
+  return prompts[phase]
 }
 
 let screen: Screen = 'title'
 let settingsFrom: Exclude<Screen, 'settings'> = 'title'
+let guideFrom: Exclude<Screen, 'guide'> = 'title'
 let selection: 'arcade' | 'survival' | 'match' | 'versus' | 'online' | 'practice' = 'match'
 let localVersus = false
 let selected: FighterName = 'Lira'
@@ -1282,7 +1293,7 @@ function resetPracticeLive() {
   syncPracticeQuickbar()
   if (screen === 'playing') {
     drillText.hidden = trainingMode() !== 'guided'
-    if (!drillText.hidden) drillText.textContent = drillInstructions[drill.phase]
+    if (!drillText.hidden) drillText.textContent = drillPromptFor(drill.phase)
   }
 }
 
@@ -1338,6 +1349,15 @@ function closeSettings() {
     practiceStageStatus.textContent = ''
   }
   showScreen(settingsFrom)
+}
+
+function openGuide(from: Exclude<Screen, 'guide'>) {
+  guideFrom = from
+  showScreen('guide')
+}
+
+function closeGuide() {
+  showScreen(guideFrom)
 }
 
 function renderCommandList(target: HTMLElement, fighter: FighterName) {
@@ -1541,7 +1561,7 @@ function showScreen(next: Screen, focus = true) {
     roundCard.classList.add(cardEnterParity ? 'card-enter-a' : 'card-enter-b')
   }
   const titleScreen = screen === 'title'
-  const preparing = screen === 'home' || screen === 'online' || screen === 'dossier' || screen === 'select' || screen === 'faceoff'
+  const preparing = screen === 'home' || screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
   const inFight = screen === 'playing' || screen === 'countdown'
   view.dataset.screen = screen
@@ -1556,6 +1576,7 @@ function showScreen(next: Screen, focus = true) {
   settingsPanel.hidden = !settings
   onlinePanel.hidden = screen !== 'online'
   dossierPanel.hidden = screen !== 'dossier'
+  guidePanel.hidden = screen !== 'guide'
   if (settings) {
     practiceCategory.hidden = !round.practice
     showSettingsCategory(round.practice ? practiceCategory : displayCategory)
@@ -1563,7 +1584,7 @@ function showScreen(next: Screen, focus = true) {
     showMoves()
   }
   drillText.hidden = screen !== 'playing' || !round.practice || trainingMode() !== 'guided'
-  if (!drillText.hidden) drillText.textContent = drillInstructions[drill.phase]
+  if (!drillText.hidden) drillText.textContent = drillPromptFor(drill.phase)
   controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden
   if (screen !== 'playing') {
     koFinish = null
@@ -1571,7 +1592,7 @@ function showScreen(next: Screen, focus = true) {
   }
   menuButton.hidden = !inFight && !preparing
   get('game-menu-label').textContent = inFight ? 'Menu'
-    : screen === 'online' || screen === 'dossier' ? 'Back'
+    : screen === 'online' || screen === 'dossier' || screen === 'guide' ? 'Back'
       : screen === 'select' ? (online ? 'Leave room' : 'Back')
         : screen === 'faceoff' ? 'Change fighter' : 'Settings'
   get('pause-key').hidden = !inFight
@@ -1606,7 +1627,7 @@ function showScreen(next: Screen, focus = true) {
   if (settings) {
     showMessage('Settings', '', [['Back', closeSettings]])
   } else if (titleScreen) {
-    showMessage('Sikdo', '', [['Simulan', play], ['Mga Opsyon', openSettings]])
+    showMessage('Sikdo', '', [['Simulan', play], ['Paano Lumaban', () => openGuide('title')], ['Mga Opsyon', openSettings]])
     detail.hidden = false
     detail.lang = 'fil'
     const hook = document.createElement('strong')
@@ -1623,6 +1644,34 @@ function showScreen(next: Screen, focus = true) {
     sub.className = 'title-hook-sub'
     sub.textContent = '10 Mandirigma · 5 Tanghalan sa Kapuluan'
     detail.replaceChildren(hook, sub)
+  } else if (screen === 'guide') {
+    const moveKeys = currentMoveKeys()
+    const l = formatKeyCode(keybinds.guard)
+    const echoKey = formatKeyCode(keybinds.echo)
+    const dash = `${formatKeyCode(keybinds.left)} / ${formatKeyCode(keybinds.right)}`
+    const cards: Array<[string, string, string]> = [
+      ['1. Galaw at Target Combo', `${dash} + Shift (Dash) · ${moveKeys.light} → ${moveKeys.heavy} / ${moveKeys.forward}`, 'Iwasan ang hampas gamit ang mabilis na hakbang, at dugtungan ang Light ng kasunod nitong Target Combo.'],
+      ['2. Salag (Perfect Parry)', `Pindutin ang ${l} eksakto bago tumama`, 'Walang bawas sa HP, nagpapahinto sa kalaban, at agad na nagbibigay ng handang Alingawngaw!'],
+      ['3. Natatanging Kasanayan', `${moveKeys.ability} (Ability) · ${moveKeys.special} (Special)`, 'Bawat mandirigma ay may dalawang kasanayan — hagis, armor, counter, vault, o basag-depensa.'],
+      ['4. Alingawngaw (Echo)', `Pindutin ang ${echoKey} kapag handa`, 'Inuulit ang huling hampas mo mula sa lumang puwesto para sa combo extension o double-side mixup!'],
+    ]
+    guidePanel.replaceChildren(...cards.map(([heading, keys, desc]) => {
+      const card = document.createElement('article')
+      card.className = 'guide-card'
+      const titleEl = document.createElement('strong')
+      titleEl.textContent = heading
+      const keyEl = document.createElement('span')
+      keyEl.className = 'guide-keys'
+      keyEl.textContent = keys
+      const descEl = document.createElement('p')
+      descEl.textContent = desc
+      card.append(titleEl, keyEl, descEl)
+      return card
+    }))
+    showMessage('Paano Lumaban', '4 pangunahing sandata sa bawat laban ng Sikdo', [
+      ['Bumalik', closeGuide],
+      ['Subukan sa Pagsasanay', () => chooseFighter('practice')],
+    ])
   } else if (screen === 'online') {
     renderOnlineScreen()
   } else if (screen === 'dossier') {
@@ -1778,6 +1827,7 @@ function showScreen(next: Screen, focus = true) {
     }
     showMessage(mode === 'guided' ? 'Pagsasanay · Alingawngaw' : 'Malayang Pagsasanay', descriptions[mode], [
       [mode === 'guided' ? 'Simulan ang Drill' : 'Simulan ang Pagsasanay', () => showScreen('playing')],
+      ['Paano Lumaban', () => openGuide('practice')],
       ['Practice setup', openSettings],
       ['Palitan ang Mandirigma', () => chooseFighter('practice')],
     ])
@@ -1787,7 +1837,7 @@ function showScreen(next: Screen, focus = true) {
     showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), `${callout.title} · ${callout.subtitle}`)
   } else if (screen === 'paused') {
     showMessage(online ? 'Online menu' : 'Paused', online ? 'Match remains live while connected.' : '', [
-      ['Resume', () => showScreen(pausedFrom)], ['Move list', openMoveList], ['Settings', openSettings], goHome,
+      ['Resume', () => showScreen(pausedFrom)], ['Move list', openMoveList], ['Paano Lumaban', () => openGuide('paused')], ['Settings', openSettings], goHome,
     ])
   } else {
     const result = round.result!
@@ -1921,6 +1971,7 @@ function liveGridColumns(element: Element): number {
 function handleMenuBack() {
   if (screen === 'settings') closeSettings()
   else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
+  else if (screen === 'guide') closeGuide()
   else if (screen === 'online' || screen === 'dossier') openMenu()
   else if (screen === 'select') backFromSelection()
   else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : survival ? 'survival' : localVersus ? 'versus' : 'match')
@@ -2096,6 +2147,7 @@ for (const category of categories) {
 }
 menuButton.addEventListener('click', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause()
+  else if (screen === 'guide') closeGuide()
   else if (screen === 'online' || screen === 'dossier') openMenu()
   else if (screen === 'select') backFromSelection()
   else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
@@ -2528,7 +2580,7 @@ function step() {
     practiceFrameData = samplePracticeFrameData(round, practiceFrameData)
     if (training === 'guided') {
       const next = updateDrill(drill, round)
-      if (next !== drill) drillText.textContent = drillInstructions[next.phase]
+      if (next !== drill) drillText.textContent = drillPromptFor(next.phase)
       drill = next
     }
   }
@@ -2731,7 +2783,7 @@ function frame(now: number) {
   }
   lastWeatherFrame = now
   const scene = screen === 'settings' ? settingsFrom : screen
-  const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier'
+  const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   if (worldBackdrop && !reduced && screen !== 'settings' && !document.hidden && now >= titleRotateAt) {
     const nextIndex = (stageIds.indexOf(titleStage) + 1) % stageIds.length
     setTitleStage(stageIds[nextIndex], now)
@@ -2765,7 +2817,7 @@ function frame(now: number) {
     motion: screen === 'playing' && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
       : undefined,
-    scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' ? 'home' : scene) : 'duel',
+    scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' || scene === 'guide' ? 'home' : scene) : 'duel',
     featured: scene === 'select' ? preview : match?.winner ?? round.result?.winner,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
