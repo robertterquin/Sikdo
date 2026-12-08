@@ -407,7 +407,7 @@ kbd {
 .combat-feed {
   position: absolute;
   z-index: 2;
-  top: calc(var(--frame-top) + clamp(96px, 23vh, 178px));
+  top: calc(var(--frame-top) + var(--edge-y) + clamp(68px, 10.5vh, 108px));
   display: grid;
   gap: var(--space-2);
   contain: layout style;
@@ -561,7 +561,8 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  min-block-size: var(--control-height);
+  gap: var(--space-1) var(--space-3);
   max-width: calc(100% - 2 * var(--gutter) - var(--match-menu-width) - var(--space-4));
   padding: 6px var(--space-3);
   background: #102329bf;
@@ -2039,7 +2040,7 @@ kbd {
 
 @media (max-width: 640px) {
   .portrait { display: none; }
-  #title-stage-mood, .title-hint, .controls-hint, #online-matchup-tag { display: none; }
+  #title-stage-mood, .title-issue, .title-hint, .controls-hint, #online-matchup-tag { display: none; }
   .health, .health--right { grid-template-columns: minmax(0, 1fr); }
   .score-detail { flex-wrap: wrap; }
   .health--right .score-detail { justify-content: space-between; }
@@ -2079,8 +2080,8 @@ kbd {
   .arena-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #preview-quote { display: none; }
   [data-screen="home"] .round-actions { grid-template-columns: 1fr; }
-  [data-screen="home"] .round-actions button:nth-child(odd):not(:last-child) { border-right: 0; }
-  [data-screen="home"] .round-actions button { min-block-size: 3.1rem; }
+  [data-screen="home"] .round-actions button:nth-child(odd):not(:last-child):not(:nth-last-child(2)) { border-right: 0; }
+  [data-screen="home"] .round-actions button { min-block-size: 3.1rem; border-right: 0; }
 }
 
 @media (max-height: 480px) and (min-aspect-ratio: 6 / 5) {
@@ -2099,16 +2100,19 @@ kbd {
 
 .practice-quickbar {
   position: absolute;
-  right: 16px;
-  bottom: 52px;
+  right: var(--gutter);
+  bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-2));
   z-index: 6;
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
 }
 .practice-quickbar[hidden] { display: none; }
 [data-touch-ui="true"] .practice-quickbar { display: none; }
 .practice-quickbar button {
-  padding: 5px 10px;
+  min-block-size: 2rem;
+  padding: 4px 10px;
   border: 1px solid rgba(241, 223, 186, .48);
   background: rgba(16, 35, 41, .88);
   color: var(--paper);
@@ -2150,10 +2154,10 @@ kbd {
 
 .trial-hud {
   position: absolute;
-  right: 16px;
-  bottom: 92px;
+  right: var(--gutter);
+  bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + 2rem + var(--space-4));
   z-index: 6;
-  width: min(310px, calc(100vw - 32px));
+  width: min(310px, calc(100vw - 2 * var(--gutter)));
   padding: 10px 12px;
   border: 1px solid rgba(241, 223, 186, .52);
   background: rgba(16, 35, 41, .92);
