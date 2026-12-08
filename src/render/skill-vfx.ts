@@ -295,3 +295,193 @@ export function drawSignatureSkillVfx(
 
   ctx.restore()
 }
+
+function drawStarburstPolygon(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  points: number,
+  outerRadius: number,
+  innerRadius: number,
+  rotation: number,
+  fill: string,
+  strokeWidth = 2.4,
+) {
+  ctx.beginPath()
+  const total = points * 2
+  for (let i = 0; i < total; i++) {
+    const a = rotation + (i / total) * Math.PI * 2
+    const r = i % 2 === 0
+      ? outerRadius * (i % 4 === 0 ? 1.12 : .92)
+      : innerRadius
+    const px = cx + Math.cos(a) * r
+    const py = cy + Math.sin(a) * r
+    if (i === 0) ctx.moveTo(px, py)
+    else ctx.lineTo(px, py)
+  }
+  ctx.closePath()
+  ctx.fillStyle = fill
+  ctx.fill()
+  if (strokeWidth > 0) {
+    ctx.strokeStyle = INK
+    ctx.lineWidth = strokeWidth
+    ctx.stroke()
+  }
+}
+
+/** Hand-inked komiks starburst for SALAG! (Perfect Parry) and BALIK-SIKDO! (Counter Stance). */
+export function drawKomiksParryBurst(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  direction: 1 | -1,
+  progress: number,
+  isCounterStance: boolean,
+  reduced: boolean,
+) {
+  const p = Math.max(0, Math.min(1, progress))
+  const alpha = Math.max(0, 1 - p * .92)
+  const outerColor = isCounterStance ? '#c8de8e' : '#f4ca6c'
+  const innerColor = isCounterStance ? '#f7fae6' : '#fff8df'
+
+  ctx.save()
+  ctx.globalAlpha = alpha
+  const size = reduced ? 16 : 26 + p * 18
+  drawStarburstPolygon(ctx, x, y, 10, size, size * .44, -.18 * direction, outerColor, 2.4)
+  drawStarburstPolygon(ctx, x, y, 8, size * .56, size * .24, .22 * direction, innerColor, 0)
+
+  if (!reduced) {
+    // Expanding brass / hablon shockwave ring + 4 directional deflection rays
+    ctx.beginPath()
+    ctx.arc(x, y, 16 + p * 46, 0, Math.PI * 2)
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 4.6 * (1 - p * .45)
+    ctx.stroke()
+    ctx.strokeStyle = outerColor
+    ctx.lineWidth = 2.6 * (1 - p * .45)
+    ctx.stroke()
+
+    for (const angle of [-.95, -.38, .38, .95]) {
+      const r0 = 14 + p * 16
+      const r1 = 30 + p * 36
+      inkStroke(
+        ctx,
+        [
+          [x + Math.cos(angle) * r0 * direction, y + Math.sin(angle) * r0],
+          [x + Math.cos(angle) * r1 * direction, y + Math.sin(angle) * r1],
+        ],
+        innerColor,
+        2.2,
+      )
+    }
+  }
+  ctx.restore()
+}
+
+/** Hand-inked twin comic starburst & kinetic speed rays for PINGKIAN! (Weapon Clash). */
+export function drawKomiksClashBurst(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  progress: number,
+  scale: number,
+  reduced: boolean,
+) {
+  const p = Math.max(0, Math.min(1, progress))
+  const alpha = Math.max(0, 1 - p * 1.04)
+
+  ctx.save()
+  ctx.globalAlpha = alpha
+  const ringRadius = (18 + p * 48) * scale
+  ctx.beginPath()
+  ctx.arc(x, y, ringRadius, 0, Math.PI * 2)
+  ctx.strokeStyle = INK
+  ctx.lineWidth = Math.max(2, 6 * (1 - p))
+  ctx.stroke()
+  ctx.strokeStyle = '#fff1be'
+  ctx.lineWidth = Math.max(1.2, 3.6 * (1 - p))
+  ctx.stroke()
+
+  const starR = (28 + p * 12) * (1 - p * .25) * scale
+  drawStarburstPolygon(ctx, x, y, 12, starR, starR * .42, .16, '#f2b75c', 2.4)
+  drawStarburstPolygon(ctx, x, y, 8, starR * .58, starR * .24, -.24, '#fff7dc', 0)
+
+  if (!reduced) {
+    for (let ray = 0; ray < 10; ray++) {
+      const angle = (ray / 10) * Math.PI * 2 + .18
+      const inner = (12 + p * 16) * scale
+      const outer = (32 + p * 46) * scale
+      inkStroke(
+        ctx,
+        [[x + Math.cos(angle) * inner, y + Math.sin(angle) * inner], [x + Math.cos(angle) * outer, y + Math.sin(angle) * outer]],
+        ray % 2 === 0 ? '#fff6d1' : '#e69f52',
+        ray % 2 === 0 ? 2.6 : 1.7,
+        ray % 2 === 0,
+      )
+    }
+  }
+  ctx.restore()
+}
+
+/** Hand-inked shattering shield burst & fracture bolts for BASAG-DEPENSA! (Guard Break). */
+export function drawKomiksGuardBreakBurst(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  direction: 1 | -1,
+  progress: number,
+  reduced: boolean,
+) {
+  const p = Math.max(0, Math.min(1, progress))
+  const alpha = Math.max(0, 1 - p * .9)
+
+  ctx.save()
+  ctx.globalAlpha = alpha
+  const core = reduced ? 16 : 24 + p * 14
+  drawStarburstPolygon(ctx, x, y, 8, core, core * .46, .35 * direction, '#f28c4e', 2.4)
+  drawStarburstPolygon(ctx, x, y, 6, core * .52, core * .22, -.2 * direction, '#ffe9b8', 0)
+
+  if (!reduced) {
+    // 4 outward-flying inked guard shards
+    const shards: ReadonlyArray<readonly [number, number, number]> = [
+      [-.8, -1.1, -.45],
+      [.95, -.75, .5],
+      [.85, .85, -.35],
+      [-.7, 1.05, .42],
+    ]
+    const dist = 16 + p * 34
+    for (const [vx, vy, rot] of shards) {
+      const sx = x + vx * dist * direction
+      const sy = y + vy * dist
+      ctx.save()
+      ctx.translate(sx, sy)
+      ctx.rotate(rot + p * .8 * direction)
+      ctx.beginPath()
+      ctx.moveTo(-7, -4)
+      ctx.lineTo(8, -1)
+      ctx.lineTo(2, 6)
+      ctx.lineTo(-6, 4)
+      ctx.closePath()
+      ctx.fillStyle = '#ffe0ab'
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 1.8
+      ctx.fill()
+      ctx.stroke()
+      ctx.restore()
+    }
+    // Jagged komiks fracture bolts
+    inkStroke(
+      ctx,
+      [[x - 6, y - 28], [x + 14 * direction, y - 8], [x + 4 * direction, y + 10], [x + 22 * direction, y + 28]],
+      '#ffd7a6',
+      3.0,
+    )
+    inkStroke(
+      ctx,
+      [[x + 10 * direction, y - 22], [x - 12 * direction, y + 18]],
+      '#e57b4a',
+      2.4,
+    )
+  }
+  ctx.restore()
+}

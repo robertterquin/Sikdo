@@ -12,7 +12,12 @@ import {
 } from './fighter-motion'
 import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter } from './komiks'
-import { drawSignatureSkillVfx } from './skill-vfx'
+import {
+  drawKomiksClashBurst,
+  drawKomiksGuardBreakBurst,
+  drawKomiksParryBurst,
+  drawSignatureSkillVfx,
+} from './skill-vfx'
 import { drawStage } from './stage-art'
 import { computeFighterShadow } from './stage-lighting'
 import type { StageId } from '../game/stages'
@@ -374,26 +379,13 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
   }
   if (contact?.kind === 'parry' && contact.ticks > 5) {
     const isCounter = contact.trait === 'counterStance'
-    flash(ctx, guardFront, y, isCounter ? '#cde48c' : '#ffdb80', reduced ? .54 : 1.25)
-    if (!reduced) {
-      const p = 1 - (contact.ticks - 5) / 9
-      ctx.save()
-      ctx.strokeStyle = isCounter ? `rgba(205,228,140,${(1 - p) * .85})` : `rgba(255,236,168,${(1 - p) * .75})`
-      ctx.lineWidth = isCounter ? 3 : 2.4
-      ctx.beginPath()
-      ctx.arc(guardFront, y, 16 + p * 42, 0, Math.PI * 2)
-      ctx.stroke()
-      ctx.restore()
-    }
+    const p = 1 - (contact.ticks - 5) / 9
+    drawKomiksParryBurst(ctx, guardFront, y, fighter.facing, p, isCounter, reduced)
   } else if (contact?.kind === 'block' && contact.ticks > 5) {
     const direction = fighter.facing
     if (contact.trait === 'guardBreak') {
-      flash(ctx, guardFront, y, '#ffaa6b', reduced ? .6 : 1.3)
-      if (!reduced) {
-        // Shattered guard crack bolts
-        line(ctx, [[guardFront - 6, y - 28], [guardFront + 14 * direction, y - 8], [guardFront + 4 * direction, y + 10], [guardFront + 22 * direction, y + 28]], '#ffd7a6', 3.2)
-        line(ctx, [[guardFront + 10 * direction, y - 22], [guardFront - 12 * direction, y + 18]], '#e57b4a', 2.6)
-      }
+      const p = 1 - (contact.ticks - 5) / 9
+      drawKomiksGuardBreakBurst(ctx, guardFront, y, direction, p, reduced)
     } else if (contact.trait === 'armor') {
       flash(ctx, fighter.x, y, '#e7bd74', reduced ? .5 : 1.0)
       if (!reduced) {
@@ -624,30 +616,7 @@ function drawCombatants(
   if (round.clash) {
     const { x, y, ticks } = round.clash
     const progress = 1 - ticks / 14
-    const alpha = Math.max(0, 1 - progress * 1.05)
-    ctx.save()
-    ctx.globalAlpha = alpha
-    const ringRadius = 16 + progress * 44
-    ctx.strokeStyle = '#fff1be'
-    ctx.lineWidth = Math.max(1.2, 4 * (1 - progress))
-    ctx.beginPath()
-    ctx.arc(x, y, ringRadius, 0, Math.PI * 2)
-    ctx.stroke()
-    flash(ctx, x, y, '#ffd985', (1.15 - progress * .45) * duelFighterScale)
-    if (!options.reduced) {
-      for (let ray = 0; ray < 8; ray++) {
-        const angle = (ray / 8) * Math.PI * 2 + .22
-        const inner = 10 + progress * 14
-        const outer = 28 + progress * 42
-        line(
-          ctx,
-          [[x + Math.cos(angle) * inner, y + Math.sin(angle) * inner], [x + Math.cos(angle) * outer, y + Math.sin(angle) * outer]],
-          ray % 2 === 0 ? '#fff5cc' : '#e6a65d',
-          ray % 2 === 0 ? 2.6 : 1.8,
-        )
-      }
-    }
-    ctx.restore()
+    drawKomiksClashBurst(ctx, x, y, progress, duelFighterScale, options.reduced)
   }
   if (round.wallBounce) {
     const { x, y, side, ticks } = round.wallBounce
