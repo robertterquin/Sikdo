@@ -84,8 +84,8 @@ kbd {
   contain: strict;
   transform: translateZ(0);
 }
-:is([data-screen="title"], [data-screen="home"], [data-screen="online"]) .stage canvas { object-fit: cover; }
-#game-view:is([data-screen="title"], [data-screen="home"], [data-screen="online"]) {
+:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"]) .stage canvas { object-fit: cover; }
+#game-view:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"]) {
   --frame: 100vw;
   --frame-top: 0px;
 }
@@ -975,6 +975,86 @@ kbd {
   margin-top: var(--space-6);
 }
 [data-screen="home"] .round-card { width: min(100%, 620px); }
+[data-screen="dossier"] .round-card { width: min(100%, 760px); }
+.dossier-panel {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.dossier-summary {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: 12px 14px;
+  border: 2px solid var(--gold);
+  background: #0c1b21eb;
+  box-shadow: 4px 4px 0 var(--ink-deep);
+}
+.dossier-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+}
+.dossier-total-item {
+  display: grid;
+  gap: 2px;
+}
+.dossier-total-item span {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.dossier-total-item strong {
+  color: #fff4da;
+  font: 900 clamp(.95rem, 1.3vw, 1.15rem)/1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.dossier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .dossier-grid { grid-template-columns: 1fr; }
+}
+.dossier-fighter {
+  padding: 8px 11px;
+  border: 1px solid #a0937766;
+  border-left: 4px solid var(--fighter-color, var(--gold));
+  background: #0f2128e0;
+}
+.dossier-fighter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.dossier-fighter-head strong {
+  color: var(--paper);
+  font: 900 1rem/1.1 var(--display);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.dossier-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .72rem;
+  font-weight: 750;
+}
+.dossier-badges em { font-style: normal; }
+.dossier-badge-crown { color: var(--gold); }
+.dossier-badge-master { color: var(--echo); }
+.dossier-badge-trials { color: var(--muted); }
+.dossier-fighter-meta {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+}
 .difficulty-picker {
   display: flex;
   align-items: center;
@@ -1029,8 +1109,12 @@ kbd {
   min-block-size: 4.2rem;
   padding: var(--space-2) var(--space-3);
 }
-[data-screen="home"] .round-actions button:nth-child(odd):not(:last-child) {
+[data-screen="home"] .round-actions button:nth-child(odd):not(:last-child):not(:nth-last-child(2)) {
   border-right: 1px solid #8e806785;
+}
+[data-screen="home"] .round-actions button:nth-last-child(2) {
+  grid-column: 1 / -1;
+  min-block-size: 3.6rem;
 }
 [data-screen="home"] .round-actions button:last-child {
   grid-column: 1 / -1;

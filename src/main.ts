@@ -83,6 +83,7 @@ import {
   saveTrialProgress,
   TRIALS_PER_FIGHTER,
 } from './game/trials'
+import { buildCareerDossier } from './game/dossier'
 import { buildFighterCommandList, defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import {
   freePracticeInput,
@@ -168,6 +169,7 @@ const onlineMatchupTag = get('online-matchup-tag')
 const onlinePingTag = get('online-ping-tag')
 const matchPing = get('match-ping')
 const onlinePanel = get('online-panel')
+const dossierPanel = get('dossier-panel')
 const onlineEntry = get('online-entry')
 const onlineCreateButton = get<HTMLButtonElement>('online-create')
 const onlineJoinForm = get<HTMLFormElement>('online-join-form')
@@ -260,7 +262,7 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   lastLingerText: '',
 }))
 
-type Screen = 'title' | 'home' | 'online' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
+type Screen = 'title' | 'home' | 'online' | 'dossier' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
 type StagePick = { stage: StageId | null; revealedAt: number }
 type OnlineSession = {
@@ -1539,7 +1541,7 @@ function showScreen(next: Screen, focus = true) {
     roundCard.classList.add(cardEnterParity ? 'card-enter-a' : 'card-enter-b')
   }
   const titleScreen = screen === 'title'
-  const preparing = screen === 'home' || screen === 'online' || screen === 'select' || screen === 'faceoff'
+  const preparing = screen === 'home' || screen === 'online' || screen === 'dossier' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
   const inFight = screen === 'playing' || screen === 'countdown'
   view.dataset.screen = screen
@@ -1553,6 +1555,7 @@ function showScreen(next: Screen, focus = true) {
   get('scoreboard').hidden = !inFight
   settingsPanel.hidden = !settings
   onlinePanel.hidden = screen !== 'online'
+  dossierPanel.hidden = screen !== 'dossier'
   if (settings) {
     practiceCategory.hidden = !round.practice
     showSettingsCategory(round.practice ? practiceCategory : displayCategory)
@@ -1568,7 +1571,7 @@ function showScreen(next: Screen, focus = true) {
   }
   menuButton.hidden = !inFight && !preparing
   get('game-menu-label').textContent = inFight ? 'Menu'
-    : screen === 'online' ? 'Back'
+    : screen === 'online' || screen === 'dossier' ? 'Back'
       : screen === 'select' ? (online ? 'Leave room' : 'Back')
         : screen === 'faceoff' ? 'Change fighter' : 'Settings'
   get('pause-key').hidden = !inFight
@@ -1622,13 +1625,78 @@ function showScreen(next: Screen, focus = true) {
     detail.replaceChildren(hook, sub)
   } else if (screen === 'online') {
     renderOnlineScreen()
+  } else if (screen === 'dossier') {
+    const dossier = buildCareerDossier(careerRecord, arcadeRecord, trialProgress)
+    const summary = document.createElement('div')
+    summary.className = 'dossier-summary'
+    const rankChip = document.createElement('span')
+    rankChip.className = 'komiks-stamp dossier-rank'
+    rankChip.textContent = dossier.rankTitle
+    const statsList = document.createElement('div')
+    statsList.className = 'dossier-totals'
+    const totalItems: Array<[string, string]> = [
+      ['Panalo', `${dossier.totalWins} (${dossier.totalKos} KO)`],
+      ['Salag', String(dossier.totalParries)],
+      ['Kampeonato', `${dossier.arcadeCrowns}/${dossier.totalFighters}`],
+      ['Combo Trials', `${dossier.trialsCompleted}/${dossier.trialsTotal}`],
+      ['Walang Humpay', dossier.bestSurvivalStreak > 0 ? `${dossier.bestSurvivalStreak}${dossier.bestSurvivalFighter ? ' · ' + dossier.bestSurvivalFighter : ''}` : '—'],
+    ]
+    for (const [label, value] of totalItems) {
+      const box = document.createElement('div')
+      box.className = 'dossier-total-item'
+      const k = document.createElement('span')
+      k.textContent = label
+      const v = document.createElement('strong')
+      v.textContent = value
+      box.append(k, v)
+      statsList.append(box)
+    }
+    summary.append(rankChip, statsList)
+
+    const grid = document.createElement('div')
+    grid.className = 'dossier-grid'
+    for (const row of dossier.rows) {
+      const card = document.createElement('article')
+      card.className = 'dossier-fighter'
+      card.style.setProperty('--fighter-color', row.color)
+      const head = document.createElement('div')
+      head.className = 'dossier-fighter-head'
+      const nameEl = document.createElement('strong')
+      nameEl.textContent = row.name
+      const badges = document.createElement('span')
+      badges.className = 'dossier-badges'
+      if (row.arcadeCleared) {
+        const crown = document.createElement('em')
+        crown.className = 'dossier-badge-crown'
+        crown.textContent = '★ Kampeon'
+        badges.append(crown)
+      }
+      const trialEl = document.createElement('em')
+      trialEl.className = row.mastered ? 'dossier-badge-master' : 'dossier-badge-trials'
+      trialEl.textContent = row.mastered ? '✦ 3/3 Master' : `${row.trialCount}/3 Trials`
+      badges.append(trialEl)
+      head.append(nameEl, badges)
+
+      const meta = document.createElement('p')
+      meta.className = 'dossier-fighter-meta'
+      meta.textContent = `${row.wins} panalo · ${row.kos} KO · ${row.parries} salag${row.bestSurvival > 0 ? ` · ${row.bestSurvival} survival` : ''}`
+      card.append(head, meta)
+      grid.append(card)
+    }
+    dossierPanel.replaceChildren(summary, grid)
+    const favNote = dossier.favoriteFighter ? `Pinakamadalas: ${dossier.favoriteFighter} · ` : ''
+    showMessage('Talaan ng Mandirigma', `${favNote}${dossier.arcadeClears} kabuuang kampeonato sa Landas ng Kampeon`, [
+      ['Bumalik sa Menu', openMenu],
+    ])
   } else if (screen === 'home') {
+    const dossier = buildCareerDossier(careerRecord, arcadeRecord, trialProgress)
     const arcadeHint = arcadeRecord.clears > 0 || arcadeRecord.bestStreak > 0
-      ? `5 tanghalan · Pinakamahaba ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'kampeonato' : 'kampeonato'}`
+      ? `5 tanghalan · Pinakamahaba ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} kampeonato`
       : '5 tanghalan mula Lumang Pantalan hanggang Plasa ng Bayan'
     const survivalHint = careerRecord.bestSurvivalStreak > 0
       ? `Tuloy-tuloy · Pinakamahaba ${careerRecord.bestSurvivalStreak}${careerRecord.bestSurvivalFighter ? ' (' + careerRecord.bestSurvivalFighter + ')' : ''}`
       : 'Tuloy-tuloy na laban · +28 HP bawat panalo'
+    const dossierHint = `${dossier.rankTitle} · ${dossier.totalWins} panalo · ${dossier.trialsCompleted}/${dossier.trialsTotal} trials`
     showMessage('Pumili ng Laban', '', [
       ['Landas ng Kampeon', () => chooseFighter('arcade'), arcadeHint],
       ['Walang Humpay', () => chooseFighter('survival'), survivalHint],
@@ -1636,6 +1704,7 @@ function showScreen(next: Screen, focus = true) {
       ['Harapan (2P)', () => chooseFighter('versus'), 'Dalawang manlalaro · 1 keyboard o 2 controller'],
       ['Labang Online', () => openOnlineLobby(), 'Pribadong silid · direktang P2P rollback'],
       ['Pagsasanay', () => chooseFighter('practice'), 'Sanayin ang galaw, combo, at Alingawngaw'],
+      ['Talaan ng Mandirigma', () => showScreen('dossier'), dossierHint],
       ['Bumalik sa Simula', openTitle],
     ])
   } else if (screen === 'select') {
@@ -1852,7 +1921,7 @@ function liveGridColumns(element: Element): number {
 function handleMenuBack() {
   if (screen === 'settings') closeSettings()
   else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
-  else if (screen === 'online') openMenu()
+  else if (screen === 'online' || screen === 'dossier') openMenu()
   else if (screen === 'select') backFromSelection()
   else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : survival ? 'survival' : localVersus ? 'versus' : 'match')
   else if (screen === 'home') openTitle()
@@ -2027,7 +2096,7 @@ for (const category of categories) {
 }
 menuButton.addEventListener('click', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause()
-  else if (screen === 'online') openMenu()
+  else if (screen === 'online' || screen === 'dossier') openMenu()
   else if (screen === 'select') backFromSelection()
   else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
   else openSettings()
@@ -2662,7 +2731,7 @@ function frame(now: number) {
   }
   lastWeatherFrame = now
   const scene = screen === 'settings' ? settingsFrom : screen
-  const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online'
+  const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier'
   if (worldBackdrop && !reduced && screen !== 'settings' && !document.hidden && now >= titleRotateAt) {
     const nextIndex = (stageIds.indexOf(titleStage) + 1) % stageIds.length
     setTitleStage(stageIds[nextIndex], now)
@@ -2696,7 +2765,7 @@ function frame(now: number) {
     motion: screen === 'playing' && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
       : undefined,
-    scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' ? 'home' : scene) : 'duel',
+    scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' ? 'home' : scene) : 'duel',
     featured: scene === 'select' ? preview : match?.winner ?? round.result?.winner,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
