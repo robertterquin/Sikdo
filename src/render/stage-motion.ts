@@ -51,6 +51,15 @@ const marketSplashes = Array.from({ length: 22 }, () => ({
   phase: rngMarket(),
 }))
 
+const marketFireflies = Array.from({ length: 8 }, () => ({
+  x0: 80 + rngMarket() * 840,
+  y0: 155 + rngMarket() * 195,
+  ampX: 16 + rngMarket() * 24,
+  ampY: 10 + rngMarket() * 16,
+  speed: .55 + rngMarket() * .65,
+  phase: rngMarket() * TAU,
+}))
+
 function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
   const sx = art.naturalWidth / width
   const sy = art.naturalHeight / height
@@ -169,6 +178,21 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
     ctx.ellipse(sp.x, sp.y, r, r * .26, 0, 0, TAU)
     ctx.stroke()
   }
+
+  // Soft pulsing night-market alitaptap (fireflies) drifting past stalls & foliage
+  ctx.save()
+  ctx.fillStyle = '#ffe89c'
+  for (const ff of marketFireflies) {
+    const pulse = .5 + .5 * Math.sin(time * 2.6 + ff.phase)
+    if (pulse < .18) continue
+    const fx = ff.x0 + Math.sin(time * ff.speed + ff.phase) * ff.ampX
+    const fy = ff.y0 + Math.cos(time * ff.speed * .85 + ff.phase) * ff.ampY
+    ctx.globalAlpha = pulse * .68
+    ctx.beginPath()
+    ctx.arc(fx, fy, 1.1 + pulse * 1.1, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
 }
 
 // ==================== HAGDAN NG PALAYAN (RICE TERRACES) ====================
@@ -183,6 +207,16 @@ const valleyFogBands = [
 const paddyRipples: readonly [number, number][] = [
   [147, 294], [202, 326], [238, 362], [312, 385], [412, 405], [486, 419], [681, 398], [748, 382], [872, 408],
 ]
+
+const rngTerraces = makeRng(613)
+const terraceDew = Array.from({ length: 14 }, () => ({
+  x0: 70 + rngTerraces() * 860,
+  y0: 270 + rngTerraces() * 145,
+  rise: 12 + rngTerraces() * 16,
+  drift: 8 + rngTerraces() * 14,
+  speed: .22 + rngTerraces() * .2,
+  phase: rngTerraces() * TAU,
+}))
 
 function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
   const gust = windGust(time, WIND_STRENGTH)
@@ -257,6 +291,20 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
     const flap = Math.sin(time * 6.5 + b * 1.9) * 3.2
     drawDistantBird(ctx, bx, by, 4.5 + (b % 2) * 1.8, flap)
   }
+
+  // Rising sunrise morning-dew motes above the flooded terraces
+  ctx.save()
+  ctx.fillStyle = '#f6ebd0'
+  for (const dew of terraceDew) {
+    const cycle = (time * dew.speed + dew.phase / TAU) % 1
+    const dx = dew.x0 + Math.sin(time * .8 + dew.phase) * dew.drift
+    const dy = dew.y0 - cycle * dew.rise * 2.4
+    ctx.globalAlpha = Math.sin(cycle * Math.PI) * .45
+    ctx.beginPath()
+    ctx.arc(dx, dy, 1.15, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
 }
 
 // ==================== BAKURAN NG GILINGAN (SUGAR MILL) ====================
@@ -275,6 +323,15 @@ const millDust = Array.from({ length: 78 }, () => ({
   speed: .055 + rngMill() * .06,
   swirl: .6 + rngMill() * 1.1,
   phase: rngMill() * TAU,
+}))
+
+const millEmbers = Array.from({ length: 10 }, () => ({
+  x0: 25 + rngMill() * 165,
+  y0: 295 + rngMill() * 115,
+  speed: .14 + rngMill() * .16,
+  swirl: 1.2 + rngMill() * 1.2,
+  phase: rngMill() * TAU,
+  size: .9 + rngMill() * 1.1,
 }))
 
 function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
@@ -432,6 +489,20 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
     const flap = Math.sin(time * 6.2 + b * 1.7) * 2.8
     drawDistantBird(ctx, bx, by, 4.5, flap)
   }
+
+  // Warm furnace embers drifting lazily up beside the left brick mill house
+  ctx.save()
+  ctx.fillStyle = '#ffbe6e'
+  for (const em of millEmbers) {
+    const age = (time * em.speed + em.phase / TAU) % 1
+    const ex = em.x0 + Math.sin(time * em.swirl + em.phase) * 18 + age * 26 * WIND_STRENGTH
+    const ey = em.y0 - age * 140
+    ctx.globalAlpha = Math.sin(age * Math.PI) * .68
+    ctx.beginPath()
+    ctx.arc(ex, ey, em.size, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
 }
 
 // ==================== PLASA NG BAYAN (FIESTA TOWN SQUARE) ====================
@@ -457,10 +528,18 @@ const plazaStrings: readonly (readonly Region[])[] = [
 ]
 
 const plazaWindows: readonly [number, number, number][] = [
-  [104, 255, 58], [182, 272, 48], [294, 312, 38], [344, 320, 34],
+  [104, 255, 58], [182, 272, 48], [294, 312, 38], [344, 320, 34], [805, 312, 66],
 ]
 
 const rngPlaza = makeRng(771)
+const plazaFireflies = Array.from({ length: 6 }, () => ({
+  x0: 45 + rngPlaza() * 210,
+  y0: 335 + rngPlaza() * 95,
+  ampX: 12 + rngPlaza() * 18,
+  ampY: 8 + rngPlaza() * 12,
+  speed: .6 + rngPlaza() * .55,
+  phase: rngPlaza() * TAU,
+}))
 const fallingLeaves = Array.from({ length: 12 }, () => ({
   x0: 40 + rngPlaza() * 640,
   y0: 40 + rngPlaza() * 165,
@@ -562,6 +641,21 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
     const flap = Math.sin(time * 7.2 + b * 1.6) * 2.6
     drawDistantBird(ctx, bx, by, 4.5, flap)
   }
+
+  // Dusk fireflies hovering gently near the ancient acacia roots
+  ctx.save()
+  ctx.fillStyle = '#ffe89c'
+  for (const ff of plazaFireflies) {
+    const pulse = .5 + .5 * Math.sin(time * 2.4 + ff.phase)
+    if (pulse < .2) continue
+    const fx = ff.x0 + Math.sin(time * ff.speed + ff.phase) * ff.ampX
+    const fy = ff.y0 + Math.cos(time * ff.speed * .9 + ff.phase) * ff.ampY
+    ctx.globalAlpha = pulse * .62
+    ctx.beginPath()
+    ctx.arc(fx, fy, 1.0 + pulse * .9, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
 }
 
 export function drawStageMotion(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 'harbor'>, art: HTMLImageElement, time: number) {

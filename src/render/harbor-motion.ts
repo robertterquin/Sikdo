@@ -264,5 +264,13 @@ export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImag
     }
   }
 
+  // Soft sea-spray mist wisps drifting across the wet pier wall (pre-baked sprite)
+  const pierMist = mistLight()
+  for (let i = 0; i < 2; i++) {
+    const mx = wrap(i * 480 - seconds * (14 + i * 5) * WIND_STRENGTH, 1240) - 220
+    ctx.globalAlpha = .13 + .04 * Math.sin(seconds * .7 + i * 2.1)
+    ctx.drawImage(pierMist, mx, 418 + i * 16, 380, 56)
+  }
+
   ctx.restore()
 }
