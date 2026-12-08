@@ -12,6 +12,7 @@ import {
 } from './fighter-motion'
 import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter } from './komiks'
+import { drawSignatureSkillVfx } from './skill-vfx'
 import { drawStage } from './stage-art'
 import { computeFighterShadow } from './stage-lighting'
 import type { StageId } from '../game/stages'
@@ -350,33 +351,11 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       }
       ctx.restore()
     }
-    // Signature active skill flourishes
+    // Signature active skill flourishes (tailored per fighter craft identity)
     if (phase === 'active' && move.skillVfx) {
-      const dir = fighter.facing
-      const tipX = front + dir * Math.min(move.reach, 130)
-      if (move.skillVfx === 'forge') {
-        flash(ctx, tipX, y - 10, '#ffb464', .92)
-        line(ctx, [[tipX - dir * 18, y - 30], [tipX + dir * 16, y - 6]], '#ffe1a8', 2.4)
-        line(ctx, [[tipX - dir * 12, y + 12], [tipX + dir * 20, y - 16]], '#e27b47', 2.2)
-      } else if (move.skillVfx === 'lantern') {
-        flash(ctx, tipX, y - 22, '#ffe092', 1.05)
-        ctx.save()
-        ctx.strokeStyle = 'rgba(255,224,146,.75)'
-        ctx.lineWidth = 2.4
-        ctx.beginPath()
-        ctx.arc(tipX, y - 22, 24, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.restore()
-      } else if (move.skillVfx === 'wind' || move.skillVfx === 'terrace') {
-        const ribbon = move.skillVfx === 'wind' ? '#a9e8ea' : '#ebd08a'
-        line(ctx, [[fighter.x - dir * 48, y + 10], [fighter.x - dir * 8, y - 14], [tipX, y - 6]], ribbon, 3)
-        line(ctx, [[fighter.x - dir * 36, y + 26], [fighter.x + dir * 12, y + 6]], '#f1dfba', 1.8)
-      } else if (move.skillVfx === 'water') {
-        line(ctx, [[front, arena.floor - 16], [tipX - dir * 18, arena.floor - 46], [tipX + dir * 12, arena.floor - 22]], '#9ed8d0', 3.2)
-      } else if (move.skillVfx === 'loom') {
-        line(ctx, [[tipX - dir * 26, y - 22], [tipX + dir * 18, y + 16]], '#c8de92', 2.6)
-        line(ctx, [[tipX - dir * 26, y + 16], [tipX + dir * 18, y - 22]], '#f1dfba', 2.2)
-      }
+      const tipX = front + fighter.facing * Math.min(move.reach, 130)
+      const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
+      drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, tipX, y, progress)
     }
   }
   if (!reduced && cast?.move.trajectory === 'antiAir' && phase === 'active') {
