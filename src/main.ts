@@ -3013,7 +3013,7 @@ function setCpuDifficulty(next: Difficulty, persist = true) {
   }
   if (screen === 'home') {
     const quickMatchHint = actions.querySelectorAll('button span')[1]
-    if (quickMatchHint) quickMatchHint.textContent = `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`
+    if (quickMatchHint) quickMatchHint.textContent = `Katunggali: ${difficultyLabels[cpuDifficulty]} CPU · pumili ng tanghalan`
   }
 }
 

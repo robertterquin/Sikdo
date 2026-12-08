@@ -173,4 +173,33 @@ describe('CPU reads repeated player attacks', () => {
     expect(fastCounter).toBe(true)
     expect(computeCpuInput(round, 'normal')).toMatchObject({ move: 1, attack: null })
   })
+
+  it('keeps all 10 fighters competitive in a full AI-vs-AI round-robin with no undefeated outliers', () => {
+    const wins: Record<string, number> = Object.fromEntries(roster.map(n => [n, 0]))
+    const games: Record<string, number> = Object.fromEntries(roster.map(n => [n, 0]))
+    for (const a of roster) {
+      for (const b of roster) {
+        if (a === b) continue
+        const r = createRound(a, false, b)
+        for (let t = 0; t < 3600 && !r.result; t++) {
+          const inA = computeCpuInput({ ...r, player: r.opponent, opponent: r.player }, 'normal')
+          const inB = computeCpuInput(r, 'normal')
+          stepRound(r, inA, inB)
+        }
+        games[a]++
+        games[b]++
+        if (r.result?.winner === a) wins[a]++
+        else if (r.result?.winner === b) wins[b]++
+        else {
+          wins[a] += .5
+          wins[b] += .5
+        }
+      }
+    }
+    for (const name of roster) {
+      const rate = wins[name] / games[name]
+      expect(rate, `${name} AI round-robin win rate`).toBeGreaterThanOrEqual(.22)
+      expect(rate, `${name} AI round-robin win rate`).toBeLessThanOrEqual(.84)
+    }
+  })
 })

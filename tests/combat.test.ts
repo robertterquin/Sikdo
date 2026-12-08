@@ -766,7 +766,7 @@ describe('the expanded roster', () => {
     expect(round.opponent.health).toBe(100 - move.damage)
   })
 
-  it('gives Mina a fast 5-frame Shuttle Jab combo and 10-frame Balik-Sikdo counter strike', () => {
+  it('gives Mina a fast 5-frame Shuttle Jab combo and balanced Balik-Sikdo counter strike', () => {
     const round = createRound('Mina', true, 'Belen')
     const lightMove = fighters.Mina.moves.light
     const heavyMove = fighters.Mina.moves.heavy
@@ -780,7 +780,8 @@ describe('the expanded roster', () => {
 
     const abilityRound = createRound('Mina', true, 'Aris')
     const ability = fighters.Mina.moves.ability
-    expect(ability.startup).toBe(10)
+    expect(ability.startup).toBe(16)
+    expect(ability.counterStance?.window).toBe(8)
     stepRound(abilityRound, { ...idleInput, attack: 'ability' })
     advance(abilityRound, ability.startup)
     expect(abilityRound.opponent.health).toBe(100 - ability.damage)
