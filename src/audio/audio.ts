@@ -411,7 +411,7 @@ export function tensionPatternStep(step: number, urgent: boolean): TensionBeat[]
   return []
 }
 
-type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'count' | 'fight' | 'finish' | 'step' | 'land'
+type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land'
 
 export class FightAudio {
   effects = true
@@ -566,8 +566,14 @@ export class FightAudio {
       this.tone(112, 38, .22, .25, 'triangle')
       this.burst(980, .09, .14, 1.3, .02)
     } else if (cue === 'echo') {
-      this.tone(205, 480, .29, .16, 'sine')
-      this.tone(310, 620, .27, .07, 'triangle')
+      // Rich 3-layer kulintang/agong harmonic bloom for Alingawngaw manifestation
+      this.tone(196, 440, .30, .16, 'sine')
+      this.tone(330, 660, .28, .085, 'triangle')
+      this.tone(880, 990, .22, .065, 'sine', .042)
+    } else if (cue === 'echoReady') {
+      // Crisp ascending 2-note kulintang chime when Echo charge becomes ready
+      this.tone(523, 587, .12, .08, 'triangle')
+      this.tone(784, 880, .18, .075, 'sine', .055)
     } else if (cue === 'count') this.tone(395, 360, .18, .11, 'triangle')
     else if (cue === 'fight') this.tone(610, 520, .25, .11, 'triangle')
     else if (cue === 'finish') this.tone(225, 123, .25, .17, 'triangle')

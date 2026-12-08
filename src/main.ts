@@ -2324,7 +2324,7 @@ function step() {
   previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
   const before = [round.player, round.opponent].map((fighter) => ({
     health: fighter.health, stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
-    feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo,
+    feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo, charge: fighter.charge,
   }))
 
   let training: PracticeMode = 'guided'
@@ -2434,6 +2434,9 @@ function step() {
         }
       }
     }
+    if (fighter.charge && !previous.charge && !fighter.echo) {
+      audio.play('echoReady', fighter.name)
+    }
     if (fighter.echo && fighter.echo !== previous.echo) {
       audio.play('echo', fighter.name)
       triggerCallout(defenderMeter.calloutState, 'echo')
@@ -2542,7 +2545,7 @@ function renderFighter(
   const ready = String(fighter.charge)
   if (charge.dataset.ready !== ready) {
     charge.dataset.ready = ready
-    charge.textContent = fighter.charge ? 'Echo ready' : 'Echo empty'
+    charge.textContent = fighter.charge ? 'Alingawngaw handa' : 'Walang Alingawngaw'
   }
 
   const inHitstun = defender.stun > 0 || Boolean(defender.thrown)

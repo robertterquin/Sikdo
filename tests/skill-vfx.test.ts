@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRound } from '../src/game/combat'
 import { fighters, roster, type SkillVfx } from '../src/game/moves'
 import {
+  drawAlingawngawAnchor,
   drawKomiksClashBurst,
   drawKomiksGuardBreakBurst,
   drawKomiksParryBurst,
@@ -26,6 +27,8 @@ function createMockCtx() {
     closePath() {},
     moveTo() {},
     lineTo() {},
+    quadraticCurveTo() {},
+    setLineDash() {},
     arc() {},
     ellipse() {},
     stroke() { calls.strokes++ },
@@ -81,6 +84,20 @@ describe('signature skill VFX and komiks impact starbursts', () => {
       drawKomiksGuardBreakBurst(gb.ctx, 520, 310, 1, .35, reduced)
       expect(gb.calls.fills).toBeGreaterThanOrEqual(2)
       if (!reduced) expect(gb.calls.fills).toBeGreaterThanOrEqual(6)
+    }
+  })
+
+  it('draws Alingawngaw ground anchor sigils and tethers for stored-ready and active-cue states', () => {
+    for (const reduced of [false, true]) {
+      const ready = createMockCtx()
+      drawAlingawngawAnchor(ready.ctx, 420, 0, 320, 0, 50, 1.35, 1.2, false, false, reduced)
+      expect(ready.calls.strokes).toBeGreaterThanOrEqual(3)
+      expect(ready.calls.fills).toBeGreaterThanOrEqual(4)
+
+      const activeCue = createMockCtx()
+      drawAlingawngawAnchor(activeCue.ctx, 560, 0, 410, 0, 50, 1.35, 1.2, true, true, reduced)
+      expect(activeCue.calls.strokes).toBeGreaterThanOrEqual(reduced ? 3 : 6)
+      expect(activeCue.calls.fills).toBeGreaterThanOrEqual(4)
     }
   })
 })

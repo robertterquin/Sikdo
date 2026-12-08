@@ -485,3 +485,94 @@ export function drawKomiksGuardBreakBurst(
   }
   ctx.restore()
 }
+
+/**
+ * Draws the Alingawngaw (Echo) ground resonance sigil and subtle ink-violet tether:
+ * - While `active` is false (charge ready with a stored strike), renders a quiet pulsing floor
+ *   sigil at the anchor spot so both players immediately read where the Echo will appear.
+ * - While `active` is true (Echo replaying), intensifies the sigil with cardinal komiks diamonds,
+ *   an arcing violet ink tether linking fighter to Echo, and rising cue sparks.
+ */
+export function drawAlingawngawAnchor(
+  ctx: CanvasRenderingContext2D,
+  fighterX: number,
+  fighterLift: number,
+  anchorX: number,
+  anchorLift: number,
+  width: number,
+  scale: number,
+  timeSeconds: number,
+  active: boolean,
+  cuePhase: boolean,
+  reduced: boolean,
+) {
+  const pulse = reduced ? 1 : 1 + Math.sin(timeSeconds * (active ? 9 : 4.2)) * (active ? .09 : .06)
+  const rx = width * (active ? .92 : .72) * scale * pulse
+  const ry = (active ? 9 : 6.5) * scale * pulse
+  const floorY = arena.floor + 3
+
+  ctx.save()
+
+  // 1. Subtle curved ink-violet tether linking live fighter to the Echo anchor
+  if (!reduced && Math.abs(fighterX - anchorX) > 28) {
+    const startY = arena.floor - fighterLift - 48 * scale
+    const endY = arena.floor - anchorLift - 48 * scale
+    const midX = (fighterX + anchorX) * .5
+    const midY = Math.min(startY, endY) - (active ? 26 : 14)
+    ctx.save()
+    ctx.globalAlpha = active ? .56 : .22
+    ctx.setLineDash(active ? [8, 6] : [5, 7])
+    ctx.beginPath()
+    ctx.moveTo(fighterX, startY)
+    ctx.quadraticCurveTo(midX, midY, anchorX, endY)
+    ctx.strokeStyle = active ? '#efd1ff' : '#c6a1fc'
+    ctx.lineWidth = active ? 2.4 : 1.5
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  // 2. Ground resonance sigil (dark ink contour + luminous Alingawngaw violet ring)
+  ctx.globalAlpha = active ? .92 : .54
+  ctx.beginPath()
+  ctx.ellipse(anchorX, floorY, rx, ry, 0, 0, Math.PI * 2)
+  ctx.strokeStyle = INK
+  ctx.lineWidth = active ? 5.2 : 3.6
+  ctx.stroke()
+  ctx.strokeStyle = active ? '#efd8ff' : '#c7a4fa'
+  ctx.lineWidth = active ? 2.8 : 1.8
+  ctx.stroke()
+
+  // Inner concentric golden-violet ring
+  ctx.beginPath()
+  ctx.ellipse(anchorX, floorY, rx * .62, ry * .58, 0, 0, Math.PI * 2)
+  ctx.strokeStyle = active ? '#f6dfb3' : '#efd8ff'
+  ctx.lineWidth = active ? 1.6 : 1.1
+  ctx.stroke()
+
+  // 4 cardinal komiks diamonds anchored around the sigil perimeter
+  const d = active ? 4.2 : 3.0
+  for (const [dx, dy] of [[-rx, 0], [rx, 0], [0, -ry], [0, ry]] as const) {
+    ctx.beginPath()
+    ctx.moveTo(anchorX + dx, floorY + dy - d)
+    ctx.lineTo(anchorX + dx + d, floorY + dy)
+    ctx.lineTo(anchorX + dx, floorY + dy + d)
+    ctx.lineTo(anchorX + dx - d, floorY + dy)
+    ctx.closePath()
+    ctx.fillStyle = active ? '#fff2d2' : '#efd8ff'
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 1.2
+    ctx.fill()
+    ctx.stroke()
+  }
+
+  // Rising harmonic chime ticks while manifesting (cue phase)
+  if (active && cuePhase && !reduced) {
+    for (let i = -1; i <= 1; i++) {
+      const tx = anchorX + i * (rx * .45)
+      const lift = ((timeSeconds * 70 + (i + 1) * 14) % 44)
+      inkStroke(ctx, [[tx, floorY - lift - 8], [tx, floorY - lift - 22]], '#f2dcff', 2.0, false)
+    }
+  }
+
+  ctx.restore()
+}

@@ -13,6 +13,7 @@ import {
 import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter } from './komiks'
 import {
+  drawAlingawngawAnchor,
   drawKomiksClashBurst,
   drawKomiksGuardBreakBurst,
   drawKomiksParryBurst,
@@ -545,19 +546,26 @@ function drawCombatants(
   for (const { fighter } of roster) {
     const echo = fighter.echo
     const x = echoPosition(fighter)
-    if (!echo || x === null) continue
-    ctx.beginPath()
-    ctx.strokeStyle = '#efd8ff'
-    ctx.lineWidth = 3
-    ctx.ellipse(x, arena.floor + 3, fighters[fighter.name].width * .88 * duelFighterScale, 8 * duelFighterScale, 0, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.save()
-    ctx.globalAlpha = options.reduced ? .71 : echo.age < 0 ? .49 : .79
-    drawCharacter(ctx, {
-      ...fighter, x, lift: echoLift(fighter), facing: echo.facing, attack: echo, guarding: false,
-      crouching: false, walking: false, dash: null, landing: 0, parry: 0, feedback: null,
-    }, true, duelFighterScale, options.motion?.progress ?? 1, options.reduced, timeSeconds, 0, 1.3)
-    ctx.restore()
+    if (echo && x !== null) {
+      drawAlingawngawAnchor(
+        ctx, fighter.x, fighter.lift, x, echoLift(fighter),
+        fighters[fighter.name].width, duelFighterScale, timeSeconds,
+        true, echo.age < 0, options.reduced,
+      )
+      ctx.save()
+      ctx.globalAlpha = options.reduced ? .71 : echo.age < 0 ? .49 : .79
+      drawCharacter(ctx, {
+        ...fighter, x, lift: echoLift(fighter), facing: echo.facing, attack: echo, guarding: false,
+        crouching: false, walking: false, dash: null, landing: 0, parry: 0, feedback: null,
+      }, true, duelFighterScale, options.motion?.progress ?? 1, options.reduced, timeSeconds, 0, 1.3)
+      ctx.restore()
+    } else if (fighter.charge && fighter.latestStrike) {
+      drawAlingawngawAnchor(
+        ctx, fighter.x, fighter.lift, fighter.latestStrike.x, fighter.latestStrike.airborne?.lift ?? 0,
+        fighters[fighter.name].width, duelFighterScale, timeSeconds,
+        false, false, options.reduced,
+      )
+    }
   }
 
   updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced, options.stage)
