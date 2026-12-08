@@ -7,11 +7,11 @@ export const stageNames = {
 } as const
 
 export const stageMoods: Record<StageId, string> = {
-  harbor: 'Maulang takipsilim sa daungan',
-  market: 'Pamilihang may ilaw-parol sa gabi',
-  terraces: 'Maulap na bukang-liwayway sa bundok',
-  mill: 'Ginintuang hapon sa gilingan ng tubo',
-  plaza: 'Takipsilim ng pista sa plasa',
+  harbor: 'Rainy dusk waterfront',
+  market: 'Lantern-lit night market',
+  terraces: 'Misty highland dawn',
+  mill: 'Golden dusk sugar mill',
+  plaza: 'Golden-hour fiesta square',
 }
 
 export type StageId = keyof typeof stageNames
