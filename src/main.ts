@@ -322,11 +322,11 @@ function drillPromptFor(phase: DrillPhase): string {
   const l = formatKeyCode(keybinds.guard)
   const echoKey = formatKeyCode(keybinds.echo)
   const prompts: Record<DrillPhase, string> = {
-    parry: `1 / 4 · Salagin ang hampas! Pindutin ang ${l} eksakto bago tumama para sa SALAG!`,
-    strike: `2 / 4 · Sumagot ng hampas (${j} o ${k}) para itala ang iyong galaw.`,
-    retreat: '3 / 4 · Lumayo nang kaunti mula sa puwesto kung saan ka humampas.',
-    echo: `4 / 4 · Pindutin ang ${echoKey} para pakawalan ang ALINGAWNGAW mula sa dating puwesto!`,
-    complete: 'Tapos ang Pagsasanay! Pindutin ang R para ulitin o buksan ang Combo Trials.',
+    parry: `1 / 4 · Parry the incoming strike! Tap ${l} right before impact for SALAG!`,
+    strike: `2 / 4 · Land or throw a strike (${j} or ${k}) to record it.`,
+    retreat: '3 / 4 · Step away from the spot where you threw the strike.',
+    echo: `4 / 4 · Press ${echoKey} to trigger ALINGAWNGAW from your old position!`,
+    complete: 'Drill complete! Press R to reset or open Combo Trials.',
   }
   return prompts[phase]
 }
@@ -1649,10 +1649,10 @@ function showScreen(next: Screen, focus = true) {
     const echoKey = formatKeyCode(keybinds.echo)
     const dash = `${formatKeyCode(keybinds.left)} / ${formatKeyCode(keybinds.right)}`
     const cards: Array<[string, string, string]> = [
-      ['1. Galaw at Target Combo', `${dash} + Shift (Dash) · ${moveKeys.light} → ${moveKeys.heavy} / ${moveKeys.forward}`, 'Iwasan ang hampas gamit ang mabilis na hakbang, at dugtungan ang Light ng kasunod nitong Target Combo.'],
-      ['2. Salag (Perfect Parry)', `Pindutin ang ${l} eksakto bago tumama`, 'Walang bawas sa HP, nagpapahinto sa kalaban, at agad na nagbibigay ng handang Alingawngaw!'],
-      ['3. Natatanging Kasanayan', `${moveKeys.ability} (Ability) · ${moveKeys.special} (Special)`, 'Bawat mandirigma ay may dalawang kasanayan — hagis, armor, counter, vault, o basag-depensa.'],
-      ['4. Alingawngaw (Echo)', `Pindutin ang ${echoKey} kapag handa`, 'Inuulit ang huling hampas mo mula sa lumang puwesto para sa combo extension o double-side mixup!'],
+      ['1. Footwork & Target Combos', `${dash} + Shift (Dash) · ${moveKeys.light} → ${moveKeys.heavy} / ${moveKeys.forward}`, 'Weave around strikes with a quick dash, and cancel a Light hit straight into your fighter’s Target Combo.'],
+      ['2. SALAG! (Perfect Parry)', `Tap ${l} right before impact`, 'Takes zero damage, freezes the opponent briefly, and instantly charges your Alingawngaw!'],
+      ['3. Signature Skills', `${moveKeys.ability} (Ability) · ${moveKeys.special} (Special)`, 'Every fighter carries two signature techniques — throws, iron armor, counters, vaults, or guard breaks.'],
+      ['4. Alingawngaw (Echo)', `Press ${echoKey} when ready`, 'Replays your last strike from where you stood for combo extensions or two-sided mixups!'],
     ]
     guidePanel.replaceChildren(...cards.map(([heading, keys, desc]) => {
       const card = document.createElement('article')
@@ -1667,9 +1667,9 @@ function showScreen(next: Screen, focus = true) {
       card.append(titleEl, keyEl, descEl)
       return card
     }))
-    showMessage('Paano Lumaban', '4 pangunahing sandata sa bawat laban ng Sikdo', [
-      ['Bumalik', closeGuide],
-      ['Subukan sa Pagsasanay', () => chooseFighter('practice')],
+    showMessage('How to Play', '4 core mechanics to master in Sikdo', [
+      ['Back', closeGuide],
+      ['Try in Practice', () => chooseFighter('practice')],
     ])
   } else if (screen === 'online') {
     renderOnlineScreen()
@@ -1683,11 +1683,11 @@ function showScreen(next: Screen, focus = true) {
     const statsList = document.createElement('div')
     statsList.className = 'dossier-totals'
     const totalItems: Array<[string, string]> = [
-      ['Panalo', `${dossier.totalWins} (${dossier.totalKos} KO)`],
-      ['Salag', String(dossier.totalParries)],
-      ['Kampeonato', `${dossier.arcadeCrowns}/${dossier.totalFighters}`],
+      ['Wins', `${dossier.totalWins} (${dossier.totalKos} KO)`],
+      ['Parries', String(dossier.totalParries)],
+      ['Arcade Crowns', `${dossier.arcadeCrowns}/${dossier.totalFighters}`],
       ['Combo Trials', `${dossier.trialsCompleted}/${dossier.trialsTotal}`],
-      ['Walang Humpay', dossier.bestSurvivalStreak > 0 ? `${dossier.bestSurvivalStreak}${dossier.bestSurvivalFighter ? ' · ' + dossier.bestSurvivalFighter : ''}` : '—'],
+      ['Best Survival', dossier.bestSurvivalStreak > 0 ? `${dossier.bestSurvivalStreak}${dossier.bestSurvivalFighter ? ' · ' + dossier.bestSurvivalFighter : ''}` : '—'],
     ]
     for (const [label, value] of totalItems) {
       const box = document.createElement('div')
@@ -1716,7 +1716,7 @@ function showScreen(next: Screen, focus = true) {
       if (row.arcadeCleared) {
         const crown = document.createElement('em')
         crown.className = 'dossier-badge-crown'
-        crown.textContent = '★ Kampeon'
+        crown.textContent = '★ Champion'
         badges.append(crown)
       }
       const trialEl = document.createElement('em')
@@ -1727,14 +1727,14 @@ function showScreen(next: Screen, focus = true) {
 
       const meta = document.createElement('p')
       meta.className = 'dossier-fighter-meta'
-      meta.textContent = `${row.wins} panalo · ${row.kos} KO · ${row.parries} salag${row.bestSurvival > 0 ? ` · ${row.bestSurvival} survival` : ''}`
+      meta.textContent = `${row.wins} ${row.wins === 1 ? 'win' : 'wins'} · ${row.kos} KO · ${row.parries} ${row.parries === 1 ? 'parry' : 'parries'}${row.bestSurvival > 0 ? ` · ${row.bestSurvival} survival` : ''}`
       card.append(head, meta)
       grid.append(card)
     }
     dossierPanel.replaceChildren(summary, grid)
-    const favNote = dossier.favoriteFighter ? `Pinakamadalas: ${dossier.favoriteFighter} · ` : ''
-    showMessage('Talaan ng Mandirigma', `${favNote}${dossier.arcadeClears} kabuuang kampeonato sa Landas ng Kampeon`, [
-      ['Bumalik sa Menu', openMenu],
+    const favNote = dossier.favoriteFighter ? `Most played: ${dossier.favoriteFighter} · ` : ''
+    showMessage('Fighter Records', `${favNote}${dossier.arcadeClears} total Arcade ${dossier.arcadeClears === 1 ? 'clear' : 'clears'}`, [
+      ['Back to Menu', openMenu],
     ])
   } else if (screen === 'home') {
     const dossier = buildCareerDossier(careerRecord, arcadeRecord, trialProgress)
