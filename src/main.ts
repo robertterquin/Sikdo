@@ -1739,21 +1739,21 @@ function showScreen(next: Screen, focus = true) {
   } else if (screen === 'home') {
     const dossier = buildCareerDossier(careerRecord, arcadeRecord, trialProgress)
     const arcadeHint = arcadeRecord.clears > 0 || arcadeRecord.bestStreak > 0
-      ? `5 tanghalan · Pinakamahaba ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} kampeonato`
-      : '5 tanghalan mula Lumang Pantalan hanggang Plasa ng Bayan'
+      ? `5-arena gauntlet · Best streak ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`
+      : 'Battle through all 5 Philippine arenas in sequence'
     const survivalHint = careerRecord.bestSurvivalStreak > 0
-      ? `Tuloy-tuloy · Pinakamahaba ${careerRecord.bestSurvivalStreak}${careerRecord.bestSurvivalFighter ? ' (' + careerRecord.bestSurvivalFighter + ')' : ''}`
-      : 'Tuloy-tuloy na laban · +28 HP bawat panalo'
-    const dossierHint = `${dossier.rankTitle} · ${dossier.totalWins} panalo · ${dossier.trialsCompleted}/${dossier.trialsTotal} trials`
-    showMessage('Pumili ng Laban', '', [
-      ['Landas ng Kampeon', () => chooseFighter('arcade'), arcadeHint],
-      ['Walang Humpay', () => chooseFighter('survival'), survivalHint],
-      ['Mabilisang Laban', () => chooseFighter('match'), `Katunggali: ${difficultyLabels[cpuDifficulty]} CPU · pumili ng tanghalan`],
-      ['Harapan (2P)', () => chooseFighter('versus'), 'Dalawang manlalaro · 1 keyboard o 2 controller'],
-      ['Labang Online', () => openOnlineLobby(), 'Pribadong silid · direktang P2P rollback'],
-      ['Pagsasanay', () => chooseFighter('practice'), 'Sanayin ang galaw, combo, at Alingawngaw'],
-      ['Talaan ng Mandirigma', () => showScreen('dossier'), dossierHint],
-      ['Bumalik sa Simula', openTitle],
+      ? `Endless bouts · HP carries over · Best ${careerRecord.bestSurvivalStreak}${careerRecord.bestSurvivalFighter ? ' (' + careerRecord.bestSurvivalFighter + ')' : ''}`
+      : 'Endless gauntlet · carry HP forward with +28 HP per win'
+    const dossierHint = `${dossier.rankTitle} · ${dossier.totalWins} ${dossier.totalWins === 1 ? 'win' : 'wins'} · ${dossier.trialsCompleted}/${dossier.trialsTotal} trials`
+    showMessage('Choose a Mode', '', [
+      ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint],
+      ['Survival', () => chooseFighter('survival'), survivalHint],
+      ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`],
+      ['Local 2P Versus', () => chooseFighter('versus'), '2 players · Shared keyboard or 2 controllers'],
+      ['Online Duel', () => openOnlineLobby(), 'Private room code · direct P2P rollback'],
+      ['Practice', () => chooseFighter('practice'), 'Train moves, combos, and Alingawngaw'],
+      ['Fighter Records', () => showScreen('dossier'), dossierHint],
+      ['Title Screen', openTitle],
     ])
   } else if (screen === 'select') {
     delete view.dataset.onlineLocked
@@ -1775,17 +1775,17 @@ function showScreen(next: Screen, focus = true) {
       refreshOnlineSelectTiles()
     } else {
       const selectDetail = selection === 'arcade'
-        ? '5 tanghalan · Lumang Pantalan hanggang Plasa ng Bayan'
+        ? '5-arena gauntlet · Lumang Pantalan to Plasa ng Bayan'
         : selection === 'survival'
-          ? 'Walang humpay · dala ang natirang HP (+28 HP bawat panalo)'
+          ? 'Endless gauntlet · remaining HP carries over (+28 HP per win)'
           : selection === 'versus'
           ? (choosingOpponent
-            ? `P1: ${selected} · P2: Arrows + , . / ' ; o Controller 2`
-            : 'P1 muna · susunod ang P2')
+            ? `P1 locked ${selected} · P2 uses Arrows + , . / ' ; or Controller 2`
+            : 'Player 1 picks first · Player 2 picks next')
           : ''
       const heading = selection === 'versus'
-        ? (choosingOpponent ? 'Manlalaro 2 — Pumili' : 'Manlalaro 1 — Pumili')
-        : (choosingOpponent ? 'Pumili ng Katunggali' : 'Pumili ng Mandirigma')
+        ? (choosingOpponent ? 'Player 2 — Choose Fighter' : 'Player 1 — Choose Fighter')
+        : (choosingOpponent ? 'Choose Opponent' : 'Choose Your Fighter')
       showMessage(heading, selectDetail)
     }
   } else if (screen === 'faceoff') {
@@ -1803,12 +1803,12 @@ function showScreen(next: Screen, focus = true) {
     }))
     showMessage(
       selected + ' vs ' + round.opponent.name,
-      survival ? `Walang Humpay · Laban ${survival.bout} · ${survival.carryHealth} HP · ${difficultyLabels[survival.difficulty]} CPU` : 'Pumipili ng tanghalan…',
+      survival ? `Survival Bout ${survival.bout} · ${survival.carryHealth} HP · ${difficultyLabels[survival.difficulty]} CPU` : 'Picking arena…',
       arcade
-        ? [['Simulan ang Laban', startMatch], ['Palitan ang Mandirigma', () => chooseFighter('arcade')]]
+        ? [['Begin Bout', startMatch], ['Change Fighter', () => chooseFighter('arcade')]]
         : survival
-          ? [['Simulan ang Laban', startMatch], ['Palitan ang Mandirigma', () => chooseFighter('survival')]]
-          : [['Simulan ang Laban', startMatch], ['Palitan ang Katunggali', chooseOpponent]],
+          ? [['Begin Bout', startMatch], ['Change Fighter', () => chooseFighter('survival')]]
+          : [['Begin Duel', startMatch], ['Change Rival', chooseOpponent]],
     )
     showPickedStage()
   } else if (screen === 'practice') {
@@ -1824,19 +1824,19 @@ function showScreen(next: Screen, focus = true) {
       reversal: 'Dummy blocks pressure and jabs on frame 1 — practice frame traps.',
       repeat: round.opponent.name + ' repeats ' + fighters[round.opponent.name].moves[move].name + '.',
     }
-    showMessage(mode === 'guided' ? 'Pagsasanay · Alingawngaw' : 'Malayang Pagsasanay', descriptions[mode], [
-      [mode === 'guided' ? 'Simulan ang Drill' : 'Simulan ang Pagsasanay', () => showScreen('playing')],
-      ['Paano Lumaban', () => openGuide('practice')],
-      ['Practice setup', openSettings],
-      ['Palitan ang Mandirigma', () => chooseFighter('practice')],
+    showMessage(mode === 'guided' ? 'Practice · Alingawngaw' : 'Free Practice', descriptions[mode], [
+      [mode === 'guided' ? 'Start Drill' : 'Start Practice', () => showScreen('playing')],
+      ['How to Play', () => openGuide('practice')],
+      ['Practice Setup', openSettings],
+      ['Change Fighter', () => chooseFighter('practice')],
     ])
   } else if (screen === 'countdown') {
     const isFinalArcadeBout = Boolean(arcade && currentArcadeBout(arcade).final)
     const callout = formatRoundCallout(match!.roundNumber, isDecisiveRound(match, isFinalArcadeBout))
     showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), `${callout.title} · ${callout.subtitle}`)
   } else if (screen === 'paused') {
-    showMessage(online ? 'Online menu' : 'Paused', online ? 'Match remains live while connected.' : '', [
-      ['Resume', () => showScreen(pausedFrom)], ['Move list', openMoveList], ['Paano Lumaban', () => openGuide('paused')], ['Settings', openSettings], goHome,
+    showMessage(online ? 'Online Menu' : 'Paused', online ? 'Match remains live while connected.' : '', [
+      ['Resume', () => showScreen(pausedFrom)], ['Move List', openMoveList], ['How to Play', () => openGuide('paused')], ['Settings', openSettings], goHome,
     ])
   } else {
     const result = round.result!
@@ -3012,7 +3012,7 @@ function setCpuDifficulty(next: Difficulty, persist = true) {
   }
   if (screen === 'home') {
     const quickMatchHint = actions.querySelectorAll('button span')[1]
-    if (quickMatchHint) quickMatchHint.textContent = `Katunggali: ${difficultyLabels[cpuDifficulty]} CPU · pumili ng tanghalan`
+    if (quickMatchHint) quickMatchHint.textContent = `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`
   }
 }
 
