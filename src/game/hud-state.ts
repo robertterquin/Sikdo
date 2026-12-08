@@ -28,17 +28,17 @@ const COMBO_LINGER_SECONDS = 1.25
 
 export const CALLOUT_LABELS: Record<CalloutKind, string> = {
   parry: 'SALAG!',
-  counter: 'GANTI!',
+  counter: 'COUNTER!',
   echo: 'ALINGAWNGAW!',
-  block: 'HARANG',
-  guardBreak: 'BASAG-DEPENSA!',
-  armor: 'BAKAL NA TINDIG',
+  block: 'BLOCKED',
+  guardBreak: 'GUARD BREAK!',
+  armor: 'IRON ARMOR',
   counterStance: 'BALIK-SIKDO!',
-  pull: 'HILA NG LAMBAT!',
-  echoGrant: '+ALINGAWNGAW',
+  pull: 'SNARED!',
+  echoGrant: '+ECHO',
   clash: 'PINGKIAN!',
   throwTech: 'KAWALA!',
-  wallBounce: 'SALPOK!',
+  wallBounce: 'WALL SLAM!',
 }
 
 export const CALLOUT_DURATIONS: Record<CalloutKind, number> = {

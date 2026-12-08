@@ -87,5 +87,12 @@ describe('combat HUD state', () => {
     expect(callout.label).toBe('ALINGAWNGAW!')
     resetCalloutState(callout)
     expect(callout.kind).toBeNull()
+
+    // Mechanical callouts read cleanly in English
+    triggerCallout(callout, 'guardBreak')
+    expect(callout.label).toBe('GUARD BREAK!')
+    resetCalloutState(callout)
+    triggerCallout(callout, 'counter')
+    expect(callout.label).toBe('COUNTER!')
   })
 })

@@ -19,15 +19,16 @@ describe('rival banter, victory quotes, and komiks round callouts', () => {
     }
   })
 
-  it('formats standard and decisive round-start Filipino komiks callouts', () => {
+  it('formats English round numbers with HULING LABAN on decisive rounds', () => {
     const r1 = formatRoundCallout(1, false)
-    expect(r1.title).toBe('UNANG YUGTO')
-    expect(r1.subtitle).toContain('Handa')
+    expect(r1.title).toBe('ROUND 1')
+    expect(r1.subtitle).toContain('Ready')
 
     const r2 = formatRoundCallout(2, false)
-    expect(r2.title).toBe('IKALAWANG YUGTO')
+    expect(r2.title).toBe('ROUND 2')
 
     const final = formatRoundCallout(3, true)
     expect(final.title).toBe('HULING LABAN')
+    expect(final.subtitle).toContain('Final round')
   })
 })

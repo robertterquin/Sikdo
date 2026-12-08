@@ -100,17 +100,11 @@ export function getVictoryQuote(winner: FighterName): string {
   return victoryQuotes[winner]
 }
 
-/** Formats crisp Filipino komiks round-start callouts for countdown & fight start. */
+/** Formats round-start callouts: crisp English round numbers with iconic HULING LABAN on match point. */
 export function formatRoundCallout(roundNumber: number, decisive: boolean): { title: string; subtitle: string } {
-  const title = decisive
-    ? 'HULING LABAN'
-    : roundNumber === 1
-      ? 'UNANG YUGTO'
-      : roundNumber === 2
-        ? 'IKALAWANG YUGTO'
-        : `YUGTO ${roundNumber}`
+  const title = decisive ? 'HULING LABAN' : `ROUND ${roundNumber}`
   return {
     title,
-    subtitle: decisive ? 'Handa… itaya ang lahat!' : 'Handa… basahin ang galaw.',
+    subtitle: decisive ? 'Final round — give everything!' : 'Ready… read the strike.',
   }
 }
