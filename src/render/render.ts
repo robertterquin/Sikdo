@@ -287,26 +287,48 @@ const dispatchShape = new Path2D('M-30 6 Q-5 -13 22 -3 L12 5 Q-5 12 -26 10 L-12 
 const surgeShape = new Path2D('M-32 12 Q-17 7 -11 -7 L-3 -3 Q5 -15 18 -12 L29 4 Q13 13 -32 12Z')
 const netShape = new Path2D('M-28 0 Q-12 -15 14 -12 L28 -3 Q18 14 -12 13 Q-24 10 -28 0Z')
 
-function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, reduced: boolean) {
+function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, stage: StageId, reduced: boolean) {
   const { x, facing, profile } = projectile
   const low = projectile.move.guard === 'low'
   const isNet = projectile.move.name === 'Hila ng Lambat'
+
+  // Ground shadow directly beneath the flying projectile so it reads inside the 3D arena space
+  const [sr, sg, sb] = stageLightingProfiles[stage].shadowRgb
+  const shadowSprite = softShadowSprite(`s:${sr},${sg},${sb}`, sr, sg, sb)
+  if (shadowSprite) {
+    const heightFactor = Math.max(.35, 1 - profile.altitude / 170)
+    const rx = profile.width * (.68 + (1 - heightFactor) * .28)
+    const ry = Math.max(4, 9.5 * heightFactor)
+    ctx.save()
+    ctx.globalAlpha = (low ? .46 : .30) * heightFactor
+    ctx.drawImage(shadowSprite, x - rx, arena.floor + 1 - ry, rx * 2, ry * 2)
+    ctx.restore()
+  }
+
   ctx.save()
   ctx.translate(x, arena.floor - profile.altitude)
   ctx.scale(facing, 1)
-  ctx.fillStyle = isNet ? '#4d7f73c8' : low ? '#bf744b' : '#649cad'
-  ctx.strokeStyle = isNet ? '#e5d0a3' : low ? '#ffcf99' : '#cef3f4'
-  ctx.lineWidth = 2
   const shape = isNet ? netShape : low ? surgeShape : dispatchShape
+  // Bold dark komiks ink outer silhouette before colored fill and bright inner rim
+  ctx.strokeStyle = ink
+  ctx.lineWidth = 4.8
+  ctx.lineJoin = 'round'
+  ctx.stroke(shape)
+  ctx.fillStyle = isNet ? '#4d7f73d8' : low ? '#bf744b' : '#649cad'
   ctx.fill(shape)
+  ctx.strokeStyle = isNet ? '#e5d0a3' : low ? '#ffcf99' : '#cef3f4'
+  ctx.lineWidth = 1.8
   ctx.stroke(shape)
   if (isNet) {
+    line(ctx, [[-16, -8], [10, 9]], ink, 2.8)
+    line(ctx, [[-14, 9], [14, -9]], ink, 2.8)
     line(ctx, [[-16, -8], [10, 9]], '#e5d0a3', 1.4)
     line(ctx, [[-14, 9], [14, -9]], '#e5d0a3', 1.4)
     line(ctx, [[-2, -12], [2, 12]], '#e5d0a3', 1.3)
   } else if (!reduced) {
     const streak = low ? '#e1a575be' : '#a9e8eacf'
-    line(ctx, [[-40, 9], [-25, 5], [-7, 2]], streak, 2.5)
+    line(ctx, [[-40, 9], [-25, 5], [-7, 2]], ink, 4.2)
+    line(ctx, [[-40, 9], [-25, 5], [-7, 2]], streak, 2.2)
     line(ctx, [[-53, low ? 15 : -3], [-34, low ? 15 : -5]], streak, 1.5)
   }
   ctx.restore()
@@ -714,7 +736,7 @@ function drawCombatants(
     effects(ctx, fighter, options.reduced)
   }
   for (const { fighter } of roster) {
-    if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.reduced)
+    if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.stage, options.reduced)
   }
   if (round.clash) {
     const { x, y, ticks } = round.clash
