@@ -624,21 +624,6 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, tipX, y, progress)
     }
   }
-  if (!reduced && cast?.move.trajectory === 'antiAir' && phase === 'active') {
-    const arc = cast.move.reach * fighter.facing
-    ctx.save()
-    ctx.lineCap = 'round'
-    ctx.beginPath()
-    ctx.moveTo(front + arc * .2, arena.floor - 134)
-    ctx.quadraticCurveTo(front + arc, arena.floor - 176, front + arc * .45, arena.floor - 214)
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 6.2
-    ctx.stroke()
-    ctx.strokeStyle = fighters[fighter.name].color + 'e8'
-    ctx.lineWidth = 3.2
-    ctx.stroke()
-    ctx.restore()
-  }
   if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && phase === 'windup') {
     const height = arena.floor - cast.move.projectile.altitude
     const castColor = fighter.name === 'Lira' ? '#f2d9a4' : fighter.name === 'Kiko' ? '#9fdac4' : '#efb57b'
@@ -1014,6 +999,9 @@ function drawCombatants(
       options.motion?.progress ?? 1, options.reduced, timeSeconds, round.hitstop, phaseOffset,
       slot, dtSeconds, options.stage, alternatePalette,
     )
+  }
+  // Render weapon slashes and painted skill/impact VFX cleanly above both combatants
+  for (const { fighter } of roster) {
     drawStrikeArc(ctx, fighter, duelFighterScale, options.motion?.progress ?? 1, options.reduced)
     effects(ctx, fighter, options.reduced)
   }
