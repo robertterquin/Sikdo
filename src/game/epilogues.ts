@@ -1,0 +1,244 @@
+import type { FighterName } from './moves'
+import type { StageId } from './stages'
+
+export type EpiloguePanel = {
+  heading: string
+  caption: string
+  quote?: string
+}
+
+export type FighterEpilogue = {
+  fighter: FighterName
+  issueNumber: string
+  title: string
+  subtitle: string
+  homeStage: StageId
+  panels: readonly [EpiloguePanel, EpiloguePanel, EpiloguePanel]
+}
+
+export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
+  Lira: {
+    fighter: 'Lira',
+    issueNumber: '01',
+    title: 'Liham sa Bukang-Liwayway',
+    subtitle: 'A Letter at Dawn',
+    homeStage: 'harbor',
+    panels: [
+      {
+        heading: 'I · Beyond the Pier',
+        caption: 'Rain fades over the lanterns as Lira tucks her worn rattan stick beneath her sash, the final rival bowing in respect.',
+      },
+      {
+        heading: 'II · The Unbroken Route',
+        caption: 'Before sunrise touches the bay, the sealed dispatch reaches the island council—not a single wax seal smudged by the storm.',
+      },
+      {
+        heading: 'III · Ahead of the Wind',
+        caption: 'Already another pouch waits at the dock. Lira grins, leaps the pier wall, and vanishes into the morning mist.',
+        quote: '“Walang bagyong makakapigil sa balitang kailangang makarating.”',
+      },
+    ],
+  },
+  Dangal: {
+    fighter: 'Dangal',
+    issueNumber: '02',
+    title: 'Haligi ng Pantalan',
+    subtitle: 'Pillar of the Old Pier',
+    homeStage: 'harbor',
+    panels: [
+      {
+        heading: 'I · Quiet After the Squall',
+        caption: 'Not once did Dangal surrender his footing across all five arenas. Even the fiercest challengers broke against his guard.',
+      },
+      {
+        heading: 'II · The Lantern Watch',
+        caption: 'By dusk he returns to Lumang Pantalan, setting his ironwood baston beside the mooring posts as fishing boats glide safely home.',
+      },
+      {
+        heading: 'III · A Steadfast Oath',
+        caption: 'Young dockhands gather to learn the patience of his stance—knowing the harbor sleeps safely beneath his shadow.',
+        quote: '“Hangga’t nakatayo ako sa daungan, ligtas ang bawat uuwi.”',
+      },
+    ],
+  },
+  Sela: {
+    fighter: 'Sela',
+    issueNumber: '03',
+    title: 'Bagong Layag sa Dalampasigan',
+    subtitle: 'New Sails on the Shore',
+    homeStage: 'harbor',
+    panels: [
+      {
+        heading: 'I · Grain and Resolve',
+        caption: 'Sawdust still clings to Sela’s sleeves as the crowd cheers—her heavy mallet turning every frantic rush into splintered momentum.',
+      },
+      {
+        heading: 'II · The Boatyard’s Pride',
+        caption: 'Back at the shoreline shed, she carves the final prow of a swift outrigger bangka, fitting every rib with the calm precision of a master.',
+      },
+      {
+        heading: 'III · Built for Rough Seas',
+        caption: 'At high tide the new vessel slips into the waves, carrying her mark across every island cove.',
+        quote: '“Ang tibay ng bangka ay nasusukat sa gitna ng malalakas na alon.”',
+      },
+    ],
+  },
+  Simo: {
+    fighter: 'Simo',
+    issueNumber: '04',
+    title: 'Bigat ng Balikat',
+    subtitle: 'Weight of the Shoulders',
+    homeStage: 'mill',
+    panels: [
+      {
+        heading: 'I · Unmoved by the Storm',
+        caption: 'Across five towns, faster blades and flashier footwork fell short the moment Simo closed the gap and planted his heels.',
+      },
+      {
+        heading: 'II · Dawn at the Mill',
+        caption: 'He declines the winner’s purse for a sack of milled rice instead, hoisting it onto his shoulder for the families along the courtyard.',
+      },
+      {
+        heading: 'III · Honest Strength',
+        caption: 'Neighbors laugh as the toughest grappler in the archipelago sweeps the mill steps before the first cart rolls in.',
+        quote: '“Hindi pang-yabang ang lakas—pang-alalay ito sa kapwa.”',
+      },
+    ],
+  },
+  Ines: {
+    fighter: 'Ines',
+    issueNumber: '05',
+    title: 'Huling Kumpas ng Pista',
+    subtitle: 'The Fiesta’s Final Cadence',
+    homeStage: 'plaza',
+    panels: [
+      {
+        heading: 'I · Rhythm Unbroken',
+        caption: 'Buntings sway above Plasa ng Bayan as Ines spins her twin sticks—every parry and counter landing right on the downbeat.',
+      },
+      {
+        heading: 'II · The Town’s Heartbeat',
+        caption: 'That evening, lantern parades wind through the square with Ines at the front, her drumroll echoing off the old stone belltower.',
+      },
+      {
+        heading: 'III · Music in Every Step',
+        caption: 'Children tap wooden sticks along the curbs, learning that discipline and joy beat to the very same pulse.',
+        quote: '“Kapag sabay ang tibok ng bayan, walang makakatalo sa ating ritmo.”',
+      },
+    ],
+  },
+  Belen: {
+    fighter: 'Belen',
+    issueNumber: '06',
+    title: 'Baga ng Palihan',
+    subtitle: 'Embers of the Forge',
+    homeStage: 'mill',
+    panels: [
+      {
+        heading: 'I · Tempered in Battle',
+        caption: 'Sparks seemed to follow every swing of Belen’s hammer, shattering rigid guards and turning pressure into molten openings.',
+      },
+      {
+        heading: 'II · Back to the Anvil',
+        caption: 'With the tournament won, she rekindles her courtyard forge—repairing plowshares and bolos for farmers from sunrise to dusk.',
+      },
+      {
+        heading: 'III · Steel That Endures',
+        caption: 'Steam hisses from the quenching trough as Belen lifts a fresh blade, smiling at the reflection of the glowing coals.',
+        quote: '“Sa init ng apoy at bigat ng martilyo nabubuo ang tunay na tibay.”',
+      },
+    ],
+  },
+  Kiko: {
+    fighter: 'Kiko',
+    issueNumber: '07',
+    title: 'Huli sa Ilalim ng Buwan',
+    subtitle: 'Catch Beneath the Moon',
+    homeStage: 'market',
+    panels: [
+      {
+        heading: 'I · Turning the Tide',
+        caption: 'Rivals rushed headlong into Kiko’s net only to find themselves pulled off balance like driftwood caught in a riptide.',
+      },
+      {
+        heading: 'II · Lanterns of the Night Market',
+        caption: 'Before midnight, Kiko hauls gleaming baskets of silver fish into Pamilihan sa Gabi, sharing stories and warm broth with the stallkeepers.',
+      },
+      {
+        heading: 'III · Friend of the Current',
+        caption: 'He slings his paddle over one shoulder and nods toward the dark water—ready whenever the tide calls again.',
+        quote: '“Huwag kalabanin ang agos—basahin mo ito at ikaw ang mangunguna.”',
+      },
+    ],
+  },
+  Mina: {
+    fighter: 'Mina',
+    issueNumber: '08',
+    title: 'Sinulid ng Kapalaran',
+    subtitle: 'Threads of Destiny',
+    homeStage: 'terraces',
+    panels: [
+      {
+        heading: 'I · Reading the Weave',
+        caption: 'To onlookers it felt uncanny—Mina stepped inside every strike a heartbeat early, answering chaos with effortless symmetry.',
+      },
+      {
+        heading: 'II · Colors of the Highlands',
+        caption: 'Returning to the misty terraces, she sets a new pattern on her loom: ten bright threads intertwined in tribute to every fighter she faced.',
+      },
+      {
+        heading: 'III · Pattern Without End',
+        caption: 'As golden sunlight spills down the rice steps, the finished cloth flutters in the breeze—a silent chronicle of the tournament.',
+        quote: '“Bawat laban ay hibla—kapag pinagsama, mas nagiging matibay ang habi.”',
+      },
+    ],
+  },
+  Aris: {
+    fighter: 'Aris',
+    issueNumber: '09',
+    title: 'Ilaw sa Hatinggabi',
+    subtitle: 'Lantern at Midnight',
+    homeStage: 'market',
+    panels: [
+      {
+        heading: 'I · Order Restored',
+        caption: 'Not a single ambush caught Aris off guard. His lantern beam cut through every feint until the final challenger stood down.',
+      },
+      {
+        heading: 'II · The Quiet Patrol',
+        caption: 'With the trophy left at the watchhouse, Aris walks the winding alleys of Pamilihan sa Gabi, checking shutters and greeting late vendors.',
+      },
+      {
+        heading: 'III · Until First Light',
+        caption: 'He raises his brass lamp against the rain—steady, watchful, and always first to answer a cry in the dark.',
+        quote: '“Habang may liwanag sa aking parol, walang maiiwan sa dilim.”',
+      },
+    ],
+  },
+  Tala: {
+    fighter: 'Tala',
+    issueNumber: '10',
+    title: 'Lipad sa Ulap',
+    subtitle: 'Flight Above the Clouds',
+    homeStage: 'terraces',
+    panels: [
+      {
+        heading: 'I · Above the Fray',
+        caption: 'Down on the flagstones nobody could pin Tala’s shadow; her soaring strikes descended like highland squalls from clear skies.',
+      },
+      {
+        heading: 'II · Home Among the Ridges',
+        caption: 'She climbs back to Hagdan ng Palayan in a single breathless afternoon, greeting the terraced valleys where her footwork was born.',
+      },
+      {
+        heading: 'III · Horizon Calling',
+        caption: 'Perched on the highest stone ledge, Tala watches distant islands shimmer beyond the clouds—already dreaming of the next challenge.',
+        quote: '“Mula sa tuktok ng bundok, abot-tanaw na ang susunod na hamon.”',
+      },
+    ],
+  },
+}
+
+export function getFighterEpilogue(fighter: FighterName): FighterEpilogue {
+  return fighterEpilogues[fighter]
+}

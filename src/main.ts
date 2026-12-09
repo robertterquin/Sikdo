@@ -85,6 +85,7 @@ import {
   TRIALS_PER_FIGHTER,
 } from './game/trials'
 import { buildCareerDossier } from './game/dossier'
+import { getFighterEpilogue } from './game/epilogues'
 import { buildFighterCommandList, defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import {
   freePracticeInput,
@@ -184,6 +185,7 @@ const matchPing = get('match-ping')
 const onlinePanel = get('online-panel')
 const dossierPanel = get('dossier-panel')
 const guidePanel = get('guide-panel')
+const epiloguePanel = get('epilogue-panel')
 const onlineEntry = get('online-entry')
 const onlineCreateButton = get<HTMLButtonElement>('online-create')
 const onlineJoinForm = get<HTMLFormElement>('online-join-form')
@@ -286,7 +288,7 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   lastLingerText: '',
 }))
 
-type Screen = 'title' | 'home' | 'online' | 'dossier' | 'guide' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'replay' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
+type Screen = 'title' | 'home' | 'online' | 'dossier' | 'guide' | 'epilogue' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'replay' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
 type StagePick = { stage: StageId | null; revealedAt: number }
 type OnlineSession = {
@@ -1741,6 +1743,20 @@ function updateTensionAudio() {
 
 let cardEnterParity = false
 
+let epilogueFighter: FighterName = 'Lira'
+let epilogueReturn: 'dossier' | 'matchResult' = 'dossier'
+
+function openEpilogue(fighter: FighterName, from: 'dossier' | 'matchResult') {
+  epilogueFighter = fighter
+  epilogueReturn = from
+  void preloadStage(getFighterEpilogue(fighter).homeStage)
+  showScreen('epilogue')
+}
+
+function closeEpilogue() {
+  showScreen(epilogueReturn)
+}
+
 function showScreen(next: Screen, focus = true) {
   const changed = next !== screen
   screen = next
@@ -1751,7 +1767,7 @@ function showScreen(next: Screen, focus = true) {
     roundCard.classList.add(cardEnterParity ? 'card-enter-a' : 'card-enter-b')
   }
   const titleScreen = screen === 'title'
-  const preparing = screen === 'home' || screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'select' || screen === 'faceoff'
+  const preparing = screen === 'home' || screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'epilogue' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
   const inReplay = screen === 'replay'
   const inFight = screen === 'playing' || screen === 'countdown' || inReplay
@@ -1769,6 +1785,7 @@ function showScreen(next: Screen, focus = true) {
   onlinePanel.hidden = screen !== 'online'
   dossierPanel.hidden = screen !== 'dossier'
   guidePanel.hidden = screen !== 'guide'
+  epiloguePanel.hidden = screen !== 'epilogue'
   if (settings) {
     practiceCategory.hidden = !round.practice
     showSettingsCategory(round.practice ? practiceCategory : displayCategory)
@@ -1784,13 +1801,14 @@ function showScreen(next: Screen, focus = true) {
   }
   menuButton.hidden = (!inFight || inReplay) && !preparing
   get('game-menu-label').textContent = inFight ? 'Menu'
-    : screen === 'online' || screen === 'dossier' || screen === 'guide' ? 'Back'
+    : screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'epilogue' ? 'Back'
       : screen === 'select' ? (online ? 'Leave room' : 'Back')
         : screen === 'faceoff' ? 'Change fighter' : 'Settings'
   get('pause-key').hidden = !inFight
   overlay.hidden = screen === 'playing' || inReplay
   faceoffLines.hidden = screen !== 'faceoff'
   faceoffControls.hidden = screen !== 'faceoff'
+  if (screen !== 'epilogue') title.removeAttribute('lang')
   if (screen === 'faceoff') {
     detail.setAttribute('aria-live', 'polite')
     renderFaceoffControls()
@@ -1929,12 +1947,58 @@ function showScreen(next: Screen, focus = true) {
       meta.className = 'dossier-fighter-meta'
       meta.textContent = `${row.wins} ${row.wins === 1 ? 'win' : 'wins'} · ${row.kos} KO · ${row.parries} ${row.parries === 1 ? 'parry' : 'parries'}${row.bestSurvival > 0 ? ` · ${row.bestSurvival} survival` : ''}`
       card.append(head, meta)
+      if (row.arcadeCleared) {
+        const epBtn = document.createElement('button')
+        epBtn.type = 'button'
+        epBtn.className = 'dossier-epilogue-btn'
+        epBtn.textContent = 'Read Epilogue'
+        epBtn.addEventListener('click', () => openEpilogue(row.name, 'dossier'))
+        card.append(epBtn)
+      }
       grid.append(card)
     }
     dossierPanel.replaceChildren(summary, grid)
     const favNote = dossier.favoriteFighter ? `Most played: ${dossier.favoriteFighter} · ` : ''
     showMessage('Fighter Records', `${favNote}${dossier.arcadeClears} total Arcade ${dossier.arcadeClears === 1 ? 'clear' : 'clears'}`, [
       ['Back to Menu', openMenu],
+    ])
+  } else if (screen === 'epilogue') {
+    const ep = getFighterEpilogue(epilogueFighter)
+    const metaBar = document.createElement('div')
+    metaBar.className = 'epilogue-meta'
+    const stamp = document.createElement('span')
+    stamp.className = 'komiks-stamp'
+    stamp.textContent = `ISSUE #${ep.issueNumber} · ${ep.fighter.toUpperCase()} EPILOGUE`
+    const stageTag = document.createElement('span')
+    stageTag.className = 'epilogue-stage-tag'
+    stageTag.lang = 'fil'
+    stageTag.textContent = stageNames[ep.homeStage]
+    metaBar.append(stamp, stageTag)
+
+    const strip = document.createElement('div')
+    strip.className = 'epilogue-strip'
+    for (const panel of ep.panels) {
+      const card = document.createElement('article')
+      card.className = 'epilogue-card'
+      const h3 = document.createElement('h3')
+      h3.textContent = panel.heading
+      const p = document.createElement('p')
+      p.textContent = panel.caption
+      card.append(h3, p)
+      if (panel.quote) {
+        const q = document.createElement('blockquote')
+        q.className = 'epilogue-quote'
+        q.lang = 'fil'
+        q.textContent = panel.quote
+        card.append(q)
+      }
+      strip.append(card)
+    }
+    epiloguePanel.replaceChildren(metaBar, strip)
+    title.lang = 'fil'
+    showMessage(ep.title, `${ep.subtitle} — ${fighters[ep.fighter].role}`, [
+      [epilogueReturn === 'matchResult' ? 'Back to Results' : 'Back to Records', closeEpilogue],
+      ['Main Menu', openMenu],
     ])
   } else if (screen === 'home') {
     const dossier = buildCareerDossier(careerRecord, arcadeRecord, trialProgress)
@@ -2137,7 +2201,7 @@ function showScreen(next: Screen, focus = true) {
           showMessage(
             'Arcade Cleared!',
             `${player} conquered all ${arcade.bouts.length} Philippine arenas · ${runNote} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`,
-            [['New Arcade Run', () => setFighter(player)], ...replayAction, ['Change Fighter', () => chooseFighter('arcade')], goHome],
+            [['Read Epilogue', () => openEpilogue(player, 'matchResult')], ['New Arcade Run', () => setFighter(player)], ...replayAction, ['Change Fighter', () => chooseFighter('arcade')], goHome],
           )
         } else if (winner === player) {
           showMessage(
@@ -2190,6 +2254,7 @@ function liveGridColumns(element: Element): number {
 function handleMenuBack() {
   if (screen === 'settings') closeSettings()
   else if (screen === 'replay') exitReplay()
+  else if (screen === 'epilogue') closeEpilogue()
   else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
   else if (screen === 'guide') closeGuide()
   else if (screen === 'online' || screen === 'dossier') openMenu()
@@ -2368,6 +2433,7 @@ for (const category of categories) {
 menuButton.addEventListener('click', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause()
   else if (screen === 'guide') closeGuide()
+  else if (screen === 'epilogue') closeEpilogue()
   else if (screen === 'online' || screen === 'dossier') openMenu()
   else if (screen === 'select') backFromSelection()
   else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
@@ -3086,10 +3152,11 @@ function frame(now: number) {
     setTitleStage(stageIds[nextIndex], now)
   }
   const stage = replayPlayback ? replayPlayback.replay.stage
-    : worldBackdrop ? titleStage
-      : scene === 'select' ? selectStage
-        : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
-          : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
+    : scene === 'epilogue' ? getFighterEpilogue(epilogueFighter).homeStage
+      : worldBackdrop ? titleStage
+        : scene === 'select' ? selectStage
+          : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
+            : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
   const previousStage = worldBackdrop ? titlePreviousStage
     : scene === 'select' ? selectPreviousStage
       : DEFAULT_STAGE
@@ -3121,8 +3188,8 @@ function frame(now: number) {
     motion: (screen === 'playing' || screen === 'replay') && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
       : undefined,
-    scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' || scene === 'guide' ? 'home' : scene) : 'duel',
-    featured: scene === 'select' ? preview : match?.winner ?? round.result?.winner,
+    scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide' || scene === 'epilogue' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' || scene === 'guide' ? 'home' : scene === 'epilogue' ? 'select' : scene) : 'duel',
+    featured: scene === 'select' ? preview : scene === 'epilogue' ? epilogueFighter : match?.winner ?? round.result?.winner,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)

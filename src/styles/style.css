@@ -84,8 +84,8 @@ kbd {
   contain: strict;
   transform: translateZ(0);
 }
-:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"], [data-screen="guide"]) .stage canvas { object-fit: cover; }
-#game-view:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"], [data-screen="guide"]) {
+:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"], [data-screen="guide"], [data-screen="epilogue"]) .stage canvas { object-fit: cover; }
+#game-view:is([data-screen="title"], [data-screen="home"], [data-screen="online"], [data-screen="dossier"], [data-screen="guide"], [data-screen="epilogue"]) {
   --frame: 100vw;
   --frame-top: 0px;
 }
@@ -995,15 +995,77 @@ kbd {
 }
 [data-screen="home"] .round-card { width: min(100%, 620px); }
 [data-screen="dossier"] .round-overlay,
-[data-screen="guide"] .round-overlay {
+[data-screen="guide"] .round-overlay,
+[data-screen="epilogue"] .round-overlay {
   padding-block: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-3)) var(--space-6);
 }
 [data-screen="dossier"] .round-actions,
-[data-screen="guide"] .round-actions {
+[data-screen="guide"] .round-actions,
+[data-screen="epilogue"] .round-actions {
   margin-top: var(--space-4);
 }
 [data-screen="dossier"] .round-card,
 [data-screen="guide"] .round-card { width: min(100%, 760px); }
+[data-screen="epilogue"] .round-card { width: min(100%, 840px); }
+.epilogue-panel {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.epilogue-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.epilogue-stage-tag {
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.epilogue-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .epilogue-strip { grid-template-columns: 1fr; }
+}
+.epilogue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 2px solid var(--gold);
+  background: #0c1b21ee;
+  box-shadow: 4px 4px 0 var(--ink-deep);
+}
+.epilogue-card h3 {
+  margin: 0;
+  color: var(--gold);
+  font: 900 .86rem/1.15 var(--display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.epilogue-card p {
+  margin: 0;
+  color: var(--paper);
+  font-size: .84rem;
+  line-height: 1.48;
+}
+.epilogue-quote {
+  margin: auto 0 0;
+  padding: 7px 10px;
+  border-left: 3px solid var(--gold);
+  background: rgba(8, 20, 25, .75);
+  color: #fff4da;
+  font-size: .8rem;
+  font-style: italic;
+  line-height: 1.38;
+}
 .guide-panel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1116,6 +1178,22 @@ kbd {
   color: var(--muted);
   font-size: .76rem;
   font-variant-numeric: tabular-nums;
+}
+.dossier-epilogue-btn {
+  margin-top: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--gold);
+  background: rgba(235, 191, 95, .14);
+  color: var(--gold);
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.dossier-epilogue-btn:hover {
+  background: var(--gold);
+  color: var(--ink);
 }
 .difficulty-picker {
   display: flex;
