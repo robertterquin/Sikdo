@@ -38,7 +38,7 @@ describe('archetype CPU AI & difficulty scaling', () => {
     expect(chained).toBeGreaterThan(20)
   })
 
-  it('breaks turtling guards with archetype tools (Simo Karga throw vs Dangal overhead)', () => {
+  it('answers standing and crouching guards with appropriate grounded moves', () => {
     const simoRound = createRound('Lira', false, 'Simo')
     simoRound.player.x = 460
     simoRound.opponent.x = 530
@@ -54,12 +54,41 @@ describe('archetype CPU AI & difficulty scaling', () => {
     dangalRound.player.x = 440
     dangalRound.opponent.x = 560
     dangalRound.player.guarding = true
+    let dangalSweep = false
     let dangalOverhead = false
     for (let tick = 0; tick < 60; tick++) {
       dangalRound.elapsed = tick
+      dangalRound.player.crouching = false
+      const standingAnswer = computeCpuInput(dangalRound, 'fierce')
+      if (standingAnswer.attack === 'light' && standingAnswer.crouch) dangalSweep = true
+      expect(standingAnswer.attack).not.toBe('heavy')
+      dangalRound.player.crouching = true
       if (computeCpuInput(dangalRound, 'fierce').attack === 'heavy') dangalOverhead = true
     }
+    expect(dangalSweep).toBe(true)
     expect(dangalOverhead).toBe(true)
+  })
+
+  it.each(['Lira', 'Kiko', 'Mina'] as const)('lets %s jump in against a persistent crouch-block', name => {
+    const round = createRound('Dangal', false, name)
+    const crouchBlock = { ...idleInput, crouch: true, guard: true }
+    let usedAirAttack = false
+    for (let tick = 0; tick < 600 && round.player.health === 100; tick++) {
+      stepRound(round, crouchBlock, computeCpuInput(round, 'normal'))
+      if (round.opponent.attack?.move === fighters[name].moves.air) usedAirAttack = true
+    }
+    expect(usedAirAttack).toBe(true)
+    expect(round.player.health).toBeLessThan(100)
+  })
+
+  it.each([false, true])('lets Aris finish a rival left at 1 HP by guard-break chip (crouch: %s)', crouch => {
+    const round = createRound('Dangal', false, 'Aris')
+    round.player.health = 1
+    const block = { ...idleInput, crouch, guard: true }
+    for (let tick = 0; tick < 600 && !round.result; tick++) {
+      stepRound(round, block, computeCpuInput(round, 'normal'))
+    }
+    expect(round.result).toEqual({ winner: 'Aris', reason: 'knockout' })
   })
 
   it('defends incoming attacks far more reliably on fierce than on easy', () => {

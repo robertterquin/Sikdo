@@ -4,6 +4,7 @@ import {
   attackPhase,
   hurtbox,
   idleInput,
+  projectedAirLift,
   strikeZone,
   type Direction,
   type Fighter,
@@ -75,6 +76,8 @@ const difficultyConfigs: Record<Difficulty, DifficultyConfig> = {
     echoRate: .80,
   },
 }
+
+const guardAnswers: readonly MoveId[] = ['low', 'heavy', 'special', 'ability']
 
 type Archetype = {
   /** Preferred combat spacing band (min..max center-to-center distance). */
@@ -283,6 +286,17 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
 
   if (cpu.stun > 1) return idleInput
 
+  if (cpu.lift > 0 && !cpu.attack) {
+    const move = data.moves.air
+    const contactLift = projectedAirLift(cpu.lift, cpu.velocity, move.startup)
+    const target = hurtbox(player)
+    const hitZone = strikeZone(cpu.name, cpu.x, { move, x: cpu.x, facing: toward }, contactLift)
+    const canHit = cpu.velocity <= 0 && contactLift > 0 && distance <= moveReach(cpu, player, move)
+      && hitZone.y < target.y + target.height && hitZone.y + hitZone.height > target.y
+    const bodyGap = (data.width + fighters[player.name].width) / 2
+    return { ...idleInput, move: distance > bodyGap + 12 ? toward : 0, attack: canHit ? 'heavy' : null }
+  }
+
   // 3. Smart Alingawngaw (Echo) trigger when the player steps into the recorded strike zone.
   const saved = cpu.latestStrike
   if (cpu.charge && saved && !cpu.echo && round.elapsed % 10 === 0) {
@@ -335,11 +349,19 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   // 7. Attack cadence & guard-breaking mixups inside fighting range.
   const readyBeat = round.elapsed % config.attackInterval === Math.floor(roll(bucket * 13) * 7)
   if (readyBeat && player.lift < 42) {
-    // Crack turtling players with the fighter's signature guard-breaker (throw / overhead / low).
+    // Test the guard height before favoring the archetype's usual answer.
     if (player.guarding) {
-      const breaker = data.moves[style.guardBreaker]
-      if (distance <= moveReach(cpu, player, breaker) + 10) {
-        return inputForMove(style.guardBreaker, toward)
+      const guardAnswer = player.crouching ? 'overhead' : 'low'
+      const beatsGuard = (id: MoveId) => {
+        const move = data.moves[id]
+        return (move.throwDistance || move.guard === guardAnswer || (move.guardBreak && player.health > 1))
+          && distance < moveReach(cpu, player, move)
+      }
+      const breaker = beatsGuard(style.guardBreaker) ? style.guardBreaker : guardAnswers.find(beatsGuard)
+      if (breaker) return inputForMove(breaker, toward)
+      if (player.crouching && !cpu.attack && !cpu.dash && cpu.lift === 0
+        && distance <= moveReach(cpu, player, data.moves.air) + 48) {
+        return { ...idleInput, move: toward, jump: true }
       }
     }
 

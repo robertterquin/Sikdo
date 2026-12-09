@@ -168,13 +168,17 @@ function vaultLiftAt(move: Move, age: number): number {
   return Math.round(move.vault.lift * Math.sin(Math.PI * (age / span)))
 }
 
+export function projectedAirLift(lift: number, velocity: number, ticks: number): number {
+  return Math.max(0, lift + velocity * ticks - GRAVITY * ticks * (ticks - 1) / 2)
+}
+
 export function echoLift(fighter: Fighter): number {
   const echo = fighter.echo
   if (!echo) return 0
   if (!echo.airborne) return vaultLiftAt(echo.move, echo.age)
   const { lift, velocity } = echo.airborne
   const ticks = Math.max(0, echo.age + 1)
-  return Math.max(0, lift + velocity * ticks - GRAVITY * ticks * (ticks - 1) / 2)
+  return projectedAirLift(lift, velocity, ticks)
 }
 
 export function strikeZone(name: FighterName, x: number, strike: Strike, lift = 0): Rect {
