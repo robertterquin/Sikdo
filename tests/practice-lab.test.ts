@@ -2,10 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters } from '../src/game/moves'
 import {
+  createDummyRecorder,
   formatInputToken,
   freePracticeInput,
+  MAX_DUMMY_RECORD_TICKS,
   pushInputTape,
+  recordDummyTick,
+  sampleDummyPlayback,
   samplePracticeFrameData,
+  startDummyRecord,
+  stopDummyRecord,
+  toggleDummyPlayback,
   type FrameDataReadout,
   type InputTapeEntry,
 } from '../src/game/practice'
@@ -81,5 +88,50 @@ describe('Practice mode training lab — frame data & input tape', () => {
     expect(freePracticeInput(round, 'reversal', 'heavy').attack).toBe('light')
     round.opponent.stun = 5
     expect(freePracticeInput(round, 'reversal', 'heavy').guard).toBe(true)
+  })
+
+  it('records and loops custom dummy input sequences with max-length cap', () => {
+    let rec = createDummyRecorder()
+    expect(sampleDummyPlayback(rec)).toEqual(idleInput)
+    expect(toggleDummyPlayback(rec).mode).toBe('idle')
+
+    rec = startDummyRecord()
+    const seq = [
+      { ...idleInput, move: -1 as const },
+      { ...idleInput, crouch: true, attack: 'light' as const },
+      { ...idleInput, attack: 'heavy' as const },
+    ]
+    for (const inp of seq) {
+      const step = recordDummyTick(rec, inp)
+      rec = step.state
+      expect(step.finished).toBe(false)
+    }
+    rec = stopDummyRecord(rec)
+    expect(rec.mode).toBe('idle')
+    expect(rec.frames).toHaveLength(3)
+
+    rec = toggleDummyPlayback(rec)
+    expect(rec.mode).toBe('playing')
+    // Loop twice to confirm exact wrapping
+    expect(sampleDummyPlayback(rec)).toEqual(seq[0])
+    expect(sampleDummyPlayback(rec)).toEqual(seq[1])
+    expect(sampleDummyPlayback(rec)).toEqual(seq[2])
+    expect(sampleDummyPlayback(rec)).toEqual(seq[0])
+
+    // Stops cleanly when toggled again
+    rec = toggleDummyPlayback(rec)
+    expect(rec.mode).toBe('idle')
+
+    // Enforces MAX_DUMMY_RECORD_TICKS cap cleanly
+    let capped = startDummyRecord()
+    let finished = false
+    for (let i = 0; i < MAX_DUMMY_RECORD_TICKS; i++) {
+      const out = recordDummyTick(capped, idleInput)
+      capped = out.state
+      finished = out.finished
+    }
+    expect(finished).toBe(true)
+    expect(capped.mode).toBe('idle')
+    expect(capped.frames).toHaveLength(MAX_DUMMY_RECORD_TICKS)
   })
 })

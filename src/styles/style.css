@@ -2479,6 +2479,11 @@ kbd {
   color: var(--ink);
   border-color: var(--ink);
 }
+.practice-quickbar button[data-recording="true"] {
+  background: #c83c32;
+  color: #fff6e8;
+  border-color: #ffd3c4;
+}
 .preview-mastery[data-mastered="true"] {
   background: var(--gold);
   color: var(--ink);

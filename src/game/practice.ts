@@ -1,5 +1,6 @@
 import { attackPhase, idleInput, type Direction, type Input, type Round, type Strike } from './combat'
 import { fighters, type MoveId } from './moves'
+import { packInput, unpackInput } from '../net/rollback'
 
 type Phase = 'parry' | 'strike' | 'retreat' | 'echo' | 'complete'
 export type Drill = { phase: Phase; recordedBeforeParry: Strike | null }
@@ -197,4 +198,46 @@ export function pushInputTape(tape: InputTapeEntry[], input: Input, facing: Dire
   tape.push({ ...token, frames: 1 })
   if (tape.length > MAX_INPUT_TAPE) tape.splice(0, tape.length - MAX_INPUT_TAPE)
   return tape
+}
+
+export const MAX_DUMMY_RECORD_TICKS = 60 * 10
+
+export type DummyRecordingState = {
+  mode: 'idle' | 'recording' | 'playing'
+  frames: number[]
+  cursor: number
+}
+
+export function createDummyRecorder(): DummyRecordingState {
+  return { mode: 'idle', frames: [], cursor: 0 }
+}
+
+export function startDummyRecord(): DummyRecordingState {
+  return { mode: 'recording', frames: [], cursor: 0 }
+}
+
+export function stopDummyRecord(state: DummyRecordingState): DummyRecordingState {
+  return { ...state, mode: 'idle', cursor: 0 }
+}
+
+export function recordDummyTick(state: DummyRecordingState, input: Input): { state: DummyRecordingState; finished: boolean } {
+  if (state.mode !== 'recording') return { state, finished: false }
+  state.frames.push(packInput(input))
+  if (state.frames.length >= MAX_DUMMY_RECORD_TICKS) {
+    return { state: { ...state, mode: 'idle', cursor: 0 }, finished: true }
+  }
+  return { state, finished: false }
+}
+
+export function toggleDummyPlayback(state: DummyRecordingState): DummyRecordingState {
+  if (state.frames.length === 0) return { ...state, mode: 'idle', cursor: 0 }
+  if (state.mode === 'playing') return { ...state, mode: 'idle', cursor: 0 }
+  return { ...state, mode: 'playing', cursor: 0 }
+}
+
+export function sampleDummyPlayback(state: DummyRecordingState): Input {
+  if (state.mode !== 'playing' || state.frames.length === 0) return idleInput
+  const bits = state.frames[state.cursor]
+  state.cursor = (state.cursor + 1) % state.frames.length
+  return unpackInput(bits)
 }

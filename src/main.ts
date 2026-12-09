@@ -88,12 +88,20 @@ import { buildCareerDossier } from './game/dossier'
 import { getFighterEpilogue } from './game/epilogues'
 import { buildFighterCommandList, defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import {
+  createDummyRecorder,
   freePracticeInput,
+  MAX_DUMMY_RECORD_TICKS,
   practiceInput,
   pushInputTape,
+  recordDummyTick,
+  sampleDummyPlayback,
   samplePracticeFrameData,
   startDrill,
+  startDummyRecord,
+  stopDummyRecord,
+  toggleDummyPlayback,
   updateDrill,
+  type DummyRecordingState,
   type FrameDataReadout,
   type InputTapeEntry,
   type PracticeMode,
@@ -228,6 +236,8 @@ const frameAdvantageEl = get('frame-advantage')
 const frameSegmentsEl = get('frame-segments')
 const practiceQuickbarEl = get('practice-quickbar')
 const pqDummyBtn = get<HTMLButtonElement>('pq-dummy')
+const pqRecordBtn = get<HTMLButtonElement>('pq-record')
+const pqPlayBtn = get<HTMLButtonElement>('pq-play')
 const pqTrialsBtn = get<HTMLButtonElement>('pq-trials')
 const pqEchoBtn = get<HTMLButtonElement>('pq-echo')
 const pqResetBtn = get<HTMLButtonElement>('pq-reset')
@@ -1398,9 +1408,60 @@ function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: stri
   }
 }
 
+let dummyRec: DummyRecordingState = createDummyRecorder()
+
+function updateDummyBanner() {
+  if (!round.practice || screen !== 'playing') return
+  if (dummyRec.mode === 'recording') {
+    const leftSec = Math.max(0, Math.ceil((MAX_DUMMY_RECORD_TICKS - dummyRec.frames.length) / TICKS_PER_SECOND))
+    const text = `REC · Controlling ${round.opponent.name} (${leftSec}s left) — press F1 to stop`
+    if (drillText.textContent !== text) drillText.textContent = text
+    drillText.hidden = false
+  } else if (trainingMode() === 'guided') {
+    const text = drillPromptFor(drill.phase)
+    if (drillText.textContent !== text) drillText.textContent = text
+    drillText.hidden = false
+  } else {
+    drillText.hidden = true
+  }
+}
+
+function toggleDummyRecord() {
+  if (!round.practice || screen !== 'playing') return
+  if (dummyRec.mode === 'recording') {
+    dummyRec = stopDummyRecord(dummyRec)
+    audio.play('uiConfirm')
+  } else {
+    if (trainingMode() === 'guided') {
+      practiceMode.value = 'stand'
+    }
+    dummyRec = startDummyRecord()
+    audio.play('uiMove')
+  }
+  syncPracticeQuickbar()
+  updateDummyBanner()
+}
+
+function toggleDummyPlay() {
+  if (!round.practice || screen !== 'playing' || dummyRec.frames.length === 0) return
+  if (dummyRec.mode === 'recording') dummyRec = stopDummyRecord(dummyRec)
+  dummyRec = toggleDummyPlayback(dummyRec)
+  audio.play(dummyRec.mode === 'playing' ? 'uiConfirm' : 'uiMove')
+  syncPracticeQuickbar()
+  updateDummyBanner()
+}
+
 function syncPracticeQuickbar() {
   const mode = trainingMode()
   pqDummyBtn.textContent = `Dummy: ${QUICK_DUMMY_LABELS[mode]}`
+  const isRec = dummyRec.mode === 'recording'
+  const isPlaying = dummyRec.mode === 'playing'
+  pqRecordBtn.dataset.recording = String(isRec)
+  pqRecordBtn.setAttribute('aria-pressed', String(isRec))
+  pqRecordBtn.innerHTML = isRec ? 'Stop <kbd>F1</kbd>' : 'Rec <kbd>F1</kbd>'
+  pqPlayBtn.disabled = dummyRec.frames.length === 0 || isRec
+  pqPlayBtn.setAttribute('aria-pressed', String(isPlaying))
+  pqPlayBtn.innerHTML = isPlaying ? 'Stop <kbd>F2</kbd>' : 'Play <kbd>F2</kbd>'
   pqTrialsBtn.setAttribute('aria-pressed', String(showTrialHud))
   pqEchoBtn.disabled = mode === 'guided'
   if (showTrialHud) renderTrialHud()
@@ -1411,17 +1472,17 @@ function resetPracticeLive() {
   round = createRound(selected, true, rival, preferences.arenaTwists.checked ? practiceStage : null)
   resetHudEffects()
   drill = startDrill()
+  if (dummyRec.mode === 'recording') dummyRec = stopDummyRecord(dummyRec)
+  else if (dummyRec.mode === 'playing') dummyRec = { ...dummyRec, cursor: 0 }
   syncPracticeQuickbar()
-  if (screen === 'playing') {
-    drillText.hidden = trainingMode() !== 'guided'
-    if (!drillText.hidden) drillText.textContent = drillPromptFor(drill.phase)
-  }
+  updateDummyBanner()
 }
 
 function preparePractice() {
   round = createRound(selected, true, rival, preferences.arenaTwists.checked ? practiceStage : null)
   resetHudEffects()
   drill = startDrill()
+  dummyRec = createDummyRecorder()
   const moves = fighters[round.opponent.name].moves
   const previous = practiceMove.value || 'heavy'
   practiceMove.replaceChildren(...(Object.keys(currentMoveKeys()) as MoveId[]).map((id) => new Option(moves[id].name, id)))
@@ -1791,6 +1852,10 @@ function showScreen(next: Screen, focus = true) {
     showSettingsCategory(round.practice ? practiceCategory : displayCategory)
     if (round.practice) showPracticeSettings()
     showMoves()
+  }
+  if (screen !== 'playing' && dummyRec.mode === 'recording') {
+    dummyRec = stopDummyRecord(dummyRec)
+    syncPracticeQuickbar()
   }
   drillText.hidden = screen !== 'playing' || !round.practice || trainingMode() !== 'guided'
   if (!drillText.hidden) drillText.textContent = drillPromptFor(drill.phase)
@@ -2502,6 +2567,14 @@ pqDummyBtn.addEventListener('click', () => {
   resetPracticeLive()
   arena.focus({ preventScroll: true })
 })
+pqRecordBtn.addEventListener('click', () => {
+  toggleDummyRecord()
+  arena.focus({ preventScroll: true })
+})
+pqPlayBtn.addEventListener('click', () => {
+  toggleDummyPlay()
+  arena.focus({ preventScroll: true })
+})
 replaySpeedBtn.addEventListener('click', () => {
   toggleReplaySlowMo()
   arena.focus({ preventScroll: true })
@@ -2624,6 +2697,18 @@ window.addEventListener('keydown', (event) => {
     if (event.code === 'KeyR') {
       event.preventDefault()
       restartReplay()
+      return
+    }
+  }
+  if (screen === 'playing' && round.practice && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (event.code === 'F1') {
+      event.preventDefault()
+      toggleDummyRecord()
+      return
+    }
+    if (event.code === 'F2') {
+      event.preventDefault()
+      toggleDummyPlay()
       return
     }
   }
@@ -2790,13 +2875,27 @@ function step() {
     const pad2 = pad2Connected ? sampleGamepad(pads[1], gamepadEdges[1]) : null
     const humanP2 = localVersus ? mergeInputs(p2KbInput, pad2?.input ?? idleInput) : pad2?.input ?? null
     const cpuTier = survival ? survival.difficulty : arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty
-    const opponent = frozen ? idleInput : humanP2
-      ? humanP2
-      : !round.practice
-        ? sparringInput(round, cpuTier)
-        : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
-    if (activeReplay && !round.practice) recordReplayTick(activeReplay, input, opponent)
-    stepRound(round, input, opponent)
+    if (round.practice && dummyRec.mode === 'recording') {
+      const dummyInp = frozen ? idleInput : input
+      const recorded = recordDummyTick(dummyRec, dummyInp)
+      dummyRec = recorded.state
+      if (recorded.finished) {
+        audio.play('uiConfirm')
+        syncPracticeQuickbar()
+      }
+      updateDummyBanner()
+      stepRound(round, idleInput, dummyInp)
+    } else {
+      const opponent = frozen ? idleInput : humanP2
+        ? humanP2
+        : !round.practice
+          ? sparringInput(round, cpuTier)
+          : dummyRec.mode === 'playing'
+            ? sampleDummyPlayback(dummyRec)
+            : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
+      if (activeReplay && !round.practice) recordReplayTick(activeReplay, input, opponent)
+      stepRound(round, input, opponent)
+    }
   }
 
   const statMatch = replayPlayback ? null : match
