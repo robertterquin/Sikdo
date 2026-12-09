@@ -187,7 +187,8 @@ export function strikeZone(name: FighterName, x: number, strike: Strike, lift = 
   const front = x + strike.facing * fighters[name].width / 2
   const effectiveLift = vault && !strike.airborne ? Math.min(lift, 24) : lift
   const [top, height] = trajectory === 'air' ? [78, 100]
-    : trajectory === 'antiAir' ? [230, 99]
+    // Ilaw ng Sereno's lantern flare reaches grounded guards as well as aerial targets.
+    : trajectory === 'antiAir' ? [230, strike.move.guardBreak ? 166 : 99]
       : guard === 'low' ? [44, 29] : guard === 'overhead' ? [115, 67] : [81, 39]
   return { x: strike.facing === 1 ? front : front - reach, y: arena.floor - effectiveLift - top, width: reach, height }
 }

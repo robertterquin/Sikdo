@@ -112,6 +112,27 @@ describe('character-specific skills (I & S + I)', () => {
     expect(counterDmg).toBe(normalDmg + fighters.Aris.moves.ability.counterBonus!)
   })
 
+  it.each([false, true])('Aris Ilaw ng Sereno breaks a grounded guard (crouch: %s)', crouch => {
+    const round = createRound('Aris', true, 'Sela')
+    const block = { ...guard, crouch }
+    stepRound(round, special, block)
+    advance(round, fighters.Aris.moves.special.startup, idleInput, block)
+    expect(round.opponent.feedback?.trait).toBe('guardBreak')
+    expect(round.opponent.health).toBe(96)
+  })
+
+  it('keeps Ilaw ng Sereno effective in the air and Hook Catch reserved for airborne rivals', () => {
+    const aerial = createRound('Aris', true, 'Lira')
+    stepRound(aerial, special, { ...idleInput, jump: true })
+    advance(aerial, fighters.Aris.moves.special.startup)
+    expect(aerial.opponent.health).toBe(100 - fighters.Aris.moves.special.damage)
+
+    const grounded = createRound('Aris', true, 'Dangal')
+    stepRound(grounded, { ...idleInput, crouch: true, attack: 'heavy' })
+    advance(grounded, fighters.Aris.moves.antiAir.startup + fighters.Aris.moves.antiAir.active)
+    expect(grounded.opponent.health).toBe(100)
+  })
+
   it('Tala Laktaw-Hagdan and Sela Laktaw-Bangka vault into the air during startup', () => {
     for (const [name, input] of [['Tala', ability], ['Sela', special]] as const) {
       const round = createRound(name, true, 'Dangal')
