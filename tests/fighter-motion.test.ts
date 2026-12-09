@@ -3,7 +3,7 @@ import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
 import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
-import { getMultiFrameClip, selectClipFrameIndex, signatureFrameFor, spriteFor } from '../src/render/komiks'
+import { getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, spriteFor } from '../src/render/komiks'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
   it.each(roster)('gives %s natural planted-foot knee flex and front-to-back weight transfer while standing', name => {
@@ -198,6 +198,16 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(signatureFrameFor(round.player, 'recover')?.frame).toBe(prepare?.clip.contact)
     for (let tick = 0; tick < Math.ceil(move.recovery * .35); tick++) stepRound(round, idleInput)
     expect(signatureFrameFor(round.player, 'recover')).toBeUndefined()
+  })
+
+  it('mirrors the lantern glow around Aris without changing its height', () => {
+    const round = createRound('Aris')
+    stepRound(round, { ...idleInput, attack: 'ability', crouch: true })
+    const right = signatureEffectPosition(round.player, 1.35)!
+    const left = signatureEffectPosition({ ...round.player, facing: -1 }, 1.35)!
+    expect(right.x).toBeGreaterThan(round.player.x)
+    expect(left.x).toBeCloseTo(2 * round.player.x - right.x)
+    expect(left.y).toBe(right.y)
   })
 
   it.each([...roster.map(name => [name, false] as const), ['Aris', true] as const])(

@@ -176,7 +176,7 @@ export function drawSignatureSkillVfx(
       case 'timber':
         return drawKomiksVfxSprite(ctx, 'timber', tipX - dir * 16, y - 6, 156 * grow, 128 * grow, { facing: dir, anchorX: .54, anchorY: .52 })
       case 'lantern':
-        return drawKomiksVfxSprite(ctx, 'lantern', tipX, y - 20, 148 * grow, 142 * grow, { facing: dir })
+        return drawKomiksVfxSprite(ctx, 'lantern', tipX, y, 148 * grow, 142 * grow, { facing: dir })
       case 'loom':
         return drawKomiksVfxSprite(ctx, 'loom', tipX - dir * 6, y - 4, 134 * grow, 114 * grow, { facing: dir })
       case 'net':
@@ -265,7 +265,7 @@ export function drawSignatureSkillVfx(
     case 'lantern': {
       // Warm brass nightwatch lantern flare + tapered golden light rays
       const cx = tipX
-      const cy = y - 18
+      const cy = y
       const r = 22 + p * 20
       drawSoftGlow(ctx, cx, cy, r * 1.45, pal.highlight, .52)
       drawSoftGlow(ctx, cx, cy, r * .75, '#fff9e6', .65)

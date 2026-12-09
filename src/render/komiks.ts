@@ -43,7 +43,9 @@ import talaSignatureUrl from '../assets/fighters/tala-signature.webp'
 export type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number, pivotY?: number]
 export type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
 
-const signatureClips: Record<SignaturePose, { url: string; scaleHeight: number; windup: Frame; contact: Frame }> = {
+type SignatureClip = { url: string; scaleHeight: number; windup: Frame; contact: Frame; effectOrigin?: readonly [number, number] }
+
+const signatureClips: Record<SignaturePose, SignatureClip> = {
   'terrace-dive': {
     url: talaSignatureUrl, scaleHeight: 505,
     windup: [160, 41, 610, 464, 326, 425],
@@ -58,6 +60,7 @@ const signatureClips: Record<SignaturePose, { url: string; scaleHeight: number; 
     url: arisSignatureUrl, scaleHeight: 719,
     windup: [185, 58, 847, 777, 514],
     contact: [1059, 26, 1799, 778, 1411],
+    effectOrigin: [1754, 160],
   },
   'net-cast': {
     url: kikoSignatureUrl, scaleHeight: 680,
@@ -548,6 +551,19 @@ export function signatureFrameFor(fighter: Fighter, pose: Pose) {
   if (pose === 'windup' && (!attack.move.vault || fighter.lift > 22)) return { clip, frame: clip.windup }
   if (pose === 'strike' || (pose === 'recover' && spriteFor(fighter, pose).startsWith('strike-'))) {
     return { clip, frame: clip.contact }
+  }
+}
+
+export function signatureEffectPosition(fighter: Fighter, figureScale: number) {
+  const pose = fighter.attack?.move.signaturePose
+  if (!pose) return
+  const { effectOrigin, contact, scaleHeight } = signatureClips[pose]
+  if (!effectOrigin) return
+  const [, , , bottom, pivotX, pivotY = bottom] = contact
+  const scale = fighters[fighter.name].height / scaleHeight * figureScale
+  return {
+    x: fighter.x + (effectOrigin[0] - pivotX) * scale * fighter.facing,
+    y: arena.floor - fighter.lift + (effectOrigin[1] - pivotY) * scale,
   }
 }
 

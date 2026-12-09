@@ -12,7 +12,7 @@ import {
   ZERO_RIG,
 } from './fighter-motion'
 import { artDensity, camera, duelCamera } from './resolution'
-import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter } from './komiks'
+import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter, signatureEffectPosition } from './komiks'
 import {
   drawAlingawngawAnchor,
   drawArenaWallSlamBurst,
@@ -618,10 +618,12 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       ctx.restore()
     }
     // Signature active skill flourishes (tailored per fighter craft identity)
-    if (phase === 'active' && move.skillVfx) {
+    if (phase === 'active' && move.skillVfx && move.signaturePose !== 'net-cast') {
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
-      drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, tipX, y, progress)
+      const origin = signatureEffectPosition(fighter, duelFighterScale)
+      const effectY = move.skillVfx === 'lantern' ? y - 20 : y
+      drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, origin?.x ?? tipX, origin?.y ?? effectY, progress)
     }
   }
   if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && phase === 'windup') {
