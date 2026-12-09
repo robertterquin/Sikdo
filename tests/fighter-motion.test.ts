@@ -83,8 +83,8 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
 
     expect(selectClipFrameIndex(6, 'stride', 96, 0, 0, 0, false)).toBe(0)
     expect(selectClipFrameIndex(6, 'stride', 96, 0, 48, 0, false)).toBe(3)
-    expect(selectClipFrameIndex(6, 'stride', 96, 0, 0, 0, true)).toBe(5)
-    expect(selectClipFrameIndex(6, 'stride', 96, 0, 16, 0, true)).toBe(4)
+    expect(selectClipFrameIndex(6, 'stride', 96, 0, 0, 0, true)).toBe(0)
+    expect(selectClipFrameIndex(6, 'stride', 96, 0, 16, 0, true)).toBe(5)
   })
 
   it('smooths rapid state transitions via critically-damped inertia springs without overshoot', () => {

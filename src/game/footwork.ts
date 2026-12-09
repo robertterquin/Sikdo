@@ -70,7 +70,8 @@ export function updateFootwork(fighter: Fighter, input: Input, oldStride: number
     fighter.footwork = age < profile.brake ? { ...footwork, age } : null
   } else {
     const direction = oldDash ?? footwork?.direction
-    fighter.footwork = direction ? { phase: 'brake', direction, age: 0, origin: fighter.stride } : null
+    const origin = footwork?.origin ?? fighter.stride
+    fighter.footwork = direction ? { phase: 'brake', direction, age: 0, origin } : null
   }
 }
 

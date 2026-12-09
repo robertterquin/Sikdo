@@ -1,4 +1,5 @@
 import { arena, type Fighter } from '../game/combat'
+import { footworkProfiles } from '../game/footwork'
 import { fighters, type FighterName, type GuardType } from '../game/moves'
 import type { StageId } from '../game/stages'
 import type { Pose } from './art'
@@ -438,7 +439,7 @@ export function selectClipFrameIndex(
     ? (strideDistance / rate) * frameCount
     : (timeSeconds + phaseOffset) * rate
   const wrapped = ((Math.floor(raw) % frameCount) + frameCount) % frameCount
-  return reverse ? (frameCount - 1 - wrapped) : wrapped
+  return reverse ? (frameCount - wrapped) % frameCount : wrapped
 }
 
 function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: MultiFrameClip; slot: ClipSlot } | null {
@@ -446,8 +447,11 @@ function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: 
   const registry = multiFrameClips[fighter.name]
   if (!registry) return null
 
-  const walking = fighter.walking && !fighter.dash && !fighter.attack && fighter.lift === 0 && (pose === 'ready' || pose === 'step')
-  if (walking && registry.walk && registry.walk.frames.length > 1) {
+  const footwork = fighter.footwork
+  const showingStep = footwork?.phase === 'brake'
+    ? footwork.age < Math.floor(footworkProfiles[fighter.name].brake / 2) && fighter.stride > footwork.origin
+    : fighter.walking
+  if (showingStep && !fighter.dash && !fighter.attack && fighter.lift === 0 && (pose === 'ready' || pose === 'step') && registry.walk && registry.walk.frames.length > 1) {
     return { clip: registry.walk, slot: 'walk' }
   }
   const standingIdle = pose === 'ready' && !fighter.walking && !fighter.dash && !fighter.attack && fighter.lift === 0 && fighter.landing === 0
@@ -455,6 +459,13 @@ function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: 
     return { clip: registry.idle, slot: 'idle' }
   }
   return null
+}
+
+function plantedWalkFrame(name: FighterName, count: number, index: number, backward: boolean): number {
+  if (name === 'Lira' && count === 5 && (index === 2 || index === 3)) return backward ? 1 : 4
+  // The six-frame strips put the passing pose at the end of each three-frame step.
+  if (count === 6 && index % 3 === 2) return (index + (backward ? -1 : 1)) % count
+  return index
 }
 
 function antiAirContact(name: FighterName): Sprite {
@@ -945,13 +956,15 @@ export function drawKomiksFighter(
     const { clip, slot } = clipMatch
     const walkDistance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
     const walkingBackward = slot === 'walk' && Boolean(fighter.footwork && fighter.footwork.direction !== fighter.facing)
-    const idx = selectClipFrameIndex(
+    const index = selectClipFrameIndex(
       clip.frames.length, clip.mode, clip.rate, timeSeconds, walkDistance, phaseOffset, walkingBackward,
     )
+    const settling = slot === 'walk' && fighter.footwork?.phase === 'brake' && fighter.footwork.age > 0
+    const frame = clip.frames[settling ? plantedWalkFrame(fighter.name, clip.frames.length, index, walkingBackward) : index]
     const refHeight = clip.scaleHeight ?? (clip.frames[0][3] - clip.frames[0][1])
     const clipScale = fighters[fighter.name].height / refHeight * figureScale
     const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
-    drawSingleFrame(clipSheet, clip.frames[idx], clipScale, clipRig)
+    drawSingleFrame(clipSheet, frame, clipScale, clipRig)
   } else {
     const sprite = spriteFor(fighter, pose)
     const risingThrust = sprite === 'strike-mid' && fighter.attack?.move.trajectory === 'antiAir'

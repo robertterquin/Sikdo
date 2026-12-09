@@ -20,8 +20,11 @@ it.each(roster)('gives %s a push, stride, pivot and brake without delaying movem
   for (let tick = 0; tick < profile.pivot; tick++) stepRound(round, { ...idleInput, move: -1 })
   expect(player.x).toBeLessThan(beforeTurn)
 
+  const origin = player.footwork?.origin
   stepRound(round, idleInput)
   expect(player.footwork?.phase).toBe('brake')
+  expect(player.footwork?.origin).toBe(origin)
+  expect(player.stride).toBeGreaterThan(origin!)
   for (let tick = 0; tick < profile.brake; tick++) stepRound(round, idleInput)
   expect(player.footwork).toBeNull()
   expect(movementPose(player, 1, false).pose).toBe('ready')
