@@ -262,7 +262,7 @@ export const fighters: Record<FighterName, {
       air: { name: 'Bell Strike', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 11, reach: 78, damage: 11 },
       antiAir: { name: 'Hook Catch', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 17, reach: 86, damage: 14 },
       ability: {
-        name: 'Ronda', guard: 'mid', startup: 14, active: 4, recovery: 23, reach: 138, damage: 16,
+        name: 'Ronda', guard: 'mid', startup: 14, active: 4, recovery: 28, reach: 138, damage: 16,
         travel: 78, counterBonus: 6,
         skillVfx: 'lantern', summary: 'Lunging nightstick · +6 counter/whiff punish',
       },
