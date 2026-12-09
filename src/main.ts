@@ -1,5 +1,5 @@
 import './styles/style.css'
-import { attackPhase, createRound, idleInput, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input } from './game/combat'
+import { attackPhase, createRound, idleInput, MAX_HEALTH, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input } from './game/combat'
 import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from './game/match'
 import { createGamepadEdgeState, mergeInputs, sampleGamepad } from './game/gamepad'
@@ -62,6 +62,7 @@ import {
   resetCalloutState,
   resetComboState,
   resetDamageTrail,
+  roundAccoladeFor,
   triggerCallout,
   updateCalloutState,
   updateComboState,
@@ -1949,7 +1950,15 @@ function showScreen(next: Screen, focus = true) {
     ])
   } else {
     const result = round.result!
-    const reason = result.reason === 'knockout' ? 'Knockout' : 'Time Over'
+    const winnerFighter = result.winner === round.player.name
+      ? round.player
+      : result.winner === round.opponent.name ? round.opponent : null
+    const winnerParries = winnerFighter && match
+      ? (winnerFighter === round.player ? match.stats.player.parries : match.stats.opponent.parries)
+      : 0
+    const accolade = winnerFighter ? roundAccoladeFor(winnerFighter.health, MAX_HEALTH, winnerParries) : null
+    const baseReason = result.reason === 'knockout' ? 'Knockout' : 'Time Over'
+    const reason = accolade ? `${baseReason} · ${accolade}` : baseReason
     if (screen === 'matchResult') {
       const { wins, winner } = match!
       const score = document.createElement('strong')
@@ -2695,10 +2704,20 @@ function step() {
   if (round.result && round.hitstop === 0 && match && !koFinish) {
     audio.play('finish')
     if (round.result.reason === 'knockout' && !preferences.reduced.checked) {
+      const winnerF = round.result.winner === round.player.name
+        ? round.player
+        : round.result.winner === round.opponent.name ? round.opponent : null
+      const winnerAcc = winnerF ? roundAccoladeFor(winnerF.health, MAX_HEALTH) : null
       koFinish = {
         startedAt: performance.now(),
-        duration: 780,
-        label: round.result.winner ? 'K.O.' : 'DOUBLE K.O.',
+        duration: 840,
+        label: !round.result.winner
+          ? 'DOUBLE K.O.'
+          : winnerAcc === 'PERFECT!'
+            ? 'PERFECT K.O.!'
+            : winnerAcc === 'COMEBACK!'
+              ? 'COMEBACK K.O.!'
+              : 'K.O.',
       }
       koBanner.textContent = koFinish.label
       koBanner.hidden = false

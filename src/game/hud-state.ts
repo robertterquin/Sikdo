@@ -171,3 +171,13 @@ export function updateCalloutState(state: CalloutState, dtSeconds: number) {
     state.label = ''
   }
 }
+
+export type RoundAccolade = 'PERFECT!' | 'COMEBACK!' | 'SALAG MASTER!'
+
+/** Awards a crisp fighting-game round accolade for flawless, clutch, or parry-heavy wins. */
+export function roundAccoladeFor(winnerHealth: number, maxHealth: number, winnerParries = 0): RoundAccolade | null {
+  if (winnerHealth >= maxHealth) return 'PERFECT!'
+  if (winnerHealth > 0 && winnerHealth <= 20) return 'COMEBACK!'
+  if (winnerParries >= 3) return 'SALAG MASTER!'
+  return null
+}

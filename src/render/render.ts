@@ -590,24 +590,53 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   }
   ctx.restore()
 
-  // Crisp komiks dramatic finish lighting during slow-mo K.O. (no neon or glow clutter).
+  // Crisp komiks dramatic finish lighting + radial ink speed-lines during slow-mo K.O.
   if (options.koProgress !== undefined && !options.reduced) {
     const p = Math.max(0, Math.min(1, options.koProgress))
+    const cx = camera.width * .5
+    const cy = camera.height * .48
     ctx.save()
     if (p < .24) {
-      const flashAlpha = Math.sin((p / .24) * Math.PI) * .34
+      const flashAlpha = Math.sin((p / .24) * Math.PI) * .36
       ctx.fillStyle = `rgba(241,223,186,${flashAlpha})`
       ctx.fillRect(0, 0, camera.width, camera.height)
     }
-    const vignette = Math.sin(Math.min(1, p * 1.15) * Math.PI * .5) * .34
+    const vignette = Math.sin(Math.min(1, p * 1.15) * Math.PI * .5) * .36
     const gr = ctx.createRadialGradient(
-      camera.width * .5, camera.height * .5, camera.width * .24,
-      camera.width * .5, camera.height * .5, camera.width * .66,
+      cx, cy, camera.width * .24,
+      cx, cy, camera.width * .66,
     )
     gr.addColorStop(0, 'rgba(16,35,41,0)')
     gr.addColorStop(1, `rgba(16,35,41,${vignette})`)
     ctx.fillStyle = gr
     ctx.fillRect(0, 0, camera.width, camera.height)
+
+    // 28 radial hand-inked komiks speed-lines converging from screen corners toward the K.O. climax
+    const lineFade = Math.sin(Math.min(1, p * 1.15) * Math.PI) * .72
+    if (lineFade > .02) {
+      const outerR = Math.hypot(cx, cy) + 24
+      for (let i = 0; i < 28; i++) {
+        const ang = (i / 28) * Math.PI * 2 + p * .08
+        const innerR = (235 + (i % 4) * 38) * (1 - p * .12)
+        const cos = Math.cos(ang)
+        const sin = Math.sin(ang)
+        const perpX = -sin * (i % 3 === 0 ? 3.8 : 2.1)
+        const perpY = cos * (i % 3 === 0 ? 3.8 : 2.1)
+        ctx.fillStyle = i % 4 === 0 ? `rgba(245,226,186,${lineFade * .52})` : `rgba(8,20,26,${lineFade * .78})`
+        ctx.beginPath()
+        ctx.moveTo(cx + cos * innerR, cy + sin * innerR)
+        ctx.lineTo(cx + cos * outerR + perpX, cy + sin * outerR + perpY)
+        ctx.lineTo(cx + cos * outerR - perpX, cy + sin * outerR - perpY)
+        ctx.closePath()
+        ctx.fill()
+      }
+    }
+
+    // Subtle cinematic komiks ink letterbox bars
+    const barH = Math.sin(Math.min(1, p * 1.4) * Math.PI * .5) * 18
+    ctx.fillStyle = 'rgba(7, 19, 24, 0.86)'
+    ctx.fillRect(0, 0, camera.width, barH)
+    ctx.fillRect(0, camera.height - barH, camera.width, barH)
     ctx.restore()
   }
 }

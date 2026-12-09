@@ -7,6 +7,7 @@ import {
   resetCalloutState,
   resetComboState,
   resetDamageTrail,
+  roundAccoladeFor,
   triggerCallout,
   updateCalloutState,
   updateComboState,
@@ -94,5 +95,12 @@ describe('combat HUD state', () => {
     resetCalloutState(callout)
     triggerCallout(callout, 'counter')
     expect(callout.label).toBe('COUNTER!')
+  })
+
+  it('awards PERFECT!, COMEBACK!, and SALAG MASTER! accolades cleanly', () => {
+    expect(roundAccoladeFor(100, 100, 0)).toBe('PERFECT!')
+    expect(roundAccoladeFor(16, 100, 0)).toBe('COMEBACK!')
+    expect(roundAccoladeFor(65, 100, 3)).toBe('SALAG MASTER!')
+    expect(roundAccoladeFor(65, 100, 1)).toBeNull()
   })
 })
