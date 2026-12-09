@@ -2282,29 +2282,49 @@ kbd {
   .settings-group { min-height: 0; }
 }
 
+#game-view[data-practice="true"] .controls-hint {
+  gap: 4px var(--space-2);
+  padding: 5px 10px;
+  font-size: clamp(.64rem, .76vw, .74rem);
+  max-width: min(44vw, 520px);
+}
 .practice-quickbar {
   position: absolute;
-  right: var(--gutter);
-  bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-2));
+  right: calc(var(--gutter) + var(--match-menu-width) + var(--space-2));
+  bottom: calc(var(--frame-top) + var(--edge-y));
   z-index: 6;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-block-size: var(--control-height);
   justify-content: flex-end;
-  gap: var(--space-1);
+  gap: 5px;
 }
 .practice-quickbar[hidden] { display: none; }
 [data-touch-ui="true"] .practice-quickbar { display: none; }
 .practice-quickbar button {
-  min-block-size: 2rem;
-  padding: 4px 10px;
+  min-block-size: var(--control-height);
+  padding: 4px 9px;
   border: 1px solid rgba(241, 223, 186, .48);
-  background: rgba(16, 35, 41, .88);
+  background: rgba(16, 35, 41, .9);
   color: var(--paper);
-  font-size: .74rem;
+  font-size: .72rem;
   font-weight: 700;
   letter-spacing: .04em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
+}
+@media (max-width: 1120px) {
+  .practice-quickbar {
+    right: var(--gutter);
+    bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-2));
+    flex-wrap: wrap;
+    min-block-size: 0;
+  }
+  .practice-quickbar button {
+    min-block-size: 2rem;
+  }
 }
 .practice-quickbar button:hover {
   background: var(--gold);
@@ -2414,7 +2434,7 @@ kbd {
 .trial-hud {
   position: absolute;
   right: var(--gutter);
-  bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + 2rem + var(--space-4));
+  bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-3));
   z-index: 6;
   width: min(310px, calc(100vw - 2 * var(--gutter)));
   padding: 10px 12px;

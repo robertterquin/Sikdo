@@ -1834,6 +1834,7 @@ function showScreen(next: Screen, focus = true) {
   const inFight = screen === 'playing' || screen === 'countdown' || inReplay
   if (screen === 'home' || screen === 'select') preloadShowcaseRoster()
   view.dataset.screen = screen
+  view.dataset.practice = String(round.practice)
   wordmark.hidden = !titleScreen
   get('title-eyebrow').hidden = !titleScreen
   title.hidden = titleScreen
