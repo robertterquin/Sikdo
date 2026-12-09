@@ -137,6 +137,21 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(spriteFor(talaRound.player, 'windup')).toBe('jump')
   })
 
+  it.each([...roster.map(name => [name, false] as const), ['Aris', true] as const])(
+    'shows %s a separate contact pose for anti-air (special: %s)', (name, special) => {
+      const round = createRound(name)
+      const move = fighters[name].moves[special ? 'special' : 'antiAir']
+      stepRound(round, { ...idleInput, crouch: true, attack: special ? 'ability' : 'heavy' })
+      expect(spriteFor(round.player, 'windup')).toBe('windup-overhead')
+      for (let tick = 0; tick < move.startup; tick++) stepRound(round, idleInput)
+      const contact = spriteFor(round.player, 'strike')
+      expect(contact).toMatch(/^strike-/)
+      expect(computeFighterMotion(round.player, 1, 1, false, 0).liftOffset).toBe(0)
+      for (let tick = 0; tick < move.active; tick++) stepRound(round, idleInput)
+      expect(spriteFor(round.player, 'recover')).toBe(contact)
+    },
+  )
+
   it('articulates continuous lower-leg stride swing while walking and locks feet when standing still', () => {
     resetMotionSprings()
     const round = createRound('Sela')

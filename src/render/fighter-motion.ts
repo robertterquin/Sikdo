@@ -370,7 +370,7 @@ function computeTargetMotion(
         height: 1,
         width: 1,
         offset: facing * (heavyMove ? 9.5 : 5.5) * (.38 + .62 * snap) * strength,
-        liftOffset: isAntiAir ? 5 * snap * strength : 0,
+        liftOffset: 0,
         hitShakeX,
         hitShakeY,
         rig: isAir ? { ...ZERO_RIG, turnScaleX } : {

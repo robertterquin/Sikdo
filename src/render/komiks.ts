@@ -457,6 +457,11 @@ function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: 
   return null
 }
 
+function antiAirContact(name: FighterName): Sprite {
+  // These three overhead contact drawings already angle their weapons up.
+  return name === 'Lira' || name === 'Dangal' || name === 'Ines' ? 'strike-overhead' : 'strike-mid'
+}
+
 export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
   const attack = fighter.attack
   if (attack && attack.age < 0) return attack.airborne ? 'jump' : 'ready'
@@ -467,7 +472,7 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
     return `windup-${attack?.move.guard ?? 'mid'}`
   }
   if (pose === 'strike') {
-    if (attack?.move.trajectory === 'antiAir') return 'windup-overhead'
+    if (attack?.move.trajectory === 'antiAir') return antiAirContact(fighter.name)
     return `strike-${attack?.move.guard ?? 'mid'}`
   }
   if (pose === 'recover') {
@@ -476,7 +481,7 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
       const recAge = attack.age - (attack.move.startup + attack.move.active)
       const holdTicks = Math.max(4, Math.round(attack.move.recovery * .40))
       if (recAge >= 0 && recAge < holdTicks) {
-        if (attack.move.trajectory === 'antiAir') return 'windup-overhead'
+        if (attack.move.trajectory === 'antiAir') return antiAirContact(fighter.name)
         return `strike-${attack.move.guard}`
       }
     }
@@ -774,13 +779,23 @@ function drawRiggedSprite(
   }
 
   // 2. Solid rigid upper body (hips -> torso -> arms -> weapons -> head) pivoting cleanly at the hips
-  const seamOverlapSrc = Math.min(3, Math.round(srcH * .012))
+  const steepPitch = Math.abs(rig.upperPitch) > .19
+  const seamOverlap = Math.min(3, Math.round(srcH * .012))
+  const edgeReach = Math.max(-destX, destX + destW) / destW * srcW
+  const seamOverlapSrc = seamOverlap + (steepPitch ? Math.ceil(Math.abs(Math.sin(rig.upperPitch)) * edgeReach) : 0)
   const upperSrcH = Math.min(srcH, (lowerSrcTop - srcY) + seamOverlapSrc)
   const upperDestH = (upperSrcH / srcH) * destH
   const hipPivotX = dxHip
   const hipPivotY = lowerDestTop + dyHip - breathPx
 
   ctx.save()
+  if (steepPitch) {
+    // Extend the rotated crop to the leg seam without drawing a second set of thighs beneath it.
+    const top = destY - destH
+    const torso = new Path2D()
+    torso.rect(destX - destW, top, destW * 3, lowerDestTop + dyHip + .5 - top)
+    ctx.clip(torso)
+  }
   ctx.translate(hipPivotX, hipPivotY)
   if (rig.upperPitch) ctx.rotate(rig.upperPitch)
   ctx.drawImage(
@@ -943,8 +958,10 @@ export function drawKomiksFighter(
     const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
     drawSingleFrame(clipSheet, clip.frames[idx], clipScale, clipRig)
   } else {
-    const primaryFrame = fighterFrames[spriteFor(fighter, pose)]
-    drawSingleFrame(baseSheet, primaryFrame, baseScale, rig)
+    const sprite = spriteFor(fighter, pose)
+    const risingThrust = sprite === 'strike-mid' && fighter.attack?.move.trajectory === 'antiAir'
+    const frameRig = risingThrust ? { ...rig, upperPitch: rig.upperPitch - .27 } : rig
+    drawSingleFrame(baseSheet, fighterFrames[sprite], baseScale, frameRig)
   }
 
   ctx.restore()
