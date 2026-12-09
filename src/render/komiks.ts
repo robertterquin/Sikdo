@@ -27,6 +27,7 @@ import kikoUrl from '../assets/fighters/kiko-komiks.webp'
 import kikoWalkUrl from '../assets/fighters/kiko-walk.webp'
 import kikoShowcaseUrl from '../assets/fighters/kiko-showcase.webp'
 import minaUrl from '../assets/fighters/mina-komiks.webp'
+import minaWalkUrl from '../assets/fighters/mina-walk.webp'
 import minaShowcaseUrl from '../assets/fighters/mina-showcase.webp'
 import arisUrl from '../assets/fighters/aris-komiks.webp'
 import arisShowcaseUrl from '../assets/fighters/aris-showcase.webp'
@@ -360,6 +361,22 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       ],
       mode: 'stride',
       rate: 98,
+      scaleHeight: 776,
+    },
+  },
+  Mina: {
+    walk: {
+      url: minaWalkUrl,
+      frames: [
+        [16, 32, 535, 804, 275],
+        [551, 47, 1049, 804, 799],
+        [1065, 20, 1465, 804, 1205],
+        [1481, 28, 1983, 804, 1731],
+        [1999, 45, 2493, 804, 2239],
+        [2509, 16, 2911, 804, 2664],
+      ],
+      mode: 'stride',
+      rate: 88,
       scaleHeight: 776,
     },
   },
