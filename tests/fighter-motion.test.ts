@@ -173,7 +173,7 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(Math.abs(walking.rig.legSwing ?? 0)).toBeGreaterThan(0.5)
   })
 
-  it('uses unified spring-damped standing idle across all 10 fighters and valid walk strips for the flagship roster', () => {
+  it('uses unified spring-damped standing idle and valid walk strips across the full roster', () => {
     for (const name of roster) {
       expect(getMultiFrameClip(name, 'idle'), `${name} should use unified spring stance idle`).toBeUndefined()
     }
@@ -184,6 +184,11 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
       ['Sela', 6],
       ['Simo', 6],
       ['Ines', 6],
+      ['Belen', 6],
+      ['Kiko', 6],
+      ['Mina', 6],
+      ['Aris', 6],
+      ['Tala', 6],
     ]
     for (const [name, expectedFrames] of walkFighters) {
       const walk = getMultiFrameClip(name, 'walk')

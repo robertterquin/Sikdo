@@ -35,6 +35,7 @@ import arisWalkUrl from '../assets/fighters/aris-walk.webp'
 import arisShowcaseUrl from '../assets/fighters/aris-showcase.webp'
 import talaUrl from '../assets/fighters/tala-komiks.webp'
 import talaShowcaseUrl from '../assets/fighters/tala-showcase.webp'
+import talaWalkUrl from '../assets/fighters/tala-walk.webp'
 
 export type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number]
 export type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
@@ -404,6 +405,22 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       mode: 'stride',
       rate: 96,
       scaleHeight: 776,
+    },
+  },
+  Tala: {
+    walk: {
+      url: talaWalkUrl,
+      frames: [
+        [63, 19, 465, 489, 256],
+        [577, 19, 966, 487, 754],
+        [1108, 19, 1473, 491, 1267],
+        [58, 528, 468, 1000, 257],
+        [566, 530, 976, 1001, 763],
+        [1123, 527, 1488, 1002, 1284],
+      ],
+      mode: 'stride',
+      rate: 92,
+      scaleHeight: 472,
     },
   },
 }
