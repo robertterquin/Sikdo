@@ -33,6 +33,7 @@ import minaShowcaseUrl from '../assets/fighters/mina-showcase.webp'
 import arisUrl from '../assets/fighters/aris-komiks.webp'
 import arisWalkUrl from '../assets/fighters/aris-walk.webp'
 import arisShowcaseUrl from '../assets/fighters/aris-showcase.webp'
+import arisSignatureUrl from '../assets/fighters/aris-signature.webp'
 import talaUrl from '../assets/fighters/tala-komiks.webp'
 import talaShowcaseUrl from '../assets/fighters/tala-showcase.webp'
 import talaWalkUrl from '../assets/fighters/tala-walk.webp'
@@ -51,6 +52,11 @@ const signatureClips: Record<SignaturePose, { url: string; scaleHeight: number; 
     url: talaSignatureUrl, scaleHeight: 505,
     windup: [122, 550, 561, 967, 339, 944],
     contact: [764, 548, 1442, 978, 1067, 970],
+  },
+  'lantern-hook': {
+    url: arisSignatureUrl, scaleHeight: 719,
+    windup: [185, 58, 847, 777, 514],
+    contact: [1059, 26, 1799, 778, 1411],
   },
 }
 

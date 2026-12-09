@@ -180,6 +180,23 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(signatureFrameFor(round.player, 'strike')?.frame).toBe(prepare?.clip.contact)
   })
 
+  it.each([['Aris', 'special', 'side-on lantern hook']] as const)('draws %s’s %s as a %s', (name, id) => {
+    const round = createRound(name)
+    const move = fighters[name].moves[id]
+    stepRound(round, { ...idleInput, attack: 'ability', crouch: id === 'special' })
+    const prepare = signatureFrameFor(round.player, 'windup')
+    expect(prepare).toBeDefined()
+
+    for (let tick = 0; tick < move.startup; tick++) stepRound(round, idleInput)
+    expect(signatureFrameFor(round.player, 'strike')?.frame).toBe(prepare?.clip.contact)
+    expect(prepare?.clip.contact).not.toBe(prepare?.frame)
+
+    for (let tick = 0; tick < move.active; tick++) stepRound(round, idleInput)
+    expect(signatureFrameFor(round.player, 'recover')?.frame).toBe(prepare?.clip.contact)
+    for (let tick = 0; tick < Math.ceil(move.recovery * .35); tick++) stepRound(round, idleInput)
+    expect(signatureFrameFor(round.player, 'recover')).toBeUndefined()
+  })
+
   it.each([...roster.map(name => [name, false] as const), ['Aris', true] as const])(
     'shows %s a separate contact pose for anti-air (special: %s)', (name, special) => {
       const round = createRound(name)

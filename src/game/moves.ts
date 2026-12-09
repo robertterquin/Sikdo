@@ -1,7 +1,7 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
 export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace'
-export type SignaturePose = 'terrace-dive' | 'terrace-backflip'
+export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -269,7 +269,7 @@ export const fighters: Record<FighterName, {
       special: {
         name: 'Ilaw ng Sereno', guard: 'mid', trajectory: 'antiAir', startup: 11, active: 5, recovery: 23, reach: 108, damage: 13,
         guardBreak: true, hitStun: 22,
-        skillVfx: 'lantern', summary: 'Blinding lantern hook · anti-air & guard break',
+        skillVfx: 'lantern', signaturePose: 'lantern-hook', summary: 'Blinding lantern hook · anti-air & guard break',
       },
     },
   },
