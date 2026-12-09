@@ -39,9 +39,20 @@ export function escalateDifficulty(difficulty: Difficulty): Difficulty {
 export function createArcadeRun(player: FighterName, baseDifficulty: Difficulty): ArcadeRun {
   const signatureRival = defaultRival(player)
   const others = roster.filter(name => name !== player && name !== signatureRival)
-  // Order bouts so the signature rival never repeats back-to-back, culminating in the Final Bout.
-  const orderedRivals: FighterName[] = others.length >= stageIds.length - 1
-    ? [...others.slice(0, stageIds.length - 1), signatureRival]
+  // Pick 4 distinct rivals spread across both classic and newer fighters using player-indexed rotation,
+  // culminating in the fighter's signature rival in the Final Bout.
+  const playerOffset = Math.max(0, roster.indexOf(player))
+  const picked: FighterName[] = []
+  if (others.length >= stageIds.length - 1) {
+    const start = (playerOffset * 3) % others.length
+    const step = 2
+    for (let i = 0; picked.length < stageIds.length - 1 && i < others.length * 2; i++) {
+      const candidate = others[(start + i * step) % others.length]
+      if (!picked.includes(candidate)) picked.push(candidate)
+    }
+  }
+  const orderedRivals: FighterName[] = picked.length >= stageIds.length - 1
+    ? [...picked, signatureRival]
     : [signatureRival, ...others, signatureRival]
 
   const bouts: ArcadeBout[] = stageIds.map((stage, index) => {

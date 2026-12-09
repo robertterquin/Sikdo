@@ -70,4 +70,13 @@ describe('arcade ladder mode', () => {
     expect(escalateDifficulty('normal')).toBe('fierce')
     expect(escalateDifficulty('fierce')).toBe('fierce')
   })
+
+  it('features all 10 fighters across the cast of Arcade gauntlets', () => {
+    const seenRivals = new Set<string>()
+    for (const player of roster) {
+      const run = createArcadeRun(player, 'normal')
+      for (const bout of run.bouts) seenRivals.add(bout.rival)
+    }
+    expect(seenRivals.size).toBe(roster.length)
+  })
 })
