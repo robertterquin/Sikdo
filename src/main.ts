@@ -198,6 +198,8 @@ const previewCareer = get('preview-career')
 const arenaPicker = get('arena-picker')
 const arenaPickerValue = get('arena-picker-value')
 const arenaOptions = get('arena-options')
+const selectFooter = get('select-footer')
+const randomFighterBtn = get<HTMLButtonElement>('random-fighter')
 const drillText = get('drill')
 const controlsHint = get('controls-hint')
 let controlsHintEcho = get('controls-hint-echo')
@@ -1067,6 +1069,7 @@ function setFighter(fighter: FighterName) {
     if (online.remoteLocked && online.remoteFighter === fighter) return
     online.localFighter = fighter
     online.localLocked = true
+    randomFighterBtn.disabled = true
     online.note = ''
     previewFighter(fighter)
     broadcastOnlineLobby()
@@ -1485,6 +1488,17 @@ get('reset-keybinds').addEventListener('click', () => {
   syncControlLabels()
 })
 
+randomFighterBtn.addEventListener('click', () => {
+  if (screen !== 'select' || randomFighterBtn.disabled) return
+  const eligible = visibleButtons(chooser)
+    .map(b => b.dataset.fighter as FighterName | undefined)
+    .filter((n): n is FighterName => Boolean(n))
+  if (eligible.length === 0) return
+  const picked = eligible[Math.floor(Math.random() * eligible.length)]
+  previewFighter(picked)
+  setFighter(picked)
+})
+
 function showRoundHud() {
   get('round-number').textContent = round.practice
     ? 'Practice'
@@ -1612,6 +1626,7 @@ function showScreen(next: Screen, focus = true) {
   difficultyPicker.hidden = screen !== 'home'
   fighterPreview.hidden = screen !== 'select'
   chooser.hidden = screen !== 'select'
+  selectFooter.hidden = screen !== 'select'
   arena.tabIndex = screen === 'playing' ? 0 : -1
   showRoundHud()
   renderArcadeLadder()
@@ -1759,17 +1774,23 @@ function showScreen(next: Screen, focus = true) {
     delete view.dataset.onlineLocked
     for (const choice of chooser.querySelectorAll<HTMLButtonElement>('button')) {
       const name = choice.dataset.fighter as FighterName
-      choice.hidden = !online && choosingOpponent && name === selected
-      choice.disabled = false
-      delete choice.dataset.taken
+      const lockedByP1 = !online && choosingOpponent && name === selected
+      choice.hidden = false
+      choice.disabled = lockedByP1
+      if (lockedByP1) choice.dataset.taken = 'true'
+      else delete choice.dataset.taken
       delete choice.dataset.locked
       const tag = choice.querySelector<HTMLElement>('.fighter-tile-tag')
-      if (tag) tag.hidden = true
+      if (tag) {
+        tag.hidden = !lockedByP1
+        if (lockedByP1) tag.textContent = 'P1'
+      }
       const clearMark = choice.querySelector<HTMLElement>('.fighter-tile-clear')
       if (clearMark) {
         clearMark.hidden = selection !== 'arcade' || !arcadeRecord.clearedFighters.includes(name)
       }
     }
+    randomFighterBtn.disabled = Boolean(online && online.localLocked)
     previewFighter(preview)
     if (online) {
       refreshOnlineSelectTiles()

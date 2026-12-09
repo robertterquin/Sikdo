@@ -1480,6 +1480,48 @@ kbd {
 }
 .arena-options button[aria-pressed="true"] span { color: var(--gold); }
 .arena-options button[data-stage="random"][aria-pressed="true"]::before { background: var(--gold); }
+.select-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid #8e80675c;
+}
+.random-fighter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 2.15rem;
+  padding: 4px 12px;
+  border: 1px solid var(--gold);
+  background: #142a32e8;
+  color: var(--gold);
+  font: 800 .78rem/1 var(--display);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.random-fighter-btn::before {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  content: "";
+}
+.random-fighter-btn:hover:enabled {
+  background: var(--gold);
+  color: var(--ink-deep);
+}
+.select-keys-hint {
+  color: var(--muted);
+  font-size: .74rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  opacity: .85;
+}
 [data-screen="paused"] .round-overlay { background: linear-gradient(90deg, #10232bf5, #11242cdb 32%, #13262d85 66%, #13232934); }
 [data-screen="paused"] .round-actions button:first-child { color: var(--gold); }
 [data-screen="paused"] .round-actions button:first-child::after {
@@ -2075,7 +2117,7 @@ kbd {
   [data-screen="faceoff"] .round-actions { grid-area: 3 / 1 / 4 / -1; }
   .fighter-select { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
   .arena-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #preview-quote { display: none; }
+  #preview-quote, .select-keys-hint { display: none; }
   [data-screen="home"] .round-actions { grid-template-columns: 1fr; }
   [data-screen="home"] .round-actions button:nth-child(odd) { border-right: 0; }
   [data-screen="home"] .round-actions button:nth-last-child(2) { border-bottom: 1px solid #8e806785; }
@@ -2091,7 +2133,7 @@ kbd {
   :is([data-screen="paused"], [data-screen="home"]) .round-actions { margin-top: var(--space-3); }
   .fighter-preview, .fighter-select, .arena-picker { margin-top: var(--space-2); }
   .fighter-select button { aspect-ratio: 1 / 1; }
-  #preview-quote { display: none; }
+  #preview-quote, .select-keys-hint { display: none; }
   [data-screen="settings"] .round-overlay { padding-top: var(--space-3); }
   .settings-group { min-height: 0; }
 }
