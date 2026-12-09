@@ -476,24 +476,3 @@ export function createArt(density: number) {
 
   return { harbor: scene.canvas, cell, sprite }
 }
-
-const portraitCache = new Map<FighterName, string>()
-
-/** Renders a crisp cropped komiks headshot data URL for fighters without painted .webp showcase art yet. */
-export function renderVectorPortrait(name: FighterName): string | null {
-  if (typeof document === 'undefined') return null
-  const cached = portraitCache.get(name)
-  if (cached) return cached
-  const art = createArt(2)
-  const full = art.sprite(name, 'ready', false, 2)
-  const out = document.createElement('canvas')
-  out.width = 160
-  out.height = 196
-  const ctx = out.getContext('2d')
-  if (!ctx) return null
-  // Crop cleanly around head, shoulders, and collar (sprite coords: x=147, head y~20..120 in 300x249 cell @ 2x)
-  ctx.drawImage(full, 155, 22, 275, 336, 0, 0, out.width, out.height)
-  const url = out.toDataURL('image/png')
-  portraitCache.set(name, url)
-  return url
-}

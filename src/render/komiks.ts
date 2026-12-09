@@ -268,10 +268,6 @@ const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number
 }
 const showcaseEcho = { url: echoShowcaseUrl, frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 
-export function hasKomiksArt(name: FighterName): boolean {
-  return Boolean(showcase[name])
-}
-
 /** Preloads all 10 fighter showcase WebP illustrations so Fighter Select never flashes a fallback rig. */
 export function preloadShowcaseRoster(): void {
   for (const entry of Object.values(showcase)) {
@@ -456,18 +452,6 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
 
 export function getMultiFrameClip(name: FighterName, slot: ClipSlot): MultiFrameClip | undefined {
   return multiFrameClips[name]?.[slot]
-}
-
-export function registerMultiFrameClip(name: FighterName, slot: ClipSlot, clip: MultiFrameClip) {
-  multiFrameClips[name] ??= {}
-  multiFrameClips[name]![slot] = clip
-}
-
-export function clearMultiFrameClips(name?: FighterName) {
-  if (name) delete multiFrameClips[name]
-  else {
-    for (const key of Object.keys(multiFrameClips) as FighterName[]) delete multiFrameClips[key]
-  }
 }
 
 /** Selects the active frame index for a time-driven (idle) or stride-driven (walk) multi-frame clip. */

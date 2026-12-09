@@ -7,11 +7,9 @@
   --muted: #d6c5a8;
   --ink: #102329;
   --ink-deep: #071318;
-  --panel: #172d34;
   --rule: #a09377;
   --gold: #ddb374;
   --stamp: #ad4632;
-  --stamp-bright: #c95c44;
   --blue: #8fbac4;
   --clay: #cc8568;
   --echo: #efd1ff;
@@ -238,9 +236,6 @@ kbd {
   grid-column: 2;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%, 0 calc(100% - 7px));
 }
-.health[data-vector-portrait="true"] .portrait::before {
-  background: var(--portrait-img) center top / cover no-repeat;
-}
 .health--right .portrait::before { transform: scaleX(-1); }
 .health-label, .score-detail { display: flex; justify-content: space-between; gap: var(--space-2); }
 .health-label {
@@ -390,12 +385,6 @@ kbd {
   text-transform: uppercase;
   box-shadow: 3px 3px 0 var(--ink-deep);
   transform: skewX(-7deg);
-}
-.komiks-caption {
-  padding: 10px 14px;
-  border: 2px solid var(--gold);
-  background: #0d1d23eb;
-  box-shadow: 4px 4px 0 var(--ink-deep);
 }
 @media (prefers-reduced-motion: reduce) {
   .meter.critical span,
@@ -1430,9 +1419,6 @@ kbd {
   inset: 0;
   content: "";
   background: var(--painted-portrait, none);
-}
-.fighter-select button[data-vector-portrait="true"] .fighter-tile-art::before {
-  background: var(--portrait-img) center top / cover no-repeat;
 }
 .fighter-tile-art::after {
   position: absolute;
