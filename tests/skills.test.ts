@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRound, idleInput, stepRound, type Input, type Round } from '../src/game/combat'
+import { attackPhase, createRound, idleInput, stepRound, type Input, type Round } from '../src/game/combat'
 import { buildFighterCommandList, fighters, roster, type MoveId } from '../src/game/moves'
 
 const ability: Input = { ...idleInput, attack: 'ability' }
@@ -221,7 +221,7 @@ describe('character-specific skills (I & S + I)', () => {
     stepRound(round, { ...idleInput, attack: 'ability' }, idleInput)
     expect(round.player.attack?.move.name).toBe('Laktaw-Hagdan')
     expect(round.player.attack?.airborne).toBeDefined()
-    expect(round.player.velocity).toBeLessThanOrEqual(-6.5)
+    expect(round.player.velocity).toBeLessThan(0)
 
     // Non-aerial fighters (e.g. Lira) cannot trigger ability while airborne
     const liraRound = createRound('Lira', false, 'Dangal')
@@ -230,5 +230,38 @@ describe('character-specific skills (I & S + I)', () => {
     expect(liraRound.player.lift).toBeGreaterThan(20)
     stepRound(liraRound, { ...idleInput, attack: 'ability' }, idleInput)
     expect(liraRound.player.attack).toBeNull()
+  })
+
+  it.each([5, 21, 37])('lands Tala’s aerial dive before touching down when used on jump tick %i', jumpTicks => {
+    const round = createRound('Tala', true, 'Dangal')
+    const move = fighters.Tala.moves.ability
+    stepRound(round, { ...idleInput, jump: true })
+    advance(round, jumpTicks - 1)
+    stepRound(round, ability)
+    expect(round.player.attack?.move.startup).toBe(move.airStartup)
+
+    advance(round, move.airStartup! - 1)
+    expect(attackPhase(round.player.attack)).toBe('windup')
+    expect(round.opponent.health).toBe(100)
+    stepRound(round, idleInput)
+    expect(attackPhase(round.player.attack)).toBe('active')
+    expect(round.player.lift).toBeGreaterThan(0)
+    expect(round.opponent.health).toBe(100 - move.damage)
+
+    advance(round, 24)
+    expect(round.player.lift).toBe(0)
+    expect(round.player.attack).toBeNull()
+  })
+
+  it('still cancels Tala’s aerial dive when she commits just before landing', () => {
+    const round = createRound('Tala', true, 'Dangal')
+    stepRound(round, { ...idleInput, jump: true })
+    advance(round, 40)
+    expect(round.player.lift).toBeGreaterThan(0)
+    stepRound(round, ability)
+    advance(round, 10)
+    expect(round.player.lift).toBe(0)
+    expect(round.player.attack).toBeNull()
+    expect(round.opponent.health).toBe(100)
   })
 })

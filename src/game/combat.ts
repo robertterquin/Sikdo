@@ -171,8 +171,7 @@ function vaultLiftAt(move: Move, age: number): number {
 export function echoLift(fighter: Fighter): number {
   const echo = fighter.echo
   if (!echo) return 0
-  if (echo.move.vault) return vaultLiftAt(echo.move, echo.age)
-  if (!echo.airborne) return 0
+  if (!echo.airborne) return vaultLiftAt(echo.move, echo.age)
   const { lift, velocity } = echo.airborne
   const ticks = Math.max(0, echo.age + 1)
   return Math.max(0, lift + velocity * ticks - GRAVITY * ticks * (ticks - 1) / 2)
@@ -186,7 +185,7 @@ export function strikeZone(name: FighterName, x: number, strike: Strike, lift = 
     return { x: x - shockwave.radius, y: arena.floor - top, width: shockwave.radius * 2, height }
   }
   const front = x + strike.facing * fighters[name].width / 2
-  const effectiveLift = vault ? Math.min(lift, 24) : lift
+  const effectiveLift = vault && !strike.airborne ? Math.min(lift, 24) : lift
   const [top, height] = trajectory === 'air' ? [78, 100]
     : trajectory === 'antiAir' ? [230, 99]
       : guard === 'low' ? [44, 29] : guard === 'overhead' ? [115, 67] : [81, 39]
@@ -198,7 +197,7 @@ const overlaps = (a: Rect, b: Rect) =>
 
 function command(fighterName: FighterName, input: Input, toward: Direction, grounded: boolean): MoveId | null {
   if (!grounded) {
-    if (input.attack === 'ability' && fighters[fighterName].moves.ability.airUsable) return 'ability'
+    if (input.attack === 'ability' && fighters[fighterName].moves.ability.airStartup) return 'ability'
     return input.attack === 'light' || input.attack === 'heavy' ? 'air' : null
   }
   if (input.attack === 'ability') return input.crouch ? 'special' : 'ability'
@@ -228,8 +227,13 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
   const strike: Strike = { move: fighters[fighter.name].moves[move], x: fighter.x, facing }
   if (move === 'air') {
     strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
-  } else if (fighter.lift > 0 && strike.move.airUsable) {
-    fighter.velocity = Math.min(fighter.velocity, -6.5)
+  } else if (fighter.lift > 0 && strike.move.airStartup) {
+    const startup = strike.move.airStartup
+    strike.move = { ...strike.move, startup }
+    // Aim the first active frame just above the floor. Late inputs can still land during windup.
+    const ticksToContact = startup + 1
+    const contactLift = 32
+    fighter.velocity = Math.min(-3, (contactLift - fighter.lift) / ticksToContact + GRAVITY * startup / 2)
     strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
   }
   fighter.facing = facing
@@ -362,7 +366,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       const projectileBlocked = Boolean(strike && fighters[fighter.name].moves[strike].projectile && fighter.projectile)
       const strikeAllowed = Boolean(strike) && (
         airborne
-          ? strike === 'air' || Boolean(fighters[fighter.name].moves[strike!].airUsable)
+          ? strike === 'air' || Boolean(fighters[fighter.name].moves[strike!].airStartup)
           : strike !== 'air'
       )
       if (strike && strikeAllowed && !projectileBlocked) {

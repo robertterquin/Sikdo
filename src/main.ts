@@ -2983,9 +2983,7 @@ function step() {
       if (statMatch) recordMatchEvent(statMatch.stats, defenderSide, 'echo')
     }
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
-      const moveset = fighters[fighter.name].moves
-      const isSkill = fighter.attack?.move === moveset.ability || fighter.attack?.move === moveset.special
-      audio.play(isSkill ? 'ability' : 'wind', fighter.name)
+      audio.play(fighter.attack?.move.skillVfx ? 'ability' : 'wind', fighter.name)
     }
     if (!frozen && fighter.landing > previous.landing) audio.play('land', fighter.name)
     else if (!frozen) {
