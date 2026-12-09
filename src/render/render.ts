@@ -5,6 +5,7 @@ import {
   computeFighterMotion,
   computeNaturalStance,
   drawStrikeArc,
+  impactCameraEmphasis,
   impactCameraShake,
   updateAndDrawFighterDust,
   updateAndDrawKomiksImpacts,
@@ -526,11 +527,13 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   const dt = Math.max(0, Math.min(.05, animTime - lastRenderTime || 1 / 60))
   lastRenderTime = animTime
 
+  const emphasis = roster ? impactCameraEmphasis(round, options.reduced) : null
+
   ctx.save()
   if (roster && !options.reduced) {
     const { zoom: baseZoom, left, top } = duelCamera(roster[0].fighter.x, roster[1].fighter.x)
     const koEase = options.koProgress ? 1 - (1 - Math.min(1, options.koProgress)) ** 3 : 0
-    const zoom = baseZoom * (1 + koEase * .065)
+    const zoom = baseZoom * (1 + Math.max(koEase * .065, emphasis?.zoomBoost ?? 0))
     const cx = left + camera.width / (2 * baseZoom)
     const cy = top + camera.height / (2 * baseZoom)
     const adjustedLeft = cx - camera.width / (2 * zoom)
@@ -598,6 +601,48 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     }
   }
   ctx.restore()
+
+  // Crisp mid-fight komiks emphasis flash & peripheral ink lines on SALAG!, PINGKIAN!, GUARD BREAK!, & ALINGAWNGAW!
+  if (options.koProgress === undefined && emphasis && !options.reduced) {
+    const cx = camera.width * .5
+    const cy = camera.height * .5
+    ctx.save()
+    if (emphasis.flashAlpha > .01) {
+      ctx.fillStyle = `rgba(${emphasis.tintRgb},${emphasis.flashAlpha})`
+      ctx.fillRect(0, 0, camera.width, camera.height)
+    }
+    if (emphasis.vignetteAlpha > .01) {
+      const gr = ctx.createRadialGradient(
+        cx, cy, camera.width * .28,
+        cx, cy, camera.width * .68,
+      )
+      gr.addColorStop(0, 'rgba(10,22,28,0)')
+      gr.addColorStop(1, `rgba(10,22,28,${emphasis.vignetteAlpha})`)
+      ctx.fillStyle = gr
+      ctx.fillRect(0, 0, camera.width, camera.height)
+    }
+    if (emphasis.focusLinesAlpha > .03) {
+      const outerR = Math.hypot(cx, cy) + 20
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2 + .18
+        const innerR = 320 + (i % 3) * 34
+        const cos = Math.cos(ang)
+        const sin = Math.sin(ang)
+        const perpX = -sin * (i % 2 === 0 ? 3.2 : 1.9)
+        const perpY = cos * (i % 2 === 0 ? 3.2 : 1.9)
+        ctx.fillStyle = i % 2 === 0
+          ? `rgba(${emphasis.tintRgb},${emphasis.focusLinesAlpha * .68})`
+          : `rgba(8,20,26,${emphasis.focusLinesAlpha * .74})`
+        ctx.beginPath()
+        ctx.moveTo(cx + cos * innerR, cy + sin * innerR)
+        ctx.lineTo(cx + cos * outerR + perpX, cy + sin * outerR + perpY)
+        ctx.lineTo(cx + cos * outerR - perpX, cy + sin * outerR - perpY)
+        ctx.closePath()
+        ctx.fill()
+      }
+    }
+    ctx.restore()
+  }
 
   // Crisp komiks dramatic finish lighting + radial ink speed-lines during slow-mo K.O.
   if (options.koProgress !== undefined && !options.reduced) {

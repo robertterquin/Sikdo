@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
-import { computeFighterMotion, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
+import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
 import { getMultiFrameClip, selectClipFrameIndex, spriteFor } from '../src/render/komiks'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
@@ -210,5 +210,43 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
       expect(palette.scuffRgb).toMatch(/^\d+,\d+,\d+$/)
     }
     expect(stageFloorPaletteFor('harbor').scuffRgb).not.toBe(stageFloorPaletteFor('mill').scuffRgb)
+  })
+
+  it('produces mid-fight camera emphasis and shake on clash, parry, guard break, and echo cue', () => {
+    const round = createRound('Lira', false, 'Dangal')
+    expect(impactCameraEmphasis(round, false)).toBeNull()
+
+    // Clash (Pingkian)
+    round.clash = { x: 500, y: 260, ticks: 14 }
+    const clashEm = impactCameraEmphasis(round, false)
+    expect(clashEm?.kind).toBe('clash')
+    expect(clashEm!.zoomBoost).toBeGreaterThan(.03)
+    expect(impactCameraEmphasis(round, true)).toBeNull()
+    const clashShake = impactCameraShake(round, false)
+    expect(Math.hypot(clashShake.x, clashShake.y)).toBeGreaterThan(0)
+    round.clash = null
+
+    // Perfect Parry (Salag)
+    round.player.feedback = { kind: 'parry', ticks: 12, heavy: true }
+    expect(impactCameraEmphasis(round, false)?.kind).toBe('parry')
+    round.player.feedback = null
+
+    // Guard Break
+    round.opponent.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak' }
+    expect(impactCameraEmphasis(round, false)?.kind).toBe('guardBreak')
+    round.opponent.feedback = null
+
+    // Alingawngaw Echo summon cue
+    round.player.echo = {
+      move: fighters.Lira.moves.heavy,
+      x: 420,
+      facing: 1,
+      age: -4,
+      contact: null,
+      comboQueued: false,
+    }
+    const echoEm = impactCameraEmphasis(round, false)
+    expect(echoEm?.kind).toBe('echo')
+    expect(echoEm!.zoomBoost).toBeGreaterThan(0)
   })
 })

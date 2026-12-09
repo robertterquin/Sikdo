@@ -1,4 +1,4 @@
-import { arena, attackPhase, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
+import { arena, attackPhase, ECHO_CUE, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, movementPose } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
@@ -707,6 +707,10 @@ export function impactCameraShake(round: Round, reduced: boolean): { x: number; 
   if (reduced) return { x: 0, y: 0 }
   let mag = 0
   const seed = round.elapsed * 3 + round.hitstop
+  if (round.clash && round.clash.ticks > 5) {
+    const clashFresh = clamp((round.clash.ticks - 5) / 9, 0, 1)
+    mag = Math.max(mag, 4.8 * clashFresh)
+  }
   for (const f of [round.player, round.opponent]) {
     if (!f.feedback) continue
     const fresh = clamp((f.feedback.ticks - 6) / 6, 0, 1)
@@ -720,6 +724,77 @@ export function impactCameraShake(round: Round, reduced: boolean): { x: number; 
     x: Math.sin(seed * 2.9) * mag,
     y: Math.cos(seed * 3.7) * mag * .65,
   }
+}
+
+export type ImpactCameraEmphasis = {
+  kind: 'clash' | 'parry' | 'guardBreak' | 'echo'
+  zoomBoost: number
+  flashAlpha: number
+  vignetteAlpha: number
+  focusLinesAlpha: number
+  tintRgb: string
+}
+
+/**
+ * Computes mid-fight komiks camera punch and peripheral ink emphasis on Sikdo's signature
+ * turning-point events: PINGKIAN! (clash), SALAG! (perfect parry), GUARD BREAK!, and ALINGAWNGAW! (echo cue).
+ */
+export function impactCameraEmphasis(round: Round, reduced: boolean): ImpactCameraEmphasis | null {
+  if (reduced) return null
+  if (round.clash && round.clash.ticks > 5) {
+    const t = clamp((round.clash.ticks - 5) / 9, 0, 1)
+    return {
+      kind: 'clash',
+      zoomBoost: .048 * t,
+      flashAlpha: .21 * t,
+      vignetteAlpha: .26 * t,
+      focusLinesAlpha: .48 * t,
+      tintRgb: '246,222,162',
+    }
+  }
+  for (const f of [round.player, round.opponent]) {
+    if (f.feedback?.kind === 'parry' && f.feedback.ticks > 6) {
+      const t = clamp((f.feedback.ticks - 6) / 6, 0, 1)
+      return {
+        kind: 'parry',
+        zoomBoost: .036 * t,
+        flashAlpha: .17 * t,
+        vignetteAlpha: .22 * t,
+        focusLinesAlpha: .38 * t,
+        tintRgb: '174,236,228',
+      }
+    }
+  }
+  for (const f of [round.player, round.opponent]) {
+    if (f.feedback?.trait === 'guardBreak' && f.feedback.ticks > 6) {
+      const t = clamp((f.feedback.ticks - 6) / 8, 0, 1)
+      return {
+        kind: 'guardBreak',
+        zoomBoost: .032 * t,
+        flashAlpha: .16 * t,
+        vignetteAlpha: .20 * t,
+        focusLinesAlpha: .32 * t,
+        tintRgb: '246,171,70',
+      }
+    }
+  }
+  for (const f of [round.player, round.opponent]) {
+    if (f.echo && f.echo.age < 0) {
+      const progress = clamp(1 - Math.abs(f.echo.age) / ECHO_CUE, 0, 1)
+      const pulse = Math.sin(progress * Math.PI)
+      if (pulse > .05) {
+        return {
+          kind: 'echo',
+          zoomBoost: .028 * pulse,
+          flashAlpha: .14 * pulse,
+          vignetteAlpha: .24 * pulse,
+          focusLinesAlpha: .28 * pulse,
+          tintRgb: '204,154,255',
+        }
+      }
+    }
+  }
+  return null
 }
 
 // ==================== GROUNDED KINETIC DUST & FOOTWORK PARTICLES ====================
