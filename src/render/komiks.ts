@@ -24,6 +24,7 @@ import belenUrl from '../assets/fighters/belen-komiks.webp'
 import belenWalkUrl from '../assets/fighters/belen-walk.webp'
 import belenShowcaseUrl from '../assets/fighters/belen-showcase.webp'
 import kikoUrl from '../assets/fighters/kiko-komiks.webp'
+import kikoWalkUrl from '../assets/fighters/kiko-walk.webp'
 import kikoShowcaseUrl from '../assets/fighters/kiko-showcase.webp'
 import minaUrl from '../assets/fighters/mina-komiks.webp'
 import minaShowcaseUrl from '../assets/fighters/mina-showcase.webp'
@@ -343,6 +344,22 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       ],
       mode: 'stride',
       rate: 100,
+      scaleHeight: 776,
+    },
+  },
+  Kiko: {
+    walk: {
+      url: kikoWalkUrl,
+      frames: [
+        [16, 33, 580, 804, 257],
+        [596, 68, 1179, 804, 862],
+        [1195, 18, 1715, 804, 1387],
+        [1731, 35, 2299, 804, 1974],
+        [2315, 73, 2908, 804, 2567],
+        [2924, 16, 3440, 804, 3094],
+      ],
+      mode: 'stride',
+      rate: 98,
       scaleHeight: 776,
     },
   },
