@@ -29,6 +29,38 @@ const duelFighterScale = 1.35
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined
 let lastRenderTime = 0
+const softShadowCache = new Map<string, HTMLCanvasElement>()
+
+function softShadowSprite(colorKey: string, r: number, g: number, b: number): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null
+  const cached = softShadowCache.get(colorKey)
+  if (cached) return cached
+  const c = document.createElement('canvas')
+  c.width = 96
+  c.height = 32
+  const gCtx = c.getContext('2d')
+  if (!gCtx) return null
+  gCtx.save()
+  gCtx.translate(48, 16)
+  gCtx.scale(3, 1)
+  const grad = gCtx.createRadialGradient(0, 0, 1, 0, 0, 15.5)
+  grad.addColorStop(0, `rgba(${r},${g},${b},1)`)
+  grad.addColorStop(.45, `rgba(${r},${g},${b},.72)`)
+  grad.addColorStop(.78, `rgba(${r},${g},${b},.24)`)
+  grad.addColorStop(1, `rgba(${r},${g},${b},0)`)
+  gCtx.fillStyle = grad
+  gCtx.beginPath()
+  gCtx.arc(0, 0, 16, 0, Math.PI * 2)
+  gCtx.fill()
+  gCtx.restore()
+  softShadowCache.set(colorKey, c)
+  return c
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
 
 function fallbackArt(ctx: CanvasRenderingContext2D) {
   const density = artDensity(ctx.getTransform().a)
@@ -576,7 +608,7 @@ function drawCombatants(
     const isPlayer = slot === 'p'
     const phaseOffset = isPlayer ? 0 : 2.15
     const alternatePalette = mirrorMatch && !isPlayer
-    // Two-layer grounded shadow: directional stage cast shadow + crisp heel-contact anchor.
+    // Soft feathered stance shadow + twin-foot sandal contact occlusion + wet-stone bounce.
     const shadow = computeFighterShadow(
       options.stage,
       fighter.x,
@@ -587,27 +619,56 @@ function drawCombatants(
       duelFighterScale,
     )
     const [sr, sg, sb] = shadow.rgb
+    const castSprite = softShadowSprite(`s:${sr},${sg},${sb}`, sr, sg, sb)
+    const contactSprite = softShadowSprite('c:10,18,24', 10, 18, 24)
     ctx.save()
-    ctx.beginPath()
-    ctx.fillStyle = `rgba(${sr},${sg},${sb},${shadow.castAlpha})`
-    ctx.ellipse(
-      shadow.castX,
-      arena.floor + 4,
-      shadow.castRadiusX,
-      shadow.castRadiusY,
-      0, 0, Math.PI * 2,
-    )
-    ctx.fill()
-    if (shadow.contactAlpha > .01) {
-      ctx.beginPath()
-      ctx.fillStyle = `rgba(12,22,28,${shadow.contactAlpha})`
-      ctx.ellipse(
-        shadow.contactX,
-        arena.floor + 2.5,
-        shadow.contactRadiusX,
-        shadow.contactRadiusY,
-        0, 0, Math.PI * 2,
+    if (castSprite && contactSprite) {
+      // 1. Subtle wet-stone reflection beneath grounded sandals on rainy stages (Lumang Pantalan / Pamilihan)
+      if (shadow.wetReflectionAlpha > .01) {
+        const [fr, fg, fb] = hexToRgb(fighters[fighter.name].color)
+        const wetSprite = softShadowSprite(`w:${fr},${fg},${fb}`, fr, fg, fb)
+        if (wetSprite) {
+          ctx.globalAlpha = shadow.wetReflectionAlpha
+          const wRx = shadow.castRadiusX * .82
+          const wRy = shadow.castRadiusY * 1.45
+          ctx.drawImage(wetSprite, fighter.x - wRx, arena.floor + 2 - wRy * .45, wRx * 2, wRy * 2)
+        }
+      }
+      // 2. Broad soft feathered stance shadow anchored right across the sandal line
+      ctx.globalAlpha = shadow.castAlpha * 1.15
+      ctx.drawImage(
+        castSprite,
+        shadow.castX - shadow.castRadiusX,
+        arena.floor + 1.5 - shadow.castRadiusY,
+        shadow.castRadiusX * 2,
+        shadow.castRadiusY * 2,
       )
+      // 3. Tight contact occlusion directly under BOTH left and right sandals + stance core
+      if (shadow.contactAlpha > .01) {
+        ctx.globalAlpha = shadow.contactAlpha * .62
+        ctx.drawImage(
+          contactSprite,
+          shadow.contactX - shadow.contactRadiusX,
+          arena.floor + .5 - shadow.contactRadiusY,
+          shadow.contactRadiusX * 2,
+          shadow.contactRadiusY * 2,
+        )
+        ctx.globalAlpha = shadow.contactAlpha * .95
+        for (const side of [-1, 1] as const) {
+          const fx = fighter.x + side * shadow.footSpan
+          ctx.drawImage(
+            contactSprite,
+            fx - shadow.footRadiusX,
+            arena.floor - .5 - shadow.footRadiusY,
+            shadow.footRadiusX * 2,
+            shadow.footRadiusY * 2,
+          )
+        }
+      }
+    } else {
+      ctx.beginPath()
+      ctx.fillStyle = `rgba(${sr},${sg},${sb},${shadow.castAlpha})`
+      ctx.ellipse(shadow.castX, arena.floor + 2, shadow.castRadiusX, shadow.castRadiusY, 0, 0, Math.PI * 2)
       ctx.fill()
     }
     ctx.restore()

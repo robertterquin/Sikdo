@@ -29,6 +29,11 @@ describe('stage lighting & grounded fighter shadows', () => {
 
     const crouched = computeFighterShadow('plaza', 400, 38, 0, true, 0, 1.35)
     expect(crouched.castRadiusX).toBeGreaterThan(plazaGround.castRadiusX)
+    expect(crouched.footSpan).toBeGreaterThan(plazaGround.footSpan)
+
+    const harborWet = computeFighterShadow('harbor', 400, 50, 0, false, 0, 1.35)
+    expect(harborWet.wetReflectionAlpha).toBeGreaterThan(0)
+    expect(plazaGround.wetReflectionAlpha).toBe(0)
   })
 
   it('flips sprite-local rim vectors when a fighter turns around so the lit side tracks the stage light', () => {

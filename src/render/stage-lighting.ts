@@ -23,6 +23,8 @@ export type StageLightingProfile = {
   rimAlpha: number
   /** Crisp ink separation border alpha so fighters pop cleanly off complex backgrounds. */
   inkPopAlpha: number
+  /** Wet stone/waterfront surfaces cast a subtle feathered color bounce beneath grounded sandals. */
+  wetSurface?: boolean
 }
 
 export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
@@ -37,6 +39,7 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     rimColor: '#c8e4ef',
     rimAlpha: .34,
     inkPopAlpha: .48,
+    wetSurface: true,
   },
   market: {
     lightDirX: .16,
@@ -49,6 +52,7 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     rimColor: '#ffd082',
     rimAlpha: .44,
     inkPopAlpha: .55,
+    wetSurface: true,
   },
   terraces: {
     lightDirX: -.48,
@@ -120,12 +124,18 @@ export type FighterShadowSpec = {
   contactRadiusX: number
   contactRadiusY: number
   contactAlpha: number
+  /** Horizontal offset from fighter center to each grounded sandal contact point. */
+  footSpan: number
+  footRadiusX: number
+  footRadiusY: number
+  wetReflectionAlpha: number
   rgb: readonly [number, number, number]
 }
 
 /**
- * Computes a two-layer grounded shadow (tight foot-contact shadow + stage-directional cast shadow)
- * that reacts cleanly to jump height, crouch stance, and each arena's light direction.
+ * Computes a soft multi-layer grounded shadow (broad feathered stance shadow + twin-foot sandal
+ * contact occlusion + subtle wet-stone reflection on rainy stages) that reacts cleanly to jump
+ * height, crouch stance, and each arena's light direction.
  */
 export function computeFighterShadow(
   stage: StageId,
@@ -143,21 +153,25 @@ export function computeFighterShadow(
   const airContact = Math.max(0, 1 - clampedLift / 95)
   const stanceWide = crouching || landing > 0 ? 1.14 : 1
 
-  // Cast shadow leans away from the stage light source and stretches slightly as height increases.
+  // Cast shadow spans the full martial-arts stance width and leans gently away from the stage light.
   const shadowDir = -profile.lightDirX
   const baseHalfW = fighterWidth * figureScale
-  const castOffset = shadowDir * (14 + clampedLift * .14) * figureScale
-  const castStretch = 1 + Math.abs(profile.lightDirX) * .28
+  const castOffset = shadowDir * (10 + clampedLift * .14) * figureScale
+  const castStretch = 1 + Math.abs(profile.lightDirX) * .22
 
   return {
     castX: x + castOffset,
-    castRadiusX: baseHalfW * .88 * castStretch * airCast * stanceWide,
-    castRadiusY: 6.2 * figureScale * airCast,
+    castRadiusX: baseHalfW * 1.18 * castStretch * airCast * stanceWide,
+    castRadiusY: 9.2 * figureScale * airCast,
     castAlpha: profile.castAlpha * airCast,
     contactX: x,
-    contactRadiusX: baseHalfW * .56 * stanceWide * (.65 + .35 * airContact),
-    contactRadiusY: 3.1 * figureScale * (.55 + .45 * airContact),
+    contactRadiusX: baseHalfW * .96 * stanceWide * (.65 + .35 * airContact),
+    contactRadiusY: 4.8 * figureScale * (.55 + .45 * airContact),
     contactAlpha: profile.contactAlpha * airContact * airContact,
+    footSpan: baseHalfW * .56 * stanceWide,
+    footRadiusX: baseHalfW * .34 * (.75 + .25 * airContact),
+    footRadiusY: 3.4 * figureScale * (.6 + .4 * airContact),
+    wetReflectionAlpha: profile.wetSurface ? .16 * airContact * airContact : 0,
     rgb: profile.shadowRgb,
   }
 }
