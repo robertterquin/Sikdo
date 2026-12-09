@@ -342,22 +342,28 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
   const y = arena.floor - fighter.lift - (fighter.crouching ? 49 : 79) * duelFighterScale
   if (fighter.guarding || fighter.parry > 0) {
     const direction = fighter.facing
+    ctx.save()
+    ctx.lineCap = 'round'
     ctx.beginPath()
-    ctx.strokeStyle = '#e3eee0'
-    ctx.lineWidth = 2
-    ctx.moveTo(guardFront, y - 18)
-    ctx.quadraticCurveTo(guardFront + 24 * direction, y, guardFront, y + 20)
+    ctx.moveTo(guardFront, y - 19)
+    ctx.quadraticCurveTo(guardFront + 24 * direction, y, guardFront, y + 21)
+    ctx.strokeStyle = ink
+    ctx.lineWidth = fighter.parry > 0 ? 5.6 : 4.6
     ctx.stroke()
+    ctx.strokeStyle = fighter.parry > 0 ? '#ffe79e' : '#e3eee0'
+    ctx.lineWidth = fighter.parry > 0 ? 2.8 : 2.1
+    ctx.stroke()
+    ctx.restore()
   }
   const cast = fighter.attack
   const phase = attackPhase(cast)
   if (cast && !reduced) {
     const move = cast.move
-    // Super armor bronze brace brackets during windup/active
+    // Super armor bronze brace brackets during windup/active (hand-inked contour + warm bronze core)
     if (move.armor && !cast.armorUsed && (phase === 'windup' || phase === 'active')) {
       ctx.save()
-      ctx.strokeStyle = '#e7bd74'
-      ctx.lineWidth = 3
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
       for (const side of [-1, 1] as const) {
         const bx = fighter.x + side * (fighters[fighter.name].width * .68 * duelFighterScale)
         ctx.beginPath()
@@ -365,6 +371,11 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
         ctx.lineTo(bx + side * 6, y - 16)
         ctx.lineTo(bx + side * 6, y + 16)
         ctx.lineTo(bx - side * 8, y + 34)
+        ctx.strokeStyle = ink
+        ctx.lineWidth = 6.2
+        ctx.stroke()
+        ctx.strokeStyle = '#e7bd74'
+        ctx.lineWidth = 3.0
         ctx.stroke()
       }
       ctx.restore()
@@ -375,41 +386,60 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       const sx = fighter.x + fighter.facing * 26
       const r = 24 * pulse
       ctx.save()
-      ctx.strokeStyle = '#c8de92'
-      ctx.lineWidth = 2.6
+      ctx.lineJoin = 'round'
       ctx.beginPath()
       ctx.moveTo(sx, y - r)
       ctx.lineTo(sx + r * .72, y)
       ctx.lineTo(sx, y + r)
       ctx.lineTo(sx - r * .72, y)
       ctx.closePath()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 5.4
       ctx.stroke()
-      line(ctx, [[sx - 18, y - 18], [sx + 18, y + 18]], '#f1dfba', 2.2)
-      line(ctx, [[sx - 18, y + 18], [sx + 18, y - 18]], '#f1dfba', 2.2)
+      ctx.strokeStyle = '#c8de92'
+      ctx.lineWidth = 2.6
+      ctx.stroke()
+      line(ctx, [[sx - 18, y - 18], [sx + 18, y + 18]], ink, 4.4)
+      line(ctx, [[sx - 18, y + 18], [sx + 18, y - 18]], ink, 4.4)
+      line(ctx, [[sx - 18, y - 18], [sx + 18, y + 18]], '#f1dfba', 2.1)
+      line(ctx, [[sx - 18, y + 18], [sx + 18, y - 18]], '#f1dfba', 2.1)
       ctx.restore()
     }
     // Radial shockwave (Ines's drum rings, Dangal's Tide Stomp ground tremor)
     if (move.shockwave && phase === 'active') {
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const radius = move.shockwave.radius * (.45 + progress * .55)
+      const fade = Math.max(0, 1 - progress * .45)
       ctx.save()
       if (move.skillVfx === 'drum') {
-        ctx.strokeStyle = `rgba(227,184,239,${1 - progress * .45})`
-        ctx.lineWidth = 3.2
+        ctx.globalAlpha = fade
         ctx.beginPath()
         ctx.ellipse(fighter.x, y + 12, radius, radius * .42, 0, 0, Math.PI * 2)
+        ctx.strokeStyle = ink
+        ctx.lineWidth = 6.0
         ctx.stroke()
-        ctx.strokeStyle = `rgba(241,223,186,${.85 - progress * .4})`
-        ctx.lineWidth = 1.8
+        ctx.strokeStyle = '#e3b8ef'
+        ctx.lineWidth = 3.0
+        ctx.stroke()
         ctx.beginPath()
         ctx.ellipse(fighter.x, y + 12, radius * .72, radius * .28, 0, 0, Math.PI * 2)
+        ctx.strokeStyle = ink
+        ctx.lineWidth = 3.8
+        ctx.stroke()
+        ctx.strokeStyle = '#f1dfba'
+        ctx.lineWidth = 1.8
         ctx.stroke()
       } else {
-        ctx.strokeStyle = `rgba(235,176,112,${1 - progress * .4})`
-        ctx.lineWidth = 4
+        ctx.globalAlpha = fade
         ctx.beginPath()
         ctx.ellipse(fighter.x, arena.floor - 6, radius, 16, 0, Math.PI, Math.PI * 2)
+        ctx.strokeStyle = ink
+        ctx.lineWidth = 7.0
         ctx.stroke()
+        ctx.strokeStyle = '#ebb070'
+        ctx.lineWidth = 3.8
+        ctx.stroke()
+        line(ctx, [[fighter.x - radius, arena.floor - 4], [fighter.x + radius, arena.floor - 4]], ink, 4.8)
         line(ctx, [[fighter.x - radius, arena.floor - 4], [fighter.x + radius, arena.floor - 4]], '#f2d2a0', 2.4)
       }
       ctx.restore()
@@ -422,13 +452,19 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
     }
   }
   if (!reduced && cast?.move.trajectory === 'antiAir' && phase === 'active') {
-    ctx.beginPath()
-    ctx.strokeStyle = fighters[fighter.name].color + 'd6'
-    ctx.lineWidth = 3
     const arc = cast.move.reach * fighter.facing
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.beginPath()
     ctx.moveTo(front + arc * .2, arena.floor - 134)
     ctx.quadraticCurveTo(front + arc, arena.floor - 176, front + arc * .45, arena.floor - 214)
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 6.2
     ctx.stroke()
+    ctx.strokeStyle = fighters[fighter.name].color + 'e8'
+    ctx.lineWidth = 3.2
+    ctx.stroke()
+    ctx.restore()
   }
   if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && phase === 'windup') {
     const height = arena.floor - cast.move.projectile.altitude
