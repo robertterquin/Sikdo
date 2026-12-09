@@ -74,9 +74,9 @@ export const fighters: Record<FighterName, {
       air: { name: 'Crosswind', guard: 'overhead', trajectory: 'air', startup: 5, active: 7, recovery: 10, reach: 66, damage: 10 },
       antiAir: { name: 'Rising Tap', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 4, recovery: 16, reach: 65, damage: 12 },
       ability: {
-        name: 'Wind Dispatch', guard: 'mid', startup: 16, active: 4, recovery: 28, reach: 380, damage: 9,
+        name: 'Sulat-Lipad', guard: 'mid', startup: 16, active: 4, recovery: 28, reach: 380, damage: 9,
         projectile: { speed: 13, width: 44, height: 22, altitude: 85 },
-        skillVfx: 'wind', summary: 'Fast wind-blade projectile',
+        skillVfx: 'wind', summary: 'Thrown bamboo dispatch baton · fast ranged check',
       },
       special: {
         name: 'Huni ng Hangin', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 106, damage: 10,
