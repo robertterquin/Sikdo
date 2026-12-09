@@ -287,7 +287,7 @@ function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: strin
 }
 
 const dispatchShape = new Path2D('M-22 -5 L22 -4 L26 0 L22 4 L-22 5 L-25 0Z')
-const surgeShape = new Path2D('M-32 12 Q-17 7 -11 -7 L-3 -3 Q5 -15 18 -12 L29 4 Q13 13 -32 12Z')
+const surgeShape = new Path2D('M-32 13 L-20 -3 L-10 3 L0 -14 L12 -4 L22 -11 L30 10 L14 13 Z')
 const netShape = new Path2D('M-28 0 Q-12 -15 14 -12 L28 -3 Q18 14 -12 13 Q-24 10 -28 0Z')
 
 function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, stage: StageId, reduced: boolean) {
@@ -358,10 +358,18 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
       line(ctx, [[-14, 9], [14, -9]], '#e5d0a3', 1.4)
       line(ctx, [[-2, -12], [2, 12]], '#e5d0a3', 1.3)
     } else if (!reduced) {
-      const streak = '#e1a575be'
-      line(ctx, [[-40, 9], [-25, 5], [-7, 2]], ink, 4.2)
-      line(ctx, [[-40, 9], [-25, 5], [-7, 2]], streak, 2.2)
-      line(ctx, [[-53, 15], [-34, 15]], streak, 1.5)
+      const streak = '#e6b279cc'
+      line(ctx, [[-44, 11], [-26, 7], [-6, 4]], ink, 4.4)
+      line(ctx, [[-44, 11], [-26, 7], [-6, 4]], streak, 2.4)
+      line(ctx, [[-54, 14], [-34, 14]], '#f7d8a8bb', 1.6)
+      // Cracked ground debris chips trailing Dangal's traveling staff tremor
+      for (const [cx, cy] of [[-28, -4], [-18, -10], [-36, 4]] as const) {
+        ctx.fillStyle = '#f5d29a'
+        ctx.strokeStyle = ink
+        ctx.lineWidth = 1.3
+        ctx.fillRect(cx - 2.5, cy - 2, 5, 4)
+        ctx.strokeRect(cx - 2.5, cy - 2, 5, 4)
+      }
     }
   }
   ctx.restore()
@@ -445,7 +453,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       line(ctx, [[sx - 18, y + 18], [sx + 18, y - 18]], '#f1dfba', 2.1)
       ctx.restore()
     }
-    // Radial shockwave (Ines's drum rings, Dangal's Tide Stomp ground tremor)
+    // Radial shockwave (Ines's drum rings, Dangal's Tindig ng Bantay ground tremor)
     if (move.shockwave && phase === 'active') {
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const radius = move.shockwave.radius * (.45 + progress * .55)

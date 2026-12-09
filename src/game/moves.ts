@@ -97,14 +97,14 @@ export const fighters: Record<FighterName, {
       air: { name: 'Falling Beam', guard: 'overhead', trajectory: 'air', startup: 9, active: 7, recovery: 14, reach: 103, damage: 15 },
       antiAir: { name: 'Tidebreaker', guard: 'mid', trajectory: 'antiAir', startup: 11, active: 5, recovery: 21, reach: 111, damage: 16 },
       ability: {
-        name: 'Harbor Surge', guard: 'low', startup: 22, active: 5, recovery: 28, reach: 390, damage: 15,
+        name: 'Yanig ng Pantalan', guard: 'low', startup: 22, active: 5, recovery: 28, reach: 390, damage: 15,
         projectile: { speed: 9, width: 57, height: 28, altitude: 28 },
-        skillVfx: 'wave', summary: 'Rolling low harbor wave projectile',
+        skillVfx: 'wave', summary: 'Low ironwood staff tremor · rolling ground shockwave',
       },
       special: {
-        name: 'Tide Stomp', guard: 'low', startup: 16, active: 5, recovery: 26, reach: 132, damage: 14,
+        name: 'Tindig ng Bantay', guard: 'low', startup: 16, active: 5, recovery: 26, reach: 132, damage: 14,
         armor: true, shockwave: { radius: 132 }, pushback: 110,
-        skillVfx: 'wave', summary: 'Armored staff-butt ground wave · heavy pushback',
+        skillVfx: 'wave', summary: 'Armored staff-butt seismic ring · heavy pushback',
       },
     },
   },

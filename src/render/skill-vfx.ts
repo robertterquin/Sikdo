@@ -14,7 +14,7 @@ const INK = '#152530'
 /** Authentic Filipino komiks color palettes for all 10 fighter skillVfx signatures. */
 export const skillVfxPalettes: Record<SkillVfx, SkillVfxPalette> = {
   wind: { primary: '#8fdbe0', highlight: '#ecfcfd', ink: INK, accent: '#f1dfba' },
-  wave: { primary: '#d99359', highlight: '#ffdfad', ink: INK, accent: '#9ed8d0' },
+  wave: { primary: '#cc884e', highlight: '#f9dca8', ink: INK, accent: '#8e6b4a' },
   water: { primary: '#7ec7be', highlight: '#e7fbf7', ink: INK, accent: '#f1dfba' },
   forge: { primary: '#e87f42', highlight: '#ffe8a8', ink: INK, accent: '#ffba66' },
   net: { primary: '#5e9f8e', highlight: '#ece0be', ink: INK, accent: '#c9a66b' },
@@ -203,21 +203,33 @@ export function drawSignatureSkillVfx(
     }
 
     case 'wave': {
-      // Heavy rolling harbor swell ridges along the pier floor
-      const floorY = arena.floor - 8
+      // Heavy ironwood-baston seismic ground tremor ridges & flying stone chips
+      const floorY = arena.floor - 7
       inkStroke(
         ctx,
-        [[fighter.x - dir * 20, floorY], [front + dir * 24, floorY - 22], [tipX, floorY - 16], [tipX + dir * 18, floorY]],
+        [[fighter.x - dir * 18, floorY], [front + dir * 14, floorY - 22], [front + dir * 42, floorY - 10], [tipX - dir * 8, floorY - 24], [tipX + dir * 16, floorY]],
         pal.primary,
-        4.0,
+        4.2,
       )
       inkStroke(
         ctx,
-        [[front, floorY - 6], [front + dir * 32, floorY - 16], [tipX + dir * 6, floorY - 10]],
+        [[front, floorY - 5], [front + dir * 28, floorY - 14], [tipX + dir * 4, floorY - 9]],
         pal.highlight,
         2.2,
         false,
       )
+      for (const [ox, oy, sz] of [[10, -28, 3.6], [34, -22, 3.0], [-12, -24, 2.8]] as const) {
+        ctx.beginPath()
+        ctx.moveTo(front + dir * ox, floorY + oy - p * 9)
+        ctx.lineTo(front + dir * (ox + sz * 1.4), floorY + oy + sz - p * 9)
+        ctx.lineTo(front + dir * (ox - sz), floorY + oy + sz * 1.1 - p * 9)
+        ctx.closePath()
+        ctx.fillStyle = pal.highlight
+        ctx.strokeStyle = pal.ink
+        ctx.lineWidth = 1.4
+        ctx.fill()
+        ctx.stroke()
+      }
       break
     }
 

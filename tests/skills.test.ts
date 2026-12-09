@@ -140,7 +140,7 @@ describe('character-specific skills (I & S + I)', () => {
     }
   })
 
-  it('Dangal Tide Stomp and Ines Tugtog ng Alingawngaw shockwaves hit opponents even behind them', () => {
+  it('Dangal Tindig ng Bantay and Ines Tugtog ng Alingawngaw shockwaves hit opponents even behind them', () => {
     for (const name of ['Dangal', 'Ines'] as const) {
       const round = createRound(name, true, 'Lira')
       // Place Lira behind the fighter while they face right

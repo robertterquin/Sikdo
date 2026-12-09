@@ -423,7 +423,7 @@ describe('ranged abilities', () => {
     expect(opponent.health).toBe(100 - move.damage)
   })
 
-  it('requires crouch guard against Harbor Surge and lets a timed jump clear it', () => {
+  it('requires crouch guard against Yanig ng Pantalan and lets a timed jump clear it', () => {
     const move = fighters.Dangal.moves.ability
     for (const crouch of [false, true]) {
       const round = createRound('Dangal')

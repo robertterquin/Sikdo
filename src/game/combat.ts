@@ -576,7 +576,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     return
   }
 
-  // 2. Super Armor (e.g. Belen's Bagang Bakal, Simo's Balikat ng Pantalan, Dangal's Tide Stomp): absorbs 1 non-throw hit.
+  // 2. Super Armor (e.g. Belen's Bagang Bakal, Simo's Balikat ng Pantalan, Dangal's Tindig ng Bantay): absorbs 1 non-throw hit.
   if (
     contact.kind === 'hit' &&
     !move.throwDistance &&

@@ -100,7 +100,7 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .68,
     guardBreaker: 'low',
   },
-  // Dangal: long staff spacing, Harbor Drop overheads, Tide Stomp armor, and Harbor Surge waves.
+  // Dangal: long staff spacing, Harbor Drop overheads, Tindig ng Bantay armor, and Yanig ng Pantalan tremors.
   Dangal: {
     idealMin: 114,
     idealMax: 162,
