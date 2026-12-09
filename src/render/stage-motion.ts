@@ -658,7 +658,107 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   ctx.restore()
 }
 
-export function drawStageMotion(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 'harbor'>, art: HTMLImageElement, time: number) {
+const rngClimax = makeRng(2026)
+const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
+  x0: rngClimax() * width,
+  y0: rngClimax() * height,
+  speed: 38 + rngClimax() * 64,
+  drift: (rngClimax() - .5) * 44,
+  size: 2.2 + rngClimax() * 3.4,
+  phase: rngClimax() * TAU,
+  wobble: 1.8 + rngClimax() * 2.8,
+  colorIdx: i % 4,
+}))
+const fiestaColors = ['#d94f3d', '#f1c453', '#5ba0b4', '#f6e7c8'] as const
+
+function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 'harbor'>, time: number) {
+  ctx.save()
+  if (stage === 'market') {
+    // Blazing festival lantern warmth & rising street-grill embers
+    ctx.fillStyle = 'rgba(255, 152, 62, 0.08)'
+    ctx.fillRect(0, 0, width, height)
+    for (const p of climaxParticles) {
+      const cycle = (time * (p.speed / 320) + p.phase / TAU) % 1
+      const px = wrap(p.x0 + Math.sin(time * p.wobble + p.phase) * 20, width)
+      const py = height - cycle * 380
+      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .85
+      ctx.fillStyle = p.colorIdx % 2 === 0 ? '#ffd078' : '#ff8c42'
+      ctx.beginPath()
+      ctx.arc(px, py, p.size * .55, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'terraces') {
+    // Golden highland sunrise sunbeams & wind-swept rice leaves
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    for (let i = 0; i < 4; i++) {
+      const x = 140 + i * 220 + Math.sin(time * .35 + i) * 18
+      ctx.globalAlpha = .07 + .025 * Math.sin(time * .9 + i)
+      ctx.fillStyle = '#ffe59c'
+      ctx.beginPath()
+      ctx.moveTo(x, 0)
+      ctx.lineTo(x + 95, 0)
+      ctx.lineTo(x - 135, height)
+      ctx.lineTo(x - 230, height)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.restore()
+    for (const p of climaxParticles) {
+      const px = wrap(p.x0 + time * (p.speed * 1.8), width + 60) - 30
+      const py = wrap(p.y0 + Math.sin(time * p.wobble + p.phase) * 28 + time * 18, height)
+      ctx.globalAlpha = .72
+      ctx.fillStyle = p.colorIdx % 2 === 0 ? '#d8c26e' : '#8cb369'
+      ctx.save()
+      ctx.translate(px, py)
+      ctx.rotate(Math.sin(time * 2.6 + p.phase) * .8 - .3)
+      ctx.beginPath()
+      ctx.ellipse(0, 0, p.size * 1.4, p.size * .45, 0, 0, TAU)
+      ctx.fill()
+      ctx.restore()
+    }
+  } else if (stage === 'mill') {
+    // Roaring furnace crimson horizon glow & dense rising cinders
+    const pulse = .09 + .04 * Math.sin(time * 3.8)
+    ctx.fillStyle = `rgba(214, 78, 36, ${pulse})`
+    ctx.fillRect(0, 0, width, height)
+    for (const p of climaxParticles) {
+      const cycle = (time * (p.speed / 240) + p.phase / TAU) % 1
+      const px = wrap(p.x0 + Math.sin(time * p.wobble + p.phase) * 30 + cycle * p.drift, width)
+      const py = height - cycle * 470
+      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .92
+      ctx.fillStyle = p.colorIdx === 0 ? '#fff0a8' : p.colorIdx === 1 ? '#ff9f43' : '#e05632'
+      ctx.beginPath()
+      ctx.arc(px, py, p.size * .62, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'plaza') {
+    // Celebratory fiesta confetti fluttering down across the sunlit square
+    ctx.fillStyle = 'rgba(255, 206, 118, 0.06)'
+    ctx.fillRect(0, 0, width, height)
+    for (const p of climaxParticles) {
+      const cycle = (time * (p.speed / 340) + p.phase / TAU) % 1
+      const px = wrap(p.x0 + Math.sin(time * p.wobble + p.phase) * 26 + cycle * p.drift, width)
+      const py = -12 + cycle * (height + 24)
+      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .88
+      ctx.fillStyle = fiestaColors[p.colorIdx]
+      ctx.save()
+      ctx.translate(px, py)
+      ctx.rotate(time * p.wobble + p.phase)
+      ctx.fillRect(-p.size * .9, -p.size * .45, p.size * 1.8, p.size * .9)
+      ctx.restore()
+    }
+  }
+  ctx.restore()
+}
+
+export function drawStageMotion(
+  ctx: CanvasRenderingContext2D,
+  stage: Exclude<StageId, 'harbor'>,
+  art: HTMLImageElement,
+  time: number,
+  climax = false,
+) {
   ctx.save()
   switch (stage) {
     case 'market': drawMarket(ctx, art, time); break
@@ -666,5 +766,6 @@ export function drawStageMotion(ctx: CanvasRenderingContext2D, stage: Exclude<St
     case 'mill': drawMill(ctx, art, time); break
     case 'plaza': drawPlaza(ctx, art, time); break
   }
+  if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
 }

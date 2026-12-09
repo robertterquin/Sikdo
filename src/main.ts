@@ -2884,12 +2884,17 @@ function frame(now: number) {
     arena.dataset.stage = stage
     arena.setAttribute('aria-label', stageNames[stage] + ' fighting arena')
   }
+  const climax = (screen === 'playing' || screen === 'countdown') && !round.practice && (
+    Boolean(survival && survival.bout >= 5) ||
+    isDecisiveRound(match, Boolean(arcade && currentArcadeBout(arcade).final))
+  )
   drawArena(canvas, round, {
     hitboxes: hitboxes.checked && screen === 'playing',
     reduced,
     stage,
     previousStage,
     stageReveal: reveal,
+    climax,
     koProgress: koFinish ? Math.min(1, (now - koFinish.startedAt) / koFinish.duration) : undefined,
     weatherTime: reduced ? undefined : weatherTime,
     motion: screen === 'playing' && previousMotion

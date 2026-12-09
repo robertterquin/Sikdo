@@ -47,6 +47,7 @@ type RenderOptions = {
   previousStage?: StageId
   stageReveal: number
   weatherTime?: number
+  climax?: boolean
   koProgress?: number
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
   featured?: FighterName | null
@@ -445,7 +446,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     ctx.scale(zoom, zoom)
     ctx.translate(-panX / zoom, -panY / zoom)
   }
-  if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage)) {
+  if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced))) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)

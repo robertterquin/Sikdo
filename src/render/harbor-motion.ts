@@ -75,34 +75,55 @@ const eaveDrips = Array.from({ length: 14 }, (_, i) => {
   }
 })
 
-export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImageElement, seconds: number) {
+export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImageElement, seconds: number, climax = false) {
   const sx = harbor.naturalWidth / width
   const sy = harbor.naturalHeight / height
-  const gust = windGust(seconds, WIND_STRENGTH)
+  const windBoost = climax ? 1.45 : 1
+  const gust = windGust(seconds, WIND_STRENGTH * windBoost)
 
   ctx.save()
 
-  // Drifting monsoon clouds + occasional soft distant sheet lightning
+  // Drifting monsoon clouds + occasional soft distant sheet lightning (intensified on HULING LABAN)
   ctx.save()
   ctx.clip(skyClip)
   const darkPuff = cloudDark()
   const warmPuff = cloudWarm()
   for (let i = 0; i < 5; i++) {
-    const speed = (6 + i * 3.5) * WIND_STRENGTH
+    const speed = (6 + i * 3.5) * WIND_STRENGTH * windBoost
     const cx = wrap(i * 230 - seconds * speed, 1180) - 180
     const cy = -18 + i * 34 + Math.sin(seconds * .25 + i) * 6
-    ctx.globalAlpha = .24 + .08 * Math.sin(seconds * .4 + i)
+    ctx.globalAlpha = (climax ? .32 : .24) + .08 * Math.sin(seconds * .4 + i)
     ctx.drawImage(i % 2 === 0 ? darkPuff : warmPuff, cx, cy, 420 + i * 35, 118)
   }
-  const boltCycle = (seconds * .095) % 1
-  const flash = boltCycle > .94
-    ? Math.max(0, Math.sin(((boltCycle - .94) / .06) * Math.PI * 3)) * .22
+  const boltRate = climax ? .21 : .095
+  const boltCycle = (seconds * boltRate) % 1
+  const boltThresh = climax ? .89 : .94
+  const flash = boltCycle > boltThresh
+    ? Math.max(0, Math.sin(((boltCycle - boltThresh) / (1 - boltThresh)) * Math.PI * 3)) * (climax ? .36 : .22)
     : 0
   if (flash > .01) {
     ctx.globalAlpha = flash
     ctx.drawImage(coolFlashGlow(), 730 - 390, 140 - 390, 780, 780)
   }
   ctx.restore()
+
+  if (climax) {
+    // Driving storm wind streaks & darker monsoon mood on decisive rounds
+    ctx.save()
+    ctx.fillStyle = 'rgba(10, 24, 34, 0.14)'
+    ctx.fillRect(0, 0, width, height)
+    ctx.strokeStyle = 'rgba(210, 232, 240, 0.28)'
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    for (let i = 0; i < 18; i++) {
+      const gx = wrap(i * 68 - seconds * (380 + (i % 4) * 55), width + 180) - 90
+      const gy = wrap(i * 41 + seconds * (510 + (i % 3) * 60), height + 80) - 40
+      ctx.moveTo(gx, gy)
+      ctx.lineTo(gx - 22 * gust, gy + 34)
+    }
+    ctx.stroke()
+    ctx.restore()
+  }
 
   // Subtle warm candle/lamp breathing in the three capiz windows (pre-baked glow sprite)
   const glow = .06 + .045 * Math.sin(seconds * 2.7) + .025 * Math.sin(seconds * 6.1)
