@@ -122,6 +122,7 @@ const settingsNav = get('settings-nav')
 const categories = Array.from(settingsNav.querySelectorAll('button'))
 const [practiceCategory, displayCategory] = categories
 const faceoffLines = get('faceoff-lines')
+const faceoffControls = get('faceoff-controls')
 const arena = get<HTMLCanvasElement>('arena')
 const context = arena.getContext('2d', { alpha: false })
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
@@ -1453,6 +1454,7 @@ function syncControlLabels() {
     makeHint([k.ability], `/ ${k.crouch}+${k.ability} Skills`),
     echoHint,
   )
+  renderFaceoffControls()
 
   const grid = get('keyboard-controls')
   grid.replaceChildren(...BIND_ACTIONS.map((action) => {
@@ -1498,6 +1500,56 @@ randomFighterBtn.addEventListener('click', () => {
   previewFighter(picked)
   setFighter(picked)
 })
+
+function renderFaceoffControls() {
+  const k = {
+    left: formatKeyCode(keybinds.left),
+    right: formatKeyCode(keybinds.right),
+    light: formatKeyCode(keybinds.light),
+    heavy: formatKeyCode(keybinds.heavy),
+    ability: formatKeyCode(keybinds.ability),
+    guard: formatKeyCode(keybinds.guard),
+    echo: formatKeyCode(keybinds.echo),
+  }
+  const makeItem = (keys: string[], label: string) => {
+    const span = document.createElement('span')
+    keys.forEach((keyLabel, idx) => {
+      if (idx > 0) span.append('/')
+      const kbd = document.createElement('kbd')
+      kbd.textContent = keyLabel
+      span.append(kbd)
+    })
+    span.append(' ' + label)
+    return span
+  }
+  if (localVersus) {
+    const p1Tag = document.createElement('strong')
+    p1Tag.textContent = 'P1'
+    const p2Tag = document.createElement('strong')
+    p2Tag.textContent = 'P2'
+    faceoffControls.replaceChildren(
+      p1Tag,
+      makeItem([k.light], 'Light'),
+      makeItem([k.heavy], 'Heavy'),
+      makeItem([k.guard], 'Parry'),
+      makeItem([k.echo], 'Echo'),
+      p2Tag,
+      makeItem([','], 'Light'),
+      makeItem(['.'], 'Heavy'),
+      makeItem(['/'], 'Parry'),
+      makeItem([';'], 'Echo'),
+    )
+  } else {
+    faceoffControls.replaceChildren(
+      makeItem([k.left, k.right], 'Move'),
+      makeItem([k.light], 'Light'),
+      makeItem([k.heavy], 'Heavy'),
+      makeItem([k.ability], 'Skill'),
+      makeItem([k.guard], 'Guard / Parry'),
+      makeItem([k.echo], 'Echo'),
+    )
+  }
+}
 
 function showRoundHud() {
   get('round-number').textContent = round.practice
@@ -1612,8 +1664,11 @@ function showScreen(next: Screen, focus = true) {
   get('pause-key').hidden = !inFight
   overlay.hidden = screen === 'playing'
   faceoffLines.hidden = screen !== 'faceoff'
-  if (screen === 'faceoff') detail.setAttribute('aria-live', 'polite')
-  else {
+  faceoffControls.hidden = screen !== 'faceoff'
+  if (screen === 'faceoff') {
+    detail.setAttribute('aria-live', 'polite')
+    renderFaceoffControls()
+  } else {
     detail.removeAttribute('aria-live')
     detail.removeAttribute('lang')
     delete view.dataset.stagePending
