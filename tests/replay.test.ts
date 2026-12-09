@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { createRound, sparringInput, stepRound } from '../src/game/combat'
+import {
+  createReplayPlayback,
+  createRoundReplay,
+  MAX_REPLAY_TICKS,
+  recordReplayTick,
+  replayProgress,
+  restartReplayPlayback,
+  stepReplayPlayback,
+} from '../src/game/replay'
+
+describe('deterministic round replay', () => {
+  it('reproduces a full AI vs AI round tick-for-tick including final health, positions, and result', () => {
+    const live = createRound('Lira', false, 'Dangal', 'harbor')
+    live.player.health = 82 // Verify Survival carry-over HP is preserved too
+    const recorded = createRoundReplay(live, 'harbor', true)
+
+    let guard = 0
+    while (!live.result && guard++ < 4000) {
+      const p1 = sparringInput(live, 'normal')
+      const mirrored = { ...live, player: live.opponent, opponent: live.player }
+      const p2 = sparringInput(mirrored, 'normal')
+      recordReplayTick(recorded, p1, p2)
+      stepRound(live, p1, p2)
+    }
+
+    expect(recorded.frames.length).toBeGreaterThan(0)
+    expect(live.result).not.toBeNull()
+
+    const playback = createReplayPlayback(recorded, 'matchResult')
+    while (true) {
+      const { done } = stepReplayPlayback(playback)
+      if (done) break
+    }
+
+    expect(playback.round.elapsed).toBe(live.elapsed)
+    expect(playback.round.player.health).toBe(live.player.health)
+    expect(playback.round.opponent.health).toBe(live.opponent.health)
+    expect(playback.round.player.x).toBe(live.player.x)
+    expect(playback.round.opponent.x).toBe(live.opponent.x)
+    expect(playback.round.result).toEqual(live.result)
+    expect(replayProgress(playback)).toBe(1)
+  })
+
+  it('preserves slow-mo toggle when restarting playback', () => {
+    const live = createRound('Sela', false, 'Simo')
+    const recorded = createRoundReplay(live, 'market')
+    const p1 = { move: 1 as const, dash: 0 as const, jump: false, crouch: false, guard: false, guardPressed: false, attack: 'light' as const, echo: false }
+    const p2 = { move: -1 as const, dash: 0 as const, jump: false, crouch: false, guard: false, guardPressed: false, attack: null, echo: false }
+    for (let i = 0; i < 20; i++) recordReplayTick(recorded, p1, p2)
+
+    const playback = createReplayPlayback(recorded, 'roundResult', true)
+    for (let i = 0; i < 10; i++) stepReplayPlayback(playback)
+    expect(replayProgress(playback)).toBeCloseTo(0.5, 5)
+
+    const restarted = restartReplayPlayback(playback)
+    expect(restarted.cursor).toBe(0)
+    expect(restarted.slowMo).toBe(true)
+    expect(restarted.returnScreen).toBe('roundResult')
+    expect(restarted.round.elapsed).toBe(0)
+  })
+
+  it('caps recorded frames at MAX_REPLAY_TICKS', () => {
+    const live = createRound('Belen', false, 'Kiko')
+    const recorded = createRoundReplay(live, 'mill')
+    const idle = { move: 0 as const, dash: 0 as const, jump: false, crouch: false, guard: false, guardPressed: false, attack: null, echo: false }
+    for (let i = 0; i < MAX_REPLAY_TICKS + 25; i++) {
+      recordReplayTick(recorded, idle, idle)
+    }
+    expect(recorded.frames.length).toBe(MAX_REPLAY_TICKS)
+  })
+})

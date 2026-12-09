@@ -58,6 +58,13 @@
             <button type="button" id="pq-echo">+Echo</button>
             <button type="button" id="pq-reset">Reset <kbd>R</kbd></button>
           </div>
+          <div class="replay-bar" id="replay-bar" role="toolbar" aria-label="Replay controls" hidden>
+            <span class="replay-badge" id="replay-badge">REPLAY</span>
+            <div class="replay-progress" aria-hidden="true"><span id="replay-progress-fill"></span></div>
+            <button type="button" id="replay-speed" aria-pressed="false">1× Speed <kbd>Space</kbd></button>
+            <button type="button" id="replay-restart">Restart <kbd>R</kbd></button>
+            <button type="button" id="replay-exit">Exit <kbd>Esc</kbd></button>
+          </div>
           <aside class="trial-hud" id="trial-hud" aria-label="Combo trials" hidden>
             <div class="trial-hud-head">
               <strong id="trial-hud-title">Lira · Trials</strong>

@@ -1,5 +1,5 @@
 import './styles/style.css'
-import { attackPhase, createRound, idleInput, MAX_HEALTH, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input } from './game/combat'
+import { attackPhase, createRound, idleInput, MAX_HEALTH, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input, type Round } from './game/combat'
 import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from './game/match'
 import { createGamepadEdgeState, mergeInputs, sampleGamepad } from './game/gamepad'
@@ -102,6 +102,17 @@ import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice
 import { preloadStage, stageSources } from './render/stage-art'
 import { DEFAULT_STAGE, randomStage, stageIds, stageMoods, stageNames, stageTwists, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
+import {
+  createReplayPlayback,
+  createRoundReplay,
+  recordReplayTick,
+  replayProgress,
+  restartReplayPlayback,
+  stepReplayPlayback,
+  type ReplayPlayback,
+  type ReplayReturnScreen,
+  type RoundReplay,
+} from './game/replay'
 import {
   buildInviteUrl,
   isValidRoomCode,
@@ -218,6 +229,11 @@ const pqDummyBtn = get<HTMLButtonElement>('pq-dummy')
 const pqTrialsBtn = get<HTMLButtonElement>('pq-trials')
 const pqEchoBtn = get<HTMLButtonElement>('pq-echo')
 const pqResetBtn = get<HTMLButtonElement>('pq-reset')
+const replayBarEl = get('replay-bar')
+const replayProgressFillEl = get('replay-progress-fill')
+const replaySpeedBtn = get<HTMLButtonElement>('replay-speed')
+const replayRestartBtn = get<HTMLButtonElement>('replay-restart')
+const replayExitBtn = get<HTMLButtonElement>('replay-exit')
 const trialHudEl = get('trial-hud')
 const trialHudTitleEl = get('trial-hud-title')
 const trialHudCountEl = get('trial-hud-count')
@@ -270,7 +286,7 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   lastLingerText: '',
 }))
 
-type Screen = 'title' | 'home' | 'online' | 'dossier' | 'guide' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
+type Screen = 'title' | 'home' | 'online' | 'dossier' | 'guide' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'replay' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
 type StagePick = { stage: StageId | null; revealedAt: number }
 type OnlineSession = {
@@ -494,6 +510,9 @@ function closeOnlineSession() {
 
 function openMenu() {
   closeOnlineSession()
+  activeReplay = null
+  replayPlayback = null
+  savedMatchRound = null
   match = null
   arcade = null
   survival = null
@@ -1235,9 +1254,72 @@ function startMatch() {
   beginMatchRound()
 }
 
+let activeReplay: RoundReplay | null = null
+let lastReplay: RoundReplay | null = null
+let replayPlayback: ReplayPlayback | null = null
+let savedMatchRound: Round | null = null
+
+function syncReplayBar() {
+  if (!replayPlayback) return
+  replaySpeedBtn.setAttribute('aria-pressed', String(replayPlayback.slowMo))
+  replaySpeedBtn.innerHTML = `${replayPlayback.slowMo ? '0.5× Slow-Mo' : '1× Speed'} <kbd>Space</kbd>`
+  replayProgressFillEl.style.transform = `scaleX(${replayProgress(replayPlayback).toFixed(4)})`
+}
+
+function startReplay(returnScreen: ReplayReturnScreen) {
+  if (!lastReplay || lastReplay.frames.length === 0 || online) return
+  savedMatchRound = round
+  replayPlayback = createReplayPlayback(lastReplay, returnScreen)
+  round = replayPlayback.round
+  resetHudEffects()
+  syncReplayBar()
+  showScreen('replay')
+}
+
+function restartReplay() {
+  if (!replayPlayback) return
+  replayPlayback = restartReplayPlayback(replayPlayback)
+  round = replayPlayback.round
+  koFinish = null
+  koBanner.hidden = true
+  resetHudEffects()
+  syncReplayBar()
+  audio.play('uiConfirm')
+}
+
+function toggleReplaySlowMo() {
+  if (!replayPlayback) return
+  replayPlayback.slowMo = !replayPlayback.slowMo
+  audio.play('uiMove')
+  syncReplayBar()
+}
+
+function exitReplay() {
+  if (!replayPlayback) return
+  const target = replayPlayback.returnScreen
+  replayPlayback = null
+  koFinish = null
+  koBanner.hidden = true
+  if (savedMatchRound) {
+    round = savedMatchRound
+    savedMatchRound = null
+  }
+  resetHudEffects()
+  showScreen(target)
+}
+
 function beginMatchRound() {
   if (!match) return
   round = match.round
+  replayPlayback = null
+  savedMatchRound = null
+  if (!online) {
+    const climaxRound = Boolean(survival && survival.bout >= 5) ||
+      isDecisiveRound(match, Boolean(arcade && currentArcadeBout(arcade).final))
+    activeReplay = createRoundReplay(round, match.stage, climaxRound)
+  } else {
+    activeReplay = null
+  }
   resetHudEffects()
   countdown = 3 * TICKS_PER_SECOND
   showScreen('countdown')
@@ -1646,7 +1728,9 @@ function showRoundHud() {
 
 function updateTensionAudio() {
   const isFinalArcadeBout = Boolean(arcade && currentArcadeBout(arcade).final)
-  const active = screen === 'playing' && !round.practice && !koFinish && isDecisiveRound(match, isFinalArcadeBout)
+  const active = (screen === 'playing' || screen === 'replay') && !round.practice && !koFinish && (
+    replayPlayback ? replayPlayback.replay.climax : isDecisiveRound(match, isFinalArcadeBout)
+  )
   const urgent = active && (
     round.player.health <= 30 ||
     round.opponent.health <= 30 ||
@@ -1669,7 +1753,8 @@ function showScreen(next: Screen, focus = true) {
   const titleScreen = screen === 'title'
   const preparing = screen === 'home' || screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
-  const inFight = screen === 'playing' || screen === 'countdown'
+  const inReplay = screen === 'replay'
+  const inFight = screen === 'playing' || screen === 'countdown' || inReplay
   view.dataset.screen = screen
   wordmark.hidden = !titleScreen
   get('title-eyebrow').hidden = !titleScreen
@@ -1679,6 +1764,7 @@ function showScreen(next: Screen, focus = true) {
   titleTopbar.hidden = !titleScreen
   titleFooter.hidden = !titleScreen
   get('scoreboard').hidden = !inFight
+  replayBarEl.hidden = !inReplay
   settingsPanel.hidden = !settings
   onlinePanel.hidden = screen !== 'online'
   dossierPanel.hidden = screen !== 'dossier'
@@ -1692,17 +1778,17 @@ function showScreen(next: Screen, focus = true) {
   drillText.hidden = screen !== 'playing' || !round.practice || trainingMode() !== 'guided'
   if (!drillText.hidden) drillText.textContent = drillPromptFor(drill.phase)
   controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden
-  if (screen !== 'playing') {
+  if (screen !== 'playing' && !inReplay) {
     koFinish = null
     koBanner.hidden = true
   }
-  menuButton.hidden = !inFight && !preparing
+  menuButton.hidden = (!inFight || inReplay) && !preparing
   get('game-menu-label').textContent = inFight ? 'Menu'
     : screen === 'online' || screen === 'dossier' || screen === 'guide' ? 'Back'
       : screen === 'select' ? (online ? 'Leave room' : 'Back')
         : screen === 'faceoff' ? 'Change fighter' : 'Settings'
   get('pause-key').hidden = !inFight
-  overlay.hidden = screen === 'playing'
+  overlay.hidden = screen === 'playing' || inReplay
   faceoffLines.hidden = screen !== 'faceoff'
   faceoffControls.hidden = screen !== 'faceoff'
   if (screen === 'faceoff') {
@@ -1716,13 +1802,17 @@ function showScreen(next: Screen, focus = true) {
   get('result-score').hidden = screen !== 'matchResult'
   resultQuoteEl.hidden = screen !== 'matchResult'
   get('result-stats').hidden = screen !== 'matchResult'
-  audio.setActive(inFight, round.practice ? practiceStage : match?.stage, screen === 'playing' && !round.practice)
+  audio.setActive(
+    inFight,
+    replayPlayback ? replayPlayback.replay.stage : round.practice ? practiceStage : match?.stage,
+    (screen === 'playing' || inReplay) && !round.practice,
+  )
   updateTensionAudio()
   difficultyPicker.hidden = screen !== 'home'
   fighterPreview.hidden = screen !== 'select'
   chooser.hidden = screen !== 'select'
   selectFooter.hidden = screen !== 'select'
-  arena.tabIndex = screen === 'playing' ? 0 : -1
+  arena.tabIndex = screen === 'playing' || inReplay ? 0 : -1
   showRoundHud()
   renderArcadeLadder()
   renderOnlineBar()
@@ -1730,7 +1820,7 @@ function showScreen(next: Screen, focus = true) {
   updateGamepadStatus()
 
   const goHome: Action = [online ? 'Leave room' : 'Main menu', openMenu]
-  if (screen === 'playing') {
+  if (screen === 'playing' || inReplay) {
     if (focus) arena.focus({ preventScroll: true })
     return
   }
@@ -1997,6 +2087,9 @@ function showScreen(next: Screen, focus = true) {
         row.append(leftCell, term, rightCell)
         return row
       }))
+      const replayAction: Action[] = !online && lastReplay && lastReplay.frames.length > 0
+        ? [['Watch Replay', () => startReplay('matchResult')]]
+        : []
       if (online) {
         const rematchLabel = online.localRematch
           ? 'Waiting for opponent…'
@@ -2026,14 +2119,14 @@ function showScreen(next: Screen, focus = true) {
           showMessage(
             `${player} Survives Bout ${survival.wins}!`,
             `${survival.carryHealth} HP ready (${healNote}) · Next: ${survival.rival} (${difficultyLabels[survival.difficulty]} CPU) · Best ${fighterBest}`,
-            [['Next Challenger', openSurvivalBout], goHome],
+            [['Next Challenger', openSurvivalBout], ...replayAction, goHome],
           )
         } else {
           const winsCount = survival.wins
           showMessage(
             winner ? `${winner} Ends the Streak` : 'Time Over',
             `${winsCount} ${winsCount === 1 ? 'win' : 'wins'} in a row · Best ${fighterBest}`,
-            [['New Survival Run', () => setFighter(player)], ['Change Fighter', () => chooseFighter('survival')], goHome],
+            [['New Survival Run', () => setFighter(player)], ...replayAction, ['Change Fighter', () => chooseFighter('survival')], goHome],
           )
         }
       } else if (arcade) {
@@ -2044,31 +2137,34 @@ function showScreen(next: Screen, focus = true) {
           showMessage(
             'Arcade Cleared!',
             `${player} conquered all ${arcade.bouts.length} Philippine arenas · ${runNote} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`,
-            [['New Arcade Run', () => setFighter(player)], ['Change Fighter', () => chooseFighter('arcade')], goHome],
+            [['New Arcade Run', () => setFighter(player)], ...replayAction, ['Change Fighter', () => chooseFighter('arcade')], goHome],
           )
         } else if (winner === player) {
           showMessage(
             `${player} Advances!`,
             `Bout ${arcade.index} of ${arcade.bouts.length} cleared · Streak ${arcade.streak}`,
-            [['Next Bout', openArcadeBout], goHome],
+            [['Next Bout', openArcadeBout], ...replayAction, goHome],
           )
         } else {
           const bout = currentArcadeBout(arcade)
           showMessage(
             `${winner} Stops the Run`,
             `Bout ${arcade.index + 1} of ${arcade.bouts.length} · ${stageNames[bout.stage]}`,
-            [['Retry Bout', retryCurrentArcadeBout], ['New Arcade Run', () => setFighter(player)], goHome],
+            [['Retry Bout', retryCurrentArcadeBout], ...replayAction, ['New Arcade Run', () => setFighter(player)], goHome],
           )
         }
       } else {
         showMessage(`${winner} Wins!`, (localVersus ? 'Local 2P · ' : 'Match result · ') + reason, [
-          ['Rematch', startMatch], ['Change Fighter', () => chooseFighter(localVersus ? 'versus' : 'match')], goHome,
+          ['Rematch', startMatch], ...replayAction, ['Change Fighter', () => chooseFighter(localVersus ? 'versus' : 'match')], goHome,
         ])
       }
     } else {
       const nextAction = online ? requestOnlineNextRound : continueMatch
+      const roundReplayAction: Action[] = !online && lastReplay && lastReplay.frames.length > 0
+        ? [['Watch Replay', () => startReplay('roundResult')]]
+        : []
       showMessage(result.winner ? `Round ${match!.roundNumber} — ${result.winner} Wins` : 'Round Drawn', reason, [
-        [result.winner ? 'Next Round' : 'Replay Round', nextAction], goHome,
+        [result.winner ? 'Next Round' : 'Replay Round', nextAction], ...roundReplayAction, goHome,
       ])
     }
   }
@@ -2093,6 +2189,7 @@ function liveGridColumns(element: Element): number {
 
 function handleMenuBack() {
   if (screen === 'settings') closeSettings()
+  else if (screen === 'replay') exitReplay()
   else if (screen === 'playing' || screen === 'countdown' || screen === 'paused') togglePause()
   else if (screen === 'guide') closeGuide()
   else if (screen === 'online' || screen === 'dossier') openMenu()
@@ -2339,6 +2436,15 @@ pqDummyBtn.addEventListener('click', () => {
   resetPracticeLive()
   arena.focus({ preventScroll: true })
 })
+replaySpeedBtn.addEventListener('click', () => {
+  toggleReplaySlowMo()
+  arena.focus({ preventScroll: true })
+})
+replayRestartBtn.addEventListener('click', () => {
+  restartReplay()
+  arena.focus({ preventScroll: true })
+})
+replayExitBtn.addEventListener('click', exitReplay)
 pqTrialsBtn.addEventListener('click', () => {
   if (!round.practice) return
   showTrialHud = !showTrialHud
@@ -2442,6 +2548,18 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault()
     handleMenuBack()
     return
+  }
+  if (screen === 'replay' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (event.code === 'Space') {
+      event.preventDefault()
+      toggleReplaySlowMo()
+      return
+    }
+    if (event.code === 'KeyR') {
+      event.preventDefault()
+      restartReplay()
+      return
+    }
   }
   if (screen === 'playing' && round.practice && event.code === 'KeyR' && !gameKeys.has('KeyR') && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
@@ -2572,7 +2690,12 @@ function step() {
   }))
 
   let training: PracticeMode = 'guided'
-  if (activeOnline && activeOnline.rollback) {
+  let replayDone = false
+  if (screen === 'replay' && replayPlayback) {
+    const stepped = stepReplayPlayback(replayPlayback)
+    replayDone = stepped.done
+    replayProgressFillEl.style.transform = `scaleX(${replayProgress(replayPlayback).toFixed(4)})`
+  } else if (activeOnline && activeOnline.rollback) {
     const rb = activeOnline.rollback
     // Gentle drift pacing if local simulation is running ahead of the peer.
     if (rb.frameAdvantage() > 2 && ++activeOnline.driftTick % 8 === 0) {
@@ -2606,9 +2729,11 @@ function step() {
       : !round.practice
         ? sparringInput(round, cpuTier)
         : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
+    if (activeReplay && !round.practice) recordReplayTick(activeReplay, input, opponent)
     stepRound(round, input, opponent)
   }
 
+  const statMatch = replayPlayback ? null : match
   const combatants = [round.player, round.opponent]
   if (round.hitstop > 0) previousMotion = null
   combatants.forEach((fighter, i) => {
@@ -2624,16 +2749,16 @@ function step() {
       if (trait === 'clash') {
         if (i === 0) {
           audio.play('clash', fighter.name, true)
-          if (match) {
-            recordMatchEvent(match.stats, 'player', 'clash')
-            recordMatchEvent(match.stats, 'opponent', 'clash')
+          if (statMatch) {
+            recordMatchEvent(statMatch.stats, 'player', 'clash')
+            recordMatchEvent(statMatch.stats, 'opponent', 'clash')
           }
         }
         triggerCallout(defenderMeter.calloutState, 'clash')
       } else if (trait === 'throwTech') {
         if (i === 0) audio.play('throwTech', fighter.name, true)
-        if (match && i === 0) recordMatchEvent(match.stats, 'player', 'throwTech')
-        if (match && i === 1) recordMatchEvent(match.stats, 'opponent', 'throwTech')
+        if (statMatch && i === 0) recordMatchEvent(statMatch.stats, 'player', 'throwTech')
+        if (statMatch && i === 1) recordMatchEvent(statMatch.stats, 'opponent', 'throwTech')
         triggerCallout(defenderMeter.calloutState, 'throwTech')
       } else if (trait === 'wallBounce') {
         audio.play('wallBounce', fighter.name, true)
@@ -2656,10 +2781,10 @@ function step() {
               : attacker.attack?.move.name ?? attacker.projectile?.move.name ?? null
             checkPracticeTrials(hitMoveName, trait ?? null)
           }
-          if (match) recordMatchHit(match.stats, attackerSide, dealt, attackerMeter.comboState.count)
+          if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, attackerMeter.comboState.count)
           if (trait === 'counterHit' || previous.phase === 'windup') {
             triggerCallout(attackerMeter.calloutState, 'counter')
-            if (match) recordMatchEvent(match.stats, attackerSide, 'counter')
+            if (statMatch) recordMatchEvent(statMatch.stats, attackerSide, 'counter')
           } else if (trait === 'pull') triggerCallout(attackerMeter.calloutState, 'pull')
           else if (trait === 'echoGrant') triggerCallout(attackerMeter.calloutState, 'echoGrant')
         } else if (kind === 'parry') {
@@ -2667,7 +2792,7 @@ function step() {
           if (round.practice && fighter === round.player && trait === 'counterStance') {
             checkPracticeTrials(null, 'counterStance')
           }
-          if (match) recordMatchEvent(match.stats, defenderSide, 'parry')
+          if (statMatch) recordMatchEvent(statMatch.stats, defenderSide, 'parry')
         } else if (kind === 'block') {
           if (trait === 'guardBreak') {
             triggerCallout(attackerMeter.calloutState, 'guardBreak')
@@ -2684,7 +2809,7 @@ function step() {
     if (fighter.echo && fighter.echo !== previous.echo) {
       audio.play('echo', fighter.name)
       triggerCallout(defenderMeter.calloutState, 'echo')
-      if (match) recordMatchEvent(match.stats, defenderSide, 'echo')
+      if (statMatch) recordMatchEvent(statMatch.stats, defenderSide, 'echo')
     }
     if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
       const moveset = fighters[fighter.name].moves
@@ -2706,6 +2831,36 @@ function step() {
       if (next !== drill) drillText.textContent = drillPromptFor(next.phase)
       drill = next
     }
+  }
+  if (replayPlayback) {
+    if (((round.result && round.hitstop === 0) || replayDone) && !koFinish) {
+      if (round.result) audio.play('finish')
+      if (round.result?.reason === 'knockout' && !preferences.reduced.checked) {
+        const winnerF = round.result.winner === round.player.name
+          ? round.player
+          : round.result.winner === round.opponent.name ? round.opponent : null
+        const winnerAcc = winnerF ? roundAccoladeFor(winnerF.health, MAX_HEALTH) : null
+        koFinish = {
+          startedAt: performance.now(),
+          duration: 840,
+          label: !round.result.winner
+            ? 'DOUBLE K.O.'
+            : winnerAcc === 'PERFECT!'
+              ? 'PERFECT K.O.!'
+              : winnerAcc === 'COMEBACK!'
+                ? 'COMEBACK K.O.!'
+                : 'K.O.',
+        }
+        koBanner.textContent = koFinish.label
+        koBanner.hidden = false
+        updateTensionAudio()
+      } else {
+        exitReplay()
+      }
+    } else {
+      updateTensionAudio()
+    }
+    return
   }
   if (round.result && round.hitstop === 0 && match && !koFinish) {
     audio.play('finish')
@@ -2737,6 +2892,10 @@ function step() {
 }
 
 function completeRound() {
+  if (activeReplay && activeReplay.frames.length > 0) {
+    lastReplay = activeReplay
+  }
+  activeReplay = null
   if (!match) return
   if (survival) {
     const res = round.result
@@ -2878,18 +3037,19 @@ function frame(now: number) {
   }
   if (needsResize || pixelRatio !== (window.devicePixelRatio || 1)) resizeArena()
   const rawDt = lastWeatherFrame === null ? 1 / 60 : Math.min(50, now - lastWeatherFrame) / 1000
-  if (koFinish && match) {
+  if (koFinish && (match || replayPlayback)) {
     const elapsedKo = now - koFinish.startedAt
     if (elapsedKo >= koFinish.duration) {
       koFinish = null
       koBanner.hidden = true
-      completeRound()
+      if (replayPlayback) exitReplay()
+      else completeRound()
     }
   } else if (fightBannerUntil > 0 && now >= fightBannerUntil) {
     fightBannerUntil = 0
     koBanner.hidden = true
   }
-  if (screen !== 'playing' && screen !== 'countdown') {
+  if (screen !== 'playing' && screen !== 'countdown' && screen !== 'replay') {
     const pads = activeGamepads()
     const navPad = screen === 'select' && localVersus && choosingOpponent && pads[1] ? pads[1] : pads[0]
     const menuEvt = sampleGamepadMenu(navPad, gamepadMenuState, rawDt * 1000)
@@ -2901,11 +3061,12 @@ function frame(now: number) {
     sampleGamepadMenu(null, gamepadMenuState, 0)
   }
   const onlineLive = Boolean(online?.rollback && online.room.state === 'connected' && (screen === 'paused' || screen === 'settings') && match?.status === 'playing')
-  if (screen === 'playing' || screen === 'countdown' || onlineLive) {
-    const timeScale = koFinish ? .22 : 1
+  const replayScale = replayPlayback?.slowMo ? .5 : 1
+  if (screen === 'playing' || screen === 'countdown' || screen === 'replay' || onlineLive) {
+    const timeScale = koFinish ? .22 : replayScale
     accumulated += (lastFrame === null ? 0 : Math.min(100, now - lastFrame)) * timeScale
     lastFrame = now
-    while ((screen === 'playing' || screen === 'countdown' || onlineLive) && !koFinish && accumulated >= tickLength) {
+    while ((screen === 'playing' || screen === 'countdown' || screen === 'replay' || onlineLive) && !koFinish && accumulated >= tickLength) {
       accumulated -= tickLength
       const frozen = round.hitstop > 0
       step()
@@ -2915,7 +3076,7 @@ function frame(now: number) {
 
   const reduced = preferences.reduced.checked
   if (!reduced && screen !== 'paused' && screen !== 'settings' && !document.hidden && lastWeatherFrame !== null) {
-    weatherTime += rawDt * (koFinish ? .22 : 1)
+    weatherTime += rawDt * (koFinish ? .22 : replayScale)
   }
   lastWeatherFrame = now
   const scene = screen === 'settings' ? settingsFrom : screen
@@ -2924,10 +3085,11 @@ function frame(now: number) {
     const nextIndex = (stageIds.indexOf(titleStage) + 1) % stageIds.length
     setTitleStage(stageIds[nextIndex], now)
   }
-  const stage = worldBackdrop ? titleStage
-    : scene === 'select' ? selectStage
-      : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
-        : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
+  const stage = replayPlayback ? replayPlayback.replay.stage
+    : worldBackdrop ? titleStage
+      : scene === 'select' ? selectStage
+        : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
+          : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
   const previousStage = worldBackdrop ? titlePreviousStage
     : scene === 'select' ? selectPreviousStage
       : DEFAULT_STAGE
@@ -2942,12 +3104,13 @@ function frame(now: number) {
     arena.dataset.stage = stage
     arena.setAttribute('aria-label', stageNames[stage] + ' fighting arena')
   }
-  const climax = (screen === 'playing' || screen === 'countdown') && !round.practice && (
-    Boolean(survival && survival.bout >= 5) ||
-    isDecisiveRound(match, Boolean(arcade && currentArcadeBout(arcade).final))
-  )
+  const climax = replayPlayback ? replayPlayback.replay.climax
+    : (screen === 'playing' || screen === 'countdown') && !round.practice && (
+      Boolean(survival && survival.bout >= 5) ||
+      isDecisiveRound(match, Boolean(arcade && currentArcadeBout(arcade).final))
+    )
   drawArena(canvas, round, {
-    hitboxes: hitboxes.checked && screen === 'playing',
+    hitboxes: hitboxes.checked && (screen === 'playing' || screen === 'replay'),
     reduced,
     stage,
     previousStage,
@@ -2955,7 +3118,7 @@ function frame(now: number) {
     climax,
     koProgress: koFinish ? Math.min(1, (now - koFinish.startedAt) / koFinish.duration) : undefined,
     weatherTime: reduced ? undefined : weatherTime,
-    motion: screen === 'playing' && previousMotion
+    motion: (screen === 'playing' || screen === 'replay') && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
       : undefined,
     scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' || scene === 'guide' ? 'home' : scene) : 'duel',
