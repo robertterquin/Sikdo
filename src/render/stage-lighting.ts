@@ -286,3 +286,18 @@ export const mirrorMatchPalettes: Record<FighterName, MirrorPaletteSpec> = {
 export function mirrorMatchPaletteFor(name: FighterName): MirrorPaletteSpec {
   return mirrorMatchPalettes[name]
 }
+
+export type StageReactionStyle = {
+  kind: 'droplet' | 'ember' | 'chaff' | 'petal'
+  colors: readonly [string, string, string]
+  ripple: boolean
+  gravity: number
+}
+
+export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
+  harbor: { kind: 'droplet', colors: ['#d8eef2', '#f0d8a8', '#9ec2cc'], ripple: true, gravity: 240 },
+  market: { kind: 'ember', colors: ['#ffdf8e', '#ffa24e', '#f2e0ba'], ripple: true, gravity: -38 },
+  terraces: { kind: 'chaff', colors: ['#e8dfb4', '#9ec076', '#f7ecd0'], ripple: true, gravity: 48 },
+  mill: { kind: 'ember', colors: ['#ffdd84', '#f2783c', '#ffd09c'], ripple: false, gravity: -64 },
+  plaza: { kind: 'petal', colors: ['#e36b58', '#f2cf78', '#78b0c4'], ripple: false, gravity: 56 },
+}

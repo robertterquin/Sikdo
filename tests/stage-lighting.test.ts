@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { roster } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
-import { computeCombatFlash, computeFighterShadow, computeLocalRimVector, mirrorMatchPaletteFor, stageLightingProfiles } from '../src/render/stage-lighting'
+import { computeCombatFlash, computeFighterShadow, computeLocalRimVector, mirrorMatchPaletteFor, stageLightingProfiles, stageReactionStyles } from '../src/render/stage-lighting'
 
 describe('stage lighting & grounded fighter shadows', () => {
   it('defines a complete lighting profile for every stage', () => {
@@ -83,5 +83,17 @@ describe('stage lighting & grounded fighter shadows', () => {
       expect(palette.washAlpha).toBeGreaterThanOrEqual(.35)
       expect(palette.washAlpha).toBeLessThanOrEqual(.5)
     }
+  })
+
+  it('defines reactive stage impact prop styles for every arena', () => {
+    for (const id of stageIds) {
+      const style = stageReactionStyles[id]
+      expect(style).toBeDefined()
+      expect(style.colors).toHaveLength(3)
+      for (const hex of style.colors) expect(hex).toMatch(/^#[0-9a-f]{6}$/i)
+    }
+    expect(stageReactionStyles.harbor.ripple).toBe(true)
+    expect(stageReactionStyles.mill.gravity).toBeLessThan(0)
+    expect(stageReactionStyles.plaza.kind).toBe('petal')
   })
 })

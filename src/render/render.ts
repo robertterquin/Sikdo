@@ -25,7 +25,7 @@ import {
 } from './skill-vfx'
 import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
-import { drawStageForeground } from './stage-motion'
+import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
 import type { StageId } from '../game/stages'
 
 const ink = '#172834'
@@ -1008,6 +1008,7 @@ function drawCombatants(
     const progress = 1 - ticks / 14
     drawArenaWallSlamBurst(ctx, x, y, side, progress, options.stage, options.reduced)
   }
+  updateAndDrawReactiveStageProps(ctx, round, options.stage, dtSeconds, options.reduced)
   updateAndDrawKomiksImpacts(ctx, round, dtSeconds, options.reduced)
   if (!options.hitboxes) return
 

@@ -18,7 +18,9 @@ import {
   type Region,
 } from './motion-helpers'
 import { camera } from './resolution'
+import { arena, type Round } from '../game/combat'
 import type { StageId } from '../game/stages'
+import { stageReactionStyles } from './stage-lighting'
 
 const { width, height } = camera
 const WIND_STRENGTH = 1.15
@@ -877,6 +879,165 @@ export function drawStageForeground(
       ctx.beginPath()
       ctx.ellipse(px, py, m.size * 1.25, m.size * .55, time + m.phase, 0, TAU)
       ctx.fill()
+    }
+  }
+  ctx.restore()
+}
+
+// ==================== REACTIVE STAGE PROPS (HEAVY IMPACTS & WALL SLAMS) ====================
+type ReactiveMote = {
+  kind: 'ripple' | 'droplet' | 'ember' | 'chaff' | 'petal'
+  x: number
+  y: number
+  vx: number
+  vy: number
+  size: number
+  rot: number
+  vrot: number
+  age: number
+  life: number
+  color: string
+}
+
+const reactiveMotes: ReactiveMote[] = []
+const MAX_REACTIVE_MOTES = 36
+let lastReactiveElapsed = -1
+let lastReactiveWall: Round['wallBounce'] = null
+let lastReactiveP1Fb: Round['player']['feedback'] = null
+let lastReactiveP2Fb: Round['opponent']['feedback'] = null
+
+function spawnReactiveBurst(stage: StageId, x: number, y: number, inward: number, strong: boolean) {
+  const style = stageReactionStyles[stage]
+  const count = strong ? 11 : 5
+  const floorY = arena.floor + 2
+  if (style.ripple) {
+    reactiveMotes.push({
+      kind: 'ripple',
+      x,
+      y: floorY,
+      vx: 0,
+      vy: 0,
+      size: strong ? 18 : 11,
+      rot: 0,
+      vrot: 0,
+      age: 0,
+      life: strong ? .55 : .38,
+      color: style.colors[0],
+    })
+  }
+  for (let i = 0; i < count; i++) {
+    const spread = ((i + .5) / count - .5) * (strong ? 2.4 : 1.7)
+    const speed = (strong ? 115 : 68) + (i % 3) * 28
+    const vx = inward !== 0
+      ? inward * (45 + (i % 4) * 34) + spread * 26
+      : spread * speed
+    const vy = style.gravity < 0
+      ? -(45 + (i % 4) * 26)
+      : -(60 + (i % 4) * 32)
+    reactiveMotes.push({
+      kind: style.kind,
+      x: x + spread * 14,
+      y: Math.min(floorY - 4, y + (i % 3 - 1) * 14),
+      vx,
+      vy,
+      size: (strong ? 3.2 : 2.3) + (i % 3) * .8,
+      rot: i * 1.1,
+      vrot: (i % 2 === 0 ? 1 : -1) * (2.5 + (i % 3)),
+      age: 0,
+      life: (strong ? .65 : .42) + (i % 3) * .12,
+      color: style.colors[i % style.colors.length],
+    })
+  }
+  if (reactiveMotes.length > MAX_REACTIVE_MOTES) {
+    reactiveMotes.splice(0, reactiveMotes.length - MAX_REACTIVE_MOTES)
+  }
+}
+
+/**
+ * Updates and renders stage-native physical reactions (puddle splashes, lantern embers,
+ * highland chaff, forge sparks, fiesta petals) triggered by WALL SLAM! and heavy impacts.
+ */
+export function updateAndDrawReactiveStageProps(
+  ctx: CanvasRenderingContext2D,
+  round: Round,
+  stage: StageId,
+  dtSeconds: number,
+  reduced: boolean,
+) {
+  if (reduced) {
+    reactiveMotes.length = 0
+    return
+  }
+  if (round.elapsed < lastReactiveElapsed) {
+    reactiveMotes.length = 0
+    lastReactiveWall = null
+    lastReactiveP1Fb = null
+    lastReactiveP2Fb = null
+  }
+  lastReactiveElapsed = round.elapsed
+
+  if (round.wallBounce && round.wallBounce !== lastReactiveWall) {
+    lastReactiveWall = round.wallBounce
+    spawnReactiveBurst(stage, round.wallBounce.x, round.wallBounce.y, -round.wallBounce.side, true)
+  }
+  if (round.player.feedback && round.player.feedback !== lastReactiveP1Fb) {
+    lastReactiveP1Fb = round.player.feedback
+    if (round.player.feedback.kind === 'hit' && round.player.feedback.heavy) {
+      spawnReactiveBurst(stage, round.player.x, arena.floor - round.player.lift - 48, 0, false)
+    }
+  }
+  if (round.opponent.feedback && round.opponent.feedback !== lastReactiveP2Fb) {
+    lastReactiveP2Fb = round.opponent.feedback
+    if (round.opponent.feedback.kind === 'hit' && round.opponent.feedback.heavy) {
+      spawnReactiveBurst(stage, round.opponent.x, arena.floor - round.opponent.lift - 48, 0, false)
+    }
+  }
+
+  if (reactiveMotes.length === 0) return
+
+  const style = stageReactionStyles[stage]
+  const dt = Math.min(.05, Math.max(0, dtSeconds))
+  ctx.save()
+  for (let i = reactiveMotes.length - 1; i >= 0; i--) {
+    const m = reactiveMotes[i]
+    m.age += dt
+    if (m.age >= m.life) {
+      reactiveMotes.splice(i, 1)
+      continue
+    }
+    const p = m.age / m.life
+    const alpha = Math.sin((1 - p) * Math.PI * .5)
+    if (m.kind === 'ripple') {
+      const rx = m.size + p * 44
+      const ry = rx * .22
+      ctx.globalAlpha = alpha * .52
+      ctx.strokeStyle = m.color
+      ctx.lineWidth = Math.max(.8, 2.0 * (1 - p))
+      ctx.beginPath()
+      ctx.ellipse(m.x, m.y, rx, ry, 0, 0, TAU)
+      ctx.stroke()
+      continue
+    }
+    m.x += m.vx * dt
+    m.y += m.vy * dt
+    m.vy += style.gravity * dt
+    m.vx *= 1 - Math.min(.2, dt * 2.2)
+    m.rot += m.vrot * dt
+
+    ctx.globalAlpha = alpha * .82
+    ctx.fillStyle = m.color
+    if (m.kind === 'ember' || m.kind === 'droplet') {
+      ctx.beginPath()
+      ctx.arc(m.x, m.y, Math.max(1, m.size * (1 - p * .35)), 0, TAU)
+      ctx.fill()
+    } else {
+      ctx.save()
+      ctx.translate(m.x, m.y)
+      ctx.rotate(m.rot)
+      ctx.beginPath()
+      ctx.ellipse(0, 0, m.size * 1.45, m.size * .55, 0, 0, TAU)
+      ctx.fill()
+      ctx.restore()
     }
   }
   ctx.restore()
