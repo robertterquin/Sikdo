@@ -411,7 +411,22 @@ export function tensionPatternStep(step: number, urgent: boolean): TensionBeat[]
   return []
 }
 
-type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land'
+export type StageFootstepAcoustic = {
+  surface: 'wetStone' | 'earth' | 'timber' | 'cobble'
+  freqScale: number
+  splashFreq?: number
+  splashVolume?: number
+}
+
+export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
+  harbor: { surface: 'wetStone', freqScale: 1.08, splashFreq: 2550, splashVolume: .048 },
+  market: { surface: 'wetStone', freqScale: 1.12, splashFreq: 2350, splashVolume: .042 },
+  terraces: { surface: 'earth', freqScale: .76 },
+  mill: { surface: 'timber', freqScale: .88 },
+  plaza: { surface: 'cobble', freqScale: 1.18 },
+}
+
+type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'
 
 export class FightAudio {
   effects = true
@@ -575,14 +590,37 @@ export class FightAudio {
       this.tone(523, 587, .12, .08, 'triangle')
       this.tone(784, 880, .18, .075, 'sine', .055)
     } else if (cue === 'count') this.tone(395, 360, .18, .11, 'triangle')
-    else if (cue === 'fight') this.tone(610, 520, .25, .11, 'triangle')
-    else if (cue === 'finish') this.tone(225, 123, .25, .17, 'triangle')
-    else if (fighter) {
+    else if (cue === 'fight') {
+      this.tone(610, 520, .25, .12, 'triangle')
+      this.tone(305, 220, .28, .08, 'sine')
+    } else if (cue === 'finish') {
+      // Dramatic agong drop + crisp komiks shock crack on K.O.
+      this.burst(420, .18, .22, .8)
+      this.tone(245, 112, .34, .18, 'triangle')
+      this.tone(132, 48, .42, .22, 'sine')
+    } else if (cue === 'uiMove') {
+      // Subtle bamboo woodblock tick on menu focus / fighter browse
+      this.burst(1680, .024, .055, 3.6)
+      this.tone(740, 620, .032, .035, 'triangle')
+    } else if (cue === 'uiConfirm') {
+      // Crisp 2-note kulintang confirm tap
+      this.tone(587, 660, .07, .065, 'triangle')
+      this.tone(880, 990, .095, .05, 'sine', .03)
+    } else if (fighter) {
       const weight = footworkProfiles[fighter].landing.compression
+      const surface = stageFootstepAcoustics[this.stage]
       if (cue === 'land') {
-        this.burst(720 - weight * 1650, .11, weight * .79)
+        this.burst((720 - weight * 1650) * surface.freqScale, .11, weight * .79)
         this.tone(110 - weight * 120, 49, .11, weight * .40, 'triangle')
-      } else this.burst(845 - weight * 2100, .065, weight * .55)
+        if (surface.splashFreq && surface.splashVolume) {
+          this.burst(surface.splashFreq, .075, surface.splashVolume * 1.45, 1.8, .01)
+        }
+      } else {
+        this.burst((845 - weight * 2100) * surface.freqScale, .065, weight * .55)
+        if (surface.splashFreq && surface.splashVolume) {
+          this.burst(surface.splashFreq, .048, surface.splashVolume, 2.1)
+        }
+      }
     }
   }
 

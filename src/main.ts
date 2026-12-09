@@ -460,7 +460,11 @@ function showMessage(heading: string, description: string, buttons: Action[] = [
       description.textContent = hint
       button.append(description)
     }
-    button.addEventListener('click', run)
+    button.addEventListener('click', () => {
+      audio.unlock()
+      audio.play('uiConfirm')
+      run()
+    })
     return button
   }))
 }
@@ -985,6 +989,7 @@ function previewFighter(fighter: FighterName) {
   for (const choice of chooser.querySelectorAll('button')) {
     choice.classList.toggle('previewing', choice.dataset.fighter === preview)
   }
+  if (screen === 'select') audio.play('uiMove')
   if (online && screen === 'select' && !online.localLocked && online.localFighter !== fighter) {
     online.localFighter = fighter
     broadcastOnlineLobby()
@@ -1079,6 +1084,7 @@ function backFromSelection() {
 }
 
 function setFighter(fighter: FighterName) {
+  audio.play('uiConfirm')
   if (online) {
     if (online.localLocked) return
     if (online.remoteLocked && online.remoteFighter === fighter) return

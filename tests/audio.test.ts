@@ -4,6 +4,7 @@ import {
   duelRhythmIntervalMs,
   duelRhythmStep,
   isDecisiveRound,
+  stageFootstepAcoustics,
   TENSION_PATTERN_STEPS,
   tensionPatternStep,
   tensionStepIntervalMs,
@@ -99,5 +100,17 @@ describe('decisive final-round tension percussion', () => {
         expect(note.volume).toBeLessThan(0.05)
       }
     }
+  })
+
+  it('defines stage-matched footstep acoustics across all 5 arenas (wet stone vs earth/timber/cobble)', () => {
+    for (const id of stageIds) {
+      const ac = stageFootstepAcoustics[id]
+      expect(ac.freqScale).toBeGreaterThan(0.5)
+    }
+    expect(stageFootstepAcoustics.harbor.surface).toBe('wetStone')
+    expect(stageFootstepAcoustics.harbor.splashFreq).toBeGreaterThan(2000)
+    expect(stageFootstepAcoustics.market.surface).toBe('wetStone')
+    expect(stageFootstepAcoustics.terraces.surface).toBe('earth')
+    expect(stageFootstepAcoustics.terraces.splashFreq).toBeUndefined()
   })
 })
