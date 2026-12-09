@@ -17,6 +17,10 @@ export type StageLightingProfile = {
   ambientTint: string
   /** Blend mode for subtle ambient integration ('multiply' for dusk/night, 'soft-light' for daylight). */
   ambientMode: GlobalCompositeOperation
+  /** Subtle dark ground-contact bounce gradient applied across the fighter's lower ankles & sandals. */
+  groundShade: string
+  /** Feather-light atmospheric air veil matching the stage's mist/dusk haze. */
+  hazeTint: string
   /** Directional komiks rim-light color along the lit silhouette edge. */
   rimColor: string
   /** Rim highlight intensity (0..1). */
@@ -34,8 +38,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     shadowRgb: [16, 28, 36],
     castAlpha: .38,
     contactAlpha: .62,
-    ambientTint: 'rgba(64, 108, 134, 0.16)',
+    ambientTint: 'rgba(56, 98, 124, 0.25)',
     ambientMode: 'multiply',
+    groundShade: 'rgba(18, 32, 42, 0.34)',
+    hazeTint: 'rgba(138, 174, 186, 0.08)',
     rimColor: '#c8e4ef',
     rimAlpha: .34,
     inkPopAlpha: .48,
@@ -47,8 +53,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     shadowRgb: [14, 18, 30],
     castAlpha: .44,
     contactAlpha: .68,
-    ambientTint: 'rgba(42, 46, 82, 0.20)',
+    ambientTint: 'rgba(38, 44, 82, 0.27)',
     ambientMode: 'multiply',
+    groundShade: 'rgba(16, 18, 34, 0.36)',
+    hazeTint: 'rgba(255, 198, 122, 0.07)',
     rimColor: '#ffd082',
     rimAlpha: .44,
     inkPopAlpha: .55,
@@ -60,8 +68,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     shadowRgb: [28, 42, 38],
     castAlpha: .34,
     contactAlpha: .56,
-    ambientTint: 'rgba(218, 232, 224, 0.11)',
+    ambientTint: 'rgba(196, 222, 210, 0.16)',
     ambientMode: 'soft-light',
+    groundShade: 'rgba(28, 44, 36, 0.26)',
+    hazeTint: 'rgba(220, 236, 228, 0.09)',
     rimColor: '#ffe8c2',
     rimAlpha: .36,
     inkPopAlpha: .42,
@@ -72,8 +82,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     shadowRgb: [44, 34, 24],
     castAlpha: .42,
     contactAlpha: .60,
-    ambientTint: 'rgba(232, 188, 118, 0.13)',
+    ambientTint: 'rgba(234, 178, 102, 0.19)',
     ambientMode: 'soft-light',
+    groundShade: 'rgba(44, 30, 20, 0.28)',
+    hazeTint: 'rgba(246, 198, 126, 0.08)',
     rimColor: '#fff2c9',
     rimAlpha: .40,
     inkPopAlpha: .44,
@@ -84,8 +96,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     shadowRgb: [38, 28, 28],
     castAlpha: .44,
     contactAlpha: .60,
-    ambientTint: 'rgba(242, 178, 102, 0.14)',
+    ambientTint: 'rgba(244, 174, 96, 0.20)',
     ambientMode: 'soft-light',
+    groundShade: 'rgba(42, 28, 24, 0.28)',
+    hazeTint: 'rgba(252, 212, 138, 0.07)',
     rimColor: '#ffdc96',
     rimAlpha: .42,
     inkPopAlpha: .46,

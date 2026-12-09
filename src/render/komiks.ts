@@ -601,6 +601,19 @@ function shadeStageSprite(
   outCtx.drawImage(scratch, 0, 0, outW, outH, 0, 0, outW, outH)
   outCtx.restore()
 
+  // 3b. Ground-bounce occlusion across ankles/sandals + whisper-light stage atmosphere veil
+  //     (baked once into the cached frame at zero per-frame cost so fighters sit inside the arena air).
+  outCtx.save()
+  outCtx.globalCompositeOperation = 'source-atop'
+  const groundGrad = outCtx.createLinearGradient(0, outH * .70, 0, outH)
+  groundGrad.addColorStop(0, 'rgba(0,0,0,0)')
+  groundGrad.addColorStop(1, profile.groundShade)
+  outCtx.fillStyle = groundGrad
+  outCtx.fillRect(0, outH * .70, outW, outH * .30)
+  outCtx.fillStyle = profile.hazeTint
+  outCtx.fillRect(0, 0, outW, outH)
+  outCtx.restore()
+
   // 4. Hard-edged directional komiks cel-rim highlight along the lit silhouette edge.
   const rim = computeLocalRimVector(stage, facing)
   fxCtx.globalCompositeOperation = 'source-over'
