@@ -27,6 +27,7 @@ import belenShowcaseUrl from '../assets/fighters/belen-showcase.webp'
 import kikoUrl from '../assets/fighters/kiko-komiks.webp'
 import kikoWalkUrl from '../assets/fighters/kiko-walk.webp'
 import kikoShowcaseUrl from '../assets/fighters/kiko-showcase.webp'
+import kikoSignatureUrl from '../assets/fighters/kiko-signature.webp'
 import minaUrl from '../assets/fighters/mina-komiks.webp'
 import minaWalkUrl from '../assets/fighters/mina-walk.webp'
 import minaShowcaseUrl from '../assets/fighters/mina-showcase.webp'
@@ -57,6 +58,11 @@ const signatureClips: Record<SignaturePose, { url: string; scaleHeight: number; 
     url: arisSignatureUrl, scaleHeight: 719,
     windup: [185, 58, 847, 777, 514],
     contact: [1059, 26, 1799, 778, 1411],
+  },
+  'net-cast': {
+    url: kikoSignatureUrl, scaleHeight: 680,
+    windup: [183, 21, 877, 701, 526],
+    contact: [1109, 36, 2049, 701, 1552],
   },
 }
 

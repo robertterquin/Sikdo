@@ -180,7 +180,10 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(signatureFrameFor(round.player, 'strike')?.frame).toBe(prepare?.clip.contact)
   })
 
-  it.each([['Aris', 'special', 'side-on lantern hook']] as const)('draws %s’s %s as a %s', (name, id) => {
+  it.each([
+    ['Aris', 'special'],
+    ['Kiko', 'ability'],
+  ] as const)('gives %s’s %s dedicated preparation and contact cels', (name, id) => {
     const round = createRound(name)
     const move = fighters[name].moves[id]
     stepRound(round, { ...idleInput, attack: 'ability', crouch: id === 'special' })

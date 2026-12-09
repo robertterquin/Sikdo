@@ -1,7 +1,7 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
 export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace'
-export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook'
+export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -218,7 +218,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Hila ng Lambat', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 385, damage: 13,
         projectile: { speed: 12, width: 52, height: 26, altitude: 64 }, pullDistance: 125, hitStun: 20,
-        skillVfx: 'net', summary: 'Weighted river net · pulls hit rivals in',
+        skillVfx: 'net', signaturePose: 'net-cast', summary: 'Weighted river net · pulls hit rivals in',
       },
       special: {
         name: 'Hampas-Sagwan', guard: 'mid', startup: 14, active: 4, recovery: 22, reach: 148, damage: 14,
