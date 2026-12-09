@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createRound } from '../src/game/combat'
 import { fighters, roster, type SkillVfx } from '../src/game/moves'
+import { stageIds } from '../src/game/stages'
 import {
   drawAlingawngawAnchor,
+  drawArenaWallSlamBurst,
   drawKomiksClashBurst,
   drawKomiksGuardBreakBurst,
   drawKomiksParryBurst,
@@ -98,6 +100,17 @@ describe('signature skill VFX and komiks impact starbursts', () => {
       drawAlingawngawAnchor(activeCue.ctx, 560, 0, 410, 0, 50, 1.35, 1.2, true, true, reduced)
       expect(activeCue.calls.strokes).toBeGreaterThanOrEqual(reduced ? 3 : 6)
       expect(activeCue.calls.fills).toBeGreaterThanOrEqual(4)
+    }
+  })
+
+  it('draws arena-matched WALL SLAM! corner impact bursts for every stage', () => {
+    for (const stage of stageIds) {
+      for (const reduced of [false, true]) {
+        const mock = createMockCtx()
+        drawArenaWallSlamBurst(mock.ctx, 940, 320, 1, .35, stage, reduced)
+        expect(mock.calls.strokes, `${stage} reduced=${reduced} strokes`).toBeGreaterThanOrEqual(2)
+        if (!reduced) expect(mock.calls.fills, `${stage} debris fills`).toBeGreaterThanOrEqual(5)
+      }
     }
   })
 })

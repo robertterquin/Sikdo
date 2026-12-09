@@ -1,5 +1,6 @@
 import { arena, type Fighter } from '../game/combat'
 import type { SkillVfx } from '../game/moves'
+import type { StageId } from '../game/stages'
 
 export type SkillVfxPalette = {
   primary: string
@@ -574,5 +575,134 @@ export function drawAlingawngawAnchor(
     }
   }
 
+  ctx.restore()
+}
+
+type WallSlamPalette = {
+  arc: string
+  primary: string
+  secondary: string
+  accent: string
+  shape: 'splinter' | 'lantern' | 'leaf' | 'ember' | 'confetti'
+}
+
+export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
+  harbor: { arc: '#d4ecf2', primary: '#9ec5d1', secondary: '#8b6647', accent: '#f3f7f4', shape: 'splinter' },
+  market: { arc: '#ffd27f', primary: '#f6a84a', secondary: '#c84b36', accent: '#fff0bd', shape: 'lantern' },
+  terraces: { arc: '#d7e6a8', primary: '#8fb268', secondary: '#e4d59a', accent: '#edf4e0', shape: 'leaf' },
+  mill: { arc: '#ffa259', primary: '#e65f30', secondary: '#ffda7a', accent: '#5a4338', shape: 'ember' },
+  plaza: { arc: '#f8e09e', primary: '#d94f3d', secondary: '#f1c453', accent: '#5aa0b3', shape: 'confetti' },
+}
+
+const WALL_SLAM_SHARDS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [-32, .95, -.55, 1.0],
+  [-14, 1.25, .42, .85],
+  [4, 1.10, -.28, 1.1],
+  [22, 1.32, .65, .9],
+  [36, .88, -.48, .8],
+]
+
+/**
+ * Hand-inked arena-matched WALL SLAM! corner impact burst:
+ * draws a vertical shockwave arc plus stage-themed debris (sea spray & pier splinters,
+ * night-market lantern sparks, highland rice leaves, furnace cinders, or fiesta confetti).
+ */
+export function drawArenaWallSlamBurst(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  side: 1 | -1,
+  progress: number,
+  stage: StageId,
+  reduced: boolean,
+) {
+  const p = Math.max(0, Math.min(1, progress))
+  const alpha = Math.max(0, 1 - p * 1.05)
+  const inward = -side
+  const pal = arenaWallSlamPalettes[stage]
+
+  ctx.save()
+  ctx.globalAlpha = alpha
+
+  // 1. Vertical komiks shockwave bow against the arena boundary (ink outer + arena-tinted core)
+  const spreadY = 36 + p * 36
+  const bowX = inward * (14 + p * 26)
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = INK
+  ctx.lineWidth = Math.max(2.5, 6.2 * (1 - p * .65))
+  ctx.beginPath()
+  ctx.moveTo(x, y - spreadY)
+  ctx.quadraticCurveTo(x + bowX, y, x, y + spreadY)
+  ctx.stroke()
+
+  ctx.strokeStyle = pal.arc
+  ctx.lineWidth = Math.max(1.4, 3.6 * (1 - p * .7))
+  ctx.beginPath()
+  ctx.moveTo(x, y - spreadY)
+  ctx.quadraticCurveTo(x + bowX, y, x, y + spreadY)
+  ctx.stroke()
+
+  if (!reduced) {
+    // 2. Arena-specific hand-inked flying debris shards
+    for (let i = 0; i < WALL_SLAM_SHARDS.length; i++) {
+      const [offsetY, speed, rot, scale] = WALL_SLAM_SHARDS[i]
+      const px = x + inward * (10 + p * 44 * speed)
+      const py = y + offsetY * (1 + p * .55) + p * p * 14
+      const fill = i % 3 === 0 ? pal.primary : i % 3 === 1 ? pal.secondary : pal.accent
+
+      ctx.save()
+      ctx.translate(px, py)
+      ctx.rotate(rot + p * 1.4 * inward)
+      ctx.fillStyle = fill
+      ctx.strokeStyle = INK
+      ctx.lineWidth = 1.4
+
+      if (pal.shape === 'splinter') {
+        if (i % 2 === 0) {
+          ctx.beginPath()
+          ctx.moveTo(-7 * scale, -2.5 * scale)
+          ctx.lineTo(8 * scale, 0)
+          ctx.lineTo(-5 * scale, 3 * scale)
+          ctx.closePath()
+          ctx.fill()
+          ctx.stroke()
+        } else {
+          ctx.beginPath()
+          ctx.ellipse(0, 0, 5.5 * scale, 3.2 * scale, 0, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.stroke()
+        }
+      } else if (pal.shape === 'leaf') {
+        ctx.beginPath()
+        ctx.ellipse(0, 0, 7.5 * scale, 2.6 * scale, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+      } else if (pal.shape === 'confetti') {
+        ctx.beginPath()
+        ctx.moveTo(-6 * scale, -3.5 * scale)
+        ctx.lineTo(6 * scale, -3.5 * scale)
+        ctx.lineTo(6 * scale, 3.5 * scale)
+        ctx.lineTo(-6 * scale, 3.5 * scale)
+        ctx.closePath()
+        ctx.fill()
+        ctx.stroke()
+      } else if (pal.shape === 'ember') {
+        ctx.beginPath()
+        ctx.moveTo(0, -5.5 * scale)
+        ctx.lineTo(6.5 * scale, 0)
+        ctx.lineTo(0, 5.5 * scale)
+        ctx.lineTo(-4.5 * scale, 0)
+        ctx.closePath()
+        ctx.fill()
+        ctx.stroke()
+      } else {
+        ctx.beginPath()
+        ctx.arc(0, 0, Math.max(2, 4.8 * scale * (1 - p * .35)), 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+  }
   ctx.restore()
 }

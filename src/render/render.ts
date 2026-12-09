@@ -14,6 +14,7 @@ import { artDensity, camera, duelCamera } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter } from './komiks'
 import {
   drawAlingawngawAnchor,
+  drawArenaWallSlamBurst,
   drawKomiksClashBurst,
   drawKomiksGuardBreakBurst,
   drawKomiksParryBurst,
@@ -630,34 +631,7 @@ function drawCombatants(
   if (round.wallBounce) {
     const { x, y, side, ticks } = round.wallBounce
     const progress = 1 - ticks / 14
-    const alpha = Math.max(0, 1 - progress * 1.05)
-    const inward = -side
-    ctx.save()
-    ctx.globalAlpha = alpha
-    // Vertical komiks shockwave arc against the arena boundary
-    ctx.strokeStyle = '#efe0bc'
-    ctx.lineWidth = Math.max(1.5, 4.2 * (1 - progress))
-    ctx.beginPath()
-    const spreadY = 34 + progress * 34
-    const bowX = inward * (12 + progress * 24)
-    ctx.moveTo(x, y - spreadY)
-    ctx.quadraticCurveTo(x + bowX, y, x, y + spreadY)
-    ctx.stroke()
-    if (!options.reduced) {
-      for (const offsetY of [-26, 0, 26]) {
-        const px = x + inward * (8 + progress * 36)
-        const py = y + offsetY * (1 + progress * .5)
-        const r = (6 - Math.abs(offsetY) * .08) * (1 - progress * .45)
-        ctx.fillStyle = '#e7d2a8'
-        ctx.strokeStyle = ink
-        ctx.lineWidth = 1.3
-        ctx.beginPath()
-        ctx.arc(px, py, Math.max(1.5, r), 0, Math.PI * 2)
-        ctx.fill()
-        ctx.stroke()
-      }
-    }
-    ctx.restore()
+    drawArenaWallSlamBurst(ctx, x, y, side, progress, options.stage, options.reduced)
   }
   updateAndDrawKomiksImpacts(ctx, round, dtSeconds, options.reduced)
   if (!options.hitboxes) return
