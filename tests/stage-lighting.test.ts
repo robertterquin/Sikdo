@@ -53,7 +53,8 @@ describe('stage lighting & grounded fighter shadows', () => {
 
     const heavyHit = computeCombatFlash({ kind: 'hit', ticks: 12, heavy: true }, 0, false)
     expect(heavyHit?.mode).toBe('fill')
-    expect(heavyHit?.alpha).toBeGreaterThan(.5)
+    expect(heavyHit?.alpha).toBeGreaterThan(.28)
+    expect(heavyHit?.alpha).toBeLessThanOrEqual(.38)
 
     const reducedHit = computeCombatFlash({ kind: 'hit', ticks: 12, heavy: true }, 0, true)
     expect(reducedHit?.mode).toBe('rim')

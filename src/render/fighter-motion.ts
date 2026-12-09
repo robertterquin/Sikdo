@@ -1061,65 +1061,75 @@ export function drawStrikeArc(
   if (alpha <= .04) return
 
   const { move } = attack
-  const reach = move.reach * scale * .84
+  const reach = move.reach * scale * .74
   const footY = arena.floor - fighter.lift
   const facing = fighter.facing
   const heavy = move.damage >= 12 || move.guard === 'overhead'
   const style = weaponArcStyles[fighter.name]
-  const widthScale = style.weight * (heavy ? 1.28 : 1)
+  const widthScale = style.weight * (heavy ? 1.18 : .95)
 
   ctx.save()
   ctx.translate(fighter.x, footY)
   ctx.scale(facing, 1)
-  ctx.lineCap = 'round'
 
-  const drawRibbon = (cx: number, cy: number, rx: number, ry: number, start: number, end: number, ccw = false) => {
-    const dir = ccw ? -1 : 1
-    const baseWidth = (heavy ? 11.5 : 7.5) * widthScale
-
-    // 1. Crisp komiks ink contour backing so the weapon smear belongs to the hand-inked world.
+  // Razor-tapered painterly blade-smear crescent (0px tail -> swelling leading edge -> 0px tip, zero thick black pipe border)
+  const drawCrescent = (
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    start: number,
+    end: number,
+    peakThickness: number,
+    color: string,
+    layerAlpha: number,
+  ) => {
+    const steps = 14
+    const outerX: number[] = []
+    const outerY: number[] = []
+    const innerX: number[] = []
+    const innerY: number[] = []
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const a = start + (end - start) * t
+      const taper = Math.sin(t * Math.PI) ** .75 * (.22 + .78 * t)
+      const w = peakThickness * taper
+      const cos = Math.cos(a)
+      const sin = Math.sin(a)
+      outerX.push(cx + cos * rx)
+      outerY.push(cy + sin * ry)
+      innerX.push(cx + cos * Math.max(4, rx - w))
+      innerY.push(cy + sin * Math.max(4, ry - w * .82))
+    }
     ctx.beginPath()
-    ctx.ellipse(cx, cy, rx, ry, 0, start, end, ccw)
-    ctx.strokeStyle = '#172834'
-    ctx.globalAlpha = alpha * .52
-    ctx.lineWidth = baseWidth + 3.2
-    ctx.stroke()
+    ctx.moveTo(outerX[0], outerY[0])
+    for (let i = 1; i <= steps; i++) ctx.lineTo(outerX[i], outerY[i])
+    for (let i = steps; i >= 0; i--) ctx.lineTo(innerX[i], innerY[i])
+    ctx.closePath()
+    ctx.fillStyle = color
+    ctx.globalAlpha = layerAlpha
+    ctx.fill()
+  }
 
-    // 2. Weapon-material body ribbon (rattan, iron, bamboo, drift-paddle, etc.).
-    ctx.beginPath()
-    ctx.ellipse(cx, cy, rx, ry, 0, start + dir * .04, end, ccw)
-    ctx.strokeStyle = style.bodyColor
-    ctx.globalAlpha = alpha * .76
-    ctx.lineWidth = baseWidth
-    ctx.stroke()
-
-    // 3. Bright leading tip highlight along the outer swing edge.
-    ctx.beginPath()
-    ctx.ellipse(cx, cy, rx + 2.2, ry + 1.4, 0, start + dir * .16, end, ccw)
-    ctx.strokeStyle = style.highlightColor
-    ctx.globalAlpha = alpha * .92
-    ctx.lineWidth = Math.max(2.2, (heavy ? 4.2 : 2.8) * style.weight)
-    ctx.stroke()
-
-    // 4. Fine inner komiks kinetic speed-line.
-    ctx.beginPath()
-    ctx.ellipse(cx, cy, Math.max(8, rx - 10), Math.max(6, ry - 7), 0, start + dir * .08, end - dir * .08, ccw)
-    ctx.strokeStyle = '#172834'
-    ctx.globalAlpha = alpha * .42
-    ctx.lineWidth = heavy ? 1.8 : 1.3
-    ctx.stroke()
+  const drawRibbon = (cx: number, cy: number, rx: number, ry: number, start: number, end: number) => {
+    const baseWidth = (heavy ? 18 : 12) * widthScale
+    // 1. Soft translucent painted motion-blur sweep
+    drawCrescent(cx, cy, rx, ry, start, end, baseWidth, style.bodyColor, alpha * .44)
+    // 2. Crisp leading weapon-edge sheen along the outer blade path
+    const edgeStart = start + (end - start) * .22
+    drawCrescent(cx, cy, rx + 1.5, ry + 1.0, edgeStart, end, baseWidth * .36, style.highlightColor, alpha * .74)
   }
 
   if (move.trajectory === 'antiAir') {
-    drawRibbon(reach * .25, -135 * scale, reach * .72, 74 * scale, .35, -1.55, true)
+    drawRibbon(reach * .22, -126 * scale, reach * .68, 68 * scale, .35, -1.55)
   } else if (move.guard === 'overhead') {
-    drawRibbon(reach * .2, -112 * scale, reach * .86, 86 * scale, -1.65, .28, false)
+    drawRibbon(reach * .18, -104 * scale, reach * .78, 76 * scale, -1.55, .28)
   } else if (move.guard === 'low') {
-    drawRibbon(reach * .25, -34 * scale, reach * .9, 26 * scale, -2.35, .15, false)
+    drawRibbon(reach * .22, -30 * scale, reach * .84, 24 * scale, -2.25, .15)
   } else if (move.trajectory === 'air') {
-    drawRibbon(reach * .22, -72 * scale, reach * .78, 52 * scale, -1.1, .65, false)
+    drawRibbon(reach * .2, -68 * scale, reach * .74, 48 * scale, -1.05, .62)
   } else {
-    drawRibbon(reach * .18, -98 * scale, reach * .88, 34 * scale, -.72, .26, false)
+    drawRibbon(reach * .16, -94 * scale, reach * .82, 30 * scale, -.68, .26)
   }
 
   ctx.restore()

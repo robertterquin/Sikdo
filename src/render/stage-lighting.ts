@@ -212,11 +212,11 @@ export function computeCombatFlash(
   if (feedback) {
     if (feedback.kind === 'hit' && feedback.ticks >= 9) {
       const intensity = Math.min(1, (feedback.ticks - 8) / 4)
-      const base = feedback.heavy ? .62 : .46
+      const base = feedback.heavy ? .34 : .22
       return {
-        color: '#fff4d9',
-        alpha: reduced ? Math.min(.22, base * .45) * intensity : base * intensity,
-        mode: reduced ? 'rim' : 'fill',
+        color: '#ffebd0',
+        alpha: reduced ? Math.min(.18, base * .52) * intensity : base * intensity,
+        mode: feedback.ticks >= 11 && !reduced ? 'fill' : 'rim',
       }
     }
     if (feedback.kind === 'parry' && feedback.ticks >= 6) {
