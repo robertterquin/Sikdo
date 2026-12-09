@@ -3439,18 +3439,19 @@ view.dataset.reduced = String(preferences.reduced.checked)
 audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 audio.music = preferences.duelMusic.checked
-const onFirstGesture = () => {
+window.addEventListener('pointerdown', () => audio.unlock(), { once: true })
+// Let the first click finish before fullscreen can move its target.
+window.addEventListener('click', tryLaunchFullscreen, { once: true })
+window.addEventListener('keydown', () => {
   audio.unlock()
   tryLaunchFullscreen()
-}
-window.addEventListener('pointerdown', onFirstGesture, { once: true })
-window.addEventListener('keydown', onFirstGesture, { once: true })
+}, { once: true })
 if (document.fullscreenEnabled && document.fullscreenElement !== view) {
   void view.requestFullscreen({ navigationUI: 'hide' }).then(() => {
     triedLaunchFullscreen = true
     updateFullscreen()
   }).catch(() => {
-    // Browsers normally require a user gesture; onFirstGesture will enter fullscreen automatically.
+    // Browsers normally require a user gesture; the first click or keypress will retry.
   })
 }
 const titleStageButtons = stageIds.map(id => {
