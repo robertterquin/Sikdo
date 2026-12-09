@@ -384,7 +384,7 @@ function computeTargetMotion(
       }
     }
 
-    // Recovery: holds kinetic follow-through momentum during the first ~42% before easing smoothly back to stance.
+    // Recovery carries the strike's momentum through the retraction and back into stance.
     const p = clamp((age - move.startup - move.active + fraction) / Math.max(1, move.recovery), 0, 1)
     const carry = 1 - easeOutCubic(p)
     const settleDip = Math.sin(p * Math.PI) * 3.2 * strength
@@ -401,7 +401,7 @@ function computeTargetMotion(
       rig: {
         hipShiftX: 6.4 * weight * carry * strength,
         kneeDrop: (4.2 * carry + settleDip) * strength + turnDip,
-        upperPitch: .048 * weight * carry * strength,
+        upperPitch: (move.trajectory === 'antiAir' ? -.072 : .048) * weight * carry * strength,
         legSwing: 2.2 * carry * strength,
         breathY: 0,
         turnScaleX,

@@ -117,10 +117,10 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     stepRound(round, { ...idleInput, attack: 'heavy' })
     const move = fighters.Dangal.moves.heavy
     while (round.player.attack && round.player.attack.age < move.startup + move.active) stepRound(round, idleInput)
-    // Early recovery holds strike-overhead follow-through instead of snapping abruptly to ready
     expect(spriteFor(round.player, 'recover')).toBe('strike-overhead')
-    // Late recovery returns smoothly to ready
-    for (let i = 0; i < Math.ceil(move.recovery * .6); i++) stepRound(round, idleInput)
+    for (let i = 0; i < Math.ceil(move.recovery * .35); i++) stepRound(round, idleInput)
+    expect(spriteFor(round.player, 'recover')).toBe('guard')
+    for (let i = 0; i < Math.ceil(move.recovery * .28); i++) stepRound(round, idleInput)
     expect(spriteFor(round.player, 'recover')).toBe('ready')
 
     // Mina's counter stance displays guard pose during active counter window
@@ -135,6 +135,16 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     for (let i = 0; i < 6; i++) stepRound(talaRound, idleInput)
     expect(talaRound.player.lift).toBeGreaterThan(22)
     expect(spriteFor(talaRound.player, 'windup')).toBe('jump')
+  })
+
+  it.each(roster)('brings %s through a planted crouch after a low strike', name => {
+    const round = createRound(name)
+    const move = fighters[name].moves.low
+    stepRound(round, { ...idleInput, crouch: true, attack: 'light' })
+    for (let tick = 0; tick < move.startup + move.active; tick++) stepRound(round, idleInput)
+    expect(spriteFor(round.player, 'recover')).toBe('strike-low')
+    for (let tick = 0; tick < Math.ceil(move.recovery * .35); tick++) stepRound(round, idleInput)
+    expect(spriteFor(round.player, 'recover')).toBe('crouch')
   })
 
   it.each([...roster.map(name => [name, false] as const), ['Aris', true] as const])(

@@ -471,20 +471,15 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
     if (attack?.move.trajectory === 'antiAir') return 'windup-overhead'
     return `windup-${attack?.move.guard ?? 'mid'}`
   }
-  if (pose === 'strike') {
-    if (attack?.move.trajectory === 'antiAir') return antiAirContact(fighter.name)
-    return `strike-${attack?.move.guard ?? 'mid'}`
-  }
-  if (pose === 'recover') {
-    // Hold the extended strike follow-through pose for the first ~40% of recovery so strikes never blink invisibly.
-    if (attack) {
-      const recAge = attack.age - (attack.move.startup + attack.move.active)
-      const holdTicks = Math.max(4, Math.round(attack.move.recovery * .40))
-      if (recAge >= 0 && recAge < holdTicks) {
-        if (attack.move.trajectory === 'antiAir') return antiAirContact(fighter.name)
-        return `strike-${attack.move.guard}`
-      }
-    }
+  if (pose === 'strike' || pose === 'recover') {
+    const contact: Sprite = attack?.move.trajectory === 'antiAir' ? antiAirContact(fighter.name) : `strike-${attack?.move.guard ?? 'mid'}`
+    if (pose === 'strike') return contact
+    if (!attack) return 'ready'
+
+    const { move, age } = attack
+    const progress = (age - move.startup - move.active) / move.recovery
+    if (progress < .25) return contact
+    if (progress < .57) return move.guard === 'low' ? 'crouch' : 'guard'
     return 'ready'
   }
   return pose
