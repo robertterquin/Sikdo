@@ -196,8 +196,11 @@ export function strikeZone(name: FighterName, x: number, strike: Strike, lift = 
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 
-function command(input: Input, toward: Direction, grounded: boolean): MoveId | null {
-  if (!grounded) return input.attack === 'light' || input.attack === 'heavy' ? 'air' : null
+function command(fighterName: FighterName, input: Input, toward: Direction, grounded: boolean): MoveId | null {
+  if (!grounded) {
+    if (input.attack === 'ability' && fighters[fighterName].moves.ability.airUsable) return 'ability'
+    return input.attack === 'light' || input.attack === 'heavy' ? 'air' : null
+  }
   if (input.attack === 'ability') return input.crouch ? 'special' : 'ability'
   if (input.attack === 'light') return input.crouch ? 'low' : 'light'
   if (input.attack === 'heavy') {
@@ -214,7 +217,7 @@ function facingToward(fighter: Fighter, opponentX: number): Direction {
 }
 
 function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: number) {
-  const move = command(input, facingToward(fighter, opponentX), fighter.lift === 0)
+  const move = command(fighter.name, input, facingToward(fighter, opponentX), fighter.lift === 0)
   if (move) fighter.bufferedAttack = { move, expiresAt: tick + ATTACK_BUFFER_TICKS }
 }
 
@@ -223,7 +226,12 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
   const repeats = pattern?.move === move && tick - pattern.startedAt <= ATTACK_PATTERN_TICKS
   fighter.attackPattern = { move, repetitions: repeats ? pattern.repetitions + 1 : 1, startedAt: tick }
   const strike: Strike = { move: fighters[fighter.name].moves[move], x: fighter.x, facing }
-  if (move === 'air') strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
+  if (move === 'air') {
+    strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
+  } else if (fighter.lift > 0 && strike.move.airUsable) {
+    fighter.velocity = Math.min(fighter.velocity, -6.5)
+    strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
+  }
   fighter.facing = facing
   fighter.bufferedAttack = null
   if (!strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
@@ -323,7 +331,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
     if (active && attack.move.travel) {
       fighter.x = withinArena(fighter.name, fighter.x + travelAt(attack, attack.age) - oldTravel, twist.wallInset)
     }
-    if (attack.move.vault) {
+    if (attack.move.vault && !attack.airborne) {
       fighter.lift = active ? vaultLiftAt(attack.move, attack.age) : 0
       fighter.velocity = 0
     }
@@ -352,7 +360,12 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       const strike = jumping && buffered && buffered !== 'ability' && buffered !== 'special' ? 'air' : buffered
       const airborne = !grounded || jumping
       const projectileBlocked = Boolean(strike && fighters[fighter.name].moves[strike].projectile && fighter.projectile)
-      if (strike && (strike === 'air') === airborne && !projectileBlocked) {
+      const strikeAllowed = Boolean(strike) && (
+        airborne
+          ? strike === 'air' || Boolean(fighters[fighter.name].moves[strike!].airUsable)
+          : strike !== 'air'
+      )
+      if (strike && strikeAllowed && !projectileBlocked) {
         beginStrike(fighter, strike, toward, tick)
       } else if (input.dash && !airborne && !fighter.crouching) {
         const back = input.dash !== toward
@@ -371,7 +384,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   } else {
     fighter.lateralSpeed = 0
   }
-  if ((!grounded || fighter.velocity > 0) && !fighter.attack?.move.vault) {
+  if ((!grounded || fighter.velocity > 0) && (!fighter.attack?.move.vault || Boolean(fighter.attack?.airborne))) {
     fighter.lift = Math.max(0, fighter.lift + fighter.velocity)
     fighter.velocity = fighter.lift > 0 ? fighter.velocity - GRAVITY : 0
     if (fighter.lift === 0) {

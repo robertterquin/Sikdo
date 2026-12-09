@@ -129,7 +129,7 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     stepRound(minaRound, idleInput)
     expect(spriteFor(minaRound.player, 'windup')).toBe('guard')
 
-    // Tala's vaulting Bugso ng Hangin shows jump pose while soaring in mid-air
+    // Tala's vaulting Laktaw-Hagdan shows jump pose while soaring in mid-air
     const talaRound = createRound('Tala')
     stepRound(talaRound, { ...idleInput, attack: 'ability' })
     for (let i = 0; i < 6; i++) stepRound(talaRound, idleInput)

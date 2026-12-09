@@ -172,7 +172,7 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .60,
     guardBreaker: 'special',
   },
-  // Tala: agile highland runner vaulting over lows with Bugso ng Hangin and Talon sa Palayan.
+  // Tala: agile highland runner vaulting over lows with Laktaw-Hagdan and Talon sa Palayan.
   Tala: {
     idealMin: 74,
     idealMax: 118,

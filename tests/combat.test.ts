@@ -799,7 +799,7 @@ describe('the expanded roster', () => {
     expect(round.opponent.health).toBe(100 - move.damage)
   })
 
-  it('gives Tala the highest jump arc and an advancing overhead Bugso ng Hangin', () => {
+  it('gives Tala the highest jump arc and an advancing overhead Laktaw-Hagdan', () => {
     expect(fighters.Tala.jumpSpeed).toBeGreaterThan(fighters.Lira.jumpSpeed)
     const round = createRound('Tala', true, 'Belen')
     const move = fighters.Tala.moves.ability

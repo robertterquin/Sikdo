@@ -32,6 +32,8 @@ export type Move = {
   counterBonus?: number
   /** Acrobatic leap arc during startup/active frames that hops over lows & ground projectiles. */
   vault?: { lift: number }
+  /** Can also be triggered mid-air as a steep diving aerial skill (e.g. Tala's Laktaw-Hagdan). */
+  airUsable?: boolean
   /** Expanding radial shockwave centered on the fighter during active frames. */
   shockwave?: { radius: number }
   /** Grants an Alingawngaw Echo charge on clean hit. */
@@ -281,9 +283,9 @@ export const fighters: Record<FighterName, {
       air: { name: 'Wind Dive', guard: 'overhead', trajectory: 'air', startup: 5, active: 8, recovery: 10, reach: 88, damage: 12 },
       antiAir: { name: 'High Harvest', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 4, recovery: 16, reach: 82, damage: 13 },
       ability: {
-        name: 'Bugso ng Hangin', guard: 'overhead', startup: 16, active: 4, recovery: 25, reach: 128, damage: 14,
-        travel: 84, vault: { lift: 76 },
-        skillVfx: 'terrace', summary: 'Vaulting highland leap · clears lows & projectiles',
+        name: 'Laktaw-Hagdan', guard: 'overhead', startup: 16, active: 4, recovery: 25, reach: 128, damage: 14,
+        travel: 84, vault: { lift: 76 }, airUsable: true, counterBonus: 4,
+        skillVfx: 'terrace', summary: 'Ground vault or mid-air terrace dive · +4 counter punish',
       },
       special: {
         name: 'Talon sa Palayan', guard: 'mid', startup: 10, active: 4, recovery: 20, reach: 112, damage: 12,
@@ -332,6 +334,7 @@ export function buildFighterCommandList(
     if (move.counterBonus) tags.push(`+${move.counterBonus} Counter`)
     if (move.pullDistance) tags.push('Pull')
     if (move.vault) tags.push('Vault')
+    if (move.airUsable) tags.push('Air Dive')
     if (move.echoGrant) tags.push('Echo+')
     if (move.shockwave) tags.push('Shockwave')
     return {

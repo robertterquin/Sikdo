@@ -112,7 +112,7 @@ describe('character-specific skills (I & S + I)', () => {
     expect(counterDmg).toBe(normalDmg + fighters.Aris.moves.ability.counterBonus!)
   })
 
-  it('Tala Bugso ng Hangin and Sela Laktaw-Bangka vault into the air during startup', () => {
+  it('Tala Laktaw-Hagdan and Sela Laktaw-Bangka vault into the air during startup', () => {
     for (const [name, input] of [['Tala', ability], ['Sela', special]] as const) {
       const round = createRound(name, true, 'Dangal')
       stepRound(round, input)
@@ -210,5 +210,25 @@ describe('character-specific skills (I & S + I)', () => {
         .map(n => fighters[n].moves.light.damage + fighters[n].moves[fighters[n].moves.light.combo!].damage),
     )
     expect(fastComboMax).toBeLessThan(heavyComboMin)
+  })
+
+  it('lets Tala trigger Laktaw-Hagdan mid-air as a steep terrace dive while grounded fighters cannot', () => {
+    const round = createRound('Tala', false, 'Dangal')
+    stepRound(round, { ...idleInput, jump: true }, idleInput)
+    for (let i = 0; i < 4; i++) stepRound(round, idleInput, idleInput)
+    expect(round.player.lift).toBeGreaterThan(20)
+
+    stepRound(round, { ...idleInput, attack: 'ability' }, idleInput)
+    expect(round.player.attack?.move.name).toBe('Laktaw-Hagdan')
+    expect(round.player.attack?.airborne).toBeDefined()
+    expect(round.player.velocity).toBeLessThanOrEqual(-6.5)
+
+    // Non-aerial fighters (e.g. Lira) cannot trigger ability while airborne
+    const liraRound = createRound('Lira', false, 'Dangal')
+    stepRound(liraRound, { ...idleInput, jump: true }, idleInput)
+    for (let i = 0; i < 4; i++) stepRound(liraRound, idleInput, idleInput)
+    expect(liraRound.player.lift).toBeGreaterThan(20)
+    stepRound(liraRound, { ...idleInput, attack: 'ability' }, idleInput)
+    expect(liraRound.player.attack).toBeNull()
   })
 })
