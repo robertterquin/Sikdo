@@ -1,5 +1,5 @@
-import { arena, type Fighter } from '../game/combat'
-import type { SkillVfx } from '../game/moves'
+import { arena, type Direction, type Fighter } from '../game/combat'
+import type { Move, SkillVfx } from '../game/moves'
 import type { StageId } from '../game/stages'
 
 export type SkillVfxPalette = {
@@ -704,5 +704,114 @@ export function drawArenaWallSlamBurst(
       ctx.restore()
     }
   }
+  ctx.restore()
+}
+
+export type AttackTelegraphKind = 'unblockable' | 'guardBreak' | 'overhead' | 'low'
+
+/**
+ * Classifies whether a move's windup warrants a readable visual combat telegraph.
+ * Standard mid attacks return null so neutral stays clean and uncluttered.
+ */
+export function resolveAttackTelegraph(move: Move): AttackTelegraphKind | null {
+  if (move.throwDistance) return 'unblockable'
+  if (move.guardBreak) return 'guardBreak'
+  if (move.guard === 'overhead') return 'overhead'
+  if (move.guard === 'low') return 'low'
+  return null
+}
+
+/**
+ * Draws a crisp hand-inked Filipino komiks windup glint so defenders can read
+ * Unblockables (crimson ring), Guard Breaks (amber crackle), Overheads (high gold arc),
+ * and Lows (ankle-level sweep chevron) purely on sight.
+ */
+export function drawAttackTelegraph(
+  ctx: CanvasRenderingContext2D,
+  kind: AttackTelegraphKind,
+  fighterX: number,
+  frontX: number,
+  floorY: number,
+  facing: Direction,
+  progress: number,
+  reduced: boolean,
+) {
+  const p = Math.max(0, Math.min(1, progress))
+  const alpha = Math.sin(p * Math.PI) * (reduced ? .65 : .92)
+  if (alpha <= .04) return
+
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  if (kind === 'unblockable') {
+    const cx = frontX + facing * 8
+    const cy = floorY - 88
+    const r = (reduced ? 14 : 20) * (1.28 - p * .45)
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 4.6
+    ctx.stroke()
+    ctx.strokeStyle = '#ec5b4e'
+    ctx.lineWidth = 2.4
+    ctx.stroke()
+    if (!reduced) {
+      drawStarburstPolygon(ctx, cx, cy, 4, r * .62, r * .22, p * .4, '#ffe8d4', 1.4)
+    }
+  } else if (kind === 'guardBreak') {
+    const cx = frontX + facing * 12
+    const cy = floorY - 96
+    const spread = 10 + p * 8
+    inkStroke(
+      ctx,
+      [[cx - facing * 8, cy - spread], [cx + facing * 5, cy - 3], [cx - facing * 4, cy + 3], [cx + facing * 10, cy + spread]],
+      '#f6ab46',
+      3.0,
+    )
+    if (!reduced) {
+      drawStarburstPolygon(ctx, cx + facing * 2, cy, 6, 13 + p * 4, 5, p * .5, '#fff1c4', 1.5)
+    }
+  } else if (kind === 'overhead') {
+    const cx = fighterX + facing * 14
+    const cy = floorY - 166 - (1 - p) * 8
+    const r = reduced ? 13 : 18
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, Math.PI * 1.12, Math.PI * 1.88)
+    ctx.strokeStyle = INK
+    ctx.lineWidth = 5.0
+    ctx.stroke()
+    ctx.strokeStyle = '#f4cc66'
+    ctx.lineWidth = 2.6
+    ctx.stroke()
+    if (!reduced) {
+      inkStroke(
+        ctx,
+        [[cx - 6, cy - 4], [cx, cy + 5], [cx + 6, cy - 4]],
+        '#fff7d9',
+        2.0,
+      )
+    }
+  } else {
+    // Low strike: ground-level sweep chevron + quick ankle streak
+    const cx = frontX + facing * (6 + p * 12)
+    const cy = floorY - 14
+    inkStroke(
+      ctx,
+      [[cx - facing * 18, cy + 2], [cx + facing * 14, cy + 2]],
+      '#e9d18e',
+      2.6,
+    )
+    if (!reduced) {
+      inkStroke(
+        ctx,
+        [[cx - facing * 4, cy - 8], [cx + facing * 10, cy + 2], [cx - facing * 4, cy + 10]],
+        '#fff6d6',
+        2.2,
+      )
+    }
+  }
+
   ctx.restore()
 }

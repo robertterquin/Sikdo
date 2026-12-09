@@ -5,11 +5,14 @@ import { stageIds } from '../src/game/stages'
 import {
   drawAlingawngawAnchor,
   drawArenaWallSlamBurst,
+  drawAttackTelegraph,
   drawKomiksClashBurst,
   drawKomiksGuardBreakBurst,
   drawKomiksParryBurst,
   drawSignatureSkillVfx,
+  resolveAttackTelegraph,
   skillVfxPalettes,
+  type AttackTelegraphKind,
 } from '../src/render/skill-vfx'
 
 function createMockCtx() {
@@ -110,6 +113,23 @@ describe('signature skill VFX and komiks impact starbursts', () => {
         drawArenaWallSlamBurst(mock.ctx, 940, 320, 1, .35, stage, reduced)
         expect(mock.calls.strokes, `${stage} reduced=${reduced} strokes`).toBeGreaterThanOrEqual(2)
         if (!reduced) expect(mock.calls.fills, `${stage} debris fills`).toBeGreaterThanOrEqual(5)
+      }
+    }
+  })
+
+  it('classifies windup combat telegraphs accurately and draws all 4 kinds cleanly', () => {
+    expect(resolveAttackTelegraph(fighters.Simo.moves.ability)).toBe('unblockable')
+    expect(resolveAttackTelegraph(fighters.Belen.moves.ability)).toBe('guardBreak')
+    expect(resolveAttackTelegraph(fighters.Lira.moves.air)).toBe('overhead')
+    expect(resolveAttackTelegraph(fighters.Lira.moves.low)).toBe('low')
+    expect(resolveAttackTelegraph(fighters.Lira.moves.light)).toBeNull()
+
+    const kinds: AttackTelegraphKind[] = ['unblockable', 'guardBreak', 'overhead', 'low']
+    for (const kind of kinds) {
+      for (const reduced of [false, true]) {
+        const mock = createMockCtx()
+        drawAttackTelegraph(mock.ctx, kind, 420, 470, 340, 1, .5, reduced)
+        expect(mock.calls.strokes + mock.calls.fills, `${kind} reduced=${reduced}`).toBeGreaterThan(0)
       }
     }
   })

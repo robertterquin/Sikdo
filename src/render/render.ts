@@ -15,10 +15,12 @@ import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter } from './ko
 import {
   drawAlingawngawAnchor,
   drawArenaWallSlamBurst,
+  drawAttackTelegraph,
   drawKomiksClashBurst,
   drawKomiksGuardBreakBurst,
   drawKomiksParryBurst,
   drawSignatureSkillVfx,
+  resolveAttackTelegraph,
 } from './skill-vfx'
 import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
@@ -357,6 +359,13 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
   }
   const cast = fighter.attack
   const phase = attackPhase(cast)
+  if (cast && phase === 'windup') {
+    const telegraph = resolveAttackTelegraph(cast.move)
+    if (telegraph) {
+      const progress = cast.age / Math.max(1, cast.move.startup)
+      drawAttackTelegraph(ctx, telegraph, fighter.x, front, arena.floor - fighter.lift, fighter.facing, progress, reduced)
+    }
+  }
   if (cast && !reduced) {
     const move = cast.move
     // Super armor bronze brace brackets during windup/active (hand-inked contour + warm bronze core)
