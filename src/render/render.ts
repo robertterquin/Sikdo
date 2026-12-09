@@ -27,6 +27,7 @@ import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
 import type { StageId } from '../game/stages'
+import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
 const duelFighterScale = 1.35
@@ -284,6 +285,13 @@ const IMPACT_RAYS: ReadonlyArray<readonly [angle: number, length: number, width:
 
 function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, size: number) {
   const s = Math.max(.35, size)
+  // Hand-painted Filipino komiks kinetic impact burst (falls back cleanly to radiant needles if decoding)
+  const w = 86 * s
+  const h = 79 * s
+  const tilt = ((Math.round(x + y) % 7) - 3) * .11
+  if (drawKomiksVfxSprite(ctx, 'hit', x, y, w, h, { rotation: tilt, alpha: .94 })) {
+    return
+  }
   ctx.save()
   ctx.translate(x, y)
   // Soft painterly warm radial glow core (zero cartoon 5-point star sticker)
@@ -348,7 +356,13 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
   ctx.scale(facing, 1)
 
   if (isDispatch) {
-    // Sleek spinning courier rattan baton with silky translucent air-wake (zero clip-art flags)
+    // Hand-painted spinning rattan courier baton with fluttering ribbon & ink spin trails
+    const spinAngle = reduced ? -.18 : -(projectile.remaining * .46)
+    if (drawKomiksVfxSprite(ctx, 'baton', 0, 0, 92, 53, { rotation: spinAngle, alpha: .98 })) {
+      ctx.restore()
+      return
+    }
+    // Sleek spinning courier rattan baton fallback while WebP decodes
     if (!reduced) {
       const wave = Math.sin(projectile.remaining * .7) * 3.5
       // Two tapered translucent motion-blur wake ribbons
@@ -395,6 +409,10 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
     ctx.stroke()
     ctx.restore()
   } else if (isNet) {
+    if (drawKomiksVfxSprite(ctx, 'net', 0, -2, 108, 86, { alpha: .96 })) {
+      ctx.restore()
+      return
+    }
     // Draped braided river-net crescent with weighted sinkers & misty trailing wake
     if (!reduced) {
       ctx.fillStyle = 'rgba(154,204,196,.24)'
@@ -432,6 +450,10 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
       ctx.fill()
     }
   } else {
+    if (drawKomiksVfxSprite(ctx, 'tremor', 0, 10, 128, 88, { anchorY: .82, alpha: .97 })) {
+      ctx.restore()
+      return
+    }
     // Dangal's Yanig ng Pantalan: painterly ground-tremor dust plume + kicked-up pier stone splinters
     if (typeof ctx.createRadialGradient === 'function') {
       for (const [ox, oy, rad, col] of [

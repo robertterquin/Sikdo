@@ -3,6 +3,7 @@ import { footworkProfiles, movementPose } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 import type { Pose } from './art'
+import { drawKomiksVfxSprite } from './vfx-sprites'
 
 /**
  * Rigid-upper-body / articulated-lower-leg human motion rig:
@@ -1067,6 +1068,27 @@ export function drawStrikeArc(
   const heavy = move.damage >= 12 || move.guard === 'overhead'
   const style = weaponArcStyles[fighter.name]
   const widthScale = style.weight * (heavy ? 1.18 : .95)
+
+  // Hand-painted dry-brush Filipino komiks weapon slash crescent when atlas is loaded
+  const slashW = Math.max(96, reach * (heavy ? 1.24 : 1.04))
+  const slashH = slashW * (move.guard === 'low' ? .42 : move.guard === 'overhead' ? .88 : .68)
+  const slashCfg = move.trajectory === 'antiAir'
+    ? { x: fighter.x + facing * reach * .42, y: footY - 128 * scale, rot: -1.15, flipY: true }
+    : move.guard === 'overhead'
+      ? { x: fighter.x + facing * reach * .45, y: footY - 102 * scale, rot: .12, flipY: false }
+      : move.guard === 'low'
+        ? { x: fighter.x + facing * reach * .52, y: footY - 26 * scale, rot: -.08, flipY: true }
+        : move.trajectory === 'air'
+          ? { x: fighter.x + facing * reach * .42, y: footY - 72 * scale, rot: .28, flipY: false }
+          : { x: fighter.x + facing * reach * .48, y: footY - 92 * scale, rot: -.14, flipY: false }
+  if (drawKomiksVfxSprite(ctx, 'slash', slashCfg.x, slashCfg.y, slashW, slashH, {
+    facing,
+    rotation: slashCfg.rot,
+    flipY: slashCfg.flipY,
+    alpha: alpha * (heavy ? .96 : .78),
+  })) {
+    return
+  }
 
   ctx.save()
   ctx.translate(fighter.x, footY)

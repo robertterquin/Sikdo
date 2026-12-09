@@ -71,6 +71,7 @@ import {
 import { FightAudio, isDecisiveRound } from './audio/audio'
 import { renderVectorPortrait } from './render/art'
 import { hasKomiksArt, preloadShowcaseRoster } from './render/komiks'
+import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
 import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
@@ -1832,7 +1833,10 @@ function showScreen(next: Screen, focus = true) {
   const settings = screen === 'settings'
   const inReplay = screen === 'replay'
   const inFight = screen === 'playing' || screen === 'countdown' || inReplay
-  if (screen === 'home' || screen === 'select') preloadShowcaseRoster()
+  if (screen === 'home' || screen === 'select') {
+    preloadShowcaseRoster()
+    preloadKomiksVfx()
+  }
   view.dataset.screen = screen
   view.dataset.practice = String(round.practice)
   wordmark.hidden = !titleScreen

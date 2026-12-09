@@ -14,6 +14,7 @@ import {
   skillVfxPalettes,
   type AttackTelegraphKind,
 } from '../src/render/skill-vfx'
+import { vfxSpriteSpecs, type VfxSpriteId } from '../src/render/vfx-sprites'
 
 function createMockCtx() {
   const calls = { strokes: 0, fills: 0 }
@@ -131,6 +132,20 @@ describe('signature skill VFX and komiks impact starbursts', () => {
         drawAttackTelegraph(mock.ctx, kind, 420, 470, 340, 1, .5, reduced)
         expect(mock.calls.strokes + mock.calls.fills, `${kind} reduced=${reduced}`).toBeGreaterThan(0)
       }
+    }
+  })
+
+  it('registers all 12 hand-painted komiks VFX atlas sprites across sheets A and B with positive rects', () => {
+    const ids: VfxSpriteId[] = ['baton', 'tremor', 'net', 'forge', 'timber', 'lantern', 'slash', 'wind', 'wave', 'loom', 'hit', 'clash']
+    for (const id of ids) {
+      const spec = vfxSpriteSpecs[id]
+      expect(spec).toBeDefined()
+      expect(['a', 'b']).toContain(spec.sheet)
+      const [x, y, w, h] = spec.rect
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(w).toBeGreaterThan(100)
+      expect(h).toBeGreaterThan(100)
     }
   })
 })

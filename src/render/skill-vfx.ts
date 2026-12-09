@@ -1,6 +1,7 @@
 import { arena, type Direction, type Fighter } from '../game/combat'
 import type { Move, SkillVfx } from '../game/moves'
 import type { StageId } from '../game/stages'
+import { drawKomiksVfxSprite } from './vfx-sprites'
 
 export type SkillVfxPalette = {
   primary: string
@@ -165,6 +166,39 @@ export function drawSignatureSkillVfx(
 
   ctx.save()
   ctx.globalAlpha = alpha
+
+  // Render hand-painted Filipino komiks VFX sprites when loaded (falls back smoothly to brush strokes if decoding)
+  const grow = .82 + p * .34
+  const spriteDrawn = (() => {
+    switch (vfx) {
+      case 'forge':
+        return drawKomiksVfxSprite(ctx, 'forge', tipX - dir * 10, y - 14, 152 * grow, 132 * grow, { facing: dir, anchorX: .46, anchorY: .62 })
+      case 'timber':
+        return drawKomiksVfxSprite(ctx, 'timber', tipX - dir * 16, y - 6, 156 * grow, 128 * grow, { facing: dir, anchorX: .54, anchorY: .52 })
+      case 'lantern':
+        return drawKomiksVfxSprite(ctx, 'lantern', tipX, y - 20, 148 * grow, 142 * grow, { facing: dir })
+      case 'loom':
+        return drawKomiksVfxSprite(ctx, 'loom', tipX - dir * 6, y - 4, 134 * grow, 114 * grow, { facing: dir })
+      case 'net':
+        return drawKomiksVfxSprite(ctx, 'net', front + dir * 48, y - 8, 138 * grow, 110 * grow, { facing: dir })
+      case 'wave':
+        return drawKomiksVfxSprite(ctx, 'tremor', front + dir * 44, arena.floor - 36, 178 * grow, 122 * grow, { facing: dir, anchorY: .85 })
+      case 'water':
+        return drawKomiksVfxSprite(ctx, 'wave', front + dir * 46, arena.floor - 48, 162 * grow, 136 * grow, { facing: dir, anchorY: .78 })
+      case 'drum':
+        return drawKomiksVfxSprite(ctx, 'wave', tipX - dir * 18, y + 4, 148 * grow, 124 * grow, { facing: dir, alpha: .9 })
+      case 'wind':
+        return drawKomiksVfxSprite(ctx, 'wind', fighter.x + dir * 32, y - 6, 176 * grow, 112 * grow, { facing: dir, alpha: .86 })
+      case 'terrace':
+        return drawKomiksVfxSprite(ctx, 'wind', fighter.x + dir * 24, y - 8, 186 * grow, 118 * grow, { facing: dir, rotation: -.14, alpha: .92 })
+      case 'iron':
+        return drawKomiksVfxSprite(ctx, 'slash', front + dir * 34, y - 6, 154 * grow, 122 * grow, { facing: dir, rotation: .12, alpha: .9 })
+    }
+  })()
+  if (spriteDrawn) {
+    ctx.restore()
+    return
+  }
 
   switch (vfx) {
     case 'forge': {
@@ -396,6 +430,11 @@ export function drawKomiksParryBurst(
 
   ctx.save()
   ctx.globalAlpha = alpha
+  const burstSize = reduced ? 66 : 114 + p * 44
+  if (drawKomiksVfxSprite(ctx, 'clash', x, y, burstSize, burstSize * .92, { facing: direction, rotation: -.12 * direction })) {
+    ctx.restore()
+    return
+  }
   const size = reduced ? 16 : 26 + p * 18
   drawStarburstPolygon(ctx, x, y, 10, size, size * .44, -.18 * direction, outerColor, 2.4)
   drawStarburstPolygon(ctx, x, y, 8, size * .56, size * .24, .22 * direction, innerColor, 0)
@@ -442,6 +481,11 @@ export function drawKomiksClashBurst(
 
   ctx.save()
   ctx.globalAlpha = alpha
+  const clashSize = (reduced ? 94 : 148 + p * 54) * scale
+  if (drawKomiksVfxSprite(ctx, 'clash', x, y, clashSize, clashSize * .92, { rotation: p * .16 })) {
+    ctx.restore()
+    return
+  }
   const ringRadius = (18 + p * 48) * scale
   ctx.beginPath()
   ctx.arc(x, y, ringRadius, 0, Math.PI * 2)
