@@ -244,7 +244,8 @@ const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null
 let fxScratch: HTMLCanvasElement | null = null
 let flashScratch: HTMLCanvasElement | null = null
-const MAX_LIT_DIM = 840
+const MAX_LIT_DIM = 600
+const MAX_FLASH_DIM = 360
 const spritePadding = 3
 
 /**
@@ -499,14 +500,14 @@ function buildCombatFlashCanvas(
   flash: CombatFlashSpec,
 ) {
   if (typeof document === 'undefined') return null
-  const down = Math.min(1, MAX_LIT_DIM / Math.max(w, h))
+  const down = Math.min(1, MAX_FLASH_DIM / Math.max(w, h))
   const tw = Math.max(1, Math.round(w * down))
   const th = Math.max(1, Math.round(h * down))
   flashScratch = getGrowScratch(flashScratch, tw, th)
   const fCtx = flashScratch.getContext('2d')
   if (!fCtx) return null
   fCtx.imageSmoothingEnabled = true
-  fCtx.imageSmoothingQuality = 'medium'
+  fCtx.imageSmoothingQuality = 'low'
   fCtx.globalCompositeOperation = 'source-over'
   fCtx.clearRect(0, 0, tw, th)
   fCtx.drawImage(sheet, sx, sy, w, h, 0, 0, tw, th)
@@ -564,7 +565,7 @@ function shadeStageSprite(
   outCtx.imageSmoothingEnabled = true
   outCtx.imageSmoothingQuality = 'high'
   fxCtx.imageSmoothingEnabled = true
-  fxCtx.imageSmoothingQuality = 'high'
+  fxCtx.imageSmoothingQuality = 'low'
 
   // 1. Crisp hand-inked artwork (already cleaned to a=255 with deepened ink contours).
   outCtx.globalCompositeOperation = 'source-over'

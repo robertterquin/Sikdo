@@ -309,10 +309,10 @@ kbd {
   background: #e17c5d;
   animation: criticalPulse 1.05s ease-in-out infinite;
 }
-.health:has(.charge[data-ready="true"]) .portrait {
+.health[data-echo-ready="true"] .portrait {
   box-shadow: inset 0 0 0 2px var(--echo);
 }
-.health:has(.meter.critical) .portrait {
+.health[data-critical="true"] .portrait {
   box-shadow: inset 0 0 0 2px #e17c5d;
 }
 .score-detail { align-items: center; }

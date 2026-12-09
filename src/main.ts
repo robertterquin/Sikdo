@@ -147,7 +147,7 @@ function resizeArena() {
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
   canvas.imageSmoothingEnabled = true
-  canvas.imageSmoothingQuality = 'high'
+  canvas.imageSmoothingQuality = 'medium'
   canvas.setTransform(width / camera.width, 0, 0, height / camera.height, 0, 0)
 }
 const hitboxes = get<HTMLInputElement>('hitboxes')
@@ -2728,8 +2728,10 @@ function renderFighter(
     text.textContent = value
     bar.setAttribute('aria-valuenow', value)
     bar.style.setProperty('--health', value + '%')
-    text.classList.toggle('critical', fighter.health > 0 && fighter.health <= 25)
-    bar.classList.toggle('critical', fighter.health > 0 && fighter.health <= 25)
+    const isCritical = fighter.health > 0 && fighter.health <= 25
+    text.classList.toggle('critical', isCritical)
+    bar.classList.toggle('critical', isCritical)
+    meter.panel.dataset.critical = String(isCritical)
   }
   updateDamageTrail(trailState, fighter.health, dtSeconds, reduced)
   const trailText = trailState.trail.toFixed(1) + '%'
@@ -2741,6 +2743,7 @@ function renderFighter(
   const ready = String(fighter.charge)
   if (charge.dataset.ready !== ready) {
     charge.dataset.ready = ready
+    meter.panel.dataset.echoReady = ready
     charge.textContent = fighter.charge ? 'Echo ready' : 'Echo empty'
   }
 
