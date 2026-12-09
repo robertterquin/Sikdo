@@ -53,7 +53,99 @@ function inkStroke(
 }
 
 /**
- * Draws a zero-allocation, hand-inked komiks signature visual effect tailored to each
+ * Draws a razor-tapered calligraphic brushstroke crescent that pinches smoothly to 0px at both ends.
+ * Eliminates rigid uniform-width polylines and harsh black borders so VFX blend into painted komiks art.
+ */
+function drawBrushArc(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  cx: number,
+  cy: number,
+  x1: number,
+  y1: number,
+  peakWidth: number,
+  color: string,
+  alpha = 1,
+) {
+  const dx = x1 - x0
+  const dy = y1 - y0
+  const len = Math.hypot(dx, dy)
+  if (len < 1) return
+  const nx = -dy / len
+  const ny = dx / len
+  ctx.save()
+  ctx.globalAlpha *= alpha
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.moveTo(x0, y0)
+  ctx.quadraticCurveTo(cx + nx * peakWidth, cy + ny * peakWidth, x1, y1)
+  ctx.quadraticCurveTo(cx - nx * peakWidth * .24, cy - ny * peakWidth * .24, x0, y0)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Draws a razor-sharp tapered kinetic needle streak (e.g. glint ray, ember tail, wind cut). */
+function drawTaperedNeedle(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  halfWidth: number,
+  color: string,
+  alpha = 1,
+) {
+  const dx = x1 - x0
+  const dy = y1 - y0
+  const len = Math.hypot(dx, dy)
+  if (len < 1) return
+  const nx = (-dy / len) * halfWidth
+  const ny = (dx / len) * halfWidth
+  const mx = x0 + dx * .38
+  const my = y0 + dy * .38
+  ctx.save()
+  ctx.globalAlpha *= alpha
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.moveTo(x0, y0)
+  ctx.lineTo(mx + nx, my + ny)
+  ctx.lineTo(x1, y1)
+  ctx.lineTo(mx - nx, my - ny)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Soft radial atmospheric glow that blends organically into painted arenas without hard edges. */
+function drawSoftGlow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  innerColor: string,
+  alpha = .55,
+) {
+  ctx.save()
+  ctx.globalAlpha *= alpha
+  if (typeof ctx.createRadialGradient === 'function') {
+    const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius)
+    gr.addColorStop(0, innerColor)
+    gr.addColorStop(.52, innerColor)
+    gr.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = gr
+  } else {
+    ctx.fillStyle = innerColor
+  }
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+/**
+ * Draws a painterly, tapered brushstroke signature visual effect tailored to each
  * fighter's `skillVfx` craft identity during active frames.
  */
 export function drawSignatureSkillVfx(
@@ -68,275 +160,185 @@ export function drawSignatureSkillVfx(
   const dir = fighter.facing
   const pal = skillVfxPalettes[vfx]
   const p = Math.max(0, Math.min(1, progress))
-  const alpha = Math.max(.18, 1 - p * .45)
+  const alpha = Math.sin(Math.min(1, p * .92 + .08) * Math.PI) * .82
+  if (alpha <= .04) return
 
   ctx.save()
   ctx.globalAlpha = alpha
 
   switch (vfx) {
     case 'forge': {
-      // Molten anvil shock arc + 5 flying iron-forge ember sparks
-      ctx.beginPath()
-      ctx.arc(tipX, y - 8, 13 + p * 18, -Math.PI * .65, Math.PI * .45)
-      ctx.strokeStyle = pal.ink
-      ctx.lineWidth = 5.4
-      ctx.stroke()
-      ctx.strokeStyle = pal.highlight
-      ctx.lineWidth = 2.8
-      ctx.stroke()
-      const angles = [-2.2, -1.4, -.55, .3, 1.1]
+      // Warm molten forge glow + curved ember sweep + tapered spark needles
+      drawSoftGlow(ctx, tipX, y - 8, 28 + p * 18, pal.primary, .42)
+      drawBrushArc(ctx, front, y - 34, tipX + dir * 16, y - 10, tipX - dir * 6, y + 26, 9, pal.primary, .78)
+      drawBrushArc(ctx, front + dir * 8, y - 28, tipX + dir * 14, y - 10, tipX - dir * 2, y + 18, 4.2, pal.highlight, .9)
+      const angles = [-2.1, -1.25, -.4, .45, 1.25]
       for (let i = 0; i < angles.length; i++) {
         const a = angles[i] * dir
-        const r0 = 8 + p * 10
-        const r1 = 22 + p * 24 + (i % 2) * 8
-        const x0 = tipX + Math.cos(a) * r0 * dir
-        const y0 = y - 10 + Math.sin(a) * r0
-        const x1 = tipX + Math.cos(a) * r1 * dir
-        const y1 = y - 10 + Math.sin(a) * r1
-        inkStroke(ctx, [[x0, y0], [x1, y1]], i % 2 === 0 ? pal.highlight : pal.primary, 2.5)
+        const r0 = 7 + p * 10
+        const r1 = 22 + p * 28 + (i % 2) * 10
+        drawTaperedNeedle(
+          ctx,
+          tipX + Math.cos(a) * r0 * dir, y - 8 + Math.sin(a) * r0,
+          tipX + Math.cos(a) * r1 * dir, y - 8 + Math.sin(a) * r1,
+          i % 2 === 0 ? 2.1 : 1.4,
+          i % 2 === 0 ? pal.highlight : pal.accent,
+          .88,
+        )
       }
       break
     }
 
     case 'loom': {
-      // Interlaced hablon weave cross-slashes with bright shuttle tips
-      const span = 26 + p * 14
-      inkStroke(ctx, [[tipX - dir * span, y - 24], [tipX + dir * (span * .75), y + 18]], pal.primary, 2.8)
-      inkStroke(ctx, [[tipX - dir * span, y + 18], [tipX + dir * (span * .75), y - 24]], pal.highlight, 2.4)
-      inkStroke(ctx, [[tipX - dir * (span * .6), y - 30], [tipX + dir * span, y + 8]], pal.accent, 2.0, false)
-      inkStroke(ctx, [[tipX - dir * (span * .6), y + 26], [tipX + dir * span, y - 12]], pal.highlight, 1.8, false)
+      // Silky criss-cross hablon thread slashes tapering to razor tips
+      const span = 26 + p * 16
+      drawBrushArc(ctx, tipX - dir * span, y - 24, tipX, y - 4, tipX + dir * span * .85, y + 20, 5.2, pal.primary, .72)
+      drawBrushArc(ctx, tipX - dir * span, y + 20, tipX, y - 2, tipX + dir * span * .85, y - 24, 4.2, pal.highlight, .82)
+      drawTaperedNeedle(ctx, tipX - dir * span * .7, y - 28, tipX + dir * span * .95, y + 10, 1.5, pal.accent, .72)
+      drawTaperedNeedle(ctx, tipX - dir * span * .7, y + 24, tipX + dir * span * .95, y - 14, 1.3, pal.highlight, .78)
       break
     }
 
     case 'drum': {
-      // Concentric tambol sound-wave ripples with comic rhythm notches
-      const rx = 28 + p * 34
-      const ry = 14 + p * 16
-      for (const [scale, color, width] of [[1, pal.primary, 3.2], [.68, pal.highlight, 2.0]] as const) {
-        ctx.beginPath()
-        ctx.ellipse(tipX - dir * 18, y + 4, rx * scale, ry * scale, 0, 0, Math.PI * 2)
-        ctx.strokeStyle = pal.ink
-        ctx.lineWidth = width + 2
-        ctx.stroke()
-        ctx.strokeStyle = color
-        ctx.lineWidth = width
-        ctx.stroke()
-      }
+      // Soft atmospheric acoustic ripples radiating cleanly from Ines's fiesta drum
+      const cx = tipX - dir * 18
+      const cy = y + 4
+      const rx = 26 + p * 36
+      const ry = 13 + p * 17
+      drawSoftGlow(ctx, cx, cy, rx * .75, pal.primary, .26)
+      ctx.beginPath()
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2)
+      ctx.strokeStyle = pal.primary
+      ctx.lineWidth = Math.max(1.2, 3.6 * (1 - p * .55))
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.ellipse(cx, cy, rx * .68, ry * .68, 0, 0, Math.PI * 2)
+      ctx.strokeStyle = pal.highlight
+      ctx.lineWidth = Math.max(1, 2.0 * (1 - p * .5))
+      ctx.stroke()
       for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + p * .4
-        const x0 = tipX - dir * 18 + Math.cos(a) * (rx + 4)
-        const y0 = y + 4 + Math.sin(a) * (ry + 3)
-        const x1 = tipX - dir * 18 + Math.cos(a) * (rx + 12)
-        const y1 = y + 4 + Math.sin(a) * (ry + 8)
-        inkStroke(ctx, [[x0, y0], [x1, y1]], pal.accent, 2.0, false)
+        const a = (i / 6) * Math.PI * 2 + p * .35
+        drawTaperedNeedle(
+          ctx,
+          cx + Math.cos(a) * (rx + 2), cy + Math.sin(a) * (ry + 2),
+          cx + Math.cos(a) * (rx + 14), cy + Math.sin(a) * (ry + 8),
+          1.4, pal.accent, .72,
+        )
       }
       break
     }
 
     case 'lantern': {
-      // Blinding brass watchman-lantern 8-point sunburst + double halo
+      // Warm brass nightwatch lantern flare + tapered golden light rays
       const cx = tipX
-      const cy = y - 20
-      const r = 18 + p * 18
-      ctx.beginPath()
-      ctx.arc(cx, cy, r, 0, Math.PI * 2)
-      ctx.strokeStyle = pal.ink
-      ctx.lineWidth = 4.6
-      ctx.stroke()
-      ctx.strokeStyle = pal.primary
-      ctx.lineWidth = 2.4
-      ctx.stroke()
+      const cy = y - 18
+      const r = 22 + p * 20
+      drawSoftGlow(ctx, cx, cy, r * 1.45, pal.highlight, .52)
+      drawSoftGlow(ctx, cx, cy, r * .75, '#fff9e6', .65)
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + .2
-        const inner = r * .45
-        const outer = r + (i % 2 === 0 ? 18 : 10)
-        inkStroke(
+        const len = r + (i % 2 === 0 ? 22 : 11)
+        drawTaperedNeedle(
           ctx,
-          [[cx + Math.cos(a) * inner, cy + Math.sin(a) * inner], [cx + Math.cos(a) * outer, cy + Math.sin(a) * outer]],
+          cx + Math.cos(a) * 5, cy + Math.sin(a) * 5,
+          cx + Math.cos(a) * len, cy + Math.sin(a) * len,
+          i % 2 === 0 ? 2.6 : 1.5,
           i % 2 === 0 ? pal.highlight : pal.primary,
-          i % 2 === 0 ? 2.6 : 1.7,
-          i % 2 === 0,
+          .82,
         )
       }
       break
     }
 
     case 'net': {
-      // Cast river-net rope arcs + crisp woven mesh lattice
-      const base = front + dir * 14
+      // Sweeping braided river-net drape with subtle woven twine cross-lines
+      const base = front + dir * 12
       const reach = Math.max(40, Math.abs(tipX - base))
-      inkStroke(ctx, [[base, y - 14], [base + dir * reach * .55, y - 26], [tipX, y - 4]], pal.primary, 3.0)
-      inkStroke(ctx, [[base, y + 12], [base + dir * reach * .55, y + 22], [tipX, y + 4]], pal.accent, 2.6)
+      drawBrushArc(ctx, base, y - 14, base + dir * reach * .52, y - 28, tipX, y - 4, 4.2, pal.primary, .78)
+      drawBrushArc(ctx, base, y + 12, base + dir * reach * .52, y + 24, tipX, y + 4, 3.6, pal.accent, .72)
       for (let i = 1; i <= 3; i++) {
-        const t = i / 4
-        const mx = base + dir * reach * t
-        inkStroke(ctx, [[mx - dir * 8, y - 16], [mx + dir * 8, y + 16]], pal.highlight, 1.5, false)
+        const mx = base + dir * reach * (i / 4)
+        drawTaperedNeedle(ctx, mx - dir * 6, y - 16, mx + dir * 6, y + 16, 1.1, pal.highlight, .58)
       }
       break
     }
 
     case 'water': {
-      // Hand-inked foaming river crest & droplets
-      const floorY = arena.floor - 12
-      inkStroke(
-        ctx,
-        [[front, floorY], [front + dir * 38, floorY - 34], [tipX - dir * 10, floorY - 40], [tipX + dir * 16, floorY - 14]],
-        pal.primary,
-        3.6,
-      )
-      inkStroke(
-        ctx,
-        [[front + dir * 14, floorY - 8], [tipX - dir * 12, floorY - 30], [tipX + dir * 10, floorY - 18]],
-        pal.highlight,
-        2.0,
-        false,
-      )
-      for (const [ox, oy, rad] of [[12, -46, 3.2], [26, -34, 2.6], [-4, -44, 2.4]] as const) {
-        ctx.beginPath()
-        ctx.arc(tipX + dir * ox, floorY + oy - p * 8, rad, 0, Math.PI * 2)
-        ctx.fillStyle = pal.highlight
-        ctx.strokeStyle = pal.ink
-        ctx.lineWidth = 1.4
-        ctx.fill()
-        ctx.stroke()
+      // Painterly foaming river crest sweeping smoothly along Kiko's paddle
+      const floorY = arena.floor - 10
+      drawBrushArc(ctx, front, floorY, front + dir * 42, floorY - 38, tipX + dir * 18, floorY - 12, 10, pal.primary, .68)
+      drawBrushArc(ctx, front + dir * 12, floorY - 4, front + dir * 44, floorY - 30, tipX + dir * 12, floorY - 14, 4.5, pal.highlight, .82)
+      for (const [ox, oy, len] of [[8, -36, 12], [22, -26, 10], [-6, -34, 9]] as const) {
+        drawTaperedNeedle(
+          ctx,
+          tipX + dir * ox, floorY + oy - p * 8,
+          tipX + dir * (ox + len), floorY + oy - 6 - p * 12,
+          1.7, pal.highlight, .76,
+        )
       }
       break
     }
 
     case 'timber': {
-      // Boatwright chisel keel-arc + flying cedar wood-shavings & mallet shock lines
-      inkStroke(
-        ctx,
-        [[front - dir * 8, y + 18], [front + dir * 32, y - 24], [tipX + dir * 10, y - 6]],
-        pal.primary,
-        3.6,
-      )
-      inkStroke(
-        ctx,
-        [[front + dir * 8, y + 8], [front + dir * 34, y - 16], [tipX, y - 2]],
-        pal.highlight,
-        2.0,
-        false,
-      )
-      for (const [sx, sy, rot] of [[8, -28, -.55], [24, -14, .42], [-6, -22, -.25]] as const) {
-        ctx.save()
-        ctx.translate(tipX + dir * (sx - 10), y + sy - p * 12)
-        ctx.rotate((rot + p * .6) * dir)
-        ctx.beginPath()
-        ctx.moveTo(-7, -2.5)
-        ctx.lineTo(8, 0)
-        ctx.lineTo(-5, 3)
-        ctx.closePath()
-        ctx.fillStyle = pal.highlight
-        ctx.strokeStyle = pal.ink
-        ctx.lineWidth = 1.4
-        ctx.fill()
-        ctx.stroke()
-        ctx.restore()
+      // Boatwright chisel keel-arc + slender flying wood-shavings
+      drawBrushArc(ctx, front - dir * 6, y + 20, front + dir * 34, y - 26, tipX + dir * 10, y - 4, 8.5, pal.primary, .72)
+      drawBrushArc(ctx, front + dir * 6, y + 12, front + dir * 36, y - 18, tipX + dir * 2, y - 2, 3.6, pal.highlight, .85)
+      for (const [sx, sy, ang] of [[6, -24, -.45], [22, -12, .35], [-8, -18, -.2]] as const) {
+        const bx = tipX + dir * (sx - 10)
+        const by = y + sy - p * 12
+        drawTaperedNeedle(ctx, bx, by, bx + dir * Math.cos(ang) * 14, by + Math.sin(ang) * 14, 1.9, pal.highlight, .8)
       }
       break
     }
 
     case 'wave': {
-      // Heavy ironwood-baston seismic ground tremor ridges & flying stone chips
-      const floorY = arena.floor - 7
-      inkStroke(
-        ctx,
-        [[fighter.x - dir * 18, floorY], [front + dir * 14, floorY - 22], [front + dir * 42, floorY - 10], [tipX - dir * 8, floorY - 24], [tipX + dir * 16, floorY]],
-        pal.primary,
-        4.2,
-      )
-      inkStroke(
-        ctx,
-        [[front, floorY - 5], [front + dir * 28, floorY - 14], [tipX + dir * 4, floorY - 9]],
-        pal.highlight,
-        2.2,
-        false,
-      )
-      for (const [ox, oy, sz] of [[10, -28, 3.6], [34, -22, 3.0], [-12, -24, 2.8]] as const) {
-        ctx.beginPath()
-        ctx.moveTo(front + dir * ox, floorY + oy - p * 9)
-        ctx.lineTo(front + dir * (ox + sz * 1.4), floorY + oy + sz - p * 9)
-        ctx.lineTo(front + dir * (ox - sz), floorY + oy + sz * 1.1 - p * 9)
-        ctx.closePath()
-        ctx.fillStyle = pal.highlight
-        ctx.strokeStyle = pal.ink
-        ctx.lineWidth = 1.4
-        ctx.fill()
-        ctx.stroke()
+      // Grounded ironwood-baston seismic dust plume & stone-splinter bursts along the floor
+      const floorY = arena.floor - 6
+      drawSoftGlow(ctx, front + dir * 28, floorY - 8, 34 + p * 18, pal.primary, .36)
+      drawBrushArc(ctx, fighter.x - dir * 10, floorY, front + dir * 26, floorY - 26, tipX + dir * 14, floorY - 2, 9.5, pal.primary, .74)
+      drawBrushArc(ctx, front, floorY - 2, front + dir * 28, floorY - 17, tipX + dir * 6, floorY - 4, 4.0, pal.highlight, .84)
+      for (const [ox, oy, dx2, dy2] of [[8, -12, 10, -16], [28, -10, 14, -12], [-8, -10, -8, -14]] as const) {
+        drawTaperedNeedle(
+          ctx,
+          front + dir * ox, floorY + oy - p * 6,
+          front + dir * (ox + dx2), floorY + oy + dy2 - p * 12,
+          2.0, pal.highlight, .78,
+        )
       }
       break
     }
 
     case 'wind': {
-      // Triple sleek hangin courier wind-blades curving past the fighter
-      inkStroke(
-        ctx,
-        [[fighter.x - dir * 52, y + 12], [fighter.x - dir * 8, y - 16], [tipX + dir * 10, y - 6]],
-        pal.primary,
-        3.2,
-      )
-      inkStroke(
-        ctx,
-        [[fighter.x - dir * 40, y + 26], [fighter.x + dir * 10, y + 4], [tipX - dir * 4, y + 8]],
-        pal.highlight,
-        2.2,
-        false,
-      )
-      inkStroke(
-        ctx,
-        [[fighter.x - dir * 24, y - 24], [fighter.x + dir * 24, y - 26], [tipX, y - 18]],
-        pal.accent,
-        1.8,
-        false,
-      )
+      // Silky translucent courier slipstream ribbons curving gracefully past Lira
+      drawBrushArc(ctx, fighter.x - dir * 48, y + 10, fighter.x, y - 20, tipX + dir * 12, y - 4, 7.5, pal.primary, .58)
+      drawBrushArc(ctx, fighter.x - dir * 36, y + 22, fighter.x + dir * 12, y + 4, tipX - dir * 2, y + 8, 4.2, pal.highlight, .68)
+      drawBrushArc(ctx, fighter.x - dir * 20, y - 22, fighter.x + dir * 18, y - 28, tipX, y - 16, 3.0, pal.accent, .52)
       break
     }
 
     case 'terrace': {
-      // Highland gust ribbons + 3 fluttering rice-terrace leaves
-      inkStroke(
-        ctx,
-        [[fighter.x - dir * 48, y + 16], [fighter.x, y - 18], [tipX + dir * 8, y - 10]],
-        pal.primary,
-        3.2,
-      )
-      inkStroke(
-        ctx,
-        [[fighter.x - dir * 34, y + 30], [fighter.x + dir * 18, y + 6]],
-        pal.highlight,
-        2.0,
-        false,
-      )
-      for (const [lx, ly, tilt] of [[-28, -22, -.4], [6, -34, .3], [24, 10, -.6]] as const) {
-        ctx.save()
-        ctx.translate(fighter.x + dir * lx, y + ly - p * 10)
-        ctx.rotate(tilt * dir)
-        ctx.beginPath()
-        ctx.ellipse(0, 0, 7, 2.8, 0, 0, Math.PI * 2)
-        ctx.fillStyle = pal.accent
-        ctx.strokeStyle = pal.ink
-        ctx.lineWidth = 1.3
-        ctx.fill()
-        ctx.stroke()
-        ctx.restore()
+      // Airy highland updraft ribbons sweeping gently around Tala's acrobatics
+      drawBrushArc(ctx, fighter.x - dir * 44, y + 16, fighter.x + dir * 4, y - 22, tipX + dir * 8, y - 8, 7.5, pal.primary, .62)
+      drawBrushArc(ctx, fighter.x - dir * 30, y + 26, fighter.x + dir * 14, y + 4, tipX, y + 6, 3.8, pal.highlight, .72)
+      for (const [lx, ly, dx2, dy2] of [[-24, -18, 12, -5], [8, -28, 10, -6], [22, 8, 9, -4]] as const) {
+        drawTaperedNeedle(
+          ctx,
+          fighter.x + dir * lx, y + ly - p * 8,
+          fighter.x + dir * (lx + dx2), y + ly + dy2 - p * 11,
+          1.7, pal.accent, .68,
+        )
       }
       break
     }
 
     case 'iron': {
-      // Heavy dock-porter shock chevrons & grounded impact streaks
-      for (let i = 0; i < 3; i++) {
-        const cx = front + dir * (10 + i * 22 + p * 14)
-        const h = 24 - i * 4
-        inkStroke(
-          ctx,
-          [[cx - dir * 10, y - h], [cx + dir * 8, y], [cx - dir * 10, y + h]],
-          i === 0 ? pal.highlight : pal.primary,
-          3.4 - i * .5,
-        )
+      // Heavy dock-porter kinetic shock arcs & grounded heel-skid mist
+      for (let i = 0; i < 2; i++) {
+        const cx = front + dir * (8 + i * 24 + p * 14)
+        const h = 24 - i * 5
+        drawBrushArc(ctx, cx - dir * 10, y - h, cx + dir * 10, y, cx - dir * 10, y + h, 6.5 - i * 2, i === 0 ? pal.highlight : pal.primary, .74 - i * .16)
       }
-      inkStroke(ctx, [[fighter.x - dir * 34, arena.floor - 6], [front + dir * 20, arena.floor - 6]], pal.accent, 2.2, false)
+      drawBrushArc(ctx, fighter.x - dir * 32, arena.floor - 6, fighter.x, arena.floor - 11, front + dir * 18, arena.floor - 5, 4.5, pal.accent, .56)
       break
     }
   }
@@ -769,9 +771,9 @@ export function resolveAttackTelegraph(move: Move): AttackTelegraphKind | null {
 }
 
 /**
- * Draws a crisp hand-inked Filipino komiks windup glint so defenders can read
- * Unblockables (crimson ring), Guard Breaks (amber crackle), Overheads (high gold arc),
- * and Lows (ankle-level sweep chevron) purely on sight.
+ * Draws an organic, diegetic weapon/body glint during high-stakes windups—no floating UI icons
+ * or hard outlines—so defenders can read Throws (crimson glint), Guard Breaks (amber heat flare),
+ * Overheads (subtle high weapon glint), and Lows (ground dust-gold whisper) naturally inside the art.
  */
 export function drawAttackTelegraph(
   ctx: CanvasRenderingContext2D,
@@ -784,80 +786,39 @@ export function drawAttackTelegraph(
   reduced: boolean,
 ) {
   const p = Math.max(0, Math.min(1, progress))
-  const alpha = Math.sin(p * Math.PI) * (reduced ? .65 : .92)
+  const alpha = Math.sin(p * Math.PI) * (reduced ? .52 : .85)
   if (alpha <= .04) return
 
   ctx.save()
   ctx.globalAlpha = alpha
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
 
   if (kind === 'unblockable') {
-    const cx = frontX + facing * 8
-    const cy = floorY - 88
-    const r = (reduced ? 14 : 20) * (1.28 - p * .45)
-    ctx.beginPath()
-    ctx.arc(cx, cy, r, 0, Math.PI * 2)
-    ctx.strokeStyle = INK
-    ctx.lineWidth = 4.6
-    ctx.stroke()
-    ctx.strokeStyle = '#ec5b4e'
-    ctx.lineWidth = 2.4
-    ctx.stroke()
-    if (!reduced) {
-      drawStarburstPolygon(ctx, cx, cy, 4, r * .62, r * .22, p * .4, '#ffe8d4', 1.4)
-    }
+    const cx = frontX + facing * 4
+    const cy = floorY - 82
+    const r = (reduced ? 14 : 22) * (1.15 - p * .25)
+    drawSoftGlow(ctx, cx, cy, r * 1.35, '#e85245', .55)
+    drawTaperedNeedle(ctx, cx - r, cy, cx + r, cy, 2.2, '#ffe8d6', .92)
+    drawTaperedNeedle(ctx, cx, cy - r * .85, cx, cy + r * .85, 2.0, '#ffe8d6', .88)
   } else if (kind === 'guardBreak') {
-    const cx = frontX + facing * 12
-    const cy = floorY - 96
-    const spread = 10 + p * 8
-    inkStroke(
-      ctx,
-      [[cx - facing * 8, cy - spread], [cx + facing * 5, cy - 3], [cx - facing * 4, cy + 3], [cx + facing * 10, cy + spread]],
-      '#f6ab46',
-      3.0,
-    )
-    if (!reduced) {
-      drawStarburstPolygon(ctx, cx + facing * 2, cy, 6, 13 + p * 4, 5, p * .5, '#fff1c4', 1.5)
-    }
+    const cx = frontX + facing * 8
+    const cy = floorY - 94
+    const r = reduced ? 14 : 22
+    drawSoftGlow(ctx, cx, cy, r * 1.4, '#f59f3d', .55)
+    drawTaperedNeedle(ctx, cx - r * .9, cy - r * .55, cx + r * .9, cy + r * .55, 2.2, '#fff4cf', .9)
+    drawTaperedNeedle(ctx, cx - r * .75, cy + r * .65, cx + r * .75, cy - r * .65, 1.8, '#ffcf7d', .85)
   } else if (kind === 'overhead') {
-    const cx = fighterX + facing * 14
-    const cy = floorY - 166 - (1 - p) * 8
-    const r = reduced ? 13 : 18
-    ctx.beginPath()
-    ctx.arc(cx, cy, r, Math.PI * 1.12, Math.PI * 1.88)
-    ctx.strokeStyle = INK
-    ctx.lineWidth = 5.0
-    ctx.stroke()
-    ctx.strokeStyle = '#f4cc66'
-    ctx.lineWidth = 2.6
-    ctx.stroke()
-    if (!reduced) {
-      inkStroke(
-        ctx,
-        [[cx - 6, cy - 4], [cx, cy + 5], [cx + 6, cy - 4]],
-        '#fff7d9',
-        2.0,
-      )
-    }
+    // Tight golden lens-glint right near the raised weapon tip (never a floating UI icon)
+    const cx = fighterX + facing * 12
+    const cy = floorY - 134
+    const r = reduced ? 10 : 17
+    drawSoftGlow(ctx, cx, cy, r * 1.3, '#f4cb66', .45)
+    drawTaperedNeedle(ctx, cx - r, cy, cx + r, cy, 1.7, '#fff7dc', .88)
+    drawTaperedNeedle(ctx, cx, cy - r * .75, cx, cy + r * .75, 1.5, '#fff7dc', .82)
   } else {
-    // Low strike: ground-level sweep chevron + quick ankle streak
-    const cx = frontX + facing * (6 + p * 12)
-    const cy = floorY - 14
-    inkStroke(
-      ctx,
-      [[cx - facing * 18, cy + 2], [cx + facing * 14, cy + 2]],
-      '#e9d18e',
-      2.6,
-    )
-    if (!reduced) {
-      inkStroke(
-        ctx,
-        [[cx - facing * 4, cy - 8], [cx + facing * 10, cy + 2], [cx - facing * 4, cy + 10]],
-        '#fff6d6',
-        2.2,
-      )
-    }
+    // Subtle dust-gold ground whisper at ankle height
+    const cx = frontX + facing * (2 + p * 12)
+    const cy = floorY - 8
+    drawBrushArc(ctx, cx - facing * 18, cy + 2, cx, cy - 3, cx + facing * 18, cy + 1, 3.2, '#f2dfa8', .68)
   }
 
   ctx.restore()
