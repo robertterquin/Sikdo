@@ -21,6 +21,7 @@ import simoShowcaseUrl from '../assets/fighters/simo-showcase.webp'
 import inesShowcaseUrl from '../assets/fighters/ines-showcase.webp'
 import echoShowcaseUrl from '../assets/fighters/lira-echo-showcase.webp'
 import belenUrl from '../assets/fighters/belen-komiks.webp'
+import belenWalkUrl from '../assets/fighters/belen-walk.webp'
 import belenShowcaseUrl from '../assets/fighters/belen-showcase.webp'
 import kikoUrl from '../assets/fighters/kiko-komiks.webp'
 import kikoShowcaseUrl from '../assets/fighters/kiko-showcase.webp'
@@ -327,6 +328,22 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       mode: 'stride',
       rate: 98,
       scaleHeight: 808,
+    },
+  },
+  Belen: {
+    walk: {
+      url: belenWalkUrl,
+      frames: [
+        [16, 28, 530, 804, 272],
+        [546, 51, 1034, 804, 788],
+        [1050, 16, 1381, 804, 1181],
+        [1397, 28, 1913, 804, 1655],
+        [1929, 53, 2410, 804, 2160],
+        [2426, 18, 2759, 804, 2564],
+      ],
+      mode: 'stride',
+      rate: 100,
+      scaleHeight: 776,
     },
   },
 }
