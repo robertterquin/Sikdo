@@ -1,6 +1,6 @@
 import { arena, type Fighter } from '../game/combat'
 import { footworkProfiles } from '../game/footwork'
-import { fighters, type FighterName, type GuardType } from '../game/moves'
+import { fighters, type FighterName, type GuardType, type SignaturePose } from '../game/moves'
 import type { StageId } from '../game/stages'
 import type { Pose } from './art'
 import { ZERO_RIG, type StanceRig } from './fighter-motion'
@@ -36,9 +36,23 @@ import arisShowcaseUrl from '../assets/fighters/aris-showcase.webp'
 import talaUrl from '../assets/fighters/tala-komiks.webp'
 import talaShowcaseUrl from '../assets/fighters/tala-showcase.webp'
 import talaWalkUrl from '../assets/fighters/tala-walk.webp'
+import talaSignatureUrl from '../assets/fighters/tala-signature.webp'
 
-export type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number]
+export type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number, pivotY?: number]
 export type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
+
+const signatureClips: Record<SignaturePose, { url: string; scaleHeight: number; windup: Frame; contact: Frame }> = {
+  'terrace-dive': {
+    url: talaSignatureUrl, scaleHeight: 505,
+    windup: [160, 41, 610, 464, 326, 425],
+    contact: [823, 51, 1443, 489, 1028, 455],
+  },
+  'terrace-backflip': {
+    url: talaSignatureUrl, scaleHeight: 505,
+    windup: [122, 550, 561, 967, 339, 944],
+    contact: [764, 548, 1442, 978, 1067, 970],
+  },
+}
 
 export type MultiFrameClip = {
   /** Image sheet containing the animation frames (HTMLImageElement or lazy Vite asset URL). */
@@ -506,11 +520,23 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
 
     const { move, age } = attack
     const progress = (age - move.startup - move.active) / move.recovery
+    if (move.signaturePose && move.vault && progress < .57) return 'crouch'
     if (progress < .25) return contact
     if (progress < .57) return move.guard === 'low' ? 'crouch' : 'guard'
     return 'ready'
   }
   return pose
+}
+
+export function signatureFrameFor(fighter: Fighter, pose: Pose) {
+  const attack = fighter.attack
+  if (!attack?.move.signaturePose || attack.age < 0) return
+  const clip = signatureClips[attack.move.signaturePose]
+
+  if (pose === 'windup' && (!attack.move.vault || fighter.lift > 22)) return { clip, frame: clip.windup }
+  if (pose === 'strike' || (pose === 'recover' && spriteFor(fighter, pose).startsWith('strike-'))) {
+    return { clip, frame: clip.contact }
+  }
 }
 
 function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: number, y: number, w: number, h: number) {
@@ -894,6 +920,9 @@ export function drawKomiksFighter(
 ) {
   const baseSheet = loadArt(sheets[fighter.name])
   const fighterFrames = frames[fighter.name]
+  const { ability, special } = fighters[fighter.name].moves
+  if (ability.signaturePose) loadArt(signatureClips[ability.signaturePose].url)
+  if (special.signaturePose) loadArt(signatureClips[special.signaturePose].url)
   if (!baseSheet) return false
   if (!baseSheet.complete) return drawKomiksShowcase(ctx, fighter, figureScale, false, rig) || true
   if (!baseSheet.naturalWidth) {
@@ -909,13 +938,13 @@ export function drawKomiksFighter(
     scale: number,
     activeRig: StanceRig,
   ) => {
-    const [x, y, endX, bottom, footCenter] = frame
+    const [x, y, endX, bottom, footCenter, pivotY = bottom] = frame
     const sx = Math.max(0, x - spritePadding)
     const sy = Math.max(0, y - spritePadding)
     const w = Math.min(sourceSheet.naturalWidth - sx, endX - x + spritePadding * 2)
     const h = Math.min(sourceSheet.naturalHeight - sy, bottom - y + spritePadding * 2)
     const left = (sx - footCenter) * scale
-    const top = (sy - bottom) * scale
+    const top = (sy - pivotY) * scale
     const drawOverlayFlash = () => {
       if (ghost) return
       const combatFlash = computeCombatFlash(fighter.feedback, fighter.parry, reduced)
@@ -966,9 +995,10 @@ export function drawKomiksFighter(
     if (fighterClips.idle?.url) loadArt(fighterClips.idle.url)
     if (fighterClips.walk?.url) loadArt(fighterClips.walk.url)
   }
-
   const clipMatch = !ghost ? activeClipFor(fighter, pose, reduced) : null
   const clipSheet = clipMatch ? (clipMatch.clip.sheet ?? (clipMatch.clip.url ? loadArt(clipMatch.clip.url) : null)) : null
+  const signature = signatureFrameFor(fighter, pose)
+  const signatureSheet = signature ? loadArt(signature.clip.url) : null
   if (clipMatch && clipSheet && clipSheet.complete && clipSheet.naturalWidth) {
     const { clip, slot } = clipMatch
     const walkDistance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
@@ -982,6 +1012,9 @@ export function drawKomiksFighter(
     const clipScale = fighters[fighter.name].height / refHeight * figureScale
     const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
     drawSingleFrame(clipSheet, frame, clipScale, clipRig)
+  } else if (signature && signatureSheet?.complete && signatureSheet.naturalWidth) {
+    const scale = fighters[fighter.name].height / signature.clip.scaleHeight * figureScale
+    drawSingleFrame(signatureSheet, signature.frame, scale, { ...ZERO_RIG, turnScaleX: rig.turnScaleX })
   } else {
     const sprite = spriteFor(fighter, pose)
     const risingThrust = sprite === 'strike-mid' && fighter.attack?.move.trajectory === 'antiAir'

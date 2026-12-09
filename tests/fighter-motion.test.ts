@@ -3,7 +3,7 @@ import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
 import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
-import { getMultiFrameClip, selectClipFrameIndex, spriteFor } from '../src/render/komiks'
+import { getMultiFrameClip, selectClipFrameIndex, signatureFrameFor, spriteFor } from '../src/render/komiks'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
   it.each(roster)('gives %s natural planted-foot knee flex and front-to-back weight transfer while standing', name => {
@@ -145,6 +145,39 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(spriteFor(round.player, 'recover')).toBe('strike-low')
     for (let tick = 0; tick < Math.ceil(move.recovery * .35); tick++) stepRound(round, idleInput)
     expect(spriteFor(round.player, 'recover')).toBe('crouch')
+  })
+
+  it.each(['ability', 'special'] as const)('draws Tala’s %s airborne preparation, contact, and planted landing', id => {
+    const round = createRound('Tala')
+    const move = fighters.Tala.moves[id]
+    stepRound(round, { ...idleInput, attack: 'ability', crouch: id === 'special' })
+    expect(signatureFrameFor(round.player, 'windup')).toBeUndefined()
+
+    for (let tick = 0; tick < 6; tick++) stepRound(round, idleInput)
+    const prepare = signatureFrameFor(round.player, 'windup')
+    expect(prepare?.frame).toBe(prepare?.clip.windup)
+    expect(prepare).toBeDefined()
+
+    for (let tick = 6; tick < move.startup; tick++) stepRound(round, idleInput)
+    const contact = signatureFrameFor(round.player, 'strike')
+    expect(contact?.frame).toBe(prepare?.clip.contact)
+    expect(contact?.frame).not.toBe(prepare?.frame)
+
+    for (let tick = 0; tick < move.active; tick++) stepRound(round, idleInput)
+    expect(round.player.lift).toBe(0)
+    expect(signatureFrameFor(round.player, 'recover')).toBeUndefined()
+    expect(spriteFor(round.player, 'recover')).toBe('crouch')
+  })
+
+  it('keeps the dive contact cel when Tala uses the faster airborne variant', () => {
+    const round = createRound('Tala')
+    stepRound(round, { ...idleInput, jump: true })
+    for (let tick = 0; tick < 12; tick++) stepRound(round, idleInput)
+    stepRound(round, { ...idleInput, attack: 'ability' })
+    const prepare = signatureFrameFor(round.player, 'windup')
+    for (let tick = 0; tick < fighters.Tala.moves.ability.airStartup!; tick++) stepRound(round, idleInput)
+    expect(prepare).toBeDefined()
+    expect(signatureFrameFor(round.player, 'strike')?.frame).toBe(prepare?.clip.contact)
   })
 
   it.each([...roster.map(name => [name, false] as const), ['Aris', true] as const])(

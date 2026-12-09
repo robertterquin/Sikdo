@@ -1,6 +1,7 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
 export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace'
+export type SignaturePose = 'terrace-dive' | 'terrace-backflip'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -40,6 +41,7 @@ export type Move = {
   echoGrant?: boolean
   /** Character-specific komiks visual effect style. */
   skillVfx?: SkillVfx
+  signaturePose?: SignaturePose
   /** Short human-readable trait note for the move list. */
   summary?: string
 }
@@ -285,12 +287,12 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Laktaw-Hagdan', guard: 'overhead', startup: 16, active: 4, recovery: 25, reach: 128, damage: 14,
         travel: 84, vault: { lift: 76 }, airStartup: 8, counterBonus: 4,
-        skillVfx: 'terrace', summary: 'Ground vault or mid-air terrace dive · +4 counter punish',
+        skillVfx: 'terrace', signaturePose: 'terrace-dive', summary: 'Ground vault or mid-air terrace dive · +4 counter punish',
       },
       special: {
         name: 'Talon sa Palayan', guard: 'mid', startup: 10, active: 4, recovery: 20, reach: 112, damage: 12,
         travel: -86, vault: { lift: 64 }, pushback: 72,
-        skillVfx: 'terrace', summary: 'Evasive backflip pole kick · creates space',
+        skillVfx: 'terrace', signaturePose: 'terrace-backflip', summary: 'Evasive backflip pole kick · creates space',
       },
     },
   },
