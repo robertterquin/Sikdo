@@ -200,8 +200,9 @@ function overlaps(a: { x: number; y: number; width: number; height: number }, b:
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 }
 
-function moveReach(attacker: Fighter, defender: Fighter, move: Move) {
-  return move.reach + (fighters[attacker.name].width + fighters[defender.name].width) / 2 + Math.max(0, move.travel ?? 0)
+function moveReach(attacker: Fighter, defender: Fighter, move: Move, travel = move.travel ?? 0) {
+  const reach = move.shockwave?.radius ?? move.reach + fighters[attacker.name].width / 2
+  return reach + fighters[defender.name].width / 2 + travel
 }
 
 function inputForMove(id: MoveId, toward: Direction): Input {
@@ -233,7 +234,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const pattern = player.attackPattern
   const learned = pattern && pattern.repetitions >= config.patternThreshold
     && round.elapsed - pattern.startedAt <= ATTACK_PATTERN_TICKS
-    ? fighters[player.name].moves[pattern.move] : null
+    ? fighters[player.name].moves[pattern.move].name : null
 
   // 1. Combo confirm: if the CPU just landed a combo-able light strike, chain the follow-up!
   if (cpu.attack && cpu.attack.contact === 'hit' && cpu.attack.move.combo && !cpu.attack.comboQueued) {
@@ -246,11 +247,11 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   // 2. Active threat defense: guard or time a parry against incoming strikes & projectiles.
   const incomingProjectile = player.projectile
   if (
-    incomingProjectile
+    cpu.lift === 0 && !cpu.attack && incomingProjectile
     && (cpu.x - incomingProjectile.x) * incomingProjectile.facing > 0
     && Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 8
   ) {
-    const recognized = incomingProjectile.move === learned
+    const recognized = incomingProjectile.move.name === learned
     const projSeed = recognized && pattern ? pattern.startedAt : Math.floor(incomingProjectile.remaining / 12) + round.elapsed
     if (roll(projSeed * 19) < (recognized ? config.patternGuardRate : config.guardRate)) {
       const wantParry = Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 3
@@ -265,10 +266,12 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   }
 
   const threat = player.attack
-  if (!cpu.attack && threat && !threat.contact && !threat.move.projectile
+  if (cpu.lift === 0 && !cpu.attack && threat && !threat.contact && !threat.move.projectile
+    && (threat.move.trajectory !== 'antiAir' || threat.move.guardBreak)
     && threat.facing === -toward && attackPhase(threat) !== 'recovery') {
-    const recognized = threat.move === learned
-    const threatReach = moveReach(player, cpu, threat.move) + 14
+    const recognized = threat.move.name === learned
+    const travelLeft = (threat.move.travel ?? 0) * Math.max(0, 1 - threat.age / threat.move.startup)
+    const threatReach = moveReach(player, cpu, threat.move, travelLeft) + 14
     const reaction = Math.min(config.reactionTicks, Math.max(4, threat.move.startup - 2))
     const reactAt = recognized ? Math.max(1, reaction - 3) : reaction
     if (distance <= threatReach && threat.age >= reactAt) {
@@ -322,7 +325,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   // Counter in the opening, or give a repeated attack room to miss.
   if (!cpu.attack && !cpu.dash && cpu.lift === 0 && threat
     && attackPhase(threat) === 'recovery' && player.lift < 16) {
-    const recognized = threat.move === learned
+    const recognized = threat.move.name === learned
     if ((recognized || threat.contact !== 'hit') && threat.contact !== 'parry') {
       const { startup, active, recovery } = threat.move
       const remaining = startup + active + recovery - threat.age

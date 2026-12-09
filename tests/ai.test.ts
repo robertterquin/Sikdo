@@ -142,6 +142,40 @@ describe('CPU reads repeated player attacks', () => {
     while (round.player.attack) stepRound(round, idleInput)
   }
 
+  it('recognizes Tala’s dive even when the airborne cast has its own startup', () => {
+    const round = createRound('Tala', true, 'Dangal')
+    stepRound(round, { ...idleInput, jump: true })
+    for (let tick = 0; tick < 10; tick++) stepRound(round, idleInput)
+    stepRound(round, { ...idleInput, attack: 'ability' })
+    expect(round.player.attack?.move.startup).toBe(fighters.Tala.moves.ability.airStartup)
+    round.player.attackPattern!.repetitions = 3
+    for (let tick = 0; tick < 3; tick++) stepRound(round, idleInput)
+    expect(computeCpuInput(round, 'normal').guard).toBe(true)
+  })
+
+  it('does not freeze on the ground in response to a learned high-only anti-air', () => {
+    const round = fight()
+    stepRound(round, { ...idleInput, crouch: true, attack: 'heavy' })
+    round.player.attackPattern!.repetitions = 3
+    for (let tick = 0; tick < fighters.Lira.moves.antiAir.startup; tick++) {
+      stepRound(round, idleInput)
+      expect(computeCpuInput(round, 'normal').guard).toBe(false)
+    }
+  })
+
+  it('does not throw retreating swings from a gap the backstep makes unreachable', () => {
+    const round = fight()
+    const back = fighters.Dangal.moves.back
+    const bodyGap = (fighters.Dangal.width + fighters.Lira.width) / 2
+    const distance = bodyGap + back.reach + back.travel! / 2
+    round.opponent.x = round.player.x + distance
+    for (let tick = 0; tick < 420; tick++) {
+      round.elapsed = tick
+      const input = computeCpuInput(round, 'normal')
+      expect(input.attack === 'heavy' && input.move === 1).toBe(false)
+    }
+  })
+
   it('reads repeated committed jabs sooner on higher difficulties', () => {
     const round = fight()
     stepRound(round, jab)
