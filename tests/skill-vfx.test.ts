@@ -43,8 +43,8 @@ function createMockCtx() {
 }
 
 describe('signature skill VFX and komiks impact starbursts', () => {
-  it('defines distinct palettes for all 10 skillVfx kinds and covers every fighter skill', () => {
-    const allKinds: SkillVfx[] = ['wind', 'wave', 'water', 'forge', 'net', 'loom', 'lantern', 'drum', 'iron', 'terrace']
+  it('defines distinct palettes for all 11 skillVfx kinds and covers every fighter skill', () => {
+    const allKinds: SkillVfx[] = ['wind', 'wave', 'water', 'timber', 'forge', 'net', 'loom', 'lantern', 'drum', 'iron', 'terrace']
     for (const kind of allKinds) {
       const pal = skillVfxPalettes[kind]
       expect(pal.primary).toMatch(/^#/)

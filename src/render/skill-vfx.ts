@@ -16,6 +16,7 @@ export const skillVfxPalettes: Record<SkillVfx, SkillVfxPalette> = {
   wind: { primary: '#8fdbe0', highlight: '#ecfcfd', ink: INK, accent: '#f1dfba' },
   wave: { primary: '#cc884e', highlight: '#f9dca8', ink: INK, accent: '#8e6b4a' },
   water: { primary: '#7ec7be', highlight: '#e7fbf7', ink: INK, accent: '#f1dfba' },
+  timber: { primary: '#cc9558', highlight: '#f8e2b8', ink: INK, accent: '#80ad9e' },
   forge: { primary: '#e87f42', highlight: '#ffe8a8', ink: INK, accent: '#ffba66' },
   net: { primary: '#5e9f8e', highlight: '#ece0be', ink: INK, accent: '#c9a66b' },
   loom: { primary: '#b2cc7c', highlight: '#f6f0cf', ink: INK, accent: '#e7c873' },
@@ -198,6 +199,40 @@ export function drawSignatureSkillVfx(
         ctx.lineWidth = 1.4
         ctx.fill()
         ctx.stroke()
+      }
+      break
+    }
+
+    case 'timber': {
+      // Boatwright chisel keel-arc + flying cedar wood-shavings & mallet shock lines
+      inkStroke(
+        ctx,
+        [[front - dir * 8, y + 18], [front + dir * 32, y - 24], [tipX + dir * 10, y - 6]],
+        pal.primary,
+        3.6,
+      )
+      inkStroke(
+        ctx,
+        [[front + dir * 8, y + 8], [front + dir * 34, y - 16], [tipX, y - 2]],
+        pal.highlight,
+        2.0,
+        false,
+      )
+      for (const [sx, sy, rot] of [[8, -28, -.55], [24, -14, .42], [-6, -22, -.25]] as const) {
+        ctx.save()
+        ctx.translate(tipX + dir * (sx - 10), y + sy - p * 12)
+        ctx.rotate((rot + p * .6) * dir)
+        ctx.beginPath()
+        ctx.moveTo(-7, -2.5)
+        ctx.lineTo(8, 0)
+        ctx.lineTo(-5, 3)
+        ctx.closePath()
+        ctx.fillStyle = pal.highlight
+        ctx.strokeStyle = pal.ink
+        ctx.lineWidth = 1.4
+        ctx.fill()
+        ctx.stroke()
+        ctx.restore()
       }
       break
     }

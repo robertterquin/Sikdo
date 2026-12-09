@@ -1,6 +1,6 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
-export type SkillVfx = 'wind' | 'wave' | 'water' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace'
+export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -120,14 +120,14 @@ export const fighters: Record<FighterName, {
       air: { name: 'Keel Drop', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 12, reach: 75, damage: 11 },
       antiAir: { name: 'Raise the Keel', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 4, recovery: 17, reach: 78, damage: 12 },
       ability: {
-        name: 'Alon', guard: 'low', startup: 14, active: 4, recovery: 22, reach: 114, damage: 14,
-        travel: 68, pushback: 54,
-        skillVfx: 'water', summary: 'Advancing keel-sweep wave',
+        name: 'Tabas-Kilya', guard: 'low', startup: 14, active: 4, recovery: 22, reach: 114, damage: 13,
+        travel: 68, pushback: 54, counterBonus: 4,
+        skillVfx: 'timber', summary: 'Low keel-chisel sweep · +4 counter punish',
       },
       special: {
         name: 'Laktaw-Bangka', guard: 'overhead', startup: 15, active: 4, recovery: 21, reach: 108, damage: 15,
         travel: 92, vault: { lift: 68 },
-        skillVfx: 'water', summary: 'Vaulting mallet drop · hops lows & projectiles',
+        skillVfx: 'timber', summary: 'Vaulting mallet drop · hops lows & projectiles',
       },
     },
   },
