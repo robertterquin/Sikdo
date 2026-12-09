@@ -272,23 +272,57 @@ function drawCharacter(
   ctx.restore()
 }
 
-const impactSpark = new Path2D('M-20 0 -6 -4 0 -19 4 -6 17 -11 10 0 19 8 5 6 0 16 -6 5Z')
+const IMPACT_RAYS: ReadonlyArray<readonly [angle: number, length: number, width: number, dark: boolean]> = [
+  [-2.72, 26, 2.4, false],
+  [-1.95, 16, 1.5, true],
+  [-1.18, 30, 2.7, false],
+  [-0.38, 22, 1.9, false],
+  [0.42, 28, 2.5, false],
+  [1.32, 17, 1.5, true],
+  [2.18, 24, 2.2, false],
+]
 
 function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, size: number) {
+  const s = Math.max(.35, size)
   ctx.save()
   ctx.translate(x, y)
-  ctx.scale(size, size)
-  ctx.fillStyle = color
-  ctx.strokeStyle = ink
-  ctx.lineWidth = 1.8
-  ctx.fill(impactSpark)
-  ctx.stroke(impactSpark)
+  // Soft painterly warm radial glow core (zero cartoon 5-point star sticker)
+  if (typeof ctx.createRadialGradient === 'function') {
+    const gr = ctx.createRadialGradient(0, 0, 1, 0, 0, 28 * s)
+    gr.addColorStop(0, '#fffaf0cc')
+    gr.addColorStop(.38, color + '99')
+    gr.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = gr
+    ctx.beginPath()
+    ctx.arc(0, 0, 28 * s, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  // Asymmetric razor-tapered kinetic slash needles radiating from impact center
+  for (const [ang, len, width, dark] of IMPACT_RAYS) {
+    const cos = Math.cos(ang)
+    const sin = Math.sin(ang)
+    const l = len * s
+    const hw = width * s * .55
+    const mx = cos * (l * .32)
+    const my = sin * (l * .32)
+    const nx = -sin * hw
+    const ny = cos * hw
+    ctx.fillStyle = dark ? 'rgba(20,34,44,.65)' : color
+    ctx.beginPath()
+    ctx.moveTo(cos * 3 * s, sin * 3 * s)
+    ctx.lineTo(mx + nx, my + ny)
+    ctx.lineTo(cos * l, sin * l)
+    ctx.lineTo(mx - nx, my - ny)
+    ctx.closePath()
+    ctx.fill()
+  }
+  // Crisp bright core speck
+  ctx.fillStyle = '#fffcf2'
+  ctx.beginPath()
+  ctx.arc(0, 0, 4.2 * s, 0, Math.PI * 2)
+  ctx.fill()
   ctx.restore()
 }
-
-const dispatchShape = new Path2D('M-22 -5 L22 -4 L26 0 L22 4 L-22 5 L-25 0Z')
-const surgeShape = new Path2D('M-32 13 L-20 -3 L-10 3 L0 -14 L12 -4 L22 -11 L30 10 L14 13 Z')
-const netShape = new Path2D('M-28 0 Q-12 -15 14 -12 L28 -3 Q18 14 -12 13 Q-24 10 -28 0Z')
 
 function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, stage: StageId, reduced: boolean) {
   const { x, facing, profile } = projectile
@@ -304,7 +338,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
     const rx = profile.width * (.68 + (1 - heightFactor) * .28)
     const ry = Math.max(4, 9.5 * heightFactor)
     ctx.save()
-    ctx.globalAlpha = (low ? .46 : .30) * heightFactor
+    ctx.globalAlpha = (low ? .46 : .28) * heightFactor
     ctx.drawImage(shadowSprite, x - rx, arena.floor + 1 - ry, rx * 2, ry * 2)
     ctx.restore()
   }
@@ -312,64 +346,133 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
   ctx.save()
   ctx.translate(x, arena.floor - profile.altitude)
   ctx.scale(facing, 1)
+
   if (isDispatch) {
-    // Trailing courier parchment ribbon + air-slipstream behind thrown bamboo dispatch baton
+    // Sleek spinning courier rattan baton with silky translucent air-wake (zero clip-art flags)
     if (!reduced) {
-      const wave = Math.sin(projectile.remaining * .75) * 4.5
-      line(ctx, [[-48, wave], [-34, -wave * .6], [-21, 0]], ink, 5.0)
-      line(ctx, [[-48, wave], [-34, -wave * .6], [-21, 0]], '#f2e1bc', 2.4)
-      line(ctx, [[-42, -7 - wave * .35], [-24, -6]], '#a9e8ea99', 1.5)
-    }
-    // Spinning bamboo scroll-baton silhouette with dark komiks contour + red wax dispatch seal
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 4.6
-    ctx.lineJoin = 'round'
-    ctx.stroke(dispatchShape)
-    ctx.fillStyle = '#cfa161'
-    ctx.fill(dispatchShape)
-    ctx.fillStyle = '#f3e5c4'
-    ctx.fillRect(-10, -4.5, 20, 9)
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 1.6
-    ctx.strokeRect(-10, -4.5, 20, 9)
-    ctx.beginPath()
-    ctx.arc(0, 0, 3.2, 0, Math.PI * 2)
-    ctx.fillStyle = '#c94134'
-    ctx.fill()
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 1.2
-    ctx.stroke()
-  } else {
-    const shape = isNet ? netShape : surgeShape
-    // Bold dark komiks ink outer silhouette before colored fill and bright inner rim
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 4.8
-    ctx.lineJoin = 'round'
-    ctx.stroke(shape)
-    ctx.fillStyle = isNet ? '#4d7f73d8' : '#bf744b'
-    ctx.fill(shape)
-    ctx.strokeStyle = isNet ? '#e5d0a3' : '#ffcf99'
-    ctx.lineWidth = 1.8
-    ctx.stroke(shape)
-    if (isNet) {
-      line(ctx, [[-16, -8], [10, 9]], ink, 2.8)
-      line(ctx, [[-14, 9], [14, -9]], ink, 2.8)
-      line(ctx, [[-16, -8], [10, 9]], '#e5d0a3', 1.4)
-      line(ctx, [[-14, 9], [14, -9]], '#e5d0a3', 1.4)
-      line(ctx, [[-2, -12], [2, 12]], '#e5d0a3', 1.3)
-    } else if (!reduced) {
-      const streak = '#e6b279cc'
-      line(ctx, [[-44, 11], [-26, 7], [-6, 4]], ink, 4.4)
-      line(ctx, [[-44, 11], [-26, 7], [-6, 4]], streak, 2.4)
-      line(ctx, [[-54, 14], [-34, 14]], '#f7d8a8bb', 1.6)
-      // Cracked ground debris chips trailing Dangal's traveling staff tremor
-      for (const [cx, cy] of [[-28, -4], [-18, -10], [-36, 4]] as const) {
-        ctx.fillStyle = '#f5d29a'
-        ctx.strokeStyle = ink
-        ctx.lineWidth = 1.3
-        ctx.fillRect(cx - 2.5, cy - 2, 5, 4)
-        ctx.strokeRect(cx - 2.5, cy - 2, 5, 4)
+      const wave = Math.sin(projectile.remaining * .7) * 3.5
+      // Two tapered translucent motion-blur wake ribbons
+      for (const [oy, peak, col] of [[-5, 4.2, 'rgba(220,238,236,.42)'], [4, 3.0, 'rgba(241,223,186,.38)']] as const) {
+        ctx.fillStyle = col
+        ctx.beginPath()
+        ctx.moveTo(-48, oy + wave)
+        ctx.quadraticCurveTo(-24, oy - peak, -4, oy)
+        ctx.quadraticCurveTo(-24, oy + peak * .35, -48, oy + wave)
+        ctx.closePath()
+        ctx.fill()
       }
+      // Subtle circular spin blur halo around the tumbling baton
+      ctx.strokeStyle = 'rgba(232,208,166,.26)'
+      ctx.lineWidth = 4.2
+      ctx.beginPath()
+      ctx.arc(0, 0, 17, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    // Spinning wooden rattan stick + subtle dark twine center grip
+    ctx.save()
+    ctx.rotate(reduced ? -.2 : -(projectile.remaining * .52))
+    const grad = ctx.createLinearGradient(-19, -3, 19, 3)
+    grad.addColorStop(0, '#96683a')
+    grad.addColorStop(.5, '#dfb574')
+    grad.addColorStop(1, '#8c5d32')
+    ctx.fillStyle = grad
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 1.9
+    ctx.beginPath()
+    ctx.roundRect(-20, -3.2, 40, 6.4, 3)
+    ctx.fill()
+    ctx.stroke()
+    // Center leather/twine grip wrap
+    ctx.fillStyle = '#5c4230'
+    ctx.fillRect(-5, -3.3, 10, 6.6)
+    ctx.strokeStyle = '#e7cfa0'
+    ctx.lineWidth = 1.1
+    ctx.beginPath()
+    ctx.moveTo(-3, -3)
+    ctx.lineTo(3, 3)
+    ctx.moveTo(3, -3)
+    ctx.lineTo(-3, 3)
+    ctx.stroke()
+    ctx.restore()
+  } else if (isNet) {
+    // Draped braided river-net crescent with weighted sinkers & misty trailing wake
+    if (!reduced) {
+      ctx.fillStyle = 'rgba(154,204,196,.24)'
+      ctx.beginPath()
+      ctx.moveTo(-44, 2)
+      ctx.quadraticCurveTo(-18, -14, 14, -8)
+      ctx.quadraticCurveTo(-12, 12, -44, 2)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.fillStyle = 'rgba(72,118,108,.48)'
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 2.2
+    ctx.beginPath()
+    ctx.moveTo(-24, 2)
+    ctx.quadraticCurveTo(-4, -18, 22, -6)
+    ctx.quadraticCurveTo(14, 14, -12, 12)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    // Fine braided twine mesh
+    ctx.strokeStyle = 'rgba(235,216,174,.75)'
+    ctx.lineWidth = 1.2
+    for (const [x0, y0, x1, y1] of [[-14, -7, 8, 9], [-12, 8, 12, -8], [-2, -11, 2, 11]] as const) {
+      ctx.beginPath()
+      ctx.moveTo(x0, y0)
+      ctx.lineTo(x1, y1)
+      ctx.stroke()
+    }
+    // Small lead hem sinkers along leading curve
+    ctx.fillStyle = '#38464c'
+    for (const [sx, sy] of [[18, -6], [14, 3], [5, 10]] as const) {
+      ctx.beginPath()
+      ctx.arc(sx, sy, 2.3, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  } else {
+    // Dangal's Yanig ng Pantalan: painterly ground-tremor dust plume + kicked-up pier stone splinters
+    if (typeof ctx.createRadialGradient === 'function') {
+      for (const [ox, oy, rad, col] of [
+        [-14, 6, 22, 'rgba(182,134,88,.48)'],
+        [4, 2, 24, 'rgba(222,172,116,.58)'],
+        [18, 6, 16, 'rgba(245,214,162,.52)'],
+      ] as const) {
+        const gr = ctx.createRadialGradient(ox, oy, 2, ox, oy, rad)
+        gr.addColorStop(0, col)
+        gr.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = gr
+        ctx.beginPath()
+        ctx.arc(ox, oy, rad, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    // Tapered leading dust crest hugging the floor
+    ctx.fillStyle = 'rgba(235,186,126,.72)'
+    ctx.beginPath()
+    ctx.moveTo(-34, 14)
+    ctx.quadraticCurveTo(4, -10, 28, 12)
+    ctx.quadraticCurveTo(0, 6, -34, 14)
+    ctx.closePath()
+    ctx.fill()
+    // Angular dark-inked timber & cobblestone splinters kicked up by the staff tremor
+    const spin = reduced ? 0 : projectile.remaining * .25
+    for (const [cx, cy, s, rot] of [[14, -4, 1.0, .4], [-2, -9, .85, -.6], [-18, -2, .75, .9]] as const) {
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.rotate(rot + spin)
+      ctx.fillStyle = '#c89b66'
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.moveTo(-6 * s, -2 * s)
+      ctx.lineTo(7 * s, 0)
+      ctx.lineTo(-4 * s, 3.2 * s)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+      ctx.restore()
     }
   }
   ctx.restore()
