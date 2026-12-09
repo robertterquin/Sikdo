@@ -208,6 +208,11 @@ kbd {
 .health[data-fighter="Tala"] { --meter-color: #d4b16a; --portrait-ground: #425449; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
+[data-fighter="Lira"] { --painted-portrait: url("../assets/fighters/lira-portrait.webp") center top / cover no-repeat; }
+[data-fighter="Dangal"] { --painted-portrait: url("../assets/fighters/dangal-portrait.webp") center top / cover no-repeat; }
+[data-fighter="Sela"] { --painted-portrait: url("../assets/fighters/sela-portrait.webp") center top / cover no-repeat; }
+[data-fighter="Simo"] { --painted-portrait: url("../assets/fighters/simo-portrait.webp") center top / cover no-repeat; }
+[data-fighter="Ines"] { --painted-portrait: url("../assets/fighters/ines-portrait.webp") center top / cover no-repeat; }
 [data-fighter="Belen"] { --painted-portrait: url("../assets/fighters/belen-portrait.webp") center top / cover no-repeat; }
 [data-fighter="Kiko"] { --painted-portrait: url("../assets/fighters/kiko-portrait.webp") center top / cover no-repeat; }
 [data-fighter="Mina"] { --painted-portrait: url("../assets/fighters/mina-portrait.webp") center top / cover no-repeat; }
@@ -227,23 +232,11 @@ kbd {
   position: absolute;
   inset: 0;
   content: "";
-  background: var(--painted-portrait, url("../assets/fighters/lira-showcase.webp") 51% 3.5% / 320% auto no-repeat);
+  background: var(--painted-portrait, url("../assets/fighters/lira-portrait.webp") center top / cover no-repeat);
 }
 .health--right .portrait {
   grid-column: 2;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%, 0 calc(100% - 7px));
-}
-.health[data-fighter="Dangal"] .portrait::before {
-  background: url("../assets/fighters/dangal-showcase.webp") 50% 0 / 306% auto no-repeat;
-}
-.health[data-fighter="Sela"] .portrait::before {
-  background: url("../assets/fighters/sela-showcase.webp") 78% 0 / 221% auto no-repeat;
-}
-.health[data-fighter="Simo"] .portrait::before {
-  background: url("../assets/fighters/simo-showcase.webp") 55% 0 / 255% auto no-repeat;
-}
-.health[data-fighter="Ines"] .portrait::before {
-  background: url("../assets/fighters/ines-showcase.webp") 33% 0 / 205% auto no-repeat;
 }
 .health[data-vector-portrait="true"] .portrait::before {
   background: var(--portrait-img) center top / cover no-repeat;
@@ -1359,21 +1352,6 @@ kbd {
   inset: 0;
   content: "";
   background: var(--painted-portrait, none);
-}
-.fighter-select button[data-fighter="Lira"] .fighter-tile-art::before {
-  background: url("../assets/fighters/lira-showcase.webp") 51% 4% / 305% auto no-repeat;
-}
-.fighter-select button[data-fighter="Dangal"] .fighter-tile-art::before {
-  background: url("../assets/fighters/dangal-showcase.webp") 50% 0 / 290% auto no-repeat;
-}
-.fighter-select button[data-fighter="Sela"] .fighter-tile-art::before {
-  background: url("../assets/fighters/sela-showcase.webp") 77% 0 / 215% auto no-repeat;
-}
-.fighter-select button[data-fighter="Simo"] .fighter-tile-art::before {
-  background: url("../assets/fighters/simo-showcase.webp") 55% 0 / 245% auto no-repeat;
-}
-.fighter-select button[data-fighter="Ines"] .fighter-tile-art::before {
-  background: url("../assets/fighters/ines-showcase.webp") 33% 0 / 198% auto no-repeat;
 }
 .fighter-select button[data-vector-portrait="true"] .fighter-tile-art::before {
   background: var(--portrait-img) center top / cover no-repeat;
