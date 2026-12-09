@@ -146,7 +146,7 @@ function resizeArena() {
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
   canvas.imageSmoothingEnabled = true
-  canvas.imageSmoothingQuality = 'medium'
+  canvas.imageSmoothingQuality = 'high'
   canvas.setTransform(width / camera.width, 0, 0, height / camera.height, 0, 0)
 }
 const hitboxes = get<HTMLInputElement>('hitboxes')

@@ -244,7 +244,7 @@ const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null
 let fxScratch: HTMLCanvasElement | null = null
 let flashScratch: HTMLCanvasElement | null = null
-const MAX_LIT_DIM = 560
+const MAX_LIT_DIM = 840
 const spritePadding = 3
 
 /**
@@ -564,7 +564,7 @@ function shadeStageSprite(
   outCtx.imageSmoothingEnabled = true
   outCtx.imageSmoothingQuality = 'high'
   fxCtx.imageSmoothingEnabled = true
-  fxCtx.imageSmoothingQuality = 'medium'
+  fxCtx.imageSmoothingQuality = 'high'
 
   // 1. Crisp hand-inked artwork (already cleaned to a=255 with deepened ink contours).
   outCtx.globalCompositeOperation = 'source-over'
