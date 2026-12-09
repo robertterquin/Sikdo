@@ -22,6 +22,7 @@ import {
 } from './skill-vfx'
 import { drawStage } from './stage-art'
 import { computeFighterShadow } from './stage-lighting'
+import { drawStageForeground } from './stage-motion'
 import type { StageId } from '../game/stages'
 
 const ink = '#172834'
@@ -504,6 +505,12 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     }, 2.9, false, animTime, options.reduced)
   } else if (roster) {
     drawCombatants(ctx, round, roster, options, animTime, dt)
+    if (!options.reduced && options.weatherTime !== undefined) {
+      ctx.save()
+      ctx.translate(0, -cameraOffset)
+      drawStageForeground(ctx, options.stage, options.weatherTime, Boolean(options.climax))
+      ctx.restore()
+    }
   }
   ctx.restore()
 

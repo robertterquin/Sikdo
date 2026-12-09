@@ -10,6 +10,7 @@ import {
   makeRng,
   millWheelShadow,
   mistDawn,
+  mistLight,
   TAU,
   warmLampGlow,
   windGust,
@@ -767,5 +768,116 @@ export function drawStageMotion(
     case 'plaza': drawPlaza(ctx, art, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
+  ctx.restore()
+}
+
+const rngFg = makeRng(3104)
+const fgRain = Array.from({ length: 16 }, () => ({
+  x0: rngFg() * (width + 140),
+  y0: rngFg() * (height + 80),
+  speed: 440 + rngFg() * 140,
+  len: 16 + rngFg() * 14,
+}))
+const fgMotes = Array.from({ length: 10 }, (_, i) => ({
+  x0: rngFg() * width,
+  y0: 140 + rngFg() * 390,
+  speed: 24 + rngFg() * 38,
+  phase: rngFg() * TAU,
+  size: 1.4 + rngFg() * 1.8,
+  colorIdx: i % 4,
+}))
+
+/**
+ * Ultra-lightweight foreground atmosphere pass drawn IN FRONT of fighters during duels
+ * (foreground rain streaks, drifting ankle-level pier/terrace mist, warm forge embers,
+ * and plaza leaves) so fighters sit physically inside the arena air instead of on top of it.
+ */
+export function drawStageForeground(
+  ctx: CanvasRenderingContext2D,
+  stage: StageId,
+  time: number,
+  climax = false,
+) {
+  const gust = windGust(time, WIND_STRENGTH * (climax ? 1.35 : 1))
+  ctx.save()
+  if (stage === 'harbor' || stage === 'market') {
+    const count = stage === 'harbor' ? (climax ? 16 : 12) : (climax ? 12 : 8)
+    const slant = (stage === 'harbor' ? .27 : .21) * (.85 + gust * .4)
+    ctx.strokeStyle = stage === 'harbor' ? 'rgba(218, 236, 242, 0.34)' : 'rgba(222, 212, 200, 0.24)'
+    ctx.lineWidth = stage === 'harbor' ? 1.15 : .95
+    ctx.beginPath()
+    for (let i = 0; i < count; i++) {
+      const d = fgRain[i]
+      const x = wrap(d.x0 - time * d.speed * slant, width + 140) - 70
+      const y = wrap(d.y0 + time * d.speed, height + 80) - 40
+      ctx.moveTo(x, y)
+      ctx.lineTo(x - d.len * slant, y + d.len)
+    }
+    ctx.stroke()
+
+    if (stage === 'harbor') {
+      const mist = mistLight()
+      for (let i = 0; i < 2; i++) {
+        const mx = wrap(i * 540 - time * (16 + i * 7), width + 420) - 260
+        ctx.globalAlpha = climax ? .12 : .08
+        ctx.drawImage(mist, mx, height - 150 + i * 24, 480, 96)
+      }
+    } else {
+      for (let i = 0; i < 6; i++) {
+        const m = fgMotes[i]
+        const cycle = (time * (m.speed / 280) + m.phase / TAU) % 1
+        const px = wrap(m.x0 + Math.sin(time * 1.9 + m.phase) * 18, width)
+        const py = height - 40 - cycle * 320
+        ctx.globalAlpha = Math.sin(cycle * Math.PI) * .68
+        ctx.fillStyle = i % 2 === 0 ? '#ffd884' : '#ff9f4d'
+        ctx.beginPath()
+        ctx.arc(px, py, m.size * .65, 0, TAU)
+        ctx.fill()
+      }
+    }
+  } else if (stage === 'terraces') {
+    const mist = mistDawn()
+    for (let i = 0; i < 2; i++) {
+      const mx = wrap(i * 560 + time * (12 + i * 6), width + 440) - 260
+      ctx.globalAlpha = climax ? .14 : .10
+      ctx.drawImage(mist, mx, height - 165 + i * 28, 520, 108)
+    }
+    for (let i = 0; i < 6; i++) {
+      const m = fgMotes[i]
+      const px = wrap(m.x0 + time * (m.speed * 1.4), width + 40) - 20
+      const py = wrap(m.y0 + Math.sin(time * 2.2 + m.phase) * 18, height - 40)
+      ctx.globalAlpha = .58
+      ctx.fillStyle = i % 2 === 0 ? '#dbe8c4' : '#96b86e'
+      ctx.beginPath()
+      ctx.ellipse(px, py, m.size * 1.4, m.size * .5, -.3, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'mill') {
+    const count = climax ? 10 : 7
+    for (let i = 0; i < count; i++) {
+      const m = fgMotes[i]
+      const cycle = (time * (m.speed / 230) + m.phase / TAU) % 1
+      const px = wrap(m.x0 + Math.sin(time * 2.4 + m.phase) * 22, width)
+      const py = height - 20 - cycle * 420
+      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .8
+      ctx.fillStyle = i % 2 === 0 ? '#ffd77a' : '#f0723a'
+      ctx.beginPath()
+      ctx.arc(px, py, m.size * .65, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'plaza') {
+    const count = climax ? 10 : 5
+    for (let i = 0; i < count; i++) {
+      const m = fgMotes[i]
+      const cycle = (time * (m.speed / 310) + m.phase / TAU) % 1
+      const px = wrap(m.x0 + Math.sin(time * 1.8 + m.phase) * 24, width)
+      const py = 20 + cycle * (height - 40)
+      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .68
+      ctx.fillStyle = climax ? fiestaColors[m.colorIdx] : '#f2d085'
+      ctx.beginPath()
+      ctx.ellipse(px, py, m.size * 1.25, m.size * .55, time + m.phase, 0, TAU)
+      ctx.fill()
+    }
+  }
   ctx.restore()
 }
