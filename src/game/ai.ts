@@ -140,7 +140,7 @@ export const archetypes: Record<FighterName, Archetype> = {
   Belen: {
     idealMin: 72,
     idealMax: 112,
-    neutralPool: ['light', 'heavy', 'low', 'special', 'ability', 'back'],
+    neutralPool: ['light', 'heavy', 'low', 'special', 'forward', 'back'],
     punishMove: 'light',
     aggression: .62,
     guardBreaker: 'ability',
@@ -165,11 +165,11 @@ export const archetypes: Record<FighterName, Archetype> = {
   },
   // Aris: disciplined town watchman punishing whiffs with Ronda and shattering turtles with Ilaw ng Sereno.
   Aris: {
-    idealMin: 78,
-    idealMax: 122,
-    neutralPool: ['light', 'forward', 'low', 'special', 'heavy', 'ability'],
+    idealMin: 82,
+    idealMax: 124,
+    neutralPool: ['light', 'forward', 'low', 'back', 'heavy', 'ability'],
     punishMove: 'light',
-    aggression: .64,
+    aggression: .60,
     guardBreaker: 'special',
   },
   // Tala: agile highland runner vaulting over lows with Bugso ng Hangin and Talon sa Palayan.

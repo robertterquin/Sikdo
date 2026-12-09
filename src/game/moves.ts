@@ -112,7 +112,7 @@ export const fighters: Record<FighterName, {
     width: 49, height: 110, speed: 4.6, dashSpeed: 12.8, strideLength: 44, jumpSpeed: 17.3, airSpeed: 7.75,
     color: '#8bb6a5', role: 'Boatwright · Mid-range footwork', quote: 'May daan pa sa ilog.',
     moves: {
-      light: { name: 'Magaan', guard: 'mid', startup: 7, active: 2, recovery: 13, reach: 92, damage: 8, combo: 'forward', hitStun: 17 },
+      light: { name: 'Magaan', guard: 'mid', startup: 7, active: 2, recovery: 13, reach: 92, damage: 7, combo: 'forward', hitStun: 17 },
       low: { name: 'Low Knock', guard: 'low', startup: 11, active: 3, recovery: 15, reach: 98, damage: 9 },
       heavy: { name: 'Plank Break', guard: 'overhead', startup: 20, active: 3, recovery: 19, reach: 100, damage: 15 },
       forward: { name: 'Gangplank', guard: 'mid', startup: 13, active: 3, recovery: 19, reach: 102, damage: 14, travel: 49 },
@@ -120,12 +120,12 @@ export const fighters: Record<FighterName, {
       air: { name: 'Keel Drop', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 12, reach: 75, damage: 11 },
       antiAir: { name: 'Raise the Keel', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 4, recovery: 17, reach: 78, damage: 12 },
       ability: {
-        name: 'Alon', guard: 'low', startup: 14, active: 4, recovery: 22, reach: 114, damage: 16,
+        name: 'Alon', guard: 'low', startup: 14, active: 4, recovery: 22, reach: 114, damage: 14,
         travel: 68, pushback: 54,
         skillVfx: 'water', summary: 'Advancing keel-sweep wave',
       },
       special: {
-        name: 'Laktaw-Bangka', guard: 'overhead', startup: 15, active: 4, recovery: 21, reach: 108, damage: 16,
+        name: 'Laktaw-Bangka', guard: 'overhead', startup: 15, active: 4, recovery: 21, reach: 108, damage: 15,
         travel: 92, vault: { lift: 68 },
         skillVfx: 'water', summary: 'Vaulting mallet drop · hops lows & projectiles',
       },
