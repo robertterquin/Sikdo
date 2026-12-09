@@ -156,9 +156,13 @@ function withinArena(name: FighterName, x: number, wallInset = 0) {
   return Math.max(arena.left + wallInset + half, Math.min(arena.right - wallInset - half, x))
 }
 
-export function echoPosition(fighter: Fighter): number | null {
+export function strikePositionAt(name: FighterName, strike: Strike, age: number, wallInset: number): number {
+  return withinArena(name, strike.x + travelAt(strike, age), wallInset)
+}
+
+export function echoPosition(fighter: Fighter, wallInset = 0): number | null {
   const echo = fighter.echo
-  return echo ? withinArena(fighter.name, echo.x + travelAt(echo, echo.age)) : null
+  return echo ? strikePositionAt(fighter.name, echo, echo.age, wallInset) : null
 }
 
 function vaultLiftAt(move: Move, age: number): number {
@@ -432,7 +436,7 @@ export function projectileBox(projectile: Projectile): Rect {
   return { x: projectile.x - width / 2, y: arena.floor - altitude - height / 2, width, height }
 }
 
-function advanceProjectile(fighter: Fighter) {
+function advanceProjectile(fighter: Fighter, wallInset: number) {
   const projectile = fighter.projectile
   if (projectile && projectile.remaining > 0) {
     const travel = Math.min(projectile.profile.speed, projectile.remaining)
@@ -447,7 +451,7 @@ function advanceProjectile(fighter: Fighter) {
   if (!attack || !profile || attack.age !== attack.move.startup) return
   const facing = attack.facing
   const x = fighter.x + facing * (fighters[fighter.name].width + profile.width) / 2
-  const edge = facing === 1 ? arena.right : arena.left
+  const edge = facing === 1 ? arena.right - wallInset : arena.left + wallInset
   const remaining = Math.min(attack.move.reach, (edge - x) * facing)
   if (remaining > 0) fighter.projectile = { move: attack.move, profile, x, facing, remaining }
 }
@@ -510,12 +514,12 @@ function resolveWeaponClash(round: Round): boolean {
   return true
 }
 
-function checkContact(attacker: Fighter, defender: Fighter): Contact | null {
+function checkContact(attacker: Fighter, defender: Fighter, wallInset: number): Contact | null {
   const live = attacker.attack
   const echo = attacker.echo
   const projectile = attacker.projectile
   const liveImpact = strikeImpact(attacker, defender, live, attacker.x, false)
-  const echoImpact = strikeImpact(attacker, defender, echo, echoPosition(attacker) ?? attacker.x, true)
+  const echoImpact = strikeImpact(attacker, defender, echo, echoPosition(attacker, wallInset) ?? attacker.x, true)
   const projectileImpact = projectile && overlaps(projectileBox(projectile), hurtbox(defender))
     ? impactFor(defender, projectile.move.guard, defender.facing === -projectile.facing) : null
   if (projectileImpact) attacker.projectile = null
@@ -730,21 +734,22 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   if (round.wallBounce && --round.wallBounce.ticks <= 0) round.wallBounce = null
   move(round, player, opponentX, playerInput, round.elapsed)
   move(round, opponent, playerX, opponentInput, round.elapsed)
-  separateBodies(player, opponent, previousOrder, activeTwist(round).wallInset)
+  const { wallInset } = activeTwist(round)
+  separateBodies(player, opponent, previousOrder, wallInset)
   for (const [fighter, start] of [[player, playerX], [opponent, opponentX]] as const) {
     if (!fighter.walking) continue
     const distance = Math.abs(fighter.x - start)
     fighter.walking = distance > .001
     if (fighter.walking) fighter.stride += distance
   }
-  advanceProjectile(player)
-  advanceProjectile(opponent)
+  advanceProjectile(player, wallInset)
+  advanceProjectile(opponent, wallInset)
 
   // Check for Pingkian (weapon clash) before applying individual body contacts.
   if (!resolveWeaponClash(round)) {
     // Collect both contacts before either fighter can be put in hit stun.
-    const playerContact = checkContact(opponent, player)
-    const opponentContact = checkContact(player, opponent)
+    const playerContact = checkContact(opponent, player, wallInset)
+    const opponentContact = checkContact(player, opponent, wallInset)
     applyContact(round, player, opponent, playerContact)
     applyContact(round, opponent, player, opponentContact)
   }

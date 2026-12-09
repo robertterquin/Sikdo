@@ -1,10 +1,12 @@
 import {
+  activeTwist,
   arena,
   ATTACK_PATTERN_TICKS,
   attackPhase,
   hurtbox,
   idleInput,
   projectedAirLift,
+  strikePositionAt,
   strikeZone,
   type Direction,
   type Fighter,
@@ -225,6 +227,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const toward: Direction = player.x > cpu.x ? 1 : -1
   const away: Direction = toward === 1 ? -1 : 1
   const distance = Math.abs(player.x - cpu.x)
+  const { wallInset } = activeTwist(round)
   const bucket = Math.floor(round.elapsed / 14)
   const decisionSeed = bucket * 31 + Math.round(distance) * 7 + cpu.health * 13
   const pattern = player.attackPattern
@@ -300,7 +303,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   // 3. Smart Alingawngaw (Echo) trigger when the player steps into the recorded strike zone.
   const saved = cpu.latestStrike
   if (cpu.charge && saved && !cpu.echo && round.elapsed % 10 === 0) {
-    const echoX = saved.x + (saved.move.travel ?? 0) * saved.facing
+    const echoX = strikePositionAt(cpu.name, saved, saved.move.startup, wallInset)
     const hitsNow = overlaps(strikeZone(cpu.name, echoX, saved), hurtbox(player))
     if (hitsNow && roll(decisionSeed + 53) < config.echoRate) {
       return { ...idleInput, echo: true }
@@ -332,7 +335,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
       if (punish && roll(decisionSeed + 89) < rate) return inputForMove(punish, toward)
     }
 
-    const roomToRetreat = (away === 1 ? arena.right - cpu.x : cpu.x - arena.left) > data.width / 2 + 8
+    const roomToRetreat = (away === 1 ? arena.right - cpu.x : cpu.x - arena.left) > wallInset + data.width / 2 + 8
     if (recognized && roomToRetreat && distance <= moveReach(player, cpu, threat.move)) {
       return { ...idleInput, move: away }
     }

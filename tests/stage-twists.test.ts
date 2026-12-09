@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeTwist, createRound, idleInput, MAX_HEALTH, stepRound, type Input } from '../src/game/combat'
+import { activeTwist, arena, createRound, echoPosition, idleInput, MAX_HEALTH, stepRound, type Input } from '../src/game/combat'
 import { createMatch, nextRound, scoreRound } from '../src/game/match'
 import { fighters } from '../src/game/moves'
 import { STANDARD_TWIST, stageIds, stageTwists } from '../src/game/stages'
@@ -43,6 +43,33 @@ describe('symmetric arena twists', () => {
     const halfDangal = fighters.Dangal.width / 2
     expect(market.player.x).toBeGreaterThanOrEqual(62 + stageTwists.market.wallInset + halfLira - 0.1)
     expect(market.opponent.x).toBeLessThanOrEqual(938 - stageTwists.market.wallInset - halfDangal + 0.1)
+  })
+
+  it.each([-1, 1] as const)('stops traveling projectiles and Echoes at the market wall (facing %s)', facing => {
+    const round = createRound('Lira', false, 'Dangal', 'market')
+    const { wallInset } = activeTwist(round)
+    const wall = facing === 1 ? arena.right - wallInset : arena.left + wallInset
+    round.player.x = wall - 115 * facing
+    round.opponent.x = wall - 36 * facing
+    stepRound(round, { ...idleInput, attack: 'ability' })
+    // Clear the projectile's path after the cast commits to one direction.
+    round.opponent.x = 500
+    const path: number[] = []
+    for (let tick = 0; tick < 60; tick++) {
+      stepRound(round, idleInput)
+      if (round.player.projectile) path.push(round.player.projectile.x)
+    }
+    expect(path.at(-1)).toBe(wall)
+    expect(round.player.projectile).toBeNull()
+
+    const move = fighters.Lira.moves.special
+    const edgeOfStance = wall - facing * fighters.Lira.width / 2
+    round.player.charge = true
+    round.player.latestStrike = { move, x: edgeOfStance, facing }
+    stepRound(round, { ...idleInput, echo: true })
+    for (let tick = 0; tick < 15; tick++) stepRound(round, idleInput)
+    expect(echoPosition(round.player, wallInset)).toBe(edgeOfStance)
+    expect((echoPosition(round.player)! - edgeOfStance) * facing).toBeGreaterThan(0)
   })
 
   it('terraces Highland Gust boosts jump apex height', () => {

@@ -1,5 +1,5 @@
 import { createArt, type Pose } from './art'
-import { arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
+import { activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
 import { fighters, type FighterName } from '../game/moves'
 import {
   computeFighterMotion,
@@ -958,13 +958,14 @@ function drawCombatants(
   dtSeconds: number,
 ) {
   const mirrorMatch = round.player.name === round.opponent.name
-  for (const edge of [arena.left, arena.right]) {
+  const { wallInset } = activeTwist(round)
+  for (const edge of [arena.left + wallInset, arena.right - wallInset]) {
     line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
   }
 
   for (const { fighter } of roster) {
     const echo = fighter.echo
-    const x = echoPosition(fighter)
+    const x = echoPosition(fighter, wallInset)
     if (echo && x !== null) {
       drawAlingawngawAnchor(
         ctx, fighter.x, fighter.lift, x, echoLift(fighter),
@@ -1038,7 +1039,7 @@ function drawCombatants(
       drawBox(strikeZone(fighter.name, fighter.x, fighter.attack, fighter.lift), '#ffb26b58', '#ffe19c')
     }
     if (fighter.projectile) drawBox(projectileBox(fighter.projectile), '#ffb26b58', '#ffe19c')
-    const x = echoPosition(fighter)
+    const x = echoPosition(fighter, wallInset)
     if (fighter.echo && x !== null && attackPhase(fighter.echo) === 'active') {
       drawBox(strikeZone(fighter.name, x, fighter.echo, echoLift(fighter)), '#dfb8ff58', '#f1dbff')
     }
