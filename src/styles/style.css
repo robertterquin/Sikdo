@@ -2283,10 +2283,10 @@ kbd {
 }
 
 #game-view[data-practice="true"] .controls-hint {
-  gap: 4px var(--space-2);
+  gap: 4px 8px;
   padding: 5px 10px;
-  font-size: clamp(.64rem, .76vw, .74rem);
-  max-width: min(44vw, 520px);
+  font-size: clamp(.63rem, .74vw, .72rem);
+  max-width: min(45vw, 560px);
 }
 .practice-quickbar {
   position: absolute;

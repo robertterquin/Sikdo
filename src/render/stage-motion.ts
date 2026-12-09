@@ -908,7 +908,7 @@ let lastReactiveP2Fb: Round['opponent']['feedback'] = null
 
 function spawnReactiveBurst(stage: StageId, x: number, y: number, inward: number, strong: boolean) {
   const style = stageReactionStyles[stage]
-  const count = strong ? 11 : 5
+  const count = strong ? 14 : 8
   const floorY = arena.floor + 2
   if (style.ripple) {
     reactiveMotes.push({
@@ -917,34 +917,34 @@ function spawnReactiveBurst(stage: StageId, x: number, y: number, inward: number
       y: floorY,
       vx: 0,
       vy: 0,
-      size: strong ? 18 : 11,
+      size: strong ? 26 : 18,
       rot: 0,
       vrot: 0,
       age: 0,
-      life: strong ? .55 : .38,
+      life: strong ? .58 : .44,
       color: style.colors[0],
     })
   }
   for (let i = 0; i < count; i++) {
-    const spread = ((i + .5) / count - .5) * (strong ? 2.4 : 1.7)
-    const speed = (strong ? 115 : 68) + (i % 3) * 28
+    const spread = ((i + .5) / count - .5) * (strong ? 2.4 : 1.8)
+    const speed = (strong ? 128 : 82) + (i % 3) * 30
     const vx = inward !== 0
-      ? inward * (45 + (i % 4) * 34) + spread * 26
+      ? inward * (52 + (i % 4) * 36) + spread * 28
       : spread * speed
     const vy = style.gravity < 0
-      ? -(45 + (i % 4) * 26)
-      : -(60 + (i % 4) * 32)
+      ? -(52 + (i % 4) * 28)
+      : -(74 + (i % 4) * 34)
     reactiveMotes.push({
       kind: style.kind,
-      x: x + spread * 14,
+      x: x + spread * 16,
       y: Math.min(floorY - 4, y + (i % 3 - 1) * 14),
       vx,
       vy,
-      size: (strong ? 3.2 : 2.3) + (i % 3) * .8,
+      size: (strong ? 3.8 : 2.9) + (i % 3) * .8,
       rot: i * 1.1,
       vrot: (i % 2 === 0 ? 1 : -1) * (2.5 + (i % 3)),
       age: 0,
-      life: (strong ? .65 : .42) + (i % 3) * .12,
+      life: (strong ? .68 : .48) + (i % 3) * .12,
       color: style.colors[i % style.colors.length],
     })
   }
@@ -1008,11 +1008,11 @@ export function updateAndDrawReactiveStageProps(
     const p = m.age / m.life
     const alpha = Math.sin((1 - p) * Math.PI * .5)
     if (m.kind === 'ripple') {
-      const rx = m.size + p * 44
-      const ry = rx * .22
-      ctx.globalAlpha = alpha * .52
+      const rx = m.size + p * 64
+      const ry = rx * .24
+      ctx.globalAlpha = alpha * .78
       ctx.strokeStyle = m.color
-      ctx.lineWidth = Math.max(.8, 2.0 * (1 - p))
+      ctx.lineWidth = Math.max(1.0, 2.6 * (1 - p))
       ctx.beginPath()
       ctx.ellipse(m.x, m.y, rx, ry, 0, 0, TAU)
       ctx.stroke()
