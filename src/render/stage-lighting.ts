@@ -29,6 +29,8 @@ export type StageLightingProfile = {
   inkPopAlpha: number
   /** Wet stone/waterfront surfaces cast a subtle feathered color bounce beneath grounded sandals. */
   wetSurface?: boolean
+  /** Optional vertical floor alignment offset (px) to seat duel feet squarely on the painted ground plane. */
+  floorOffset?: number
 }
 
 export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
@@ -46,6 +48,7 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     rimAlpha: .34,
     inkPopAlpha: .48,
     wetSurface: true,
+    floorOffset: 18,
   },
   market: {
     lightDirX: .16,

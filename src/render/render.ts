@@ -21,7 +21,7 @@ import {
   drawSignatureSkillVfx,
 } from './skill-vfx'
 import { drawStage } from './stage-art'
-import { computeFighterShadow } from './stage-lighting'
+import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground } from './stage-motion'
 import type { StageId } from '../game/stages'
 
@@ -504,7 +504,11 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
       facing: selection && name !== 'Lira' ? -1 : 1,
     }, 2.9, false, animTime, options.reduced)
   } else if (roster) {
+    const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
+    ctx.save()
+    if (floorShift) ctx.translate(0, floorShift)
     drawCombatants(ctx, round, roster, options, animTime, dt)
+    ctx.restore()
     if (!options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
