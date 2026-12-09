@@ -494,15 +494,29 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     for (const [index, [fighter, position]] of ([[round.player, .21], [round.opponent, .79]] as const).entries()) {
       drawShowcase(ctx, {
         ...fighter, x: arena.width * position, lift: -198, guarding: fighter.name === 'Lira',
-      }, fighter.name === 'Lira' ? 4.25 : 4.05, false, animTime, options.reduced, index * 1.9)
+      }, fighter.name === 'Lira' ? 4.25 : 4.05, false, animTime, options.reduced, index * 1.9, options.stage)
+    }
+    if (!options.reduced && options.weatherTime !== undefined) {
+      ctx.save()
+      ctx.translate(0, -cameraOffset)
+      drawStageForeground(ctx, options.stage, options.weatherTime, false)
+      ctx.restore()
     }
   } else if (options.scene === 'select' || options.scene === 'matchResult') {
     const name = options.featured ?? round.player.name
     const selection = options.scene === 'select'
-    drawShowcase(ctx, {
+    const showcaseFighter: Fighter = {
       ...showcaseTemplate, name, x: arena.width * (selection ? .69 : .29), lift: -48,
       facing: selection && name !== 'Lira' ? -1 : 1,
-    }, 2.9, false, animTime, options.reduced)
+    }
+    drawGroundedShadow(ctx, { ...showcaseFighter, lift: 0 }, options.stage, 2.55, arena.floor + 48)
+    drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage)
+    if (!options.reduced && options.weatherTime !== undefined) {
+      ctx.save()
+      ctx.translate(0, -cameraOffset)
+      drawStageForeground(ctx, options.stage, options.weatherTime, false)
+      ctx.restore()
+    }
   } else if (roster) {
     const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
     ctx.save()
@@ -544,14 +558,83 @@ const showcaseTemplate = createRound('Lira').player
 
 function drawShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false,
-  timeSeconds = 0, reduced = false, phaseOffset = 0,
+  timeSeconds = 0, reduced = false, phaseOffset = 0, stage?: StageId,
 ) {
   const rig = reduced || ghost
     ? ZERO_RIG
     : computeNaturalStance(fighter.name, timeSeconds, phaseOffset, .7)
-  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig)) {
-    drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset)
+  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig, stage)) {
+    drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset, 'p', 1 / 60, stage)
   }
+}
+
+function drawGroundedShadow(
+  ctx: CanvasRenderingContext2D,
+  fighter: Fighter,
+  stage: StageId,
+  figureScale: number,
+  floorY = arena.floor,
+) {
+  const shadow = computeFighterShadow(
+    stage,
+    fighter.x,
+    fighters[fighter.name].width,
+    fighter.lift,
+    fighter.crouching,
+    fighter.landing,
+    figureScale,
+  )
+  const [sr, sg, sb] = shadow.rgb
+  const castSprite = softShadowSprite(`s:${sr},${sg},${sb}`, sr, sg, sb)
+  const contactSprite = softShadowSprite('c:10,18,24', 10, 18, 24)
+  ctx.save()
+  if (castSprite && contactSprite) {
+    if (shadow.wetReflectionAlpha > .01) {
+      const [fr, fg, fb] = hexToRgb(fighters[fighter.name].color)
+      const wetSprite = softShadowSprite(`w:${fr},${fg},${fb}`, fr, fg, fb)
+      if (wetSprite) {
+        ctx.globalAlpha = shadow.wetReflectionAlpha
+        const wRx = shadow.castRadiusX * .82
+        const wRy = shadow.castRadiusY * 1.45
+        ctx.drawImage(wetSprite, fighter.x - wRx, floorY + 2 - wRy * .45, wRx * 2, wRy * 2)
+      }
+    }
+    ctx.globalAlpha = shadow.castAlpha * 1.15
+    ctx.drawImage(
+      castSprite,
+      shadow.castX - shadow.castRadiusX,
+      floorY + 1.5 - shadow.castRadiusY,
+      shadow.castRadiusX * 2,
+      shadow.castRadiusY * 2,
+    )
+    if (shadow.contactAlpha > .01) {
+      ctx.globalAlpha = shadow.contactAlpha * .62
+      ctx.drawImage(
+        contactSprite,
+        shadow.contactX - shadow.contactRadiusX,
+        floorY + .5 - shadow.contactRadiusY,
+        shadow.contactRadiusX * 2,
+        shadow.contactRadiusY * 2,
+      )
+      ctx.globalAlpha = shadow.contactAlpha * .95
+      for (const side of [-1, 1] as const) {
+        const fx = fighter.x + side * shadow.footSpan
+        ctx.drawImage(
+          contactSprite,
+          fx - shadow.footRadiusX,
+          floorY - .5 - shadow.footRadiusY,
+          shadow.footRadiusX * 2,
+          shadow.footRadiusY * 2,
+        )
+      }
+    }
+  } else {
+    ctx.beginPath()
+    ctx.fillStyle = `rgba(${sr},${sg},${sb},${shadow.castAlpha})`
+    ctx.ellipse(shadow.castX, floorY + 2, shadow.castRadiusX, shadow.castRadiusY, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
 }
 
 type SlottedFighter = { fighter: Fighter; slot: 'p' | 'o' }
@@ -620,69 +703,7 @@ function drawCombatants(
     const phaseOffset = isPlayer ? 0 : 2.15
     const alternatePalette = mirrorMatch && !isPlayer
     // Soft feathered stance shadow + twin-foot sandal contact occlusion + wet-stone bounce.
-    const shadow = computeFighterShadow(
-      options.stage,
-      fighter.x,
-      fighters[fighter.name].width,
-      fighter.lift,
-      fighter.crouching,
-      fighter.landing,
-      duelFighterScale,
-    )
-    const [sr, sg, sb] = shadow.rgb
-    const castSprite = softShadowSprite(`s:${sr},${sg},${sb}`, sr, sg, sb)
-    const contactSprite = softShadowSprite('c:10,18,24', 10, 18, 24)
-    ctx.save()
-    if (castSprite && contactSprite) {
-      // 1. Subtle wet-stone reflection beneath grounded sandals on rainy stages (Lumang Pantalan / Pamilihan)
-      if (shadow.wetReflectionAlpha > .01) {
-        const [fr, fg, fb] = hexToRgb(fighters[fighter.name].color)
-        const wetSprite = softShadowSprite(`w:${fr},${fg},${fb}`, fr, fg, fb)
-        if (wetSprite) {
-          ctx.globalAlpha = shadow.wetReflectionAlpha
-          const wRx = shadow.castRadiusX * .82
-          const wRy = shadow.castRadiusY * 1.45
-          ctx.drawImage(wetSprite, fighter.x - wRx, arena.floor + 2 - wRy * .45, wRx * 2, wRy * 2)
-        }
-      }
-      // 2. Broad soft feathered stance shadow anchored right across the sandal line
-      ctx.globalAlpha = shadow.castAlpha * 1.15
-      ctx.drawImage(
-        castSprite,
-        shadow.castX - shadow.castRadiusX,
-        arena.floor + 1.5 - shadow.castRadiusY,
-        shadow.castRadiusX * 2,
-        shadow.castRadiusY * 2,
-      )
-      // 3. Tight contact occlusion directly under BOTH left and right sandals + stance core
-      if (shadow.contactAlpha > .01) {
-        ctx.globalAlpha = shadow.contactAlpha * .62
-        ctx.drawImage(
-          contactSprite,
-          shadow.contactX - shadow.contactRadiusX,
-          arena.floor + .5 - shadow.contactRadiusY,
-          shadow.contactRadiusX * 2,
-          shadow.contactRadiusY * 2,
-        )
-        ctx.globalAlpha = shadow.contactAlpha * .95
-        for (const side of [-1, 1] as const) {
-          const fx = fighter.x + side * shadow.footSpan
-          ctx.drawImage(
-            contactSprite,
-            fx - shadow.footRadiusX,
-            arena.floor - .5 - shadow.footRadiusY,
-            shadow.footRadiusX * 2,
-            shadow.footRadiusY * 2,
-          )
-        }
-      }
-    } else {
-      ctx.beginPath()
-      ctx.fillStyle = `rgba(${sr},${sg},${sb},${shadow.castAlpha})`
-      ctx.ellipse(shadow.castX, arena.floor + 2, shadow.castRadiusX, shadow.castRadiusY, 0, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    ctx.restore()
+    drawGroundedShadow(ctx, fighter, options.stage, duelFighterScale)
 
     drawCharacter(
       ctx, fighter, false, duelFighterScale,

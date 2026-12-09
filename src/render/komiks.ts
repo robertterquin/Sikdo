@@ -538,17 +538,18 @@ function shadeStageSprite(
   w: number,
   h: number,
   alternatePalette = false,
+  maxDim = MAX_LIT_DIM,
 ) {
   if (typeof document === 'undefined') return null
   if (litFramesStage !== stage) {
     litFrames.clear()
     litFramesStage = stage
   }
-  const key = `${alternatePalette ? '2:' : '1:'}${facing}:${sx},${sy},${w},${h}:${sheet.src}`
+  const key = `${alternatePalette ? '2:' : '1:'}${facing}:${maxDim}:${sx},${sy},${w},${h}:${sheet.src}`
   const cached = litFrames.get(key)
   if (cached) return cached
 
-  const down = Math.min(1, MAX_LIT_DIM / Math.max(w, h))
+  const down = Math.min(1, maxDim / Math.max(w, h))
   const outW = Math.max(1, Math.round(w * down))
   const outH = Math.max(1, Math.round(h * down))
   const out = document.createElement('canvas')
@@ -649,7 +650,7 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
     const sy = Math.max(0, y - spritePadding)
     const w = Math.min(sheet.naturalWidth - sx, endX - x + spritePadding * 2)
     const h = Math.min(sheet.naturalHeight - sy, bottom - y + spritePadding * 2)
-    const key = `${alternatePalette ? '2:' : '1:'}${facing}:${sx},${sy},${w},${h}:${sheet.src}`
+    const key = `${alternatePalette ? '2:' : '1:'}${facing}:${MAX_LIT_DIM}:${sx},${sy},${w},${h}:${sheet.src}`
     if (!litFrames.has(key)) {
       shadeStageSprite(sheet, name, stage, facing, sx, sy, w, h, alternatePalette)
       return
@@ -769,7 +770,7 @@ function drawRiggedSprite(
 
 export function drawKomiksShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean,
-  rig: StanceRig = ZERO_RIG,
+  rig: StanceRig = ZERO_RIG, stage?: StageId,
 ) {
   const { url, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
   const image = loadArt(url)
@@ -786,13 +787,20 @@ export function drawKomiksShowcase(
   const ready = frames[fighter.name].ready
   const height = fighters[fighter.name].height * (frame[3] - frame[1]) / (ready[3] - ready[1]) * figureScale
   const width = height * image.naturalWidth / image.naturalHeight
-  const source = ghost ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image : image
+  const lit = !ghost && stage
+    ? shadeStageSprite(image, fighter.name, stage, fighter.facing, 0, 0, image.naturalWidth, image.naturalHeight, false, 920)
+    : null
+  const source: CanvasImageSource = ghost
+    ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image
+    : lit ?? image
+  const srcW = lit ? lit.width : image.naturalWidth
+  const srcH = lit ? lit.height : image.naturalHeight
   const scale = height / 280
   ctx.save()
   ctx.translate(fighter.x, arena.floor - fighter.lift)
   ctx.scale(fighter.facing, 1)
   drawRiggedSprite(
-    ctx, source, 0, 0, image.naturalWidth, image.naturalHeight,
+    ctx, source, 0, 0, srcW, srcH,
     -width * anchorX, -height * anchorY, width, height,
     ghost ? ZERO_RIG : rig, scale,
   )
