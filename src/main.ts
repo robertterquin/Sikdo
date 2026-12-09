@@ -70,7 +70,7 @@ import {
 } from './game/hud-state'
 import { FightAudio, isDecisiveRound } from './audio/audio'
 import { renderVectorPortrait } from './render/art'
-import { hasKomiksArt } from './render/komiks'
+import { hasKomiksArt, preloadShowcaseRoster } from './render/komiks'
 import { drawArena, type MovementSample } from './render/render'
 import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
@@ -1832,6 +1832,7 @@ function showScreen(next: Screen, focus = true) {
   const settings = screen === 'settings'
   const inReplay = screen === 'replay'
   const inFight = screen === 'playing' || screen === 'countdown' || inReplay
+  if (screen === 'home' || screen === 'select') preloadShowcaseRoster()
   view.dataset.screen = screen
   wordmark.hidden = !titleScreen
   get('title-eyebrow').hidden = !titleScreen

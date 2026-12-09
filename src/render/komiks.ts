@@ -239,6 +239,13 @@ const showcaseEcho = { url: echoShowcaseUrl, frame: frames.Lira['strike-mid'], a
 export function hasKomiksArt(name: FighterName): boolean {
   return Boolean(showcase[name])
 }
+
+/** Preloads all 10 fighter showcase WebP illustrations so Fighter Select never flashes a fallback rig. */
+export function preloadShowcaseRoster(): void {
+  for (const entry of Object.values(showcase)) {
+    loadArt(entry.url)
+  }
+}
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
 const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null
@@ -781,7 +788,10 @@ export function drawKomiksShowcase(
     if (clips?.walk?.url) loadArt(clips.walk.url)
     if (clips?.idle?.url) loadArt(clips.idle.url)
   }
-  if (!image || !image.complete || !image.naturalWidth) return false
+  if (!image) return false
+  // Hold clean frame while the WebP illustration is still decoding instead of flashing a geometric vector rig.
+  if (!image.complete) return true
+  if (!image.naturalWidth) return false
 
   // Match the sprite's stage height and foot anchor when loading the larger illustration.
   const ready = frames[fighter.name].ready
@@ -829,7 +839,9 @@ export function drawKomiksFighter(
 ) {
   const baseSheet = loadArt(sheets[fighter.name])
   const fighterFrames = frames[fighter.name]
-  if (!baseSheet || !baseSheet.complete || !baseSheet.naturalWidth) {
+  if (!baseSheet) return false
+  if (!baseSheet.complete) return drawKomiksShowcase(ctx, fighter, figureScale, false, rig) || true
+  if (!baseSheet.naturalWidth) {
     return drawKomiksShowcase(ctx, fighter, figureScale, false, rig)
   }
 
