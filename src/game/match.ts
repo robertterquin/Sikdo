@@ -46,6 +46,7 @@ export function recordMatchEvent(stats: MatchStats, side: 'player' | 'opponent',
 
 export type Match = {
   stage: StageId
+  twists: boolean
   round: Round
   roundNumber: number
   wins: Partial<Record<FighterName, number>>
@@ -54,10 +55,16 @@ export type Match = {
   stats: MatchStats
 }
 
-export function createMatch(fighter: FighterName, rival?: FighterName, stage: StageId = DEFAULT_STAGE): Match {
-  const round = createRound(fighter, false, rival)
+export function createMatch(
+  fighter: FighterName,
+  rival?: FighterName,
+  stage: StageId = DEFAULT_STAGE,
+  twists = false,
+): Match {
+  const round = createRound(fighter, false, rival, twists ? stage : null)
   return {
     stage,
+    twists,
     round,
     roundNumber: 1,
     wins: { [round.player.name]: 0, [round.opponent.name]: 0 },
@@ -85,6 +92,11 @@ export function scoreRound(match: Match) {
 export function nextRound(match: Match) {
   if (match.status !== 'betweenRounds') return
   if (match.round.result?.winner) match.roundNumber++
-  match.round = createRound(match.round.player.name, false, match.round.opponent.name)
+  match.round = createRound(
+    match.round.player.name,
+    false,
+    match.round.opponent.name,
+    match.twists ? match.stage : null,
+  )
   match.status = 'playing'
 }

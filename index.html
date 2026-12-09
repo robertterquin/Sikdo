@@ -160,8 +160,10 @@
                 <div class="arena-picker-head">
                   <span id="arena-picker-label" class="arena-picker-label">Arena</span>
                   <span id="arena-picker-value" class="arena-picker-value">Random · Any Philippine arena</span>
+                  <button id="arena-twist-toggle" class="arena-twist-toggle" type="button" aria-pressed="false">Twists: Off</button>
                 </div>
                 <div id="arena-options" class="arena-options"></div>
+                <p id="arena-twist-note" class="arena-twist-note" hidden></p>
               </div>
               <div id="select-footer" class="select-footer" hidden>
                 <button id="random-fighter" class="random-fighter-btn" type="button">Random Fighter</button>
@@ -221,6 +223,7 @@
                       <option value="fierce">Fierce</option>
                     </select>
                   </div>
+                  <label class="settings-row">Arena twists (stage rules) <input id="arena-twists" type="checkbox" /></label>
                   <label class="settings-row">Show hitboxes <input id="hitboxes" type="checkbox" /></label>
                   <label class="settings-row">Show controls hint <input id="controls-hint-toggle" type="checkbox" checked /></label>
                   <label class="settings-row">Show touch controls <input id="touch-controls-toggle" type="checkbox" /></label>

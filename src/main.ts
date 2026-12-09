@@ -99,7 +99,7 @@ import {
 import { plantedStep } from './game/footwork'
 import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
 import { preloadStage, stageSources } from './render/stage-art'
-import { DEFAULT_STAGE, randomStage, stageIds, stageMoods, stageNames, type StageId } from './game/stages'
+import { DEFAULT_STAGE, randomStage, stageIds, stageMoods, stageNames, stageTwists, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
 import {
   buildInviteUrl,
@@ -199,6 +199,8 @@ const previewCareer = get('preview-career')
 const arenaPicker = get('arena-picker')
 const arenaPickerValue = get('arena-picker-value')
 const arenaOptions = get('arena-options')
+const arenaTwistToggle = get<HTMLButtonElement>('arena-twist-toggle')
+const arenaTwistNote = get('arena-twist-note')
 const selectFooter = get('select-footer')
 const randomFighterBtn = get<HTMLButtonElement>('random-fighter')
 const drillText = get('drill')
@@ -238,6 +240,7 @@ const preferences = {
   controlsHint: get<HTMLInputElement>('controls-hint-toggle'),
   touchControls: get<HTMLInputElement>('touch-controls-toggle'),
   practiceLab: get<HTMLInputElement>('practice-lab-toggle'),
+  arenaTwists: get<HTMLInputElement>('arena-twists'),
 }
 const practiceStageControl = get<HTMLSelectElement>('practice-stage')
 const practiceStageStatus = get('practice-stage-status')
@@ -1021,6 +1024,16 @@ function renderArenaPicker() {
   arenaPickerValue.textContent = current === 'random'
     ? 'Random · Any Philippine arena'
     : `${stageNames[current]} · ${stageMoods[current]}`
+  const twistsOn = !online && preferences.arenaTwists.checked
+  arenaTwistToggle.hidden = Boolean(online)
+  arenaTwistToggle.setAttribute('aria-pressed', String(twistsOn))
+  arenaTwistToggle.textContent = twistsOn ? 'Twists: On' : 'Twists: Off'
+  arenaTwistNote.hidden = !twistsOn
+  if (twistsOn) {
+    arenaTwistNote.textContent = current === 'random'
+      ? 'Stage Twist active · rule activates based on the chosen arena'
+      : `${stageTwists[current].title} · ${stageTwists[current].summary}`
+  }
   for (const button of arenaOptions.querySelectorAll<HTMLButtonElement>('button')) {
     button.disabled = readOnly
     button.setAttribute('aria-pressed', String(button.dataset.stage === current))
@@ -1183,8 +1196,20 @@ function pickMatchStage(fixedStage?: StageId) {
 
 function showPickedStage() {
   const stage = stagePick?.stage
-  detail.textContent = stage ? stageNames[stage] : 'Picking arena…'
-  detail.lang = stage ? 'fil' : 'en'
+  if (stage && !online && preferences.arenaTwists.checked) {
+    const twist = stageTwists[stage]
+    const stageEl = document.createElement('span')
+    stageEl.lang = 'fil'
+    stageEl.textContent = stageNames[stage]
+    const twistEl = document.createElement('small')
+    twistEl.className = 'faceoff-twist'
+    twistEl.textContent = `${twist.title} · ${twist.summary}`
+    detail.replaceChildren(stageEl, twistEl)
+    detail.lang = 'en'
+  } else {
+    detail.textContent = stage ? stageNames[stage] : 'Picking arena…'
+    detail.lang = stage ? 'fil' : 'en'
+  }
   view.dataset.stagePending = String(!stage)
   const begin = actions.querySelector('button')!
   begin.disabled = !stage
@@ -1194,7 +1219,8 @@ function showPickedStage() {
 function startMatch() {
   const stage = match?.stage ?? stagePick?.stage
   if (!stage) return
-  match = createMatch(selected, rival, stage)
+  const twists = !online && preferences.arenaTwists.checked
+  match = createMatch(selected, rival, stage, twists)
   if (survival) {
     match.round.player.health = survival.carryHealth
     match.roundNumber = survival.bout
@@ -1291,7 +1317,7 @@ function syncPracticeQuickbar() {
 
 function resetPracticeLive() {
   if (!round.practice) return
-  round = createRound(selected, true, rival)
+  round = createRound(selected, true, rival, preferences.arenaTwists.checked ? practiceStage : null)
   resetHudEffects()
   drill = startDrill()
   syncPracticeQuickbar()
@@ -1302,7 +1328,7 @@ function resetPracticeLive() {
 }
 
 function preparePractice() {
-  round = createRound(selected, true, rival)
+  round = createRound(selected, true, rival, preferences.arenaTwists.checked ? practiceStage : null)
   resetHudEffects()
   drill = startDrill()
   const moves = fighters[round.opponent.name].moves
@@ -1490,6 +1516,12 @@ get('reset-keybinds').addEventListener('click', () => {
   syncControlLabels()
 })
 
+arenaTwistToggle.addEventListener('click', () => {
+  if (online) return
+  preferences.arenaTwists.checked = !preferences.arenaTwists.checked
+  renderArenaPicker()
+})
+
 randomFighterBtn.addEventListener('click', () => {
   if (screen !== 'select' || randomFighterBtn.disabled) return
   const eligible = visibleButtons(chooser)
@@ -1552,11 +1584,12 @@ function renderFaceoffControls() {
 }
 
 function showRoundHud() {
+  const twistTag = round.twistStage ? ` · ${stageTwists[round.twistStage].title}` : ''
   get('round-number').textContent = round.practice
-    ? 'Practice'
+    ? 'Practice' + twistTag
     : survival
-      ? `Survival · Bout ${survival.bout}`
-      : match ? 'Round ' + match.roundNumber : ''
+      ? `Survival · Bout ${survival.bout}${twistTag}`
+      : match ? 'Round ' + match.roundNumber + twistTag : ''
   if (online) {
     const isLeftLocal = online.room.slot === 0
     leftRoleTag.hidden = false
@@ -3031,6 +3064,11 @@ for (const [key, input] of Object.entries(preferences)) {
     try { localStorage.setItem('sikdo:' + key, String(input.checked)) } catch { /* session only */ }
     view.dataset.touchUi = String(preferences.touchControls.checked)
     view.dataset.reduced = String(preferences.reduced.checked)
+    if (round.practice) {
+      round.twistStage = preferences.arenaTwists.checked ? practiceStage : null
+      showRoundHud()
+    }
+    renderArenaPicker()
     audio.effects = preferences.effects.checked
     audio.ambience = preferences.ambience.checked
     audio.music = preferences.duelMusic.checked

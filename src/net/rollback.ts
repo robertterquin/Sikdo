@@ -127,6 +127,7 @@ export function cloneRound(round: Round): Round {
     player: cloneFighter(round.player),
     opponent: cloneFighter(round.opponent),
     practice: round.practice,
+    twistStage: round.twistStage ?? null,
     elapsed: round.elapsed,
     hitstop: round.hitstop,
     clash: round.clash ? { ...round.clash } : null,

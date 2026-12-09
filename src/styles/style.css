@@ -1423,6 +1423,38 @@ kbd {
   font-size: .84rem;
   font-weight: 500;
 }
+.arena-twist-toggle {
+  min-block-size: 1.75rem;
+  padding: 2px 10px;
+  border: 1px solid #a0937780;
+  background: #14282ee8;
+  color: var(--muted);
+  font: 800 .72rem/1 var(--display);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.arena-twist-toggle[aria-pressed="true"] {
+  border-color: var(--echo);
+  background: #3d2159eb;
+  color: #fff6ff;
+}
+.arena-twist-note {
+  margin-top: 6px;
+  padding: 4px 9px;
+  border-left: 2px solid var(--echo);
+  background: #231836cc;
+  color: #f3e4ff;
+  font-size: .76rem;
+  font-weight: 600;
+}
+.faceoff-twist {
+  display: block;
+  margin-top: 2px;
+  color: var(--echo);
+  font: 600 clamp(.68rem, .86vw, .78rem)/1.25 "Avenir Next", Avenir, system-ui, sans-serif;
+  letter-spacing: .02em;
+  text-transform: none;
+}
 .arena-options {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
