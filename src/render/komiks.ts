@@ -30,6 +30,7 @@ import minaUrl from '../assets/fighters/mina-komiks.webp'
 import minaWalkUrl from '../assets/fighters/mina-walk.webp'
 import minaShowcaseUrl from '../assets/fighters/mina-showcase.webp'
 import arisUrl from '../assets/fighters/aris-komiks.webp'
+import arisWalkUrl from '../assets/fighters/aris-walk.webp'
 import arisShowcaseUrl from '../assets/fighters/aris-showcase.webp'
 import talaUrl from '../assets/fighters/tala-komiks.webp'
 import talaShowcaseUrl from '../assets/fighters/tala-showcase.webp'
@@ -385,6 +386,22 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       ],
       mode: 'stride',
       rate: 88,
+      scaleHeight: 776,
+    },
+  },
+  Aris: {
+    walk: {
+      url: arisWalkUrl,
+      frames: [
+        [16, 34, 508, 804, 250],
+        [524, 45, 920, 804, 688],
+        [936, 20, 1308, 804, 1128],
+        [1324, 36, 1823, 804, 1560],
+        [1839, 41, 2242, 804, 2001],
+        [2258, 16, 2636, 804, 2458],
+      ],
+      mode: 'stride',
+      rate: 96,
       scaleHeight: 776,
     },
   },
