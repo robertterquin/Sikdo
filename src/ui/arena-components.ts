@@ -44,7 +44,6 @@ export function createArenaChoices(onChange: (choice: ArenaPreviewChoice) => voi
     if (!random) art.style.backgroundImage = `url("${arena.image}")`
     const name = document.createElement('span')
     name.className = 'arena-choice-name'
-    name.lang = random ? 'en' : 'fil'
     name.textContent = random ? 'Random' : arena.name
     const owner = document.createElement('span')
     owner.className = 'arena-choice-owner'

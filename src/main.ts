@@ -1237,16 +1237,13 @@ function showPickedStage() {
   if (stage && !online && preferences.arenaTwists.checked) {
     const twist = stageTwists[stage]
     const stageEl = document.createElement('span')
-    stageEl.lang = 'fil'
     stageEl.textContent = stageNames[stage]
     const twistEl = document.createElement('small')
     twistEl.className = 'faceoff-twist'
     twistEl.textContent = `${twist.title} · ${twist.summary}`
     detail.replaceChildren(stageEl, twistEl)
-    detail.lang = 'en'
   } else {
     detail.textContent = stage ? stageNames[stage] : 'Picking arena…'
-    detail.lang = stage ? 'fil' : 'en'
   }
   view.dataset.stagePending = String(!stage)
   const begin = actions.querySelector('button')!
@@ -2031,7 +2028,6 @@ function showScreen(next: Screen, focus = true) {
     stamp.textContent = `ISSUE #${ep.issueNumber} · ${ep.fighter.toUpperCase()} EPILOGUE`
     const stageTag = document.createElement('span')
     stageTag.className = 'epilogue-stage-tag'
-    stageTag.lang = 'fil'
     stageTag.textContent = stageNames[ep.homeStage]
     metaBar.append(stamp, stageTag)
 
@@ -2400,11 +2396,11 @@ function togglePause(focus = true) {
 }
 
 const shortStageNames: Record<StageId, string> = {
-  harbor: 'Daungan',
-  market: 'Ilaw',
-  terraces: 'Ulap',
-  mill: 'Ani',
-  plaza: 'Indak',
+  harbor: 'Landing',
+  market: 'Lights',
+  terraces: 'Terraces',
+  mill: 'Harvest',
+  plaza: 'Festival',
 }
 
 for (const name of roster) {
@@ -2471,7 +2467,6 @@ for (const choice of arenaChoices) {
     button.setAttribute('aria-label', 'Random arena')
   } else {
     span.textContent = shortStageNames[choice]
-    span.lang = 'fil'
     button.style.setProperty('--stage-thumb', `url("${stageSources[choice]}")`)
     button.title = `${stageNames[choice]} — ${stageMoods[choice]}`
     button.setAttribute('aria-label', `${stageNames[choice]} — ${stageMoods[choice]}`)
@@ -2522,7 +2517,6 @@ onlineCopyCodeButton.addEventListener('click', () => {
 get('reset').addEventListener('click', preparePractice)
 for (const id of stageIds) {
   const option = new Option(stageNames[id], id)
-  option.lang = 'fil'
   practiceStageControl.add(option)
 }
 practiceStageControl.value = practiceStage

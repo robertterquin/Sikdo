@@ -1,9 +1,9 @@
 export const stageNames = {
-  harbor: 'Huling Daungan',
-  market: 'Ilaw sa Ilog',
-  terraces: 'Palayan sa Ulap',
-  mill: 'Bigat ng Ani',
-  plaza: 'Indak ng Bayan',
+  harbor: 'Last Landing',
+  market: 'River Lights',
+  terraces: 'Cloud Terraces',
+  mill: 'Harvest’s Weight',
+  plaza: 'Festival Rhythm',
 } as const
 
 export const stageMoods: Record<StageId, string> = {

@@ -47,7 +47,6 @@ function render() {
   image.hidden = !arena
   if (arena) image.src = arena.image
   get('arena-name').textContent = arena?.name ?? 'Every corner of the islands'
-  get('arena-name').lang = arena ? 'fil' : 'en'
   get('arena-mood').textContent = arena?.mood ?? 'Let the next destination surprise you.'
   get('arena-owner').textContent = arena ? `Home of ${arena.owner}` : 'Random arena'
   get('arena-edition').textContent = reference ? 'New arena' : ''
