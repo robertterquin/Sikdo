@@ -46,6 +46,14 @@ describe('fighter & arena selection helpers', () => {
     expect(moveGridFocus(0, 0, 5, 'right')).toBe(-1)
   })
 
+  it('preserves fighter columns while skipping an unavailable tile', () => {
+    const canFocus = (index: number) => index !== 1
+    expect(moveGridFocus(10, 0, 5, 'down', canFocus)).toBe(5)
+    expect(moveGridFocus(10, 0, 5, 'right', canFocus)).toBe(2)
+    expect(moveGridFocus(10, 6, 5, 'up', canFocus)).toBe(6)
+    expect(moveGridFocus(10, 6, 3, 'up', index => index !== 3)).toBe(0)
+  })
+
   it('derives authentic 1..5 Speed, Power, and Reach stat ratings from combat data', () => {
     for (const name of roster) {
       const s = fighterStatRatings(name)

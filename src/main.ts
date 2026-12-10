@@ -2354,29 +2354,32 @@ function handleMenuNav(event: MenuNavEvent) {
 
   const dir: MenuDirection = event
   if (screen === 'select') {
-    const tiles = visibleButtons(chooser)
+    const tiles = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button:not([hidden])'))
+    const available = tiles.filter(button => !button.disabled)
     const arenas = arenaPicker.hidden ? [] : visibleButtons(arenaOptions)
     const arenaIndex = active ? arenas.indexOf(active) : -1
-    const previewIndex = tiles.findIndex(button => button.dataset.fighter === preview)
+    const previewTile = available.find(button => button.dataset.fighter === preview)
     if (arenaIndex >= 0) {
       const columns = liveGridColumns(arenaOptions)
       if (dir === 'up' && arenaIndex < columns) {
-        const fighter = tiles[previewIndex] ?? tiles.at(-1)
+        const fighter = previewTile ?? available.at(-1)
         fighter?.focus()
       } else {
         arenas[stepGridIndex(arenaIndex, arenas.length, columns, dir)]?.focus()
       }
       return
     }
-    if (tiles.length === 0) return
-    const currentIndex = active ? tiles.indexOf(active) : previewIndex
+    if (available.length === 0) return
+    const currentTile = active && available.includes(active) ? active : previewTile ?? available[0]
+    const currentIndex = tiles.indexOf(currentTile)
     const columns = liveGridColumns(chooser)
-    const lastFighterRow = tiles[currentIndex]?.offsetTop === tiles.at(-1)?.offsetTop
+    const lastFighterRow = currentTile.offsetTop === available.at(-1)?.offsetTop
     if (dir === 'down' && lastFighterRow && arenas.length) {
       const selectedArena = arenas.find(button => button.getAttribute('aria-pressed') === 'true') ?? arenas[0]
       selectedArena.focus()
     } else {
-      tiles[moveGridFocus(tiles.length, currentIndex, columns, dir)]?.focus()
+      const index = moveGridFocus(tiles.length, currentIndex, columns, dir, i => !tiles[i].disabled)
+      tiles[index]?.focus()
     }
     return
   }
