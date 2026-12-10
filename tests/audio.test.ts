@@ -102,7 +102,7 @@ describe('decisive final-round tension percussion', () => {
     }
   })
 
-  it('defines stage-matched footstep acoustics across all 5 arenas (wet stone vs earth/timber/cobble)', () => {
+  it('defines stage-matched footstep acoustics across all ten arenas', () => {
     for (const id of stageIds) {
       const ac = stageFootstepAcoustics[id]
       expect(ac.freqScale).toBeGreaterThan(0.5)

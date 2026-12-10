@@ -109,7 +109,7 @@ import {
 import { plantedStep } from './game/footwork'
 import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
 import { preloadStage, stageSources } from './render/stage-art'
-import { DEFAULT_STAGE, randomStage, stageIds, stageMoods, stageNames, stageTwists, type StageId } from './game/stages'
+import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageTwists, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
 import {
   createReplayPlayback,
@@ -210,6 +210,8 @@ const chooser = get('fighter-select')
 const fighterPreview = get('fighter-preview')
 const previewName = get('preview-name')
 const previewRole = get('preview-role')
+const previewHome = get('preview-home')
+const previewHomeButton = get<HTMLButtonElement>('preview-home-button')
 const previewBadge = get('preview-badge')
 const previewMastery = get('preview-mastery')
 const previewQuote = get('preview-quote')
@@ -300,11 +302,12 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
 
 type Screen = 'title' | 'home' | 'online' | 'dossier' | 'guide' | 'epilogue' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'replay' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
-type StagePick = { stage: StageId | null; revealedAt: number }
+type StagePick = { choice: ArenaChoice; stage: StageId | null; revealedAt: number }
 type OnlineSession = {
   room: OnlineRoom
   localFighter: FighterName
   remoteFighter: FighterName
+  hostArenaChoice: ArenaChoice
   localLocked: boolean
   remoteLocked: boolean
   matchId: number
@@ -388,8 +391,8 @@ let onlineRoomError = false
 let stagePick: StagePick | null = null
 let matchArenaChoice: ArenaChoice = 'random'
 let practiceArenaChoice: ArenaChoice = DEFAULT_STAGE
-let selectStage: StageId = DEFAULT_STAGE
-let selectPreviousStage: StageId = DEFAULT_STAGE
+let selectStage: StageId | null = null
+let selectPreviousStage: StageId | null = null
 let selectStageChangedAt = 0
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
@@ -569,6 +572,7 @@ function ensureOnlineRoom(): OnlineSession {
     room,
     localFighter: selected,
     remoteFighter: defaultRival(selected),
+    hostArenaChoice: 'random',
     localLocked: false,
     remoteLocked: false,
     matchId: 0,
@@ -654,7 +658,6 @@ function enterOnlineSelect(note = '') {
   selection = 'online'
   choosingOpponent = false
   preview = online.localFighter
-  syncSelectStage(false)
   showScreen('select')
   startLobbyHeartbeat()
 }
@@ -664,6 +667,7 @@ function launchOnlineStart(p1: FighterName, p2: FighterName, stage: StageId) {
   clearOnlineTimers(online)
   const matchId = ++online.matchId
   online.pendingStart = { p1, p2, stage, matchId }
+  renderArenaPicker()
   const sendStart = () => {
     if (!online?.pendingStart) return
     online.room.send({ t: 'start', ...online.pendingStart })
@@ -776,8 +780,8 @@ function handleOnlineMessage(message: NetMessage) {
   if (message.t === 'lobby') {
     online.remoteFighter = message.fighter
     online.remoteLocked = message.locked
-    if (online.room.role === 'guest' && matchArenaChoice !== message.arena) {
-      matchArenaChoice = message.arena
+    if (online.room.role === 'guest' && online.hostArenaChoice !== message.arena) {
+      online.hostArenaChoice = message.arena
       syncSelectStage(true)
       renderArenaPicker()
     }
@@ -795,6 +799,7 @@ function handleOnlineMessage(message: NetMessage) {
     return
   }
   if (message.t === 'start') {
+    if (online.room.role !== 'guest') return
     online.room.send({ t: 'startAck', matchId: message.matchId })
     window.setTimeout(() => {
       if (online) online.room.send({ t: 'startAck', matchId: message.matchId })
@@ -952,18 +957,19 @@ function chooseFighter(mode = selection) {
   survival = null
   stagePick = null
   round = createRound(selected)
-  if (mode === 'practice') practiceArenaChoice = practiceStage
-  syncSelectStage(false)
-  previewFighter(selected)
+  preview = selected
   showScreen('select')
 }
 
 function previewFighter(fighter: FighterName) {
+  const changed = preview !== fighter
   preview = fighter
   const profile = fighters[fighter]
   fighterPreview.style.setProperty('--fighter-color', profile.color)
   previewName.textContent = fighter
   previewRole.textContent = profile.role
+  previewHome.textContent = stageNames[homeStageFor(fighter)]
+  if (changed && screen === 'select') syncSelectStage()
   previewQuote.textContent = '“' + profile.quote + '”'
   const ratings = fighterStatRatings(fighter)
   previewStats.replaceChildren(...([
@@ -1029,47 +1035,44 @@ function previewFighter(fighter: FighterName) {
 }
 
 function activeArenaChoice(): ArenaChoice {
+  if (online?.room.role === 'guest') return online.hostArenaChoice
+  if (selection === 'arcade' || selection === 'survival') return homeStageFor(preview)
   return selection === 'practice' ? practiceArenaChoice : matchArenaChoice
 }
 
-function setSelectStage(next: StageId, animate = true) {
-  if (next !== selectStage) {
+function syncSelectStage(animate = true) {
+  const choice = activeArenaChoice()
+  const next = choice === 'random' ? null : choice
+  if (next !== selectStage || !animate) {
     selectPreviousStage = animate ? selectStage : next
     selectStage = next
     selectStageChangedAt = animate ? performance.now() : 0
   }
-  void preloadStage(next)
-}
-
-function syncSelectStage(animate = true) {
-  if (selection === 'arcade' || selection === 'survival') {
-    setSelectStage(DEFAULT_STAGE, animate)
-    return
-  }
-  const choice = activeArenaChoice()
-  setSelectStage(choice === 'random' ? DEFAULT_STAGE : choice, animate)
+  if (next) void preloadStage(next)
 }
 
 function renderArenaPicker() {
   const show = screen === 'select' && selection !== 'arcade' && selection !== 'survival'
   arenaPicker.hidden = !show
+  const readOnly = Boolean(online && (online.room.role === 'guest' || online.pendingStart))
+  previewHomeButton.hidden = !show || readOnly
   if (!show) return
-  const readOnly = Boolean(online && online.room.role === 'guest')
   arenaPicker.dataset.readonly = String(readOnly)
-  get('arena-picker-label').textContent = readOnly ? 'Arena (Host)' : 'Arena'
+  get('arena-picker-label').textContent = online?.room.role === 'guest' ? 'Arena (Host)' : 'Arena'
   const current = activeArenaChoice()
   arenaPickerValue.textContent = current === 'random'
-    ? 'Random · Any Philippine arena'
-    : `${stageNames[current]} · ${stageMoods[current]}`
+    ? `Random · All ${stageIds.length} arenas`
+    : `${stageNames[current]} · Home of ${stageOwners[current]} · ${stageMoods[current]}`
   const twistsOn = !online && preferences.arenaTwists.checked
+  const twist = current === 'random' ? null : stageTwists[current]
   arenaTwistToggle.hidden = Boolean(online)
   arenaTwistToggle.setAttribute('aria-pressed', String(twistsOn))
   arenaTwistToggle.textContent = twistsOn ? 'Twists: On' : 'Twists: Off'
   arenaTwistNote.hidden = !twistsOn
   if (twistsOn) {
-    arenaTwistNote.textContent = current === 'random'
-      ? 'Stage Twist active · rule activates based on the chosen arena'
-      : `${stageTwists[current].title} · ${stageTwists[current].summary}`
+    arenaTwistNote.textContent = twist
+      ? `${twist.title} · ${twist.summary}`
+      : 'Arena rules depend on the arena drawn.'
   }
   for (const button of arenaOptions.querySelectorAll<HTMLButtonElement>('button')) {
     button.disabled = readOnly
@@ -1078,13 +1081,9 @@ function renderArenaPicker() {
 }
 
 function selectArena(choice: ArenaChoice) {
-  if (online && online.room.role === 'guest') return
+  if (online && (online.room.role === 'guest' || online.pendingStart)) return
   if (selection === 'practice') {
     practiceArenaChoice = choice
-    if (choice !== 'random') {
-      practiceStage = choice
-      practiceStageControl.value = choice
-    }
   } else {
     matchArenaChoice = choice
     if (online) broadcastOnlineLobby()
@@ -1095,17 +1094,18 @@ function selectArena(choice: ArenaChoice) {
 
 function chooseOpponent() {
   choosingOpponent = true
-  syncSelectStage(false)
-  previewFighter(rival)
+  preview = rival
   showScreen('select')
 }
 
 function backFromSelection() {
   if (online) {
     openMenu()
+  } else if (choosingOpponent && !stagePick) {
+    chooseFighter()
   } else if (choosingOpponent) {
     choosingOpponent = false
-    if (matchArenaChoice !== 'random' && stagePick?.stage !== matchArenaChoice) {
+    if (stagePick?.choice !== matchArenaChoice) {
       pickMatchStage(matchArenaChoice)
     }
     showScreen('faceoff')
@@ -1134,7 +1134,7 @@ function setFighter(fighter: FighterName) {
     choosingOpponent = false
     rival = fighter
     round = createRound(selected, false, rival)
-    pickMatchStage(matchArenaChoice === 'random' ? undefined : matchArenaChoice)
+    pickMatchStage(matchArenaChoice)
     showScreen('faceoff')
     return
   }
@@ -1150,7 +1150,7 @@ function setFighter(fighter: FighterName) {
     chooseOpponent()
   } else if (selection === 'match') {
     round = createRound(fighter, false, rival)
-    pickMatchStage(matchArenaChoice === 'random' ? undefined : matchArenaChoice)
+    pickMatchStage(matchArenaChoice)
     showScreen('faceoff')
   } else {
     const resolvedStage = resolveArenaChoice(practiceArenaChoice)
@@ -1219,11 +1219,11 @@ function renderArcadeLadder() {
   }))
 }
 
-function pickMatchStage(fixedStage?: StageId) {
-  const stage = fixedStage ?? randomStage()
-  const pick: StagePick = { stage: null, revealedAt: 0 }
+function pickMatchStage(choice: ArenaChoice) {
+  const stage = resolveArenaChoice(choice)
+  const pick: StagePick = { choice, stage: null, revealedAt: 0 }
   stagePick = pick
-  const pause = preferences.reduced.checked || fixedStage ? 0 : 320
+  const pause = preferences.reduced.checked || choice !== 'random' ? 0 : 320
   void Promise.all([preloadStage(stage), new Promise(resolve => setTimeout(resolve, pause))]).then(([ready]) => {
     if (stagePick !== pick) return
     pick.stage = ready ? stage : DEFAULT_STAGE
@@ -1234,19 +1234,16 @@ function pickMatchStage(fixedStage?: StageId) {
 
 function showPickedStage() {
   const stage = stagePick?.stage
-  if (stage && !online && preferences.arenaTwists.checked) {
-    const twist = stageTwists[stage]
+  const twist = stage ? stageTwists[stage] : null
+  if (stage && twist && twist !== STANDARD_TWIST && !online && preferences.arenaTwists.checked) {
     const stageEl = document.createElement('span')
-    stageEl.lang = 'fil'
     stageEl.textContent = stageNames[stage]
     const twistEl = document.createElement('small')
     twistEl.className = 'faceoff-twist'
     twistEl.textContent = `${twist.title} · ${twist.summary}`
     detail.replaceChildren(stageEl, twistEl)
-    detail.lang = 'en'
   } else {
     detail.textContent = stage ? stageNames[stage] : 'Picking arena…'
-    detail.lang = stage ? 'fil' : 'en'
   }
   view.dataset.stagePending = String(!stage)
   const begin = actions.querySelector('button')!
@@ -1736,7 +1733,8 @@ function renderFaceoffControls() {
 }
 
 function showRoundHud() {
-  const twistTag = round.twistStage ? ` · ${stageTwists[round.twistStage].title}` : ''
+  const twist = round.twistStage ? stageTwists[round.twistStage] : STANDARD_TWIST
+  const twistTag = twist !== STANDARD_TWIST ? ` · ${twist.title}` : ''
   get('round-number').textContent = round.practice
     ? 'Practice' + twistTag
     : survival
@@ -1919,7 +1917,7 @@ function showScreen(next: Screen, focus = true) {
     hook.append(beat1, beat2, beat3)
     const sub = document.createElement('span')
     sub.className = 'title-hook-sub'
-    sub.textContent = '10 Fighters · 5 Philippine Arenas'
+    sub.textContent = `${roster.length} Fighters · ${stageIds.length} Philippine Arenas`
     detail.replaceChildren(hook, sub)
   } else if (screen === 'guide') {
     const moveKeys = currentMoveKeys()
@@ -2031,7 +2029,6 @@ function showScreen(next: Screen, focus = true) {
     stamp.textContent = `ISSUE #${ep.issueNumber} · ${ep.fighter.toUpperCase()} EPILOGUE`
     const stageTag = document.createElement('span')
     stageTag.className = 'epilogue-stage-tag'
-    stageTag.lang = 'fil'
     stageTag.textContent = stageNames[ep.homeStage]
     metaBar.append(stamp, stageTag)
 
@@ -2063,8 +2060,8 @@ function showScreen(next: Screen, focus = true) {
   } else if (screen === 'home') {
     const dossier = buildCareerDossier(careerRecord, arcadeRecord, trialProgress)
     const arcadeHint = arcadeRecord.clears > 0 || arcadeRecord.bestStreak > 0
-      ? `5-arena gauntlet · Best streak ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`
-      : 'Battle through all 5 Philippine arenas in sequence'
+      ? `${stageIds.length}-arena gauntlet · Best streak ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`
+      : `Battle through all ${stageIds.length} Philippine arenas`
     const survivalHint = careerRecord.bestSurvivalStreak > 0
       ? `Endless bouts · HP carries over · Best ${careerRecord.bestSurvivalStreak}${careerRecord.bestSurvivalFighter ? ' (' + careerRecord.bestSurvivalFighter + ')' : ''}`
       : 'Endless gauntlet · carry HP forward with +28 HP per win'
@@ -2100,12 +2097,13 @@ function showScreen(next: Screen, focus = true) {
       }
     }
     randomFighterBtn.disabled = Boolean(online && online.localLocked)
+    syncSelectStage(false)
     previewFighter(preview)
     if (online) {
       refreshOnlineSelectTiles()
     } else {
       const selectDetail = selection === 'arcade'
-        ? '5-arena gauntlet · Lumang Pantalan to Plasa ng Bayan'
+        ? `${stageIds.length}-arena gauntlet · Starts at your home arena`
         : selection === 'survival'
           ? 'Endless gauntlet · remaining HP carries over (+28 HP per win)'
           : selection === 'versus'
@@ -2337,7 +2335,7 @@ function handleMenuNav(event: MenuNavEvent) {
       return
     }
     if (screen === 'select') {
-      if (active && (chooser.contains(active) || arenaOptions.contains(active) || actions.contains(active)) && !active.disabled) {
+      if (active && overlay.contains(active) && !active.disabled) {
         active.click()
       } else {
         const tile = chooser.querySelector<HTMLButtonElement>(`button[data-fighter="${preview}"]`)
@@ -2356,6 +2354,12 @@ function handleMenuNav(event: MenuNavEvent) {
 
   const dir: MenuDirection = event
   if (screen === 'select') {
+    if (active && arenaOptions.contains(active)) {
+      const buttons = visibleButtons(arenaOptions)
+      const index = stepGridIndex(buttons.indexOf(active), buttons.length, liveGridColumns(arenaOptions), dir)
+      buttons[index]?.focus()
+      return
+    }
     const tiles = visibleButtons(chooser)
     if (tiles.length === 0) return
     const curIdx = active ? tiles.indexOf(active) : tiles.findIndex(b => b.dataset.fighter === preview)
@@ -2397,14 +2401,6 @@ function togglePause(focus = true) {
   } else if (screen === 'paused') {
     showScreen(pausedFrom, focus)
   }
-}
-
-const shortStageNames: Record<StageId, string> = {
-  harbor: 'Pantalan',
-  market: 'Pamilihan',
-  terraces: 'Palayan',
-  mill: 'Gilingan',
-  plaza: 'Plasa',
 }
 
 for (const name of roster) {
@@ -2459,6 +2455,7 @@ chooser.addEventListener('keydown', (event) => {
 })
 
 const arenaChoices: ArenaChoice[] = ['random', ...stageIds]
+previewHomeButton.addEventListener('click', () => selectArena(homeStageFor(preview)))
 for (const choice of arenaChoices) {
   const button = document.createElement('button')
   const span = document.createElement('span')
@@ -2467,14 +2464,13 @@ for (const choice of arenaChoices) {
   button.setAttribute('aria-pressed', 'false')
   if (choice === 'random') {
     span.textContent = 'Random'
-    button.title = 'Random — any Philippine arena'
-    button.setAttribute('aria-label', 'Random arena')
+    button.title = `Random arena · All ${stageIds.length} arenas`
+    button.setAttribute('aria-label', button.title)
   } else {
-    span.textContent = shortStageNames[choice]
-    span.lang = 'fil'
+    span.textContent = stageNames[choice]
     button.style.setProperty('--stage-thumb', `url("${stageSources[choice]}")`)
-    button.title = `${stageNames[choice]} — ${stageMoods[choice]}`
-    button.setAttribute('aria-label', `${stageNames[choice]} — ${stageMoods[choice]}`)
+    button.title = `${stageNames[choice]} · Home of ${stageOwners[choice]}`
+    button.setAttribute('aria-label', button.title)
   }
   button.addEventListener('click', () => selectArena(choice))
   button.append(span)
@@ -2489,7 +2485,7 @@ menuButton.addEventListener('click', () => {
   else if (screen === 'epilogue') closeEpilogue()
   else if (screen === 'online' || screen === 'dossier') openMenu()
   else if (screen === 'select') backFromSelection()
-  else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : 'match')
+  else if (screen === 'faceoff') chooseFighter()
   else openSettings()
 })
 onlineCreateButton.addEventListener('click', createOnlineRoom)
@@ -2522,7 +2518,6 @@ onlineCopyCodeButton.addEventListener('click', () => {
 get('reset').addEventListener('click', preparePractice)
 for (const id of stageIds) {
   const option = new Option(stageNames[id], id)
-  option.lang = 'fil'
   practiceStageControl.add(option)
 }
 practiceStageControl.value = practiceStage
@@ -2532,8 +2527,13 @@ practiceStageControl.addEventListener('change', async () => {
   practiceStageStatus.textContent = 'Loading ' + stageNames[stage] + '…'
   const ready = await preloadStage(stage)
   if (request !== practiceStageRequest) return
-  if (ready) practiceStage = stage
-  else practiceStageControl.value = practiceStage
+  if (ready) {
+    practiceArenaChoice = stage
+    practiceStage = stage
+    round.twistStage = preferences.arenaTwists.checked ? stage : null
+  } else {
+    practiceStageControl.value = practiceStage
+  }
   practiceStageStatus.textContent = ready ? '' : 'Could not load ' + stageNames[stage] + '. Select it again to retry.'
 })
 practiceMode.addEventListener('change', preparePractice)
@@ -3236,25 +3236,27 @@ function frame(now: number) {
     const nextIndex = (stageIds.indexOf(titleStage) + 1) % stageIds.length
     setTitleStage(stageIds[nextIndex], now)
   }
+  const randomArenaPreview = scene === 'select' && selectStage === null
   const stage = replayPlayback ? replayPlayback.replay.stage
     : scene === 'epilogue' ? getFighterEpilogue(epilogueFighter).homeStage
       : worldBackdrop ? titleStage
-        : scene === 'select' ? selectStage
+        : scene === 'select' ? selectStage ?? DEFAULT_STAGE
           : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
             : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
   const previousStage = worldBackdrop ? titlePreviousStage
-    : scene === 'select' ? selectPreviousStage
+    : scene === 'select' ? selectPreviousStage ?? DEFAULT_STAGE
       : DEFAULT_STAGE
   const reveal = !reduced && worldBackdrop && titleStage !== titlePreviousStage
     ? 1 - (1 - Math.max(0, Math.min(1, (now - titleStageChangedAt) / TITLE_FADE_MS))) ** 3
-    : !reduced && scene === 'select' && selectStage !== selectPreviousStage && selectStageChangedAt > 0
+    : !reduced && scene === 'select' && selectPreviousStage && selectStage !== selectPreviousStage && selectStageChangedAt > 0
       ? 1 - (1 - Math.max(0, Math.min(1, (now - selectStageChangedAt) / 320))) ** 3
       : !reduced && scene === 'faceoff' && stagePick?.stage
         ? 1 - (1 - Math.max(0, Math.min(1, (now - stagePick.revealedAt) / 320))) ** 3
         : 1
-  if (arena.dataset.stage !== stage) {
-    arena.dataset.stage = stage
-    arena.setAttribute('aria-label', stageNames[stage] + ' fighting arena')
+  const displayedStage = randomArenaPreview ? 'random' : stage
+  if (arena.dataset.stage !== displayedStage) {
+    arena.dataset.stage = displayedStage
+    arena.setAttribute('aria-label', randomArenaPreview ? 'Random arena preview' : stageNames[stage] + ' fighting arena')
   }
   const climax = replayPlayback ? replayPlayback.replay.climax
     : (screen === 'playing' || screen === 'countdown') && !round.practice && (
@@ -3265,6 +3267,7 @@ function frame(now: number) {
     hitboxes: hitboxes.checked && (screen === 'playing' || screen === 'replay'),
     reduced,
     stage,
+    randomArenaPreview,
     previousStage,
     stageReveal: reveal,
     climax,

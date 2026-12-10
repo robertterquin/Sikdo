@@ -834,6 +834,11 @@ const stageFloorPalettes: Record<StageId, StageFloorPalette> = {
   terraces: { dustPrimary: '198,194,174', dustSecondary: '164,162,140', scuffRgb: '56,52,40' },
   mill: { dustPrimary: '224,202,162', dustSecondary: '188,162,126', scuffRgb: '78,56,36' },
   plaza: { dustPrimary: '228,208,176', dustSecondary: '192,168,136', scuffRgb: '68,48,38' },
+  courier: { dustPrimary: '224,197,174', dustSecondary: '168,144,130', scuffRgb: '58,45,43' },
+  boatyard: { dustPrimary: '218,200,160', dustSecondary: '177,150,117', scuffRgb: '73,56,37' },
+  forge: { dustPrimary: '193,153,128', dustSecondary: '143,109,91', scuffRgb: '54,34,27' },
+  weavery: { dustPrimary: '209,202,168', dustSecondary: '153,153,121', scuffRgb: '50,50,37' },
+  watchtower: { dustPrimary: '180,180,208', dustSecondary: '129,132,161', scuffRgb: '35,35,55' },
 }
 
 export function stageFloorPaletteFor(stage: StageId): StageFloorPalette {

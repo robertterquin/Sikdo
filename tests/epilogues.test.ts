@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fighterEpilogues, getFighterEpilogue } from '../src/game/epilogues'
 import { roster } from '../src/game/moves'
-import { stageIds } from '../src/game/stages'
+import { homeStageFor } from '../src/game/stages'
 
 describe('fighter arcade epilogues', () => {
   it('provides a unique 3-panel komiks epilogue for all 10 fighters', () => {
@@ -13,7 +13,7 @@ describe('fighter arcade epilogues', () => {
       expect(ep.fighter).toBe(fighter)
       expect(ep.title.length).toBeGreaterThan(3)
       expect(ep.subtitle.length).toBeGreaterThan(3)
-      expect(stageIds).toContain(ep.homeStage)
+      expect(ep.homeStage).toBe(homeStageFor(fighter))
       expect(ep.panels).toHaveLength(3)
       for (const panel of ep.panels) {
         expect(panel.heading.length).toBeGreaterThan(2)

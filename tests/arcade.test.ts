@@ -8,27 +8,29 @@ import {
   escalateDifficulty,
   retryArcadeBout,
 } from '../src/game/arcade'
-import { roster } from '../src/game/moves'
-import { stageIds } from '../src/game/stages'
+import { defaultRival, roster } from '../src/game/moves'
+import { homeStageFor, stageIds } from '../src/game/stages'
 
 describe('arcade ladder mode', () => {
-  it.each(roster)('builds a 5-arena gauntlet for %s covering all 5 stages with no self-matches or back-to-back repeats', player => {
+  it.each(roster)('builds a 10-arena gauntlet for %s with every other fighter and arena', player => {
     const run = createArcadeRun(player, 'normal')
     expect(run.bouts.length).toBe(stageIds.length)
-    expect(run.bouts.map(b => b.stage)).toEqual(stageIds)
+    expect(new Set(run.bouts.map(b => b.stage))).toEqual(new Set(stageIds))
+    expect(run.bouts[0].stage).toBe(homeStageFor(player))
 
     run.bouts.forEach((bout, index) => {
       expect(bout.rival).not.toBe(player)
       if (index > 0) expect(bout.rival).not.toBe(run.bouts[index - 1].rival)
       expect(bout.final).toBe(index === stageIds.length - 1)
+      if (index > 0) expect(bout.stage).toBe(homeStageFor(bout.rival))
     })
 
-    // With 10 playable fighters, all 5 gauntlet rivals are unique
-    expect(new Set(run.bouts.map(b => b.rival)).size).toBe(stageIds.length)
+    expect(new Set(run.bouts.map(b => b.rival))).toEqual(new Set(roster.filter(name => name !== player)))
 
     // Final bout escalates CPU difficulty
     expect(run.bouts[0].difficulty).toBe('normal')
     expect(run.bouts[run.bouts.length - 1].difficulty).toBe('fierce')
+    expect(run.bouts.at(-1)?.rival).toBe(defaultRival(player))
   })
 
   it('tracks win streaks, retries, full gauntlet completion, and persistent records', () => {
@@ -40,7 +42,7 @@ describe('arcade ladder mode', () => {
     run = advanceArcadeRun(run)
     expect(run.index).toBe(2)
     expect(run.streak).toBe(2)
-    expect(currentArcadeBout(run).stage).toBe(stageIds[2])
+    expect(currentArcadeBout(run)).toBe(run.bouts[2])
 
     // Lose and retry bout 3 -> resets active streak, increments continues, stays on bout 3
     record = applyRunToRecord(record, run)
@@ -52,15 +54,13 @@ describe('arcade ladder mode', () => {
     expect(run.streak).toBe(0)
     expect(run.continues).toBe(1)
 
-    // Win remaining 3 bouts to clear the ladder
-    run = advanceArcadeRun(run)
-    run = advanceArcadeRun(run)
-    run = advanceArcadeRun(run)
+    const remaining = run.bouts.length - run.index
+    for (let i = 0; i < remaining; i++) run = advanceArcadeRun(run)
     expect(run.status).toBe('cleared')
-    expect(run.streak).toBe(3)
+    expect(run.streak).toBe(remaining)
 
     record = applyRunToRecord(record, run)
-    expect(record.bestStreak).toBe(3)
+    expect(record.bestStreak).toBe(remaining)
     expect(record.clears).toBe(1)
     expect(record.clearedFighters).toContain('Sela')
   })

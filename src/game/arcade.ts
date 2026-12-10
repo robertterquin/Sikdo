@@ -1,6 +1,6 @@
 import type { Difficulty } from './ai'
 import { defaultRival, roster, type FighterName } from './moves'
-import { stageIds, type StageId } from './stages'
+import { homeStageFor, stageIds, stageOwners, type StageId } from './stages'
 
 export type ArcadeBout = {
   rival: FighterName
@@ -32,33 +32,17 @@ export function escalateDifficulty(difficulty: Difficulty): Difficulty {
   return 'fierce'
 }
 
-/**
- * Builds a 5-arena Philippine gauntlet across every stage in `stageIds`.
- * Works seamlessly today (5 fighters) and automatically pulls 5 unique rivals as the roster grows.
- */
+/** Opens on the player's home ground and ends on their signature rival's. */
 export function createArcadeRun(player: FighterName, baseDifficulty: Difficulty): ArcadeRun {
   const signatureRival = defaultRival(player)
-  const others = roster.filter(name => name !== player && name !== signatureRival)
-  // Pick 4 distinct rivals spread across both classic and newer fighters using player-indexed rotation,
-  // culminating in the fighter's signature rival in the Final Bout.
-  const playerOffset = Math.max(0, roster.indexOf(player))
-  const picked: FighterName[] = []
-  if (others.length >= stageIds.length - 1) {
-    const start = (playerOffset * 3) % others.length
-    const step = 2
-    for (let i = 0; picked.length < stageIds.length - 1 && i < others.length * 2; i++) {
-      const candidate = others[(start + i * step) % others.length]
-      if (!picked.includes(candidate)) picked.push(candidate)
-    }
-  }
-  const orderedRivals: FighterName[] = picked.length >= stageIds.length - 1
-    ? [...picked, signatureRival]
-    : [signatureRival, ...others, signatureRival]
+  const home = homeStageFor(player)
+  const finale = homeStageFor(signatureRival)
+  const stages = [home, ...stageIds.filter(stage => stage !== home && stage !== finale), finale]
 
-  const bouts: ArcadeBout[] = stageIds.map((stage, index) => {
-    const final = index === stageIds.length - 1
+  const bouts: ArcadeBout[] = stages.map(stage => {
+    const final = stage === finale
     return {
-      rival: orderedRivals[index % orderedRivals.length],
+      rival: stage === home ? signatureRival : stageOwners[stage],
       stage,
       difficulty: final ? escalateDifficulty(baseDifficulty) : baseDifficulty,
       final,

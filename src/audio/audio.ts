@@ -9,6 +9,11 @@ const ambienceProfiles = {
   terraces: { cutoff: 460, volume: .048 },
   mill: { cutoff: 180, volume: .089 },
   plaza: { cutoff: 950, volume: .041 },
+  courier: { cutoff: 570, volume: .045 },
+  boatyard: { cutoff: 890, volume: .082 },
+  forge: { cutoff: 285, volume: .075 },
+  weavery: { cutoff: 1130, volume: .035 },
+  watchtower: { cutoff: 420, volume: .046 },
 } satisfies Record<StageId, { cutoff: number; volume: number }>
 
 export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole'
@@ -337,6 +342,11 @@ const stageKulintangScales: Record<StageId, readonly [number, number, number, nu
   terraces: [261.63, 293.66, 329.63, 392.0, 440.0],
   mill: [220.0, 261.63, 293.66, 329.63, 392.0],
   plaza: [392.0, 440.0, 493.88, 587.33, 659.25],
+  courier: [293.66, 329.63, 369.99, 440.0, 493.88],
+  boatyard: [261.63, 311.13, 349.23, 392.0, 466.16],
+  forge: [196.0, 233.08, 261.63, 293.66, 349.23],
+  weavery: [349.23, 392.0, 440.0, 523.25, 587.33],
+  watchtower: [246.94, 293.66, 329.63, 369.99, 440.0],
 }
 
 const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
@@ -345,6 +355,11 @@ const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
   terraces: [0, null, null, 2, 4, null, 3, null, 2, null, null, 1, 0, null, 2, null],
   mill:     [0, null, 1, 2, null, 3, 2, null,   0, null, 2, 4, null, 3, 1, null],
   plaza:    [0, 2, 3, null, 4, null, 3, 2,      4, 3, 2, null, 1, 2, 0, null],
+  courier:  [0, null, 1, 2, null, 4, 3, null,  1, null, 2, 3, 4, null, 2, null],
+  boatyard: [0, null, 3, null, 2, 1, null, 2,  0, null, 4, 3, null, 1, 2, null],
+  forge:    [0, 0, null, 2, null, 1, 3, null,  0, 1, null, 2, null, 4, 2, null],
+  weavery:  [0, 2, 1, null, 3, 2, 4, null,     2, 3, 2, null, 4, 3, 1, null],
+  watchtower: [0, null, null, 3, 1, null, 2, null, 0, null, 2, null, 4, null, 1, null],
 }
 
 const stageRhythmTempoMs: Record<StageId, number> = {
@@ -353,6 +368,11 @@ const stageRhythmTempoMs: Record<StageId, number> = {
   terraces: 255,
   mill: 215,
   plaza: 210,
+  courier: 225,
+  boatyard: 242,
+  forge: 200,
+  weavery: 218,
+  watchtower: 265,
 }
 
 export function duelRhythmIntervalMs(stage: StageId, intense: boolean): number {
@@ -424,6 +444,11 @@ export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
   terraces: { surface: 'earth', freqScale: .76 },
   mill: { surface: 'timber', freqScale: .88 },
   plaza: { surface: 'cobble', freqScale: 1.18 },
+  courier: { surface: 'cobble', freqScale: 1.06 },
+  boatyard: { surface: 'earth', freqScale: .84 },
+  forge: { surface: 'cobble', freqScale: .91 },
+  weavery: { surface: 'cobble', freqScale: 1.14 },
+  watchtower: { surface: 'cobble', freqScale: .98 },
 }
 
 type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'

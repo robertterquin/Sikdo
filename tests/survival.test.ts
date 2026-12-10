@@ -8,8 +8,22 @@ import {
   recordSurvivalStreak,
   survivalDifficultyForBout,
 } from '../src/game/survival'
+import { homeStageFor, stageIds } from '../src/game/stages'
 
 describe('Survival endless gauntlet & career mastery records', () => {
+  it('starts on the fighter’s home arena and visits all ten before repeating', () => {
+    let run = createSurvivalRun('Mina')
+    expect(run.stage).toBe(homeStageFor('Mina'))
+    const firstArena = run.stage
+    const seen = new Set()
+    for (const _ of stageIds) {
+      seen.add(run.stage)
+      run = advanceSurvivalRun(run, 50)
+    }
+    expect(seen).toEqual(new Set(stageIds))
+    expect(run.stage).toBe(firstArena)
+  })
+
   it('ramps difficulty smoothly, cycles rivals without mirror matches, and carries partial HP recovery', () => {
     expect(survivalDifficultyForBout(1)).toBe('easy')
     expect(survivalDifficultyForBout(3)).toBe('normal')

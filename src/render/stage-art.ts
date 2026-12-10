@@ -3,12 +3,19 @@ import market from '../assets/stages/pamilihan-sa-gabi-komiks.webp'
 import terraces from '../assets/stages/hagdan-ng-palayan-komiks.webp'
 import mill from '../assets/stages/bakuran-ng-gilingan-komiks.webp'
 import plaza from '../assets/stages/plasa-ng-bayan-komiks.webp'
+import courier from '../assets/stages/first-light-komiks.webp'
+import boatyard from '../assets/stages/waves-and-wood-komiks.webp'
+import forge from '../assets/stages/iron-aflame-komiks.webp'
+import weavery from '../assets/stages/threads-of-light-komiks.webp'
+import watchtower from '../assets/stages/the-quiet-watch-komiks.webp'
 import { drawHarborMotion } from './harbor-motion'
 import { camera } from './resolution'
 import { drawStageMotion } from './stage-motion'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
-export const stageSources: Record<StageId, string> = { harbor, market, terraces, mill, plaza }
+export const stageSources: Record<StageId, string> = {
+  harbor, market, terraces, mill, plaza, courier, boatyard, forge, weavery, watchtower,
+}
 const cache = new Map<StageId, { image: HTMLImageElement; ready: Promise<boolean> }>()
 
 export function preloadStage(stage: StageId): Promise<boolean> {

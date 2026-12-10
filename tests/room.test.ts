@@ -2,11 +2,26 @@ import { describe, expect, it } from 'vitest'
 import {
   buildInviteUrl,
   generateRoomCode,
+  isNetMessage,
   isValidRoomCode,
   normalizeRoomCode,
   readRoomCodeFromUrl,
   roomCodeToPeerId,
 } from '../src/net/room'
+import { stageIds } from '../src/game/stages'
+
+it('accepts every arena in online lobbies and requires a concrete arena when the host starts', () => {
+  const lobby = { t: 'lobby', fighter: 'Lira', locked: true }
+  const start = { t: 'start', p1: 'Dangal', p2: 'Lira', matchId: 1 }
+  for (const stage of stageIds) {
+    expect(isNetMessage({ ...lobby, arena: stage })).toBe(true)
+    expect(isNetMessage({ ...start, stage })).toBe(true)
+  }
+  expect(isNetMessage({ ...lobby, arena: 'random' })).toBe(true)
+  expect(isNetMessage({ ...lobby, arena: 'unknown' })).toBe(false)
+  expect(isNetMessage({ ...start, stage: 'random' })).toBe(false)
+  expect(isNetMessage(start)).toBe(false)
+})
 
 describe('online room codes and invite URLs', () => {
   it('generates clean 6-character unambiguous room codes', () => {
