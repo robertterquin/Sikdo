@@ -107,7 +107,7 @@ import {
   type PracticeMode,
 } from './game/practice'
 import { plantedStep } from './game/footwork'
-import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
+import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice } from './game/select'
 import { preloadStage, stageSources } from './render/stage-art'
 import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageTwists, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
@@ -2354,21 +2354,29 @@ function handleMenuNav(event: MenuNavEvent) {
 
   const dir: MenuDirection = event
   if (screen === 'select') {
-    if (active && arenaOptions.contains(active)) {
-      const buttons = visibleButtons(arenaOptions)
-      const index = stepGridIndex(buttons.indexOf(active), buttons.length, liveGridColumns(arenaOptions), dir)
-      buttons[index]?.focus()
+    const tiles = visibleButtons(chooser)
+    const arenas = arenaPicker.hidden ? [] : visibleButtons(arenaOptions)
+    const arenaIndex = active ? arenas.indexOf(active) : -1
+    const previewIndex = tiles.findIndex(button => button.dataset.fighter === preview)
+    if (arenaIndex >= 0) {
+      const columns = liveGridColumns(arenaOptions)
+      if (dir === 'up' && arenaIndex < columns) {
+        const fighter = tiles[previewIndex] ?? tiles.at(-1)
+        fighter?.focus()
+      } else {
+        arenas[stepGridIndex(arenaIndex, arenas.length, columns, dir)]?.focus()
+      }
       return
     }
-    const tiles = visibleButtons(chooser)
     if (tiles.length === 0) return
-    const curIdx = active ? tiles.indexOf(active) : tiles.findIndex(b => b.dataset.fighter === preview)
-    const nextIdx = stepGridIndex(curIdx, tiles.length, liveGridColumns(chooser), dir)
-    const next = tiles[nextIdx]
-    if (next) {
-      const fighter = next.dataset.fighter as FighterName | undefined
-      if (fighter) previewFighter(fighter)
-      next.focus({ preventScroll: true })
+    const currentIndex = active ? tiles.indexOf(active) : previewIndex
+    const columns = liveGridColumns(chooser)
+    const lastFighterRow = tiles[currentIndex]?.offsetTop === tiles.at(-1)?.offsetTop
+    if (dir === 'down' && lastFighterRow && arenas.length) {
+      const selectedArena = arenas.find(button => button.getAttribute('aria-pressed') === 'true') ?? arenas[0]
+      selectedArena.focus()
+    } else {
+      tiles[moveGridFocus(tiles.length, currentIndex, columns, dir)]?.focus()
     }
     return
   }
@@ -2430,29 +2438,6 @@ for (const name of roster) {
   choice.addEventListener('click', () => setFighter(name))
   chooser.append(choice)
 }
-
-chooser.addEventListener('keydown', (event) => {
-  const directions: Record<string, GridDirection | undefined> = {
-    ArrowLeft: 'left',
-    ArrowRight: 'right',
-    ArrowUp: 'up',
-    ArrowDown: 'down',
-  }
-  const direction = directions[event.key]
-  if (!direction) return
-  const visible = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button')).filter(b => !b.hidden)
-  const currentIndex = visible.indexOf(document.activeElement as HTMLButtonElement)
-  if (currentIndex === -1) return
-  event.preventDefault()
-  const firstTop = visible[0].offsetTop
-  let columns = 0
-  for (const button of visible) {
-    if (button.offsetTop === firstTop) columns++
-    else break
-  }
-  const nextIndex = moveGridFocus(visible.length, currentIndex, Math.max(1, columns), direction)
-  visible[nextIndex]?.focus()
-})
 
 const arenaChoices: ArenaChoice[] = ['random', ...stageIds]
 previewHomeButton.addEventListener('click', () => selectArena(homeStageFor(preview)))
