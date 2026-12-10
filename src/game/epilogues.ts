@@ -1,5 +1,5 @@
 import type { FighterName } from './moves'
-import type { StageId } from './stages'
+import { stageNames, type StageId } from './stages'
 
 export type EpiloguePanel = {
   heading: string
@@ -52,7 +52,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
       {
         heading: 'II · The Lantern Watch',
-        caption: 'By dusk he returns to Lumang Pantalan, setting his ironwood baston beside the mooring posts as fishing boats glide safely home.',
+        caption: `By dusk he returns to ${stageNames.harbor}, setting his ironwood baston beside the mooring posts as fishing boats glide safely home.`,
       },
       {
         heading: 'III · A Steadfast Oath',
@@ -114,7 +114,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     panels: [
       {
         heading: 'I · Rhythm Unbroken',
-        caption: 'Buntings sway above Plasa ng Bayan as Ines spins her twin sticks—every parry and counter landing right on the downbeat.',
+        caption: `Buntings sway above ${stageNames.plaza} as Ines spins her twin sticks—every parry and counter landing right on the downbeat.`,
       },
       {
         heading: 'II · The Town’s Heartbeat',
@@ -162,7 +162,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
       {
         heading: 'II · Lanterns of the Night Market',
-        caption: 'Before midnight, Kiko hauls gleaming baskets of silver fish into Pamilihan sa Gabi, sharing stories and warm broth with the stallkeepers.',
+        caption: `Before midnight, Kiko hauls gleaming baskets of silver fish into ${stageNames.market}, sharing stories and warm broth with the stallkeepers.`,
       },
       {
         heading: 'III · Friend of the Current',
@@ -206,7 +206,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
       {
         heading: 'II · The Quiet Patrol',
-        caption: 'With the trophy left at the watchhouse, Aris walks the winding alleys of Pamilihan sa Gabi, checking shutters and greeting late vendors.',
+        caption: `With the trophy left at the watchhouse, Aris walks the winding alleys of ${stageNames.market}, checking shutters and greeting late vendors.`,
       },
       {
         heading: 'III · Until First Light',
@@ -228,7 +228,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
       {
         heading: 'II · Home Among the Ridges',
-        caption: 'She climbs back to Hagdan ng Palayan in a single breathless afternoon, greeting the terraced valleys where her footwork was born.',
+        caption: `She climbs back to ${stageNames.terraces} in a single breathless afternoon, greeting the terraced valleys where her footwork was born.`,
       },
       {
         heading: 'III · Horizon Calling',

@@ -11,11 +11,11 @@ describe('frontend arena catalog', () => {
   })
 
   it('identifies all five new arena images as temporary references', () => {
-    const studies = arenaCatalog.filter(arena => arena.reference)
+    const studies = arenaCatalog.filter(arena => arena.referenceId)
     expect(studies.map(arena => arena.id)).toEqual(['courier', 'boatyard', 'forge', 'weavery', 'watchtower'])
     for (const arena of studies) {
-      const original = arenaCatalog.find(source => source.name === arena.reference)
-      expect(original?.reference).toBe('')
+      const original = arenaCatalog.find(source => source.id === arena.referenceId)
+      expect(original?.referenceId).toBeNull()
       expect(arena.image).toBe(original?.image)
     }
   })

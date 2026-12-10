@@ -36,7 +36,7 @@ export function createArenaChoices(onChange: (choice: ArenaPreviewChoice) => voi
     const label = document.createElement('label')
     label.className = 'arena-choice'
     label.dataset.theme = id
-    const input = choiceInput('preview-arena', id, random ? 'Random, any of ten arenas' : `${arena.name}, home of ${arena.owner}${arena.reference ? ', new arena, placeholder art' : ''}`)
+    const input = choiceInput('preview-arena', id, random ? 'Random, any of ten arenas' : `${arena.name}, home of ${arena.owner}${arena.referenceId ? ', new arena, placeholder art' : ''}`)
     input.addEventListener('change', () => onChange(id))
     const art = document.createElement('span')
     art.className = 'arena-choice-art'
@@ -50,7 +50,7 @@ export function createArenaChoices(onChange: (choice: ArenaPreviewChoice) => voi
     owner.className = 'arena-choice-owner'
     owner.textContent = random ? 'Any of ten arenas' : `Home of ${arena.owner}`
     label.append(input, art, name, owner)
-    if (!random && arena.reference) {
+    if (!random && arena.referenceId) {
       const badge = document.createElement('span')
       badge.className = 'arena-choice-badge'
       badge.textContent = 'New · Study'

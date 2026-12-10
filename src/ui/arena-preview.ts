@@ -27,6 +27,7 @@ function render() {
   // A fixed host fixture illustrates the locked state without overwriting manual selection.
   const choice = homeMode ? fighterHome.id : guest ? 'harbor' : manualChoice
   const arena = arenaCatalog.find(arena => arena.id === choice)
+  const reference = arenaCatalog.find(source => source.id === arena?.referenceId)
   const portrait = get<HTMLImageElement>('fighter-portrait')
   portrait.src = fighterHome.portrait
   get('fighter-name').textContent = fighterHome.owner
@@ -49,11 +50,11 @@ function render() {
   get('arena-name').lang = arena ? 'fil' : 'en'
   get('arena-mood').textContent = arena?.mood ?? 'Let the next destination surprise you.'
   get('arena-owner').textContent = arena ? `Home of ${arena.owner}` : 'Random arena'
-  get('arena-edition').textContent = arena?.reference ? 'New arena' : ''
+  get('arena-edition').textContent = reference ? 'New arena' : ''
   get('arena-description').textContent = arena?.description ?? 'All ten home arenas are in the pool. Every fighter can face off on any ground.'
-  get('arena-art-label').textContent = arena?.reference ? 'Placeholder art · Theme study' : arena ? 'Arena preview' : 'Random'
-  get('arena-art-note').textContent = arena?.reference ? `Temporary artwork from ${arena.reference}.` : ''
-  get('arena-art-note').hidden = !arena?.reference
+  get('arena-art-label').textContent = reference ? 'Placeholder art · Theme study' : arena ? 'Arena preview' : 'Random'
+  get('arena-art-note').textContent = reference ? `Temporary artwork from ${reference.name}.` : ''
+  get('arena-art-note').hidden = !reference
   get('selection-summary').textContent = `${fighterHome.owner} · ${arena?.name ?? 'Random arena'}${guest ? ' · Selected by host' : ''}`
 }
 

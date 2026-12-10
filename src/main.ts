@@ -2105,7 +2105,7 @@ function showScreen(next: Screen, focus = true) {
       refreshOnlineSelectTiles()
     } else {
       const selectDetail = selection === 'arcade'
-        ? '5-arena gauntlet · Lumang Pantalan to Plasa ng Bayan'
+        ? `5-arena gauntlet · ${stageNames.harbor} to ${stageNames.plaza}`
         : selection === 'survival'
           ? 'Endless gauntlet · remaining HP carries over (+28 HP per win)'
           : selection === 'versus'
@@ -2400,11 +2400,11 @@ function togglePause(focus = true) {
 }
 
 const shortStageNames: Record<StageId, string> = {
-  harbor: 'Pantalan',
-  market: 'Pamilihan',
-  terraces: 'Palayan',
-  mill: 'Gilingan',
-  plaza: 'Plasa',
+  harbor: 'Daungan',
+  market: 'Ilaw',
+  terraces: 'Ulap',
+  mill: 'Ani',
+  plaza: 'Indak',
 }
 
 for (const name of roster) {
