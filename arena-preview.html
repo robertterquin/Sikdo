@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#172a30" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Arena selection · Sikdo</title>
+  </head>
+  <body class="arena-preview-page">
+    <main class="arena-studio">
+      <header class="arena-studio-header">
+        <img class="arena-studio-wordmark" src="/src/assets/branding/sikdo-wordmark.svg" width="578" height="160" alt="Sikdo" />
+        <h1>Choose your arena</h1>
+        <label class="arena-mode">Preview mode
+          <select id="preview-mode">
+            <option value="match">Quick Match</option>
+            <option value="versus">Local Versus</option>
+            <option value="practice">Practice</option>
+            <option value="arcade">Arcade</option>
+            <option value="survival">Survival</option>
+            <option value="host">Online host</option>
+            <option value="guest">Online guest</option>
+          </select>
+        </label>
+      </header>
+
+      <div class="arena-studio-layout">
+        <section class="arena-fighters" aria-labelledby="fighter-heading">
+          <h2 id="fighter-heading">Fighters</h2>
+          <div class="arena-fighter-profile">
+            <img id="fighter-portrait" src="/src/assets/fighters/lira-portrait.webp" width="96" height="112" alt="" />
+            <div>
+              <h3 id="fighter-name"></h3>
+              <p id="fighter-role"></p>
+              <p class="arena-home-label">Home arena</p>
+              <p id="fighter-home" lang="fil"></p>
+            </div>
+          </div>
+          <fieldset class="arena-roster">
+            <legend class="arena-sr-only">Preview a fighter</legend>
+            <div id="fighter-options" class="arena-roster-grid"></div>
+          </fieldset>
+          <button id="preview-home" class="arena-home-button" type="button">View home arena</button>
+          <p id="mode-note" class="arena-mode-note"></p>
+        </section>
+
+        <section class="arena-scene" id="arena-scene" aria-labelledby="arena-name" data-theme="courier" tabindex="-1">
+          <div class="arena-scene-art">
+            <img id="arena-image" src="/src/assets/stages/plasa-ng-bayan-komiks.webp" width="1672" height="941" alt="" />
+            <div id="arena-random-art" class="arena-random-art" hidden aria-hidden="true">
+              <span></span>
+            </div>
+            <span id="arena-art-label" class="arena-art-label"></span>
+            <div class="arena-scene-caption">
+              <h2 id="arena-name" lang="fil"></h2>
+              <p id="arena-mood"></p>
+            </div>
+          </div>
+          <div class="arena-scene-details">
+            <div class="arena-scene-heading"><strong id="arena-owner"></strong><span id="arena-edition"></span></div>
+            <p id="arena-description"></p>
+            <p id="arena-art-note" class="arena-art-note"></p>
+          </div>
+        </section>
+      </div>
+
+      <section id="arena-selection" class="arena-selection" aria-labelledby="arena-picker-heading">
+        <div class="arena-selection-heading">
+          <h2 id="arena-picker-heading">Arena</h2>
+          <p id="arena-picker-note">Choose any arena, with any fighter.</p>
+        </div>
+        <fieldset id="arena-fieldset" class="arena-fieldset" aria-describedby="arena-picker-note">
+          <legend class="arena-sr-only">Choose an arena</legend>
+          <div id="arena-options-preview" class="arena-choice-grid"></div>
+        </fieldset>
+      </section>
+
+      <footer class="arena-studio-footer">
+        <p id="selection-summary" role="status" aria-live="polite" aria-atomic="true"></p>
+        <a href="#arena-scene">View preview</a>
+        <span>Frontend preview</span>
+      </footer>
+    </main>
+    <noscript>This arena preview needs JavaScript to display the fighter and arena choices.</noscript>
+    <script type="module" src="/src/ui/arena-preview.ts"></script>
+  </body>
+</html>
