@@ -2462,6 +2462,7 @@ for (const choice of arenaChoices) {
   button.type = 'button'
   button.dataset.stage = choice
   button.setAttribute('aria-pressed', 'false')
+  button.append(span)
   if (choice === 'random') {
     span.textContent = 'Random'
     button.title = `Random arena · All ${stageIds.length} arenas`
@@ -2469,11 +2470,13 @@ for (const choice of arenaChoices) {
   } else {
     span.textContent = stageNames[choice]
     button.style.setProperty('--stage-thumb', `url("${stageSources[choice]}")`)
-    button.title = `${stageNames[choice]} · Home of ${stageOwners[choice]}`
+    const owner = document.createElement('small')
+    owner.textContent = `Home of ${stageOwners[choice]}`
+    button.append(owner)
+    button.title = `${stageNames[choice]} · ${owner.textContent}`
     button.setAttribute('aria-label', button.title)
   }
   button.addEventListener('click', () => selectArena(choice))
-  button.append(span)
   arenaOptions.append(button)
 }
 for (const category of categories) {

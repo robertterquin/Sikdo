@@ -1546,12 +1546,14 @@ kbd {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  inline-size: 100%;
+  min-inline-size: 0;
   aspect-ratio: 16 / 10;
-  min-block-size: 46px;
+  min-block-size: 3.75rem;
   padding: 4px 5px;
   border: 1px solid #a0937780;
   background-color: #152a31;
-  background-image: linear-gradient(180deg, #10232914 20%, #0d1d23e0 100%), var(--stage-thumb);
+  background-image: linear-gradient(180deg, #10232914 10%, #0d1d23eb 78%), var(--stage-thumb);
   background-size: cover;
   background-position: center;
   overflow: hidden;
@@ -1581,6 +1583,12 @@ kbd {
   font: 700 .72rem/1.1 var(--display);
   letter-spacing: .015em;
   text-shadow: 0 1px 3px #081316;
+  overflow-wrap: anywhere;
+}
+.arena-options button small {
+  margin-top: 2px;
+  color: var(--muted);
+  font: 600 .68rem/1.1 "Avenir Next", Avenir, system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 .arena-options button:hover {
