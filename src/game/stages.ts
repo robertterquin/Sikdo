@@ -1,9 +1,16 @@
+import type { FighterName } from './moves'
+
 export const stageNames = {
   harbor: 'Last Landing',
   market: 'River Lights',
   terraces: 'Cloud Terraces',
   mill: 'Harvest’s Weight',
   plaza: 'Festival Rhythm',
+  courier: 'First Light',
+  boatyard: 'Waves and Wood',
+  forge: 'Iron Aflame',
+  weavery: 'Threads of Light',
+  watchtower: 'The Quiet Watch',
 } as const
 
 export const stageMoods: Record<StageId, string> = {
@@ -12,11 +19,33 @@ export const stageMoods: Record<StageId, string> = {
   terraces: 'Misty highland dawn',
   mill: 'Golden dusk sugar mill',
   plaza: 'Golden-hour fiesta square',
+  courier: 'First light on the courier route',
+  boatyard: 'Sea breeze through the boatyard',
+  forge: 'Furnace glow over charcoal stone',
+  weavery: 'Filtered daylight in the weaving yard',
+  watchtower: 'Moonlight at the watchhouse',
 }
 
 export type StageId = keyof typeof stageNames
 export const stageIds = Object.keys(stageNames) as StageId[]
 export const DEFAULT_STAGE = 'harbor'
+
+export const stageOwners = {
+  harbor: 'Dangal',
+  market: 'Kiko',
+  terraces: 'Tala',
+  mill: 'Simo',
+  plaza: 'Ines',
+  courier: 'Lira',
+  boatyard: 'Sela',
+  forge: 'Belen',
+  weavery: 'Mina',
+  watchtower: 'Aris',
+} satisfies Record<StageId, FighterName>
+
+export function homeStageFor(fighter: FighterName): StageId {
+  return stageIds.find(stage => stageOwners[stage] === fighter)!
+}
 
 export type StageTwist = {
   title: string
@@ -89,6 +118,11 @@ export const stageTwists: Record<StageId, StageTwist> = {
     heavyBlockChip: 0,
     parryHeal: 4,
   },
+  courier: STANDARD_TWIST,
+  boatyard: STANDARD_TWIST,
+  forge: STANDARD_TWIST,
+  weavery: STANDARD_TWIST,
+  watchtower: STANDARD_TWIST,
 }
 
 export function randomStage(random = Math.random): StageId {

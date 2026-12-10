@@ -685,6 +685,11 @@ export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
   terraces: { arc: '#d7e6a8', primary: '#8fb268', secondary: '#e4d59a', accent: '#edf4e0', shape: 'leaf' },
   mill: { arc: '#ffa259', primary: '#e65f30', secondary: '#ffda7a', accent: '#5a4338', shape: 'ember' },
   plaza: { arc: '#f8e09e', primary: '#d94f3d', secondary: '#f1c453', accent: '#5aa0b3', shape: 'confetti' },
+  courier: { arc: '#ffe1bd', primary: '#d5ad8e', secondary: '#986a51', accent: '#f6dec7', shape: 'leaf' },
+  boatyard: { arc: '#e1ede0', primary: '#b8dbcf', secondary: '#9d7854', accent: '#f4e3be', shape: 'splinter' },
+  forge: { arc: '#ffab70', primary: '#ff7c3f', secondary: '#ca5137', accent: '#ffe3a8', shape: 'ember' },
+  weavery: { arc: '#ebebc1', primary: '#a5a978', secondary: '#718e8b', accent: '#ecce94', shape: 'confetti' },
+  watchtower: { arc: '#dbdcfa', primary: '#b2b8de', secondary: '#747c9f', accent: '#f5d09c', shape: 'lantern' },
 }
 
 const WALL_SLAM_SHARDS: ReadonlyArray<readonly [number, number, number, number]> = [

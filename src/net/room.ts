@@ -1,6 +1,6 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs'
 import type { FighterName } from '../game/moves'
-import type { ArenaChoice } from '../game/select'
+import { isArenaChoice, isStageId, type ArenaChoice } from '../game/select'
 import type { StageId } from '../game/stages'
 import type { PlayerSlot } from './rollback'
 
@@ -85,8 +85,11 @@ function buildPeerOptions(): PeerOptions {
   return options
 }
 
-function isNetMessage(data: unknown): data is NetMessage {
-  return Boolean(data && typeof data === 'object' && typeof (data as { t?: unknown }).t === 'string')
+export function isNetMessage(data: unknown): data is NetMessage {
+  if (!data || typeof data !== 'object' || !('t' in data) || typeof data.t !== 'string') return false
+  if (data.t === 'lobby') return 'arena' in data && typeof data.arena === 'string' && isArenaChoice(data.arena)
+  if (data.t === 'start') return 'stage' in data && typeof data.stage === 'string' && isStageId(data.stage)
+  return true
 }
 
 export class OnlineRoom {

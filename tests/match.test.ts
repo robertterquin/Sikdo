@@ -10,8 +10,8 @@ function endRound(match: Match, winner: FighterName | null) {
   scoreRound(match)
 }
 
-it('gives each of the five arenas an equal share of the random draw', () => {
-  expect(new Set(stageIds).size).toBe(5)
+it('gives each of the ten arenas an equal share of the random draw', () => {
+  expect(new Set(stageIds).size).toBe(10)
   for (const [index, id] of stageIds.entries()) {
     expect(randomStage(() => index / stageIds.length)).toBe(id)
     expect(randomStage(() => (index + .999) / stageIds.length)).toBe(id)

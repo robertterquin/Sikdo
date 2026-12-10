@@ -720,7 +720,7 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
       ctx.fill()
       ctx.restore()
     }
-  } else if (stage === 'mill') {
+  } else if (stage === 'mill' || stage === 'forge') {
     // Roaring furnace crimson horizon glow & dense rising cinders
     const pulse = .09 + .04 * Math.sin(time * 3.8)
     ctx.fillStyle = `rgba(214, 78, 36, ${pulse})`
@@ -837,14 +837,15 @@ export function drawStageForeground(
         ctx.fill()
       }
     }
-  } else if (stage === 'terraces') {
-    const mist = mistDawn()
+  } else if (stage === 'terraces' || stage === 'courier' || stage === 'watchtower') {
+    const highland = stage === 'terraces'
+    const mist = stage === 'watchtower' ? mistLight() : mistDawn()
     for (let i = 0; i < 2; i++) {
       const mx = wrap(i * 560 + time * (12 + i * 6), width + 440) - 260
-      ctx.globalAlpha = climax ? .14 : .10
+      ctx.globalAlpha = highland ? (climax ? .14 : .10) : .08
       ctx.drawImage(mist, mx, height - 165 + i * 28, 520, 108)
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; highland && i < 6; i++) {
       const m = fgMotes[i]
       const px = wrap(m.x0 + time * (m.speed * 1.4), width + 40) - 20
       const py = wrap(m.y0 + Math.sin(time * 2.2 + m.phase) * 18, height - 40)
@@ -854,7 +855,7 @@ export function drawStageForeground(
       ctx.ellipse(px, py, m.size * 1.4, m.size * .5, -.3, 0, TAU)
       ctx.fill()
     }
-  } else if (stage === 'mill') {
+  } else if (stage === 'mill' || stage === 'forge') {
     const count = climax ? 10 : 7
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]

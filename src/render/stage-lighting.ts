@@ -107,6 +107,36 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     rimAlpha: .42,
     inkPopAlpha: .46,
   },
+  courier: {
+    lightDirX: -.45, rimOffsetY: -1.6, shadowRgb: [47, 36, 39],
+    castAlpha: .38, contactAlpha: .58, ambientTint: 'rgba(229, 175, 142, 0.16)',
+    ambientMode: 'soft-light', groundShade: 'rgba(43, 33, 37, 0.29)',
+    hazeTint: 'rgba(235, 186, 167, 0.08)', rimColor: '#ffdfbb', rimAlpha: .39, inkPopAlpha: .46,
+  },
+  boatyard: {
+    lightDirX: .40, rimOffsetY: -1.6, shadowRgb: [36, 41, 34],
+    castAlpha: .37, contactAlpha: .60, ambientTint: 'rgba(176, 209, 194, 0.16)',
+    ambientMode: 'soft-light', groundShade: 'rgba(49, 43, 29, 0.28)',
+    hazeTint: 'rgba(169, 218, 212, 0.08)', rimColor: '#f9e9bf', rimAlpha: .36, inkPopAlpha: .44,
+  },
+  forge: {
+    lightDirX: -.68, rimOffsetY: -1.2, shadowRgb: [42, 27, 23],
+    castAlpha: .44, contactAlpha: .64, ambientTint: 'rgba(125, 73, 51, 0.23)',
+    ambientMode: 'multiply', groundShade: 'rgba(43, 28, 22, 0.33)',
+    hazeTint: 'rgba(237, 141, 93, 0.07)', rimColor: '#ffbe78', rimAlpha: .46, inkPopAlpha: .52,
+  },
+  weavery: {
+    lightDirX: .25, rimOffsetY: -2.0, shadowRgb: [36, 40, 31],
+    castAlpha: .32, contactAlpha: .58, ambientTint: 'rgba(195, 207, 170, 0.17)',
+    ambientMode: 'soft-light', groundShade: 'rgba(35, 41, 32, 0.28)',
+    hazeTint: 'rgba(224, 216, 175, 0.07)', rimColor: '#f5e8b9', rimAlpha: .34, inkPopAlpha: .46,
+  },
+  watchtower: {
+    lightDirX: .48, rimOffsetY: -1.8, shadowRgb: [20, 20, 41],
+    castAlpha: .42, contactAlpha: .62, ambientTint: 'rgba(66, 71, 133, 0.22)',
+    ambientMode: 'multiply', groundShade: 'rgba(24, 23, 44, 0.35)',
+    hazeTint: 'rgba(160, 172, 215, 0.09)', rimColor: '#cbd8ff', rimAlpha: .42, inkPopAlpha: .54,
+  },
 }
 
 export type LocalRimVector = {
@@ -300,4 +330,9 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   terraces: { kind: 'chaff', colors: ['#e8dfb4', '#9ec076', '#f7ecd0'], ripple: true, gravity: 48 },
   mill: { kind: 'ember', colors: ['#ffdd84', '#f2783c', '#ffd09c'], ripple: false, gravity: -64 },
   plaza: { kind: 'petal', colors: ['#e36b58', '#f2cf78', '#78b0c4'], ripple: false, gravity: 56 },
+  courier: { kind: 'chaff', colors: ['#ebc8a5', '#b18d73', '#f3dcc2'], ripple: false, gravity: 52 },
+  boatyard: { kind: 'chaff', colors: ['#c0aa83', '#907754', '#efe1b9'], ripple: false, gravity: 65 },
+  forge: { kind: 'ember', colors: ['#ffbf77', '#f16b37', '#ffe5af'], ripple: false, gravity: -60 },
+  weavery: { kind: 'petal', colors: ['#a8ad7d', '#dabc7f', '#648489'], ripple: false, gravity: 46 },
+  watchtower: { kind: 'chaff', colors: ['#b6bdde', '#798099', '#e6d4b3'], ripple: false, gravity: 52 },
 }

@@ -1,7 +1,7 @@
 import type { Difficulty } from './ai'
 import { MAX_HEALTH } from './combat'
 import { roster, type FighterName } from './moves'
-import { stageIds, type StageId } from './stages'
+import { homeStageFor, stageIds, type StageId } from './stages'
 
 export type SurvivalRun = {
   player: FighterName
@@ -42,10 +42,6 @@ function nextSurvivalRival(player: FighterName, boutIndex: number): FighterName 
   return pool[(boutIndex + playerOffset) % pool.length]
 }
 
-function nextSurvivalStage(boutIndex: number): StageId {
-  return stageIds[boutIndex % stageIds.length]
-}
-
 export function createSurvivalRun(player: FighterName): SurvivalRun {
   return {
     player,
@@ -54,7 +50,7 @@ export function createSurvivalRun(player: FighterName): SurvivalRun {
     carryHealth: MAX_HEALTH,
     lastHealed: 0,
     rival: nextSurvivalRival(player, 0),
-    stage: nextSurvivalStage(0),
+    stage: homeStageFor(player),
     difficulty: survivalDifficultyForBout(1),
   }
 }
@@ -71,7 +67,7 @@ export function advanceSurvivalRun(run: SurvivalRun, remainingHealth: number): S
     carryHealth: recovered,
     lastHealed: recovered - clamped,
     rival: nextSurvivalRival(run.player, nextBout - 1),
-    stage: nextSurvivalStage(nextBout - 1),
+    stage: stageIds[(stageIds.indexOf(run.stage) + 1) % stageIds.length],
     difficulty: survivalDifficultyForBout(nextBout),
   }
 }

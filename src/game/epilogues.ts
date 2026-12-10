@@ -1,5 +1,5 @@
 import type { FighterName } from './moves'
-import { stageNames, type StageId } from './stages'
+import { homeStageFor, stageNames, type StageId } from './stages'
 
 export type EpiloguePanel = {
   heading: string
@@ -22,7 +22,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '01',
     title: 'Liham sa Bukang-Liwayway',
     subtitle: 'A Letter at Dawn',
-    homeStage: 'harbor',
+    homeStage: homeStageFor('Lira'),
     panels: [
       {
         heading: 'I · Beyond the Pier',
@@ -44,11 +44,11 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '02',
     title: 'Haligi ng Pantalan',
     subtitle: 'Pillar of the Old Pier',
-    homeStage: 'harbor',
+    homeStage: homeStageFor('Dangal'),
     panels: [
       {
         heading: 'I · Quiet After the Squall',
-        caption: 'Not once did Dangal surrender his footing across all five arenas. Even the fiercest challengers broke against his guard.',
+        caption: 'Dangal held his footing through the entire gauntlet. Even the fiercest challengers broke against his guard.',
       },
       {
         heading: 'II · The Lantern Watch',
@@ -66,7 +66,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '03',
     title: 'Bagong Layag sa Dalampasigan',
     subtitle: 'New Sails on the Shore',
-    homeStage: 'harbor',
+    homeStage: homeStageFor('Sela'),
     panels: [
       {
         heading: 'I · Grain and Resolve',
@@ -88,11 +88,11 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '04',
     title: 'Bigat ng Balikat',
     subtitle: 'Weight of the Shoulders',
-    homeStage: 'mill',
+    homeStage: homeStageFor('Simo'),
     panels: [
       {
         heading: 'I · Unmoved by the Storm',
-        caption: 'Across five towns, faster blades and flashier footwork fell short the moment Simo closed the gap and planted his heels.',
+        caption: 'Across the gauntlet, faster blades and flashier footwork fell short the moment Simo closed the gap and planted his heels.',
       },
       {
         heading: 'II · Dawn at the Mill',
@@ -110,7 +110,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '05',
     title: 'Huling Kumpas ng Pista',
     subtitle: 'The Fiesta’s Final Cadence',
-    homeStage: 'plaza',
+    homeStage: homeStageFor('Ines'),
     panels: [
       {
         heading: 'I · Rhythm Unbroken',
@@ -132,7 +132,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '06',
     title: 'Baga ng Palihan',
     subtitle: 'Embers of the Forge',
-    homeStage: 'mill',
+    homeStage: homeStageFor('Belen'),
     panels: [
       {
         heading: 'I · Tempered in Battle',
@@ -154,7 +154,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '07',
     title: 'Huli sa Ilalim ng Buwan',
     subtitle: 'Catch Beneath the Moon',
-    homeStage: 'market',
+    homeStage: homeStageFor('Kiko'),
     panels: [
       {
         heading: 'I · Turning the Tide',
@@ -176,19 +176,19 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '08',
     title: 'Sinulid ng Kapalaran',
     subtitle: 'Threads of Destiny',
-    homeStage: 'terraces',
+    homeStage: homeStageFor('Mina'),
     panels: [
       {
         heading: 'I · Reading the Weave',
         caption: 'To onlookers it felt uncanny—Mina stepped inside every strike a heartbeat early, answering chaos with effortless symmetry.',
       },
       {
-        heading: 'II · Colors of the Highlands',
-        caption: 'Returning to the misty terraces, she sets a new pattern on her loom: ten bright threads intertwined in tribute to every fighter she faced.',
+        heading: 'II · Colors of the Courtyard',
+        caption: `Back at ${stageNames.weavery}, she sets a new pattern on her loom—ten bright threads intertwined in tribute to the fighters of the gauntlet.`,
       },
       {
         heading: 'III · Pattern Without End',
-        caption: 'As golden sunlight spills down the rice steps, the finished cloth flutters in the breeze—a silent chronicle of the tournament.',
+        caption: 'As filtered daylight spills across the courtyard, the finished cloth flutters in the breeze—a silent chronicle of the tournament.',
         quote: '“Bawat laban ay hibla—kapag pinagsama, mas nagiging matibay ang habi.”',
       },
     ],
@@ -198,7 +198,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '09',
     title: 'Ilaw sa Hatinggabi',
     subtitle: 'Lantern at Midnight',
-    homeStage: 'market',
+    homeStage: homeStageFor('Aris'),
     panels: [
       {
         heading: 'I · Order Restored',
@@ -206,7 +206,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
       {
         heading: 'II · The Quiet Patrol',
-        caption: `With the trophy left at the watchhouse, Aris walks the winding alleys of ${stageNames.market}, checking shutters and greeting late vendors.`,
+        caption: `With the trophy left inside the watchhouse at ${stageNames.watchtower}, Aris walks the stone walls, checking shutters and tending lanterns.`,
       },
       {
         heading: 'III · Until First Light',
@@ -220,7 +220,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
     issueNumber: '10',
     title: 'Lipad sa Ulap',
     subtitle: 'Flight Above the Clouds',
-    homeStage: 'terraces',
+    homeStage: homeStageFor('Tala'),
     panels: [
       {
         heading: 'I · Above the Fray',

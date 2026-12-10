@@ -160,6 +160,10 @@
                   <button id="preview-moves-toggle" class="preview-moves-toggle" type="button" aria-expanded="false" aria-controls="preview-movelist">Move list</button>
                 </div>
                 <p id="preview-quote" lang="fil"></p>
+                <div class="preview-home">
+                  <span>Home arena · <strong id="preview-home"></strong></span>
+                  <button id="preview-home-button" type="button">Select home arena</button>
+                </div>
                 <div id="preview-stats" class="preview-stats" aria-label="Fighter attributes"></div>
                 <p id="preview-skills" class="preview-skills"></p>
                 <dl id="preview-movelist" class="preview-movelist" hidden></dl>
@@ -169,7 +173,7 @@
               <div id="arena-picker" class="arena-picker" role="group" aria-labelledby="arena-picker-label" hidden>
                 <div class="arena-picker-head">
                   <span id="arena-picker-label" class="arena-picker-label">Arena</span>
-                  <span id="arena-picker-value" class="arena-picker-value">Random · Any Philippine arena</span>
+                  <span id="arena-picker-value" class="arena-picker-value" role="status"></span>
                   <button id="arena-twist-toggle" class="arena-twist-toggle" type="button" aria-pressed="false">Twists: Off</button>
                 </div>
                 <div id="arena-options" class="arena-options"></div>
