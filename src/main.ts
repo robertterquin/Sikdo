@@ -107,7 +107,7 @@ import {
   type PracticeMode,
 } from './game/practice'
 import { plantedStep } from './game/footwork'
-import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice, type GridDirection } from './game/select'
+import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice } from './game/select'
 import { preloadStage, stageSources } from './render/stage-art'
 import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageTwists, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
@@ -2354,21 +2354,32 @@ function handleMenuNav(event: MenuNavEvent) {
 
   const dir: MenuDirection = event
   if (screen === 'select') {
-    if (active && arenaOptions.contains(active)) {
-      const buttons = visibleButtons(arenaOptions)
-      const index = stepGridIndex(buttons.indexOf(active), buttons.length, liveGridColumns(arenaOptions), dir)
-      buttons[index]?.focus()
+    const tiles = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button:not([hidden])'))
+    const available = tiles.filter(button => !button.disabled)
+    const arenas = arenaPicker.hidden ? [] : visibleButtons(arenaOptions)
+    const arenaIndex = active ? arenas.indexOf(active) : -1
+    const previewTile = available.find(button => button.dataset.fighter === preview)
+    if (arenaIndex >= 0) {
+      const columns = liveGridColumns(arenaOptions)
+      if (dir === 'up' && arenaIndex < columns) {
+        const fighter = previewTile ?? available.at(-1)
+        fighter?.focus()
+      } else {
+        arenas[stepGridIndex(arenaIndex, arenas.length, columns, dir)]?.focus()
+      }
       return
     }
-    const tiles = visibleButtons(chooser)
-    if (tiles.length === 0) return
-    const curIdx = active ? tiles.indexOf(active) : tiles.findIndex(b => b.dataset.fighter === preview)
-    const nextIdx = stepGridIndex(curIdx, tiles.length, liveGridColumns(chooser), dir)
-    const next = tiles[nextIdx]
-    if (next) {
-      const fighter = next.dataset.fighter as FighterName | undefined
-      if (fighter) previewFighter(fighter)
-      next.focus({ preventScroll: true })
+    if (available.length === 0) return
+    const currentTile = active && available.includes(active) ? active : previewTile ?? available[0]
+    const currentIndex = tiles.indexOf(currentTile)
+    const columns = liveGridColumns(chooser)
+    const lastFighterRow = currentTile.offsetTop === available.at(-1)?.offsetTop
+    if (dir === 'down' && lastFighterRow && arenas.length) {
+      const selectedArena = arenas.find(button => button.getAttribute('aria-pressed') === 'true') ?? arenas[0]
+      selectedArena.focus()
+    } else {
+      const index = moveGridFocus(tiles.length, currentIndex, columns, dir, i => !tiles[i].disabled)
+      tiles[index]?.focus()
     }
     return
   }
@@ -2431,29 +2442,6 @@ for (const name of roster) {
   chooser.append(choice)
 }
 
-chooser.addEventListener('keydown', (event) => {
-  const directions: Record<string, GridDirection | undefined> = {
-    ArrowLeft: 'left',
-    ArrowRight: 'right',
-    ArrowUp: 'up',
-    ArrowDown: 'down',
-  }
-  const direction = directions[event.key]
-  if (!direction) return
-  const visible = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button')).filter(b => !b.hidden)
-  const currentIndex = visible.indexOf(document.activeElement as HTMLButtonElement)
-  if (currentIndex === -1) return
-  event.preventDefault()
-  const firstTop = visible[0].offsetTop
-  let columns = 0
-  for (const button of visible) {
-    if (button.offsetTop === firstTop) columns++
-    else break
-  }
-  const nextIndex = moveGridFocus(visible.length, currentIndex, Math.max(1, columns), direction)
-  visible[nextIndex]?.focus()
-})
-
 const arenaChoices: ArenaChoice[] = ['random', ...stageIds]
 previewHomeButton.addEventListener('click', () => selectArena(homeStageFor(preview)))
 for (const choice of arenaChoices) {
@@ -2462,6 +2450,7 @@ for (const choice of arenaChoices) {
   button.type = 'button'
   button.dataset.stage = choice
   button.setAttribute('aria-pressed', 'false')
+  button.append(span)
   if (choice === 'random') {
     span.textContent = 'Random'
     button.title = `Random arena · All ${stageIds.length} arenas`
@@ -2469,11 +2458,13 @@ for (const choice of arenaChoices) {
   } else {
     span.textContent = stageNames[choice]
     button.style.setProperty('--stage-thumb', `url("${stageSources[choice]}")`)
-    button.title = `${stageNames[choice]} · Home of ${stageOwners[choice]}`
+    const owner = document.createElement('small')
+    owner.textContent = `Home of ${stageOwners[choice]}`
+    button.append(owner)
+    button.title = `${stageNames[choice]} · ${owner.textContent}`
     button.setAttribute('aria-label', button.title)
   }
   button.addEventListener('click', () => selectArena(choice))
-  button.append(span)
   arenaOptions.append(button)
 }
 for (const category of categories) {

@@ -21,24 +21,30 @@ export function moveGridFocus(
   currentIndex: number,
   columns: number,
   direction: GridDirection,
+  canFocus?: (index: number) => boolean,
 ): number {
   if (count <= 0) return -1
   const cols = Math.max(1, columns)
   const index = Math.max(0, Math.min(count - 1, currentIndex))
 
-  if (direction === 'left') return (index - 1 + count) % count
-  if (direction === 'right') return (index + 1) % count
-  if (direction === 'down') {
-    const next = index + cols
-    if (next < count) return next
-    return index % cols
+  function neighbor(from: number): number {
+    if (direction === 'left') return (from - 1 + count) % count
+    if (direction === 'right') return (from + 1) % count
+    if (direction === 'down') {
+      const next = from + cols
+      return next < count ? next : from % cols
+    }
+    const prev = from - cols
+    if (prev >= 0) return prev
+    const col = from % cols
+    const lastRowStart = Math.floor((count - 1) / cols) * cols
+    const candidate = lastRowStart + col
+    return candidate < count ? candidate : Math.max(0, candidate - cols)
   }
-  const prev = index - cols
-  if (prev >= 0) return prev
-  const col = index % cols
-  const lastRowStart = Math.floor((count - 1) / cols) * cols
-  const candidate = lastRowStart + col
-  return candidate < count ? candidate : Math.max(0, candidate - cols)
+
+  let next = neighbor(index)
+  while (next !== index && canFocus && !canFocus(next)) next = neighbor(next)
+  return next
 }
 
 export type FighterStatRatings = {
