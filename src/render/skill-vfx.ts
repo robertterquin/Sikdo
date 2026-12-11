@@ -689,7 +689,7 @@ export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
   boatyard: { arc: '#e1ede0', primary: '#b8dbcf', secondary: '#9d7854', accent: '#f4e3be', shape: 'splinter' },
   forge: { arc: '#ffab70', primary: '#ff7c3f', secondary: '#ca5137', accent: '#ffe3a8', shape: 'ember' },
   weavery: { arc: '#efe5d0', primary: '#b98473', secondary: '#798b9f', accent: '#ecce94', shape: 'confetti' },
-  watchtower: { arc: '#dbdcfa', primary: '#b2b8de', secondary: '#747c9f', accent: '#f5d09c', shape: 'lantern' },
+  watchtower: { arc: '#dbe7ee', primary: '#adb9c2', secondary: '#737c85', accent: '#f5d09c', shape: 'splinter' },
 }
 
 const WALL_SLAM_SHARDS: ReadonlyArray<readonly [number, number, number, number]> = [

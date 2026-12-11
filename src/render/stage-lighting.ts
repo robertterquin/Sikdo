@@ -132,10 +132,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     hazeTint: 'rgba(223, 209, 181, 0.05)', rimColor: '#fbe7b8', rimAlpha: .36, inkPopAlpha: .47,
   },
   watchtower: {
-    lightDirX: .48, rimOffsetY: -1.8, shadowRgb: [20, 20, 41],
-    castAlpha: .42, contactAlpha: .62, ambientTint: 'rgba(66, 71, 133, 0.22)',
-    ambientMode: 'multiply', groundShade: 'rgba(24, 23, 44, 0.35)',
-    hazeTint: 'rgba(160, 172, 215, 0.09)', rimColor: '#cbd8ff', rimAlpha: .42, inkPopAlpha: .54,
+    lightDirX: .52, rimOffsetY: -2.1, shadowRgb: [28, 31, 37],
+    castAlpha: .40, contactAlpha: .62, ambientTint: 'rgba(85, 107, 131, 0.19)',
+    ambientMode: 'multiply', groundShade: 'rgba(29, 32, 39, 0.30)',
+    hazeTint: 'rgba(155, 176, 197, 0.06)', rimColor: '#cddded', rimAlpha: .41, inkPopAlpha: .53,
   },
 }
 
@@ -334,5 +334,5 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   boatyard: { kind: 'chaff', colors: ['#c0aa83', '#907754', '#efe1b9'], ripple: false, gravity: 65 },
   forge: { kind: 'ember', colors: ['#ffbf77', '#f16b37', '#ffe5af'], ripple: false, gravity: -60 },
   weavery: { kind: 'petal', colors: ['#a2806c', '#dbc49b', '#758494'], ripple: false, gravity: 46 },
-  watchtower: { kind: 'chaff', colors: ['#b6bdde', '#798099', '#e6d4b3'], ripple: false, gravity: 52 },
+  watchtower: { kind: 'chaff', colors: ['#b6bfc8', '#777f87', '#e6d4b3'], ripple: false, gravity: 52 },
 }

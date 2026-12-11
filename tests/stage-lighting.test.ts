@@ -49,7 +49,7 @@ describe('stage lighting & grounded fighter shadows', () => {
   })
 
   it.each([
-    ['courier', -1], ['boatyard', 1], ['forge', 1], ['weavery', 1],
+    ['courier', -1], ['boatyard', 1], ['forge', 1], ['weavery', 1], ['watchtower', 1],
   ] as const)('keeps %s rim, shadow, and contact consistent with the painted light', (stage, direction) => {
     const profile = stageLightingProfiles[stage]
     const right = computeLocalRimVector(stage, 1)

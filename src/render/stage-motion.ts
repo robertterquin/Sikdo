@@ -726,6 +726,19 @@ function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time:
   }
 }
 
+function drawWatchtower(ctx: CanvasRenderingContext2D, time: number) {
+  const alpha = ctx.globalAlpha
+  ctx.globalAlpha = alpha * .24
+  ctx.drawImage(cloudDark(), 572 + 33 * Math.sin(time * .14), 57, 314, 74)
+  ctx.globalAlpha = alpha * .13
+  ctx.drawImage(mistLight(), 476 + 23 * Math.sin(time * .2), 225, 282, 56)
+  ctx.globalAlpha = alpha
+
+  // The wall lanterns are fixed to their brackets; only the light intensity changes.
+  drawStageGlow(ctx, 382, 305, 32, .12 + .032 * Math.sin(time * 6.1) + .018 * Math.sin(time * 10.7))
+  drawStageGlow(ctx, 846, 294, 22, .10 + .027 * Math.sin(time * 5.7 + 1.9))
+}
+
 const rngClimax = makeRng(2026)
 const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
   x0: rngClimax() * width,
@@ -837,6 +850,7 @@ export function drawStageMotion(
     case 'boatyard': drawBoatyard(ctx, art, time); break
     case 'forge': drawForge(ctx, time, climax); break
     case 'weavery': drawWeavery(ctx, art, time); break
+    case 'watchtower': drawWatchtower(ctx, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
@@ -906,15 +920,14 @@ export function drawStageForeground(
         ctx.fill()
       }
     }
-  } else if (stage === 'terraces' || stage === 'watchtower') {
-    const highland = stage === 'terraces'
-    const mist = stage === 'watchtower' ? mistLight() : mistDawn()
+  } else if (stage === 'terraces') {
+    const mist = mistDawn()
     for (let i = 0; i < 2; i++) {
       const mx = wrap(i * 560 + time * (12 + i * 6), width + 440) - 260
-      ctx.globalAlpha = highland ? (climax ? .14 : .10) : .08
+      ctx.globalAlpha = climax ? .14 : .10
       ctx.drawImage(mist, mx, height - 165 + i * 28, 520, 108)
     }
-    for (let i = 0; highland && i < 6; i++) {
+    for (let i = 0; i < 6; i++) {
       const m = fgMotes[i]
       const px = wrap(m.x0 + time * (m.speed * 1.4), width + 40) - 20
       const py = wrap(m.y0 + Math.sin(time * 2.2 + m.phase) * 18, height - 40)
