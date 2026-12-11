@@ -661,6 +661,84 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   ctx.restore()
 }
 
+function drawCourier(ctx: CanvasRenderingContext2D, time: number) {
+  // The mist stays behind the station, following the valley below the far ridge.
+  ctx.globalAlpha *= .19
+  ctx.drawImage(mistDawn(), 53 + 26 * Math.sin(time * .16), 216, 334, 66)
+}
+
+const boatyardWater: Region = [562, 310, 152, 35]
+
+function drawBoatyard(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+  // Undisturbed shoreline and supported hull frame this small patch of open water.
+  ctx.globalAlpha *= .48
+  drawWaveRegion(ctx, art, boatyardWater, time, 1.4, .48, .17, 1.05, true, true)
+}
+
+function drawStageGlow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, alpha: number) {
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  ctx.globalAlpha *= alpha
+  ctx.drawImage(warmLampGlow(), x - radius, y - radius, radius * 2, radius * 2)
+  ctx.restore()
+}
+
+function drawForge(ctx: CanvasRenderingContext2D, time: number, climax: boolean) {
+  const alpha = ctx.globalAlpha
+  const smoke = cloudDark()
+  for (let i = 0; i < 3; i++) {
+    const rise = wrap(time * .19 + i / 3, 1)
+    ctx.globalAlpha = alpha * .24 * Math.sin(rise * Math.PI)
+    ctx.drawImage(smoke, 756 + rise * 112, 65 - rise * 56, 42 + rise * 45, 20 + rise * 15)
+  }
+  ctx.globalAlpha = alpha
+  const flicker = .13 + .045 * Math.sin(time * 8.7) + .022 * Math.sin(time * 13.1)
+  drawStageGlow(ctx, 746, 331, 47, flicker * (climax ? 1.34 : 1))
+
+  ctx.fillStyle = '#ffd497'
+  for (let i = 0; i < (climax ? 7 : 4); i++) {
+    const rise = wrap(time * (.62 + i * .04) + i * .37, 1)
+    const x = 739 + i * 2 + rise * 9 * Math.sin(time * 1.1 + i)
+    ctx.globalAlpha = alpha * .65 * Math.sin(rise * Math.PI)
+    ctx.beginPath()
+    ctx.arc(x, 350 - rise * 42, .65 + (i % 2) * .25, 0, TAU)
+    ctx.fill()
+  }
+}
+
+const weaveryClothEnds: Region = [850, 227, 142, 76]
+
+function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+  const alpha = ctx.globalAlpha
+  // Only the loose hanging ends move. The loom and tensioned warp stay still.
+  ctx.globalAlpha = alpha * .55
+  drawWaveRegion(ctx, art, weaveryClothEnds, time, 1.35 * windGust(time), .35, .07, 1.25)
+
+  ctx.fillStyle = '#f1dcae'
+  for (let i = 0; i < 5; i++) {
+    const drift = wrap(time * (.08 + i * .008) + i * .29, 1)
+    const x = 642 + i * 25 + drift * 28
+    const y = 285 + i * 11 + Math.sin(time + i) * 6
+    ctx.globalAlpha = alpha * .38 * Math.sin(drift * Math.PI)
+    ctx.beginPath()
+    ctx.arc(x, y, .72 + i * .08, 0, TAU)
+    ctx.fill()
+  }
+}
+
+function drawWatchtower(ctx: CanvasRenderingContext2D, time: number) {
+  const alpha = ctx.globalAlpha
+  ctx.globalAlpha = alpha * .24
+  ctx.drawImage(cloudDark(), 572 + 33 * Math.sin(time * .14), 57, 314, 74)
+  ctx.globalAlpha = alpha * .13
+  ctx.drawImage(mistLight(), 476 + 23 * Math.sin(time * .2), 225, 282, 56)
+  ctx.globalAlpha = alpha
+
+  // The wall lanterns are fixed to their brackets; only the light intensity changes.
+  drawStageGlow(ctx, 382, 305, 32, .12 + .032 * Math.sin(time * 6.1) + .018 * Math.sin(time * 10.7))
+  drawStageGlow(ctx, 846, 294, 22, .10 + .027 * Math.sin(time * 5.7 + 1.9))
+}
+
 const rngClimax = makeRng(2026)
 const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
   x0: rngClimax() * width,
@@ -720,7 +798,7 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
       ctx.fill()
       ctx.restore()
     }
-  } else if (stage === 'mill' || stage === 'forge') {
+  } else if (stage === 'mill') {
     // Roaring furnace crimson horizon glow & dense rising cinders
     const pulse = .09 + .04 * Math.sin(time * 3.8)
     ctx.fillStyle = `rgba(214, 78, 36, ${pulse})`
@@ -768,6 +846,11 @@ export function drawStageMotion(
     case 'terraces': drawTerraces(ctx, art, time); break
     case 'mill': drawMill(ctx, art, time); break
     case 'plaza': drawPlaza(ctx, art, time); break
+    case 'courier': drawCourier(ctx, time); break
+    case 'boatyard': drawBoatyard(ctx, art, time); break
+    case 'forge': drawForge(ctx, time, climax); break
+    case 'weavery': drawWeavery(ctx, art, time); break
+    case 'watchtower': drawWatchtower(ctx, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
@@ -837,15 +920,14 @@ export function drawStageForeground(
         ctx.fill()
       }
     }
-  } else if (stage === 'terraces' || stage === 'courier' || stage === 'watchtower') {
-    const highland = stage === 'terraces'
-    const mist = stage === 'watchtower' ? mistLight() : mistDawn()
+  } else if (stage === 'terraces') {
+    const mist = mistDawn()
     for (let i = 0; i < 2; i++) {
       const mx = wrap(i * 560 + time * (12 + i * 6), width + 440) - 260
-      ctx.globalAlpha = highland ? (climax ? .14 : .10) : .08
+      ctx.globalAlpha = climax ? .14 : .10
       ctx.drawImage(mist, mx, height - 165 + i * 28, 520, 108)
     }
-    for (let i = 0; highland && i < 6; i++) {
+    for (let i = 0; i < 6; i++) {
       const m = fgMotes[i]
       const px = wrap(m.x0 + time * (m.speed * 1.4), width + 40) - 20
       const py = wrap(m.y0 + Math.sin(time * 2.2 + m.phase) * 18, height - 40)
@@ -855,7 +937,7 @@ export function drawStageForeground(
       ctx.ellipse(px, py, m.size * 1.4, m.size * .5, -.3, 0, TAU)
       ctx.fill()
     }
-  } else if (stage === 'mill' || stage === 'forge') {
+  } else if (stage === 'mill') {
     const count = climax ? 10 : 7
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]

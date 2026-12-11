@@ -48,6 +48,30 @@ describe('stage lighting & grounded fighter shadows', () => {
     expect(Math.abs(marketRight.offsetX)).toBeGreaterThanOrEqual(.9)
   })
 
+  it.each([
+    ['courier', -1], ['boatyard', 1], ['forge', 1], ['weavery', 1], ['watchtower', 1],
+  ] as const)('keeps %s rim, shadow, and contact consistent with the painted light', (stage, direction) => {
+    const profile = stageLightingProfiles[stage]
+    const right = computeLocalRimVector(stage, 1)
+    const left = computeLocalRimVector(stage, -1)
+    expect(Math.sign(right.offsetX)).toBe(direction)
+    expect(left.offsetX).toBe(-right.offsetX)
+    expect(Number.isFinite(right.offsetY)).toBe(true)
+    expect(right.offsetY).toBeLessThan(0)
+    for (const alpha of [profile.castAlpha, profile.contactAlpha, profile.rimAlpha, profile.inkPopAlpha]) {
+      expect(alpha).toBeGreaterThan(0)
+      expect(alpha).toBeLessThanOrEqual(1)
+    }
+    const ground = computeFighterShadow(stage, 400, 38, 0, false, 0, 1.35)
+    const air = computeFighterShadow(stage, 400, 38, 110, false, 0, 1.35)
+    expect(Math.sign(ground.castX - 400)).toBe(-direction)
+    expect(ground.contactAlpha).toBeGreaterThan(ground.castAlpha)
+    expect(ground.wetReflectionAlpha).toBe(0)
+    expect(air.contactAlpha).toBe(0)
+    expect(air.castAlpha).toBeLessThan(ground.castAlpha)
+    expect(air.castRadiusX).toBeLessThan(ground.castRadiusX)
+  })
+
   it('produces crisp silhouette hit-flash, guard/parry rim sheen, and respects reduced-effects mode', () => {
     expect(computeCombatFlash(null, 0, false)).toBeNull()
 
