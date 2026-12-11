@@ -13,8 +13,8 @@ vi.mock('../src/render/motion-helpers', async (importOriginal) => {
 })
 
 function recordCanvas() {
-  type State = { globalAlpha: number; globalCompositeOperation: string; fillStyle: string }
-  const initial: State = { globalAlpha: .5, globalCompositeOperation: 'source-over', fillStyle: '#000' }
+  type State = { globalAlpha: number; globalCompositeOperation: string; fillStyle: string; strokeStyle: string; lineWidth: number }
+  const initial: State = { globalAlpha: .5, globalCompositeOperation: 'source-over', fillStyle: '#000', strokeStyle: '#000', lineWidth: 1 }
   const stack: State[] = []
   const draws: { coords: number[]; alpha: number }[] = []
   function record(coords: number[]) {
@@ -27,6 +27,8 @@ function recordCanvas() {
         globalAlpha: this.globalAlpha,
         globalCompositeOperation: this.globalCompositeOperation,
         fillStyle: this.fillStyle,
+        strokeStyle: this.strokeStyle,
+        lineWidth: this.lineWidth,
       })
     },
     restore() {
@@ -38,6 +40,10 @@ function recordCanvas() {
     fillRect(...coords: number[]) { record(coords) },
     beginPath() {},
     arc(x: number, y: number, radius: number) { record([x - radius, y - radius, radius * 2, radius * 2]) },
+    ellipse(x: number, y: number, rx: number, ry: number) { record([x - rx, y - ry, rx * 2, ry * 2]) },
+    moveTo() {},
+    quadraticCurveTo() {},
+    stroke() {},
     fill() {},
   }
   function assertRestored() {
@@ -51,6 +57,7 @@ const art = { naturalWidth: 1672, naturalHeight: 941 } as HTMLImageElement
 
 describe('revised arena motion', () => {
   it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
+    const frames = []
     for (const time of [0, 1.25, 32.9]) {
       const { ctx, draws, assertRestored } = recordCanvas()
       drawStageMotion(ctx, stage, art, time, true)
@@ -58,6 +65,7 @@ describe('revised arena motion', () => {
       assertRestored()
       drawStageForeground(ctx, stage, time, true)
       assertRestored()
+      frames.push(draws)
       for (const { coords, alpha } of draws) {
         expect(coords.every(Number.isFinite)).toBe(true)
         const [x, y, width, height] = coords.slice(-4)
@@ -79,5 +87,7 @@ describe('revised arena motion', () => {
         }
       }
     }
+    expect(frames[0]).not.toEqual(frames[1])
+    expect(frames[1]).not.toEqual(frames[2])
   })
 })

@@ -25,8 +25,8 @@ The five revised background plates were generated with ImageGen. Each uses two o
 
 | Revised arena | Original references | Scene and motion |
 |---|---|---|
-| First Light | Last Landing and Cloud Terraces | A dispatch station catches dawn light beside an inland road. Mist moves through the distant valley. |
-| Waves and Wood | Last Landing and Harvest’s Weight | An unfinished bangka rests on timber supports. Only the open water shimmers. |
-| Iron Aflame | Harvest’s Weight and River Lights | A working forge is lit by its furnace. Smoke rises from the chimney, and embers and climax light stay near the furnace mouth. |
-| Threads of Light | River Lights and Festival Rhythm | A shaded workshop opens onto a sunlit path. Loose cloth and dust move while the loom stays still. |
-| The Quiet Watch | Last Landing and River Lights | Amber lanterns warm the wall below a slate blue sky. The hills carry thin mist behind the watchhouse. |
+| First Light | Last Landing and Cloud Terraces | Dawn mist drifts through the valley, birds cross the road, and banana leaves sway above the dispatch station. |
+| Waves and Wood | Last Landing and Harvest’s Weight | Ripples catch the light and a distant sail flutters. The unfinished bangka rests on timber supports. |
+| Iron Aflame | Harvest’s Weight and River Lights | The fire rises and falls, casting light over the cobbles. Smoke drifts from the chimney and sparks rise from the furnace. |
+| Threads of Light | River Lights and Festival Rhythm | Hanging cloth moves below a swaying canopy, and dust catches the light along the path. |
+| The Quiet Watch | Last Landing and River Lights | Moths circle a lantern, its light flickers on the cobbles, and mist passes behind the watchhouse. |

@@ -661,82 +661,144 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   ctx.restore()
 }
 
-function drawCourier(ctx: CanvasRenderingContext2D, time: number) {
-  // The mist stays behind the station, following the valley below the far ridge.
-  ctx.globalAlpha *= .19
-  ctx.drawImage(mistDawn(), 53 + 26 * Math.sin(time * .16), 216, 334, 66)
+function drawCourier(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+  const alpha = ctx.globalAlpha
+  const gust = windGust(time)
+  const mist = mistDawn()
+  for (let i = 0; i < 2; i++) {
+    const drift = wrap(time * (.049 + i * .012) + i * .53, 1)
+    ctx.globalAlpha = alpha * .65 * Math.sin(drift * Math.PI)
+    ctx.drawImage(mist, 12 + drift * 184, 213 + i * 41, 295, 63)
+  }
+
+  ctx.globalAlpha = alpha * .87
+  drawCanopySway(ctx, art, [690, 65, 197, 73], time, 12 * gust, .35)
+
+  const flight = wrap(time * .082, 1)
+  ctx.globalAlpha = alpha * .88 * Math.min(1, flight * 8, (1 - flight) * 8)
+  ctx.strokeStyle = '#2a343a'
+  ctx.lineWidth = 1.35
+  for (let i = 0; i < 5; i++) {
+    const x = 86 + flight * 566 - i * 19
+    const y = 155 - Math.sin(flight * Math.PI) * 28 + i * 5
+    drawDistantBird(ctx, x, y, 4.8 - i * .32, 2.65 * Math.sin(time * 8.7 - i * 1.3))
+  }
 }
 
-const boatyardWater: Region = [562, 310, 152, 35]
+const boatyardWater: Region = [548, 309, 231, 34]
+const boatyardSail: Region = [718, 276, 56, 38]
 
 function drawBoatyard(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
-  // Undisturbed shoreline and supported hull frame this small patch of open water.
-  ctx.globalAlpha *= .48
-  drawWaveRegion(ctx, art, boatyardWater, time, 1.4, .48, .17, 1.05, true, true)
+  const alpha = ctx.globalAlpha
+  ctx.globalAlpha = alpha * .86
+  drawWaveRegion(ctx, art, boatyardWater, time, 5.2, .8, .19, 2.6, true, true)
+  // Only the sail on the water moves; the unfinished hull stays on its supports.
+  drawWaveRegion(ctx, art, boatyardSail, time, 6.6, 1.4, .11, 2.1, true, true)
+
+  const glint = mistLight()
+  for (let i = 0; i < 13; i++) {
+    const depth = i / 12
+    const phase = wrap(time * (.13 + .08 * depth) + i * .618, 1)
+    const span = 21 + depth * 37
+    ctx.globalAlpha = alpha * (.60 + depth * .24) * Math.sin(phase * Math.PI) ** 2
+    ctx.drawImage(glint, 550 + phase * (226 - span), 310 + depth * 37, span, 2.65 + depth * 1.6)
+  }
 }
 
-function drawStageGlow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, alpha: number) {
+function drawStageGlow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  alpha: number,
+  radiusY = radius,
+) {
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
   ctx.globalAlpha *= alpha
-  ctx.drawImage(warmLampGlow(), x - radius, y - radius, radius * 2, radius * 2)
+  ctx.drawImage(warmLampGlow(), x - radius, y - radiusY, radius * 2, radiusY * 2)
   ctx.restore()
 }
 
-function drawForge(ctx: CanvasRenderingContext2D, time: number, climax: boolean) {
+function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean) {
   const alpha = ctx.globalAlpha
   const smoke = cloudDark()
-  for (let i = 0; i < 3; i++) {
-    const rise = wrap(time * .19 + i / 3, 1)
-    ctx.globalAlpha = alpha * .24 * Math.sin(rise * Math.PI)
-    ctx.drawImage(smoke, 756 + rise * 112, 65 - rise * 56, 42 + rise * 45, 20 + rise * 15)
+  for (let i = 0; i < 5; i++) {
+    const rise = wrap(time * .30 + i / 5, 1)
+    const span = 25 + rise * 112
+    const x = 774 + rise * 139 - span / 2
+    const y = 62 - rise * 55 + rise * 5 * Math.sin(time * 1.5 + i)
+    ctx.globalAlpha = alpha * .78 * Math.sin(rise * Math.PI)
+    ctx.drawImage(smoke, x, y, span, 26 + rise * 22)
   }
   ctx.globalAlpha = alpha
-  const flicker = .13 + .045 * Math.sin(time * 8.7) + .022 * Math.sin(time * 13.1)
-  drawStageGlow(ctx, 746, 331, 47, flicker * (climax ? 1.34 : 1))
+  drawWaveRegion(ctx, art, [727, 299, 42, 52], time, 6, 5, .15, 9.1, false, true)
+
+  const flicker = .38 + .13 * Math.sin(time * 8.7) + .09 * Math.sin(time * 13.1)
+  drawStageGlow(ctx, 747, 337, 75, flicker * (climax ? 1.25 : 1))
+  drawStageGlow(ctx, 747, 426, 90, flicker * .74, 27.5)
 
   ctx.fillStyle = '#ffd497'
-  for (let i = 0; i < (climax ? 7 : 4); i++) {
-    const rise = wrap(time * (.62 + i * .04) + i * .37, 1)
-    const x = 739 + i * 2 + rise * 9 * Math.sin(time * 1.1 + i)
-    ctx.globalAlpha = alpha * .65 * Math.sin(rise * Math.PI)
+  for (let i = 0; i < (climax ? 13 : 9); i++) {
+    const rise = wrap(time * (.66 + i * .037) + i * .37, 1)
+    const x = 738 + i * 2.2 + rise * (14 + 16 * Math.sin(time * 1.1 + i))
+    const radius = (1.2 + (i % 3) * .32) * (1 - rise * .6)
+    ctx.globalAlpha = alpha * .92 * Math.sin(rise * Math.PI) ** .7
     ctx.beginPath()
-    ctx.arc(x, 350 - rise * 42, .65 + (i % 2) * .25, 0, TAU)
+    ctx.ellipse(x, 347 - rise * (57 + (i % 3) * 18), radius, radius * 1.85, .28, 0, TAU)
     ctx.fill()
   }
 }
 
-const weaveryClothEnds: Region = [850, 227, 142, 76]
+const weaveryClothEnds: Region = [843, 157, 146, 154]
 
 function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
   const alpha = ctx.globalAlpha
-  // Only the loose hanging ends move. The loom and tensioned warp stay still.
-  ctx.globalAlpha = alpha * .55
-  drawWaveRegion(ctx, art, weaveryClothEnds, time, 1.35 * windGust(time), .35, .07, 1.25)
+  const gust = windGust(time)
+  ctx.globalAlpha = alpha * .85
+  drawCanopySway(ctx, art, [722, 13, 198, 71], time, 10 * gust, 1.1, 'top')
+  // Pin the top of the hanging fabric to the beam.
+  drawWaveRegion(ctx, art, weaveryClothEnds, time, 6.8 + 8.2 * gust, 2.8, .029, 2.3)
 
-  ctx.fillStyle = '#f1dcae'
-  for (let i = 0; i < 5; i++) {
-    const drift = wrap(time * (.08 + i * .008) + i * .29, 1)
-    const x = 642 + i * 25 + drift * 28
-    const y = 285 + i * 11 + Math.sin(time + i) * 6
-    ctx.globalAlpha = alpha * .38 * Math.sin(drift * Math.PI)
+  ctx.fillStyle = '#ffe9bc'
+  for (let i = 0; i < 10; i++) {
+    const drift = wrap(time * (.14 + i * .012) + i * .31, 1)
+    const x = 622 + i * 13 + drift * 65
+    const y = 256 + i * 14 - drift * 51 + Math.sin(time * 1.1 + i) * 7
+    ctx.globalAlpha = alpha * .74 * Math.sin(drift * Math.PI)
     ctx.beginPath()
-    ctx.arc(x, y, .72 + i * .08, 0, TAU)
+    ctx.arc(x, y, 1.1 + (i % 4) * .29, 0, TAU)
     ctx.fill()
   }
 }
 
-function drawWatchtower(ctx: CanvasRenderingContext2D, time: number) {
+function drawWatchtower(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
   const alpha = ctx.globalAlpha
-  ctx.globalAlpha = alpha * .24
-  ctx.drawImage(cloudDark(), 572 + 33 * Math.sin(time * .14), 57, 314, 74)
-  ctx.globalAlpha = alpha * .13
-  ctx.drawImage(mistLight(), 476 + 23 * Math.sin(time * .2), 225, 282, 56)
+  const phase = wrap(time * .065, 1)
+  ctx.globalAlpha = alpha * .65 * Math.sin(phase * Math.PI)
+  ctx.drawImage(cloudDark(), 462 + phase * 201, 28, 332, 131)
+  ctx.globalAlpha = alpha * .54
+  ctx.drawImage(mistLight(), 499 + Math.sin(time * .58) * 70, 203, 304, 65)
+  drawCanopySway(ctx, art, [518, 216, 64, 61], time, 9 * windGust(time), .6)
   ctx.globalAlpha = alpha
 
-  // The wall lanterns are fixed to their brackets; only the light intensity changes.
-  drawStageGlow(ctx, 382, 305, 32, .12 + .032 * Math.sin(time * 6.1) + .018 * Math.sin(time * 10.7))
-  drawStageGlow(ctx, 846, 294, 22, .10 + .027 * Math.sin(time * 5.7 + 1.9))
+  const near = .33 + Math.sin(time * 6.1) * .10 + Math.sin(time * 10.7) * .08
+  const far = .29 + Math.sin(time * 5.7 + 1.9) * .10 + Math.sin(time * 8.3) * .06
+  drawStageGlow(ctx, 382, 305, 57, near)
+  drawStageGlow(ctx, 846, 294, 38, far)
+  drawStageGlow(ctx, 364, 454, 37.5, near * .85, 39)
+  drawStageGlow(ctx, 871, 458, 34.5, far * .83, 32.5)
+
+  ctx.fillStyle = '#ffe2ad'
+  for (let i = 0; i < 6; i++) {
+    const angle = time * (1.7 + i * .21) + i * 2.4
+    const x = 383 + Math.cos(angle) * (17 + i * 6) + Math.sin(angle * 2.7) * 5
+    const y = 302 + Math.sin(angle * 1.2) * (11 + i * 4)
+    ctx.globalAlpha = alpha * (.49 + Math.sin(angle * 4.1) * .29)
+    ctx.beginPath()
+    ctx.ellipse(x, y, 1.6, .95, angle, 0, TAU)
+    ctx.fill()
+  }
 }
 
 const rngClimax = makeRng(2026)
@@ -846,11 +908,11 @@ export function drawStageMotion(
     case 'terraces': drawTerraces(ctx, art, time); break
     case 'mill': drawMill(ctx, art, time); break
     case 'plaza': drawPlaza(ctx, art, time); break
-    case 'courier': drawCourier(ctx, time); break
+    case 'courier': drawCourier(ctx, art, time); break
     case 'boatyard': drawBoatyard(ctx, art, time); break
-    case 'forge': drawForge(ctx, time, climax); break
+    case 'forge': drawForge(ctx, art, time, climax); break
     case 'weavery': drawWeavery(ctx, art, time); break
-    case 'watchtower': drawWatchtower(ctx, time); break
+    case 'watchtower': drawWatchtower(ctx, art, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
