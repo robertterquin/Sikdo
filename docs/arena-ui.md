@@ -21,4 +21,12 @@ Run `npm run dev` and open the game. Quick Match, Local Versus, Practice, and On
 | Aris | The Quiet Watch |
 | Tala | Cloud Terraces |
 
-The five new background plates were generated with ImageGen using Sikdo’s fiesta square as a reference for komiks linework, a 16:9 camera, and an open, level fighting lane. The scene briefs were a dispatch station at dawn, a coastal bangka boatyard, a charcoal forge, a sheltered hablon weaving yard, and a moonlit watchhouse.
+The five revised background plates were generated with ImageGen. Each uses two original Sikdo arenas as references for material, light, and depth. The earlier plate supplied the scene identity. The exported plates are opaque 1672 × 941 WebP images with a clear fighting lane.
+
+| Revised arena | Original references | Scene and motion |
+|---|---|---|
+| First Light | Last Landing and Cloud Terraces | A dispatch station catches dawn light beside an inland road. Mist moves through the distant valley. |
+| Waves and Wood | Last Landing and Harvest’s Weight | An unfinished bangka rests on timber supports. Only the open water shimmers. |
+| Iron Aflame | Harvest’s Weight and River Lights | A working forge is lit by its furnace. Smoke rises from the chimney, and embers and climax light stay near the furnace mouth. |
+| Threads of Light | River Lights and Festival Rhythm | A shaded workshop opens onto a sunlit path. Loose cloth and dust move while the loom stays still. |
+| The Quiet Watch | Last Landing and River Lights | Amber lanterns warm the wall below a slate blue sky. The hills carry thin mist behind the watchhouse. |
