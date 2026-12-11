@@ -675,6 +675,37 @@ function drawBoatyard(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
   drawWaveRegion(ctx, art, boatyardWater, time, 1.4, .48, .17, 1.05, true, true)
 }
 
+function drawStageGlow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, alpha: number) {
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  ctx.globalAlpha *= alpha
+  ctx.drawImage(warmLampGlow(), x - radius, y - radius, radius * 2, radius * 2)
+  ctx.restore()
+}
+
+function drawForge(ctx: CanvasRenderingContext2D, time: number, climax: boolean) {
+  const alpha = ctx.globalAlpha
+  const smoke = cloudDark()
+  for (let i = 0; i < 3; i++) {
+    const rise = wrap(time * .19 + i / 3, 1)
+    ctx.globalAlpha = alpha * .24 * Math.sin(rise * Math.PI)
+    ctx.drawImage(smoke, 756 + rise * 112, 65 - rise * 56, 42 + rise * 45, 20 + rise * 15)
+  }
+  ctx.globalAlpha = alpha
+  const flicker = .13 + .045 * Math.sin(time * 8.7) + .022 * Math.sin(time * 13.1)
+  drawStageGlow(ctx, 746, 331, 47, flicker * (climax ? 1.34 : 1))
+
+  ctx.fillStyle = '#ffd497'
+  for (let i = 0; i < (climax ? 7 : 4); i++) {
+    const rise = wrap(time * (.62 + i * .04) + i * .37, 1)
+    const x = 739 + i * 2 + rise * 9 * Math.sin(time * 1.1 + i)
+    ctx.globalAlpha = alpha * .65 * Math.sin(rise * Math.PI)
+    ctx.beginPath()
+    ctx.arc(x, 350 - rise * 42, .65 + (i % 2) * .25, 0, TAU)
+    ctx.fill()
+  }
+}
+
 const rngClimax = makeRng(2026)
 const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
   x0: rngClimax() * width,
@@ -734,7 +765,7 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
       ctx.fill()
       ctx.restore()
     }
-  } else if (stage === 'mill' || stage === 'forge') {
+  } else if (stage === 'mill') {
     // Roaring furnace crimson horizon glow & dense rising cinders
     const pulse = .09 + .04 * Math.sin(time * 3.8)
     ctx.fillStyle = `rgba(214, 78, 36, ${pulse})`
@@ -784,6 +815,7 @@ export function drawStageMotion(
     case 'plaza': drawPlaza(ctx, art, time); break
     case 'courier': drawCourier(ctx, time); break
     case 'boatyard': drawBoatyard(ctx, art, time); break
+    case 'forge': drawForge(ctx, time, climax); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
@@ -871,7 +903,7 @@ export function drawStageForeground(
       ctx.ellipse(px, py, m.size * 1.4, m.size * .5, -.3, 0, TAU)
       ctx.fill()
     }
-  } else if (stage === 'mill' || stage === 'forge') {
+  } else if (stage === 'mill') {
     const count = climax ? 10 : 7
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]

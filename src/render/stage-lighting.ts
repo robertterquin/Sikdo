@@ -120,10 +120,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     hazeTint: 'rgba(176, 201, 204, 0.06)', rimColor: '#e9e7d5', rimAlpha: .31, inkPopAlpha: .44,
   },
   forge: {
-    lightDirX: -.68, rimOffsetY: -1.2, shadowRgb: [42, 27, 23],
-    castAlpha: .44, contactAlpha: .64, ambientTint: 'rgba(125, 73, 51, 0.23)',
-    ambientMode: 'multiply', groundShade: 'rgba(43, 28, 22, 0.33)',
-    hazeTint: 'rgba(237, 141, 93, 0.07)', rimColor: '#ffbe78', rimAlpha: .46, inkPopAlpha: .52,
+    lightDirX: .55, rimOffsetY: -1.1, shadowRgb: [39, 31, 29],
+    castAlpha: .42, contactAlpha: .64, ambientTint: 'rgba(103, 115, 131, 0.18)',
+    ambientMode: 'multiply', groundShade: 'rgba(43, 34, 30, 0.30)',
+    hazeTint: 'rgba(204, 163, 135, 0.05)', rimColor: '#ffd39e', rimAlpha: .38, inkPopAlpha: .50,
   },
   weavery: {
     lightDirX: .25, rimOffsetY: -2.0, shadowRgb: [36, 40, 31],
