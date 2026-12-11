@@ -108,10 +108,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     inkPopAlpha: .46,
   },
   courier: {
-    lightDirX: -.45, rimOffsetY: -1.6, shadowRgb: [47, 36, 39],
-    castAlpha: .38, contactAlpha: .58, ambientTint: 'rgba(229, 175, 142, 0.16)',
-    ambientMode: 'soft-light', groundShade: 'rgba(43, 33, 37, 0.29)',
-    hazeTint: 'rgba(235, 186, 167, 0.08)', rimColor: '#ffdfbb', rimAlpha: .39, inkPopAlpha: .46,
+    lightDirX: -.64, rimOffsetY: -1.3, shadowRgb: [40, 39, 42],
+    castAlpha: .38, contactAlpha: .61, ambientTint: 'rgba(184, 198, 218, 0.15)',
+    ambientMode: 'soft-light', groundShade: 'rgba(43, 39, 42, 0.29)',
+    hazeTint: 'rgba(176, 190, 208, 0.07)', rimColor: '#ffdab2', rimAlpha: .36, inkPopAlpha: .46,
   },
   boatyard: {
     lightDirX: .40, rimOffsetY: -1.6, shadowRgb: [36, 41, 34],

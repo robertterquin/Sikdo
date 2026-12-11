@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from 'vitest'
+import { drawStageForeground, drawStageMotion } from '../src/render/stage-motion'
+import { camera } from '../src/render/resolution'
+
+vi.hoisted(() => {
+  vi.stubGlobal('Path2D', class { ellipse() {} })
+})
+vi.mock('../src/render/motion-helpers', async (importOriginal) => {
+  const helpers = await importOriginal<typeof import('../src/render/motion-helpers')>()
+  // The sprites are cached Canvas elements in the browser. Record their draws here.
+  const sprite = () => ({} as HTMLCanvasElement)
+  return { ...helpers, mistDawn: sprite, mistLight: sprite, cloudDark: sprite, warmLampGlow: sprite }
+})
+
+function recordCanvas() {
+  type State = { globalAlpha: number; globalCompositeOperation: string; fillStyle: string }
+  const initial: State = { globalAlpha: .5, globalCompositeOperation: 'source-over', fillStyle: '#000' }
+  const stack: State[] = []
+  const draws: { coords: number[]; alpha: number }[] = []
+  function record(coords: number[]) {
+    draws.push({ coords, alpha: recorder.globalAlpha })
+  }
+  const recorder = {
+    ...initial,
+    save() {
+      stack.push({
+        globalAlpha: this.globalAlpha,
+        globalCompositeOperation: this.globalCompositeOperation,
+        fillStyle: this.fillStyle,
+      })
+    },
+    restore() {
+      const previous = stack.pop()
+      expect(previous).toBeDefined()
+      Object.assign(this, previous)
+    },
+    drawImage(_image: unknown, ...coords: number[]) { record(coords) },
+    fillRect(...coords: number[]) { record(coords) },
+    beginPath() {},
+    arc(x: number, y: number, radius: number) { record([x - radius, y - radius, radius * 2, radius * 2]) },
+    fill() {},
+  }
+  function assertRestored() {
+    expect(stack).toHaveLength(0)
+    expect(recorder).toMatchObject(initial)
+  }
+  return { ctx: recorder as unknown as CanvasRenderingContext2D, draws, assertRestored }
+}
+
+const art = { naturalWidth: 1672, naturalHeight: 941 } as HTMLImageElement
+
+describe('revised arena motion', () => {
+  it.each(['courier'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
+    for (const time of [0, 1.25, 32.9]) {
+      const { ctx, draws, assertRestored } = recordCanvas()
+      drawStageMotion(ctx, stage, art, time, true)
+      expect(draws.length).toBeGreaterThan(0)
+      assertRestored()
+      drawStageForeground(ctx, stage, time, true)
+      assertRestored()
+      for (const { coords, alpha } of draws) {
+        expect(coords.every(Number.isFinite)).toBe(true)
+        const [x, y, width, height] = coords.slice(-4)
+        expect(width).toBeGreaterThan(0)
+        expect(height).toBeGreaterThan(0)
+        expect(x).toBeGreaterThanOrEqual(0)
+        expect(y).toBeGreaterThanOrEqual(0)
+        expect(x + width).toBeLessThanOrEqual(camera.width)
+        expect(y + height).toBeLessThanOrEqual(camera.height)
+        expect(width * height).toBeLessThan(camera.width * camera.height * .5)
+        expect(alpha).toBeGreaterThanOrEqual(0)
+        expect(alpha).toBeLessThanOrEqual(.5)
+        if (coords.length === 8) {
+          const [sx, sy, sw, sh] = coords
+          expect(sx).toBeGreaterThanOrEqual(0)
+          expect(sy).toBeGreaterThanOrEqual(0)
+          expect(sx + sw).toBeLessThanOrEqual(art.naturalWidth)
+          expect(sy + sh).toBeLessThanOrEqual(art.naturalHeight)
+        }
+      }
+    }
+  })
+})

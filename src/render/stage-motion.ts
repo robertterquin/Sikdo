@@ -661,6 +661,12 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   ctx.restore()
 }
 
+function drawCourier(ctx: CanvasRenderingContext2D, time: number) {
+  // The mist stays behind the station, following the valley below the far ridge.
+  ctx.globalAlpha *= .19
+  ctx.drawImage(mistDawn(), 53 + 26 * Math.sin(time * .16), 216, 334, 66)
+}
+
 const rngClimax = makeRng(2026)
 const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
   x0: rngClimax() * width,
@@ -768,6 +774,7 @@ export function drawStageMotion(
     case 'terraces': drawTerraces(ctx, art, time); break
     case 'mill': drawMill(ctx, art, time); break
     case 'plaza': drawPlaza(ctx, art, time); break
+    case 'courier': drawCourier(ctx, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
@@ -837,7 +844,7 @@ export function drawStageForeground(
         ctx.fill()
       }
     }
-  } else if (stage === 'terraces' || stage === 'courier' || stage === 'watchtower') {
+  } else if (stage === 'terraces' || stage === 'watchtower') {
     const highland = stage === 'terraces'
     const mist = stage === 'watchtower' ? mistLight() : mistDawn()
     for (let i = 0; i < 2; i++) {
