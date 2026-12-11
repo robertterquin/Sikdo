@@ -28,6 +28,18 @@ it('frames nearby fighters closely and keeps the floor in view', () => {
   expect((camera.height - view.top) * view.zoom).toBeCloseTo(camera.height)
 })
 
+it('makes room above an airborne fighter while keeping the artwork in frame', () => {
+  const ground = duelCamera(330, 670)
+  const air = duelCamera(330, 670, 86)
+  expect(air.zoom).toBe(ground.zoom)
+  expect((86 - air.top) * air.zoom).toBeCloseTo(52)
+  expect(air.top).toBeLessThan(ground.top)
+  const highJump = duelCamera(330, 670, 20, 490)
+  expect(highJump.top).toBe(0)
+  expect(highJump.zoom).toBeLessThan(ground.zoom)
+  expect((490 - highJump.top) * highJump.zoom).toBeLessThanOrEqual(camera.height - 18)
+})
+
 it('keeps the close view inside the artwork at either edge', () => {
   expect(duelCamera(90, 190).left).toBe(0)
   const right = duelCamera(810, 910)

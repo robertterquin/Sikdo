@@ -6,16 +6,24 @@ export const MAX_RENDER_SCALE = 5.25
 /** True QHD (2560x1440) real-time render ceiling — exceeds native stage & 2x sprite density without 4K/5K fill-rate bloat. */
 export const REALTIME_MAX_SCALE = 2.56
 
-export function duelCamera(playerX: number, opponentX: number) {
+export function duelCamera(
+  playerX: number, opponentX: number,
+  highestPoint = camera.height, floor = camera.height - arena.height + arena.floor,
+) {
   // Leave room for wide stances and weapons as the fighters spread apart.
   const requiredWidth = Math.abs(playerX - opponentX) + 240
-  const zoom = Math.max(1, Math.min(1.26, camera.width / requiredWidth))
+  const hudMargin = 52
+  const footMargin = 18
+  const verticalFit = (camera.height - hudMargin - footMargin) / Math.max(1, floor - highestPoint)
+  const zoom = Math.max(1, Math.min(1.26, camera.width / requiredWidth, verticalFit))
   const visibleWidth = camera.width / zoom
   const center = (playerX + opponentX) / 2
   const left = Math.max(0, Math.min(center - visibleWidth / 2, camera.width - visibleWidth))
 
-  // Anchor the bottom edge so the closer view uses less of the sky.
-  return { zoom, left, top: camera.height - camera.height / zoom }
+  // Keep the grounded framing until a jumping fighter needs the space below the HUD.
+  const groundedTop = camera.height - camera.height / zoom
+  const top = Math.max(0, Math.min(groundedTop, highestPoint - hudMargin / zoom))
+  return { zoom, left, top }
 }
 
 export function backingSize(cssWidth: number, cssHeight: number, deviceScale: number) {

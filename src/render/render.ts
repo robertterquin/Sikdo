@@ -30,7 +30,19 @@ import type { StageId } from '../game/stages'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
-const duelFighterScale = 1.35
+// Compare a grounded stance to the nearest human-scale prop on each painted floor.
+const duelFigureScale: Record<StageId, number> = {
+  harbor: 1.50,     // Quayside warehouse door
+  market: 1.35,
+  terraces: 1.35,
+  mill: 1.35,
+  plaza: 1.35,
+  courier: 1.51,    // Dispatch station bench
+  boatyard: 1.56,   // Slipway trestles
+  forge: 1.53,      // Anvil and tool bench
+  weavery: 1.85,    // Loom work surface and stool
+  watchtower: 1.53, // Watchhouse door
+}
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined
 let lastRenderTime = 0
@@ -501,12 +513,12 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
   ctx.restore()
 }
 
-function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boolean) {
+function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boolean, figureScale: number) {
   const contact = fighter.feedback
   const frontOffset = fighter.facing * (fighters[fighter.name].width / 2 + 12)
   const front = fighter.x + frontOffset
-  const guardFront = fighter.x + frontOffset * duelFighterScale
-  const y = arena.floor - fighter.lift - (fighter.crouching ? 49 : 79) * duelFighterScale
+  const guardFront = fighter.x + frontOffset * figureScale
+  const y = arena.floor - fighter.lift - (fighter.crouching ? 49 : 79) * figureScale
   if (fighter.guarding || fighter.parry > 0) {
     const direction = fighter.facing
     ctx.save()
@@ -539,7 +551,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
       for (const side of [-1, 1] as const) {
-        const bx = fighter.x + side * (fighters[fighter.name].width * .68 * duelFighterScale)
+        const bx = fighter.x + side * (fighters[fighter.name].width * .68 * figureScale)
         ctx.beginPath()
         ctx.moveTo(bx - side * 8, y - 34)
         ctx.lineTo(bx + side * 6, y - 16)
@@ -622,7 +634,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
     if (phase === 'active' && move.skillVfx && move.signaturePose !== 'net-cast') {
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
-      const origin = signatureEffectPosition(fighter, duelFighterScale)
+      const origin = signatureEffectPosition(fighter, figureScale)
       const effectY = move.skillVfx === 'lantern' ? y - 20 : y
       drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, origin?.x ?? tipX, origin?.y ?? effectY, progress)
     }
@@ -682,7 +694,12 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
   ctx.save()
   if (roster && !options.reduced) {
-    const { zoom: baseZoom, left, top } = duelCamera(roster[0].fighter.x, roster[1].fighter.x)
+    const floor = cameraOffset + arena.floor + (stageLightingProfiles[options.stage].floorOffset ?? 0)
+    // Include raised hands and weapons above the standing pose.
+    const highestPoint = Math.min(...roster.map(({ fighter }) =>
+      floor - fighter.lift - (fighters[fighter.name].height + 18) * duelFigureScale[options.stage],
+    ))
+    const { zoom: baseZoom, left, top } = duelCamera(roster[0].fighter.x, roster[1].fighter.x, highestPoint, floor)
     const koEase = options.koProgress ? 1 - (1 - Math.min(1, options.koProgress)) ** 3 : 0
     const zoom = baseZoom * (1 + Math.max(koEase * .065, emphasis?.zoomBoost ?? 0))
     const cx = left + camera.width / (2 * baseZoom)
@@ -965,6 +982,7 @@ function drawCombatants(
   timeSeconds: number,
   dtSeconds: number,
 ) {
+  const figureScale = duelFigureScale[options.stage]
   const mirrorMatch = round.player.name === round.opponent.name
   const { wallInset } = activeTwist(round)
   for (const edge of [arena.left + wallInset, arena.right - wallInset]) {
@@ -977,7 +995,7 @@ function drawCombatants(
     if (echo && x !== null) {
       drawAlingawngawAnchor(
         ctx, fighter.x, fighter.lift, x, echoLift(fighter),
-        fighters[fighter.name].width, duelFighterScale, timeSeconds,
+        fighters[fighter.name].width, figureScale, timeSeconds,
         true, echo.age < 0, options.reduced,
       )
       ctx.save()
@@ -985,12 +1003,12 @@ function drawCombatants(
       drawCharacter(ctx, {
         ...fighter, x, lift: echoLift(fighter), facing: echo.facing, attack: echo, guarding: false,
         crouching: false, walking: false, dash: null, landing: 0, parry: 0, feedback: null,
-      }, true, duelFighterScale, options.motion?.progress ?? 1, options.reduced, timeSeconds, 0, 1.3)
+      }, true, figureScale, options.motion?.progress ?? 1, options.reduced, timeSeconds, 0, 1.3)
       ctx.restore()
     } else if (fighter.charge && fighter.latestStrike) {
       drawAlingawngawAnchor(
         ctx, fighter.x, fighter.lift, fighter.latestStrike.x, fighter.latestStrike.airborne?.lift ?? 0,
-        fighters[fighter.name].width, duelFighterScale, timeSeconds,
+        fighters[fighter.name].width, figureScale, timeSeconds,
         false, false, options.reduced,
       )
     }
@@ -1003,18 +1021,18 @@ function drawCombatants(
     const phaseOffset = isPlayer ? 0 : 2.15
     const alternatePalette = mirrorMatch && !isPlayer
     // Soft feathered stance shadow + twin-foot sandal contact occlusion + wet-stone bounce.
-    drawGroundedShadow(ctx, fighter, options.stage, duelFighterScale)
+    drawGroundedShadow(ctx, fighter, options.stage, figureScale)
 
     drawCharacter(
-      ctx, fighter, false, duelFighterScale,
+      ctx, fighter, false, figureScale,
       options.motion?.progress ?? 1, options.reduced, timeSeconds, round.hitstop, phaseOffset,
       slot, dtSeconds, options.stage, alternatePalette,
     )
   }
   // Render weapon slashes and painted skill/impact VFX cleanly above both combatants
   for (const { fighter } of roster) {
-    drawStrikeArc(ctx, fighter, duelFighterScale, options.motion?.progress ?? 1, options.reduced)
-    effects(ctx, fighter, options.reduced)
+    drawStrikeArc(ctx, fighter, figureScale, options.motion?.progress ?? 1, options.reduced)
+    effects(ctx, fighter, options.reduced, figureScale)
   }
   for (const { fighter } of roster) {
     if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.stage, options.reduced)
@@ -1022,7 +1040,7 @@ function drawCombatants(
   if (round.clash) {
     const { x, y, ticks } = round.clash
     const progress = 1 - ticks / 14
-    drawKomiksClashBurst(ctx, x, y, progress, duelFighterScale, options.reduced)
+    drawKomiksClashBurst(ctx, x, y, progress, figureScale, options.reduced)
   }
   if (round.wallBounce) {
     const { x, y, side, ticks } = round.wallBounce
