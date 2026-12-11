@@ -205,6 +205,80 @@ export function drawCanopySway(
   }
 }
 
+const materialPatches = new WeakMap<Region, { patch: HTMLCanvasElement; mask: HTMLCanvasElement }>()
+
+/** Deform a small patch of the painting with joined bands. The edge mask blends it into the original plate. */
+export function drawMaterialSway(
+  ctx: CanvasRenderingContext2D,
+  art: HTMLImageElement,
+  region: Region,
+  time: number,
+  amplitude: number,
+  speed: number,
+  phase: number,
+  anchor: 'top' | 'bottom' | 'both',
+) {
+  const [x, y, width, height] = region
+  let layer = materialPatches.get(region)
+  if (!layer) {
+    const patch = document.createElement('canvas')
+    const mask = document.createElement('canvas')
+    patch.width = mask.width = Math.ceil(width * 1.7)
+    patch.height = mask.height = Math.ceil(height * 1.7)
+    const maskCtx = mask.getContext('2d')!
+    const horizontal = maskCtx.createLinearGradient(0, 0, mask.width, 0)
+    const vertical = maskCtx.createLinearGradient(0, 0, 0, mask.height)
+    for (const ramp of [horizontal, vertical]) {
+      ramp.addColorStop(0, 'transparent')
+      ramp.addColorStop(.18, 'black')
+      ramp.addColorStop(.82, 'black')
+      ramp.addColorStop(1, 'transparent')
+      maskCtx.fillStyle = ramp
+      maskCtx.fillRect(0, 0, mask.width, mask.height)
+      maskCtx.globalCompositeOperation = 'destination-in'
+    }
+    layer = { patch, mask }
+    materialPatches.set(region, layer)
+  }
+
+  const { patch, mask } = layer
+  const patchCtx = patch.getContext('2d')!
+  const scaleX = patch.width / width
+  const scaleY = patch.height / height
+  const sourceX = art.naturalWidth / camera.width
+  const sourceY = art.naturalHeight / camera.height
+  const padding = Math.ceil(Math.abs(amplitude)) + 2
+  const left = Math.min(x, padding)
+  const right = Math.min(camera.width - x - width, padding)
+  const span = width + left + right
+  const bands = Math.ceil(height / 12)
+  const displacement = (progress: number) => {
+    const flex = anchor === 'top' ? progress : anchor === 'bottom' ? 1 - progress : Math.sin(Math.PI * progress)
+    const bend = time * speed + phase - progress * 1.8
+    return amplitude * flex ** 1.25 * (.76 * Math.sin(bend) + .24 * Math.sin(bend * 1.63 + .7))
+  }
+
+  patchCtx.clearRect(0, 0, patch.width, patch.height)
+  let startShift = displacement(0)
+  for (let band = 0; band < bands; band++) {
+    const start = band * height / bands
+    const end = (band + 1) * height / bands
+    const endShift = displacement((band + 1) / bands)
+    const shear = (endShift - startShift) / (end - start)
+    // The same offset meets on both sides of each seam. A subpixel overlap covers raster gaps.
+    const bandHeight = Math.min(end + .65, height) - start
+    patchCtx.setTransform(scaleX, 0, shear * scaleX, scaleY, (startShift - shear * start) * scaleX, 0)
+    patchCtx.drawImage(art, (x - left) * sourceX, (y + start) * sourceY, span * sourceX, bandHeight * sourceY,
+      -left, start, span, bandHeight)
+    startShift = endShift
+  }
+  patchCtx.resetTransform()
+  patchCtx.globalCompositeOperation = 'destination-in'
+  patchCtx.drawImage(mask, 0, 0)
+  patchCtx.globalCompositeOperation = 'source-over'
+  ctx.drawImage(patch, x, y, width, height)
+}
+
 export function drawDistantBird(ctx: CanvasRenderingContext2D, x: number, y: number, span: number, flap: number) {
   ctx.beginPath()
   ctx.moveTo(x - span, y - flap)

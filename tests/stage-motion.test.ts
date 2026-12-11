@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { drawStageForeground, drawStageMotion } from '../src/render/stage-motion'
+import { drawMaterialSway, type Region } from '../src/render/motion-helpers'
 import { camera } from '../src/render/resolution'
 
 vi.hoisted(() => {
@@ -55,8 +56,36 @@ function recordCanvas() {
 
 const art = { naturalWidth: 1672, naturalHeight: 941 } as HTMLImageElement
 
+function recordMaterialLayers() {
+  const layers: number[][][] = []
+  vi.stubGlobal('document', {
+    createElement: () => {
+      const transform: number[] = []
+      const bands: number[][] = []
+      layers.push(bands)
+      const ctx = {
+        createLinearGradient: () => ({ addColorStop() {} }),
+        fillRect() {},
+        clearRect() {},
+        drawImage() {
+          if (transform.length) bands.push([...transform])
+        },
+        setTransform(...values: number[]) { transform.splice(0, transform.length, ...values) },
+        resetTransform() { transform.length = 0 },
+      }
+      return { getContext: () => ctx }
+    },
+  })
+  return layers
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 describe('revised arena motion', () => {
   it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
+    recordMaterialLayers()
     const frames = []
     for (const time of [0, 1.25, 32.9]) {
       const { ctx, draws, assertRestored } = recordCanvas()
@@ -89,5 +118,28 @@ describe('revised arena motion', () => {
     }
     expect(frames[0]).not.toEqual(frames[1])
     expect(frames[1]).not.toEqual(frames[2])
+  })
+
+  it('reuses its feathered layer and keeps the moving bands joined at fractional offsets', () => {
+    const layers = recordMaterialLayers()
+    const { ctx, draws, assertRestored } = recordCanvas()
+    const region: Region = [218, 306, 70, 34]
+    drawMaterialSway(ctx, art, region, 0.6, 6, 1.4, .2, 'top')
+    drawMaterialSway(ctx, art, region, 1.1, 6, 1.4, .2, 'top')
+    expect(layers).toHaveLength(2)
+    expect(draws).toEqual([{ coords: [...region], alpha: .5 }, { coords: [...region], alpha: .5 }])
+    const [bands] = layers
+    expect(bands).toHaveLength(6)
+    for (const start of [0, 3]) {
+      expect(bands[start][4]).toBe(0)
+      for (const joint of [1, 2]) {
+        const row = joint * region[3] / 3
+        const before = bands[start + joint - 1]
+        const after = bands[start + joint]
+        expect(before[2] * row + before[4]).toBeCloseTo(after[2] * row + after[4], 9)
+      }
+    }
+    expect(bands[1]).not.toEqual(bands[4])
+    assertRestored()
   })
 })
