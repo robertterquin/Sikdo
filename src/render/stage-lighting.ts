@@ -114,10 +114,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     hazeTint: 'rgba(176, 190, 208, 0.07)', rimColor: '#ffdab2', rimAlpha: .36, inkPopAlpha: .46,
   },
   boatyard: {
-    lightDirX: .40, rimOffsetY: -1.6, shadowRgb: [36, 41, 34],
-    castAlpha: .37, contactAlpha: .60, ambientTint: 'rgba(176, 209, 194, 0.16)',
-    ambientMode: 'soft-light', groundShade: 'rgba(49, 43, 29, 0.28)',
-    hazeTint: 'rgba(169, 218, 212, 0.08)', rimColor: '#f9e9bf', rimAlpha: .36, inkPopAlpha: .44,
+    lightDirX: .32, rimOffsetY: -1.9, shadowRgb: [49, 40, 33],
+    castAlpha: .33, contactAlpha: .59, ambientTint: 'rgba(196, 209, 211, 0.14)',
+    ambientMode: 'soft-light', groundShade: 'rgba(56, 43, 30, 0.28)',
+    hazeTint: 'rgba(176, 201, 204, 0.06)', rimColor: '#e9e7d5', rimAlpha: .31, inkPopAlpha: .44,
   },
   forge: {
     lightDirX: -.68, rimOffsetY: -1.2, shadowRgb: [42, 27, 23],

@@ -667,6 +667,14 @@ function drawCourier(ctx: CanvasRenderingContext2D, time: number) {
   ctx.drawImage(mistDawn(), 53 + 26 * Math.sin(time * .16), 216, 334, 66)
 }
 
+const boatyardWater: Region = [562, 310, 152, 35]
+
+function drawBoatyard(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+  // Undisturbed shoreline and supported hull frame this small patch of open water.
+  ctx.globalAlpha *= .48
+  drawWaveRegion(ctx, art, boatyardWater, time, 1.4, .48, .17, 1.05, true, true)
+}
+
 const rngClimax = makeRng(2026)
 const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
   x0: rngClimax() * width,
@@ -775,6 +783,7 @@ export function drawStageMotion(
     case 'mill': drawMill(ctx, art, time); break
     case 'plaza': drawPlaza(ctx, art, time); break
     case 'courier': drawCourier(ctx, time); break
+    case 'boatyard': drawBoatyard(ctx, art, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()

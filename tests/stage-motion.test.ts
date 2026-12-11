@@ -50,7 +50,7 @@ function recordCanvas() {
 const art = { naturalWidth: 1672, naturalHeight: 941 } as HTMLImageElement
 
 describe('revised arena motion', () => {
-  it.each(['courier'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
+  it.each(['courier', 'boatyard'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
     for (const time of [0, 1.25, 32.9]) {
       const { ctx, draws, assertRestored } = recordCanvas()
       drawStageMotion(ctx, stage, art, time, true)

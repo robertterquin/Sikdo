@@ -48,7 +48,7 @@ describe('stage lighting & grounded fighter shadows', () => {
     expect(Math.abs(marketRight.offsetX)).toBeGreaterThanOrEqual(.9)
   })
 
-  it.each([['courier', -1]] as const)('keeps %s rim, shadow, and contact consistent with the painted light', (stage, direction) => {
+  it.each([['courier', -1], ['boatyard', 1]] as const)('keeps %s rim, shadow, and contact consistent with the painted light', (stage, direction) => {
     const profile = stageLightingProfiles[stage]
     const right = computeLocalRimVector(stage, 1)
     const left = computeLocalRimVector(stage, -1)
