@@ -126,10 +126,10 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     hazeTint: 'rgba(204, 163, 135, 0.05)', rimColor: '#ffd39e', rimAlpha: .38, inkPopAlpha: .50,
   },
   weavery: {
-    lightDirX: .25, rimOffsetY: -2.0, shadowRgb: [36, 40, 31],
-    castAlpha: .32, contactAlpha: .58, ambientTint: 'rgba(195, 207, 170, 0.17)',
-    ambientMode: 'soft-light', groundShade: 'rgba(35, 41, 32, 0.28)',
-    hazeTint: 'rgba(224, 216, 175, 0.07)', rimColor: '#f5e8b9', rimAlpha: .34, inkPopAlpha: .46,
+    lightDirX: .58, rimOffsetY: -2.1, shadowRgb: [43, 37, 33],
+    castAlpha: .36, contactAlpha: .60, ambientTint: 'rgba(201, 192, 172, 0.15)',
+    ambientMode: 'soft-light', groundShade: 'rgba(43, 38, 34, 0.29)',
+    hazeTint: 'rgba(223, 209, 181, 0.05)', rimColor: '#fbe7b8', rimAlpha: .36, inkPopAlpha: .47,
   },
   watchtower: {
     lightDirX: .48, rimOffsetY: -1.8, shadowRgb: [20, 20, 41],
@@ -333,6 +333,6 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   courier: { kind: 'chaff', colors: ['#ebc8a5', '#b18d73', '#f3dcc2'], ripple: false, gravity: 52 },
   boatyard: { kind: 'chaff', colors: ['#c0aa83', '#907754', '#efe1b9'], ripple: false, gravity: 65 },
   forge: { kind: 'ember', colors: ['#ffbf77', '#f16b37', '#ffe5af'], ripple: false, gravity: -60 },
-  weavery: { kind: 'petal', colors: ['#a8ad7d', '#dabc7f', '#648489'], ripple: false, gravity: 46 },
+  weavery: { kind: 'petal', colors: ['#a2806c', '#dbc49b', '#758494'], ripple: false, gravity: 46 },
   watchtower: { kind: 'chaff', colors: ['#b6bdde', '#798099', '#e6d4b3'], ripple: false, gravity: 52 },
 }

@@ -706,6 +706,26 @@ function drawForge(ctx: CanvasRenderingContext2D, time: number, climax: boolean)
   }
 }
 
+const weaveryClothEnds: Region = [850, 227, 142, 76]
+
+function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+  const alpha = ctx.globalAlpha
+  // Only the loose hanging ends move. The loom and tensioned warp stay still.
+  ctx.globalAlpha = alpha * .55
+  drawWaveRegion(ctx, art, weaveryClothEnds, time, 1.35 * windGust(time), .35, .07, 1.25)
+
+  ctx.fillStyle = '#f1dcae'
+  for (let i = 0; i < 5; i++) {
+    const drift = wrap(time * (.08 + i * .008) + i * .29, 1)
+    const x = 642 + i * 25 + drift * 28
+    const y = 285 + i * 11 + Math.sin(time + i) * 6
+    ctx.globalAlpha = alpha * .38 * Math.sin(drift * Math.PI)
+    ctx.beginPath()
+    ctx.arc(x, y, .72 + i * .08, 0, TAU)
+    ctx.fill()
+  }
+}
+
 const rngClimax = makeRng(2026)
 const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
   x0: rngClimax() * width,
@@ -816,6 +836,7 @@ export function drawStageMotion(
     case 'courier': drawCourier(ctx, time); break
     case 'boatyard': drawBoatyard(ctx, art, time); break
     case 'forge': drawForge(ctx, time, climax); break
+    case 'weavery': drawWeavery(ctx, art, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
