@@ -775,7 +775,7 @@ function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
 
 const weaveryCanopy: Region = [703, 3, 215, 77]
 const weaveryHangings: Region = [839, 145, 153, 158]
-const loomFringe: Region = [237, 314, 130, 46]
+const loomFringe: Region = [207, 317, 109, 33]
 
 function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
   const alpha = ctx.globalAlpha
