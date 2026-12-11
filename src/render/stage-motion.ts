@@ -90,7 +90,7 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
   drawWaveRegion(ctx, art, [175, 195, 168, 72], time, 4.2 * gust, 1.8 * gust, .06, 2.5, true, false)
   drawWaveRegion(ctx, art, [345, 258, 245, 52], time, 3.2 * gust, 1.4 * gust, .07, 2.2, true, false)
   drawWaveRegion(ctx, art, [770, 185, 195, 100], time, 4.8 * gust, 2.0 * gust, .055, 2.35, true, false)
-  drawWaveRegion(ctx, art, [166, 252, 72, 52], time, 2.4 * gust, .4, .08, 1.9, true, false)
+  drawWaveRegion(ctx, art, [168, 258, 74, 43], time, 2.4 * gust, .4, .08, 1.9, true, false)
 
   // Background night river shimmer and gentle boat bobbing
   ctx.save()
