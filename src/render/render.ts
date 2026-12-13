@@ -26,7 +26,7 @@ import {
 import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
-import type { StageId } from '../game/stages'
+import { stageRivals, type StageId } from '../game/stages'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
@@ -732,7 +732,44 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   }
 
   ctx.translate(0, cameraOffset)
-  if (options.scene === 'faceoff') {
+  if (options.scene === 'title') {
+    const [leftName, rightName] = stageRivals[options.stage]
+    const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
+    const floorY = arena.floor + 42 + floorShift
+    const lift = -(42 + floorShift)
+    const leftFighter: Fighter = {
+      ...showcaseTemplate, name: leftName, x: arena.width * .605, lift, facing: 1,
+    }
+    const rightFighter: Fighter = {
+      ...showcaseTemplate, name: rightName, x: arena.width * .855, lift, facing: -1,
+    }
+    drawGroundedShadow(ctx, { ...leftFighter, lift: 0 }, options.stage, 2.25, floorY)
+    drawGroundedShadow(ctx, { ...rightFighter, lift: 0 }, options.stage, 2.35, floorY)
+    if (leftName === 'Lira') {
+      ctx.save()
+      ctx.globalAlpha = .58
+      drawShowcase(ctx, {
+        ...showcaseTemplate, name: 'Lira', x: arena.width * .54, lift: lift + 10, facing: 1,
+      }, 2.15, true, animTime, options.reduced, 0, options.stage)
+      ctx.restore()
+    }
+    drawShowcase(ctx, leftFighter, 2.48, false, animTime, options.reduced, 0, options.stage)
+    drawShowcase(ctx, rightFighter, 2.58, false, animTime, options.reduced, 1.8, options.stage)
+    if (!options.reduced) {
+      const pulse = .5 + .5 * Math.sin(animTime * 2.8)
+      const clashSize = 128 + pulse * 16
+      drawKomiksVfxSprite(ctx, 'clash', arena.width * .73, floorY - 178, clashSize, clashSize, {
+        rotation: (pulse - .5) * .16,
+        alpha: .52 + pulse * .22,
+      })
+    }
+    if (!options.reduced && options.weatherTime !== undefined) {
+      ctx.save()
+      ctx.translate(0, -cameraOffset)
+      drawStageForeground(ctx, options.stage, options.weatherTime, false)
+      ctx.restore()
+    }
+  } else if (options.scene === 'faceoff') {
     const mirror = round.player.name === round.opponent.name
     prewarmStageFighter(round.player.name, options.stage, 1, false)
     prewarmStageFighter(round.opponent.name, options.stage, -1, mirror)

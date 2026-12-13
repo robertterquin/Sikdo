@@ -109,7 +109,7 @@ import {
 import { plantedStep } from './game/footwork'
 import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice } from './game/select'
 import { preloadStage, stageSources } from './render/stage-art'
-import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageTwists, type StageId } from './game/stages'
+import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageRivals, stageTwists, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
 import {
   createReplayPlayback,
@@ -181,6 +181,8 @@ const titleFooter = get('title-footer')
 const titleStageName = get('title-stage-name')
 const titleStageMood = get('title-stage-mood')
 const titleStagesNav = get('title-stages')
+const titleLeftFighter = get('title-left-fighter')
+const titleRightFighter = get('title-right-fighter')
 const arcadeLadder = get('arcade-ladder')
 const arcadeBoutLabel = get('arcade-bout-label')
 const arcadeSteps = get('arcade-steps')
@@ -1820,7 +1822,7 @@ function showScreen(next: Screen, focus = true) {
   const settings = screen === 'settings'
   const inReplay = screen === 'replay'
   const inFight = screen === 'playing' || screen === 'countdown' || inReplay
-  if (screen === 'home' || screen === 'select') {
+  if (screen === 'title' || screen === 'home' || screen === 'select') {
     preloadShowcaseRoster()
     preloadKomiksVfx()
   }
@@ -1915,10 +1917,7 @@ function showScreen(next: Screen, focus = true) {
     beat3.className = 'title-hook-echo'
     beat3.textContent = 'LEAVE AN ECHO.'
     hook.append(beat1, beat2, beat3)
-    const sub = document.createElement('span')
-    sub.className = 'title-hook-sub'
-    sub.textContent = `${roster.length} Fighters · ${stageIds.length} Philippine Arenas`
-    detail.replaceChildren(hook, sub)
+    detail.replaceChildren(hook)
   } else if (screen === 'guide') {
     const moveKeys = currentMoveKeys()
     const l = formatKeyCode(keybinds.guard)
@@ -3450,6 +3449,9 @@ function setTitleStage(next: StageId, now = performance.now()) {
   titleRotateAt = now + TITLE_ROTATE_MS
   titleStageName.textContent = stageNames[titleStage]
   titleStageMood.textContent = stageMoods[titleStage]
+  const [leftRival, rightRival] = stageRivals[titleStage]
+  titleLeftFighter.textContent = leftRival
+  titleRightFighter.textContent = rightRival
   for (const button of titleStageButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.stage === titleStage))
   }

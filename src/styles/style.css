@@ -646,8 +646,8 @@ kbd {
 
 [data-screen="title"] .round-overlay {
   padding-bottom: calc(var(--frame-top) + var(--edge-y) + 2.75rem);
-  background: linear-gradient(90deg, #0d1d24f2, #10232bb0 34%, #10232b29 62%, transparent 100%),
-    linear-gradient(0deg, #0b181ee0, transparent 34%);
+  background: linear-gradient(96deg, #0b1920f4 0%, #0e2028cc 34%, #0e202826 56%, transparent 74%),
+    linear-gradient(0deg, #09151be6, transparent 30%);
 }
 #title-wordmark img {
   display: block;
@@ -681,13 +681,6 @@ kbd {
 }
 .title-hook-gold { color: #f5c372; }
 .title-hook-echo { color: var(--echo); }
-.title-hook-sub {
-  display: block;
-  color: var(--muted);
-  font-size: clamp(.78rem, .96vw, .88rem);
-  font-weight: 600;
-  letter-spacing: .03em;
-}
 [data-screen="title"] .round-actions {
   display: flex;
   flex-wrap: wrap;
@@ -758,13 +751,6 @@ kbd {
 #title-stage-name { color: #fff6e0; font-weight: 900; }
 #title-stage-mood { color: #ffe0be; font-family: "Avenir Next", Avenir, system-ui, sans-serif; font-weight: 600; font-size: .88em; letter-spacing: .02em; text-transform: none; }
 #title-stage-mood::before { content: "· "; }
-.title-issue {
-  color: var(--muted);
-  font: 800 clamp(.68rem, .86vw, .8rem)/1 var(--display);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  text-shadow: 1.5px 1.5px 0 var(--ink-deep);
-}
 .title-stages { display: flex; align-items: center; gap: var(--space-2); }
 .title-stages button {
   min-block-size: 24px;
@@ -784,13 +770,27 @@ kbd {
 }
 .title-stages button:hover::before { background: #f1dfbaa6; }
 .title-stages button[aria-pressed="true"]::before { width: 36px; background: var(--gold); border-color: var(--ink-deep); }
-.title-hint {
-  color: var(--paper);
-  font: 800 clamp(.72rem, .92vw, .84rem)/1 var(--display);
+.title-matchup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px;
+  border: 1.5px solid #ddb374b3;
+  background: #0a181fe3;
+  box-shadow: 3px 3px 0 var(--ink-deep);
+  font: 900 clamp(.78rem, 1vw, .92rem)/1 var(--display);
   letter-spacing: .1em;
   text-transform: uppercase;
-  text-shadow: 1.5px 1.5px 0 var(--ink-deep);
-  opacity: .92;
+  color: #fff4da;
+}
+.title-matchup #title-left-fighter { color: #f5c372; }
+.title-matchup em {
+  padding: 2px 6px;
+  background: var(--paper);
+  color: var(--stamp);
+  font-style: normal;
+  font-size: .8em;
+  letter-spacing: .08em;
 }
 
 .arcade-ladder, .online-bar {
@@ -2232,7 +2232,7 @@ kbd {
 
 @media (max-width: 640px) {
   .portrait { display: none; }
-  #title-stage-mood, .title-issue, .title-hint, .controls-hint, .faceoff-controls, #online-matchup-tag { display: none; }
+  #title-stage-mood, .controls-hint, .faceoff-controls, #online-matchup-tag { display: none; }
   .health, .health--right { grid-template-columns: minmax(0, 1fr); }
   .score-detail { flex-wrap: wrap; }
   .health--right .score-detail { justify-content: space-between; }

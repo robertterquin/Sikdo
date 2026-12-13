@@ -43,6 +43,19 @@ export const stageOwners = {
   watchtower: 'Aris',
 } satisfies Record<StageId, FighterName>
 
+export const stageRivals = {
+  harbor: ['Dangal', 'Lira'],
+  market: ['Kiko', 'Ines'],
+  terraces: ['Tala', 'Simo'],
+  mill: ['Simo', 'Belen'],
+  plaza: ['Ines', 'Kiko'],
+  courier: ['Lira', 'Dangal'],
+  boatyard: ['Sela', 'Tala'],
+  forge: ['Belen', 'Sela'],
+  weavery: ['Mina', 'Aris'],
+  watchtower: ['Aris', 'Mina'],
+} as const satisfies Record<StageId, readonly [FighterName, FighterName]>
+
 export function homeStageFor(fighter: FighterName): StageId {
   return stageIds.find(stage => stageOwners[stage] === fighter)!
 }
