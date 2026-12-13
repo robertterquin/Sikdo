@@ -2,6 +2,7 @@ export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'a
 export type GuardType = 'mid' | 'low' | 'overhead'
 export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace'
 export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
+  | 'courier-cast' | 'harbor-stamp' | 'boat-vault' | 'porter-rush' | 'drum-resonance' | 'forge-slam' | 'shuttle-rush'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -80,7 +81,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Sulat-Lipad', guard: 'mid', startup: 16, active: 4, recovery: 28, reach: 380, damage: 9,
         projectile: { speed: 13, width: 44, height: 22, altitude: 85 },
-        skillVfx: 'wind', summary: 'Thrown bamboo dispatch baton · fast ranged check',
+        skillVfx: 'wind', signaturePose: 'courier-cast', summary: 'Thrown bamboo dispatch baton · fast ranged check',
       },
       special: {
         name: 'Huni ng Hangin', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 106, damage: 10,
@@ -108,7 +109,7 @@ export const fighters: Record<FighterName, {
       special: {
         name: 'Tindig ng Bantay', guard: 'low', startup: 16, active: 5, recovery: 26, reach: 132, damage: 14,
         armor: true, shockwave: { radius: 132 }, pushback: 110,
-        skillVfx: 'wave', summary: 'Armored staff-butt seismic ring · heavy pushback',
+        skillVfx: 'wave', signaturePose: 'harbor-stamp', summary: 'Armored staff-butt seismic ring · heavy pushback',
       },
     },
   },
@@ -131,7 +132,7 @@ export const fighters: Record<FighterName, {
       special: {
         name: 'Laktaw-Bangka', guard: 'overhead', startup: 15, active: 4, recovery: 21, reach: 108, damage: 15,
         travel: 92, vault: { lift: 68 },
-        skillVfx: 'timber', summary: 'Vaulting mallet drop · hops lows & projectiles',
+        skillVfx: 'timber', signaturePose: 'boat-vault', summary: 'Vaulting mallet drop · hops lows & projectiles',
       },
     },
   },
@@ -154,7 +155,7 @@ export const fighters: Record<FighterName, {
       special: {
         name: 'Balikat ng Pantalan', guard: 'mid', startup: 19, active: 5, recovery: 29, reach: 92, damage: 16,
         travel: 104, armor: true, pushback: 118,
-        skillVfx: 'iron', summary: 'Armored bull-rush shoulder charge',
+        skillVfx: 'iron', signaturePose: 'porter-rush', summary: 'Armored bull-rush shoulder charge',
       },
     },
   },
@@ -172,7 +173,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Huling Kumpas', guard: 'overhead', startup: 21, active: 5, recovery: 21, reach: 144, damage: 18,
         travel: 18, shockwave: { radius: 144 },
-        skillVfx: 'drum', summary: 'Delayed overhead · resonant drum shockwave',
+        skillVfx: 'drum', signaturePose: 'drum-resonance', summary: 'Delayed overhead · resonant drum shockwave',
       },
       special: {
         name: 'Tugtog ng Alingawngaw', guard: 'mid', startup: 12, active: 5, recovery: 22, reach: 156, damage: 12,
@@ -195,7 +196,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Pukpok sa Palihan', guard: 'overhead', startup: 19, active: 4, recovery: 24, reach: 112, damage: 19,
         travel: 30, guardBreak: true,
-        skillVfx: 'forge', summary: 'Overhead anvil slam · shatters blocking guards',
+        skillVfx: 'forge', signaturePose: 'forge-slam', summary: 'Overhead anvil slam · shatters blocking guards',
       },
       special: {
         name: 'Bagang Bakal', guard: 'mid', startup: 14, active: 4, recovery: 22, reach: 106, damage: 16,
@@ -246,7 +247,7 @@ export const fighters: Record<FighterName, {
       special: {
         name: 'Habi ng Sinulid', guard: 'mid', startup: 12, active: 4, recovery: 24, reach: 96, damage: 9,
         travel: 68, hitStun: 20, combo: 'heavy',
-        skillVfx: 'loom', summary: 'Rapid twin-shuttle rush · chains into heavy',
+        skillVfx: 'loom', signaturePose: 'shuttle-rush', summary: 'Rapid twin-shuttle rush · chains into heavy',
       },
     },
   },

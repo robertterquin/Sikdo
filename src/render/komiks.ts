@@ -1,3 +1,4 @@
+import { refreshedSprites } from './fighter-sprite-data'
 import { arena, type Fighter } from '../game/combat'
 import { footworkProfiles } from '../game/footwork'
 import { fighters, type FighterName, type GuardType, type SignaturePose } from '../game/moves'
@@ -6,7 +7,7 @@ import type { Pose } from './art'
 import { ZERO_RIG, type StanceRig } from './fighter-motion'
 import { computeCombatFlash, computeLocalRimVector, mirrorMatchPaletteFor, stageLightingProfiles, type CombatFlashSpec } from './stage-lighting'
 import liraUrl from '../assets/fighters/lira-komiks.webp'
-import liraWalkUrl from '../assets/fighters/lira-walk.webp'
+import liraWalkUrl from '../assets/fighters/lira-walk-v2.webp'
 import dangalUrl from '../assets/fighters/dangal-komiks.webp'
 import dangalWalkUrl from '../assets/fighters/dangal-walk.webp'
 import liraShowcaseUrl from '../assets/fighters/lira-showcase.webp'
@@ -21,31 +22,81 @@ import selaShowcaseUrl from '../assets/fighters/sela-showcase.webp'
 import simoShowcaseUrl from '../assets/fighters/simo-showcase.webp'
 import inesShowcaseUrl from '../assets/fighters/ines-showcase.webp'
 import echoShowcaseUrl from '../assets/fighters/lira-echo-showcase.webp'
-import belenUrl from '../assets/fighters/belen-komiks.webp'
+import belenUrl from '../assets/fighters/belen-combat-v2.webp'
 import belenWalkUrl from '../assets/fighters/belen-walk.webp'
 import belenShowcaseUrl from '../assets/fighters/belen-showcase.webp'
-import kikoUrl from '../assets/fighters/kiko-komiks.webp'
+import kikoUrl from '../assets/fighters/kiko-combat-v2.webp'
 import kikoWalkUrl from '../assets/fighters/kiko-walk.webp'
 import kikoShowcaseUrl from '../assets/fighters/kiko-showcase.webp'
 import kikoSignatureUrl from '../assets/fighters/kiko-signature.webp'
-import minaUrl from '../assets/fighters/mina-komiks.webp'
+import minaUrl from '../assets/fighters/mina-combat-v2.webp'
 import minaWalkUrl from '../assets/fighters/mina-walk.webp'
 import minaShowcaseUrl from '../assets/fighters/mina-showcase.webp'
-import arisUrl from '../assets/fighters/aris-komiks.webp'
+import arisUrl from '../assets/fighters/aris-combat-v2.webp'
 import arisWalkUrl from '../assets/fighters/aris-walk.webp'
 import arisShowcaseUrl from '../assets/fighters/aris-showcase.webp'
 import arisSignatureUrl from '../assets/fighters/aris-signature.webp'
-import talaUrl from '../assets/fighters/tala-komiks.webp'
+import talaUrl from '../assets/fighters/tala-combat-v2.webp'
 import talaShowcaseUrl from '../assets/fighters/tala-showcase.webp'
-import talaWalkUrl from '../assets/fighters/tala-walk.webp'
+import talaWalkUrl from '../assets/fighters/tala-walk-v2.webp'
 import talaSignatureUrl from '../assets/fighters/tala-signature.webp'
 
-export type Frame = [left: number, top: number, right: number, bottom: number, footCenter: number, pivotY?: number]
+import liraRevisedSignatureUrl from '../assets/fighters/lira-signature-v2.webp'
+import dangalRevisedSignatureUrl from '../assets/fighters/dangal-signature-v2.webp'
+import selaRevisedSignatureUrl from '../assets/fighters/sela-signature-v2.webp'
+import simoRevisedSignatureUrl from '../assets/fighters/simo-signature-v2.webp'
+import inesRevisedSignatureUrl from '../assets/fighters/ines-signature-v2.webp'
+import belenRevisedSignatureUrl from '../assets/fighters/belen-signature-v2.webp'
+import minaRevisedSignatureUrl from '../assets/fighters/mina-signature-v2.webp'
+
+export type Frame = readonly [left: number, top: number, right: number, bottom: number, footCenter: number, pivotY?: number]
 export type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `windup-${GuardType}` | `strike-${GuardType}`
 
 type SignatureClip = { url: string; scaleHeight: number; windup: Frame; contact: Frame; effectOrigin?: readonly [number, number] }
 
 const signatureClips: Record<SignaturePose, SignatureClip> = {
+  'courier-cast': {
+    url: liraRevisedSignatureUrl,
+    scaleHeight: refreshedSprites.signature.Lira.scaleHeight,
+    windup: refreshedSprites.signature.Lira.frames[0],
+    contact: refreshedSprites.signature.Lira.frames[1],
+  },
+  'harbor-stamp': {
+    url: dangalRevisedSignatureUrl,
+    scaleHeight: refreshedSprites.signature.Dangal.scaleHeight,
+    windup: refreshedSprites.signature.Dangal.frames[0],
+    contact: refreshedSprites.signature.Dangal.frames[1],
+  },
+  'boat-vault': {
+    url: selaRevisedSignatureUrl,
+    scaleHeight: refreshedSprites.signature.Sela.scaleHeight,
+    windup: refreshedSprites.signature.Sela.frames[0],
+    contact: refreshedSprites.signature.Sela.frames[1],
+  },
+  'porter-rush': {
+    url: simoRevisedSignatureUrl,
+    scaleHeight: refreshedSprites.signature.Simo.scaleHeight,
+    windup: refreshedSprites.signature.Simo.frames[0],
+    contact: refreshedSprites.signature.Simo.frames[1],
+  },
+  'drum-resonance': {
+    url: inesRevisedSignatureUrl,
+    scaleHeight: refreshedSprites.signature.Ines.scaleHeight,
+    windup: refreshedSprites.signature.Ines.frames[0],
+    contact: refreshedSprites.signature.Ines.frames[1],
+  },
+  'forge-slam': {
+    url: belenRevisedSignatureUrl,
+    scaleHeight: refreshedSprites.signature.Belen.scaleHeight,
+    windup: refreshedSprites.signature.Belen.frames[0],
+    contact: refreshedSprites.signature.Belen.frames[1],
+  },
+  'shuttle-rush': {
+    url: minaRevisedSignatureUrl,
+    scaleHeight: refreshedSprites.signature.Mina.scaleHeight,
+    windup: refreshedSprites.signature.Mina.frames[0],
+    contact: refreshedSprites.signature.Mina.frames[1],
+  },
   'terrace-dive': {
     url: talaSignatureUrl, scaleHeight: 505,
     windup: [160, 41, 610, 464, 326, 425],
@@ -156,76 +207,11 @@ const frames: Record<FighterName, Record<Sprite, Frame>> = {
     'windup-overhead': [1578, 1552, 2036, 2268, 1788],
     'strike-overhead': [2287, 1602, 2774, 2268, 2533],
   },
-  Belen: {
-    ready: [96, 52, 638, 698, 366],
-    step: [854, 46, 1352, 704, 1094],
-    crouch: [1624, 136, 2056, 614, 1848],
-    jump: [2358, 96, 2792, 656, 2476],
-    guard: [84, 800, 650, 1454, 366],
-    hurt: [836, 808, 1370, 1446, 1104],
-    'windup-mid': [1542, 816, 2138, 1438, 1840],
-    'strike-mid': [2232, 814, 2918, 1442, 2538],
-    'windup-low': [72, 1578, 662, 2180, 366],
-    'strike-low': [772, 1626, 1436, 2134, 1086],
-    'windup-overhead': [1556, 1530, 2122, 2230, 1840],
-    'strike-overhead': [2260, 1584, 2892, 2174, 2524],
-  },
-  Kiko: {
-    ready: [116, 48, 666, 688, 384],
-    step: [918, 44, 1434, 690, 1164],
-    crouch: [1694, 144, 2224, 590, 1970],
-    jump: [2502, 112, 2984, 622, 2634],
-    guard: [114, 778, 668, 1428, 392],
-    hurt: [912, 788, 1438, 1420, 1172],
-    'windup-mid': [1646, 796, 2272, 1410, 1976],
-    'strike-mid': [2388, 800, 3100, 1406, 2682],
-    'windup-low': [122, 1544, 660, 2134, 392],
-    'strike-low': [812, 1606, 1540, 2074, 1174],
-    'windup-overhead': [1650, 1496, 2270, 2184, 1980],
-    'strike-overhead': [2424, 1554, 3064, 2126, 2744],
-  },
-  Mina: {
-    ready: [104, 36, 630, 682, 368],
-    step: [862, 32, 1346, 688, 1100],
-    crouch: [1626, 120, 2052, 600, 1822],
-    jump: [2380, 112, 2772, 608, 2522],
-    guard: [108, 772, 628, 1388, 368],
-    hurt: [856, 774, 1352, 1384, 1104],
-    'windup-mid': [1560, 782, 2120, 1378, 1840],
-    'strike-mid': [2234, 778, 2916, 1380, 2516],
-    'windup-low': [98, 1500, 638, 2100, 368],
-    'strike-low': [780, 1558, 1428, 2042, 1094],
-    'windup-overhead': [1560, 1464, 2118, 2134, 1838],
-    'strike-overhead': [2320, 1514, 2830, 2086, 2560],
-  },
-  Aris: {
-    ready: [134, 50, 664, 684, 400],
-    step: [952, 48, 1446, 686, 1188],
-    crouch: [1788, 138, 2210, 596, 2006],
-    jump: [2610, 130, 2988, 606, 2720],
-    guard: [118, 788, 680, 1420, 398],
-    hurt: [940, 792, 1460, 1414, 1200],
-    'windup-mid': [1694, 796, 2304, 1412, 2000],
-    'strike-mid': [2422, 798, 3176, 1410, 2742],
-    'windup-low': [126, 1540, 672, 2140, 398],
-    'strike-low': [852, 1602, 1546, 2078, 1182],
-    'windup-overhead': [1696, 1500, 2302, 2180, 2000],
-    'strike-overhead': [2482, 1564, 3116, 2116, 2758],
-  },
-  Tala: {
-    ready: [104, 46, 664, 672, 362],
-    step: [900, 36, 1404, 684, 1138],
-    crouch: [1652, 130, 2186, 590, 1958],
-    jump: [2436, 118, 2940, 602, 2594],
-    guard: [126, 762, 642, 1398, 384],
-    hurt: [884, 774, 1418, 1386, 1130],
-    'windup-mid': [1612, 786, 2228, 1372, 1942],
-    'strike-mid': [2332, 784, 3042, 1376, 2626],
-    'windup-low': [110, 1514, 658, 2086, 384],
-    'strike-low': [798, 1552, 1504, 2048, 1152],
-    'windup-overhead': [1614, 1462, 2226, 2138, 1936],
-    'strike-overhead': [2382, 1514, 2994, 2086, 2688],
-  },
+  Belen: refreshedSprites.combat.Belen,
+  Kiko: refreshedSprites.combat.Kiko,
+  Mina: refreshedSprites.combat.Mina,
+  Aris: refreshedSprites.combat.Aris,
+  Tala: refreshedSprites.combat.Tala,
 }
 
 const images = new Map<string, HTMLImageElement>()
@@ -292,16 +278,10 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
   Lira: {
     walk: {
       url: liraWalkUrl,
-      frames: [
-        [16, 40, 544, 736, 254],
-        [560, 86, 1052, 736, 772],
-        [1068, 42, 1554, 736, 1246],
-        [1570, 30, 2084, 736, 1766],
-        [2100, 16, 2692, 736, 2354],
-      ],
+      frames: refreshedSprites.walk.Lira.frames,
       mode: 'stride',
       rate: 94,
-      scaleHeight: 695,
+      scaleHeight: refreshedSprites.walk.Lira.scaleHeight,
     },
   },
   Dangal: {
@@ -435,17 +415,10 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
   Tala: {
     walk: {
       url: talaWalkUrl,
-      frames: [
-        [63, 19, 465, 489, 256],
-        [577, 19, 966, 487, 754],
-        [1108, 19, 1473, 491, 1267],
-        [58, 528, 468, 1000, 257],
-        [566, 530, 976, 1001, 763],
-        [1123, 527, 1488, 1002, 1284],
-      ],
+      frames: refreshedSprites.walk.Tala.frames,
       mode: 'stride',
       rate: 92,
-      scaleHeight: 472,
+      scaleHeight: refreshedSprites.walk.Tala.scaleHeight,
     },
   },
 }
@@ -491,8 +464,7 @@ function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: 
   return null
 }
 
-function plantedWalkFrame(name: FighterName, count: number, index: number, backward: boolean): number {
-  if (name === 'Lira' && count === 5 && (index === 2 || index === 3)) return backward ? 1 : 4
+function plantedWalkFrame(count: number, index: number, backward: boolean): number {
   // The six-frame strips put the passing pose at the end of each three-frame step.
   if (count === 6 && index % 3 === 2) return (index + (backward ? -1 : 1)) % count
   return index
@@ -1032,7 +1004,7 @@ export function drawKomiksFighter(
       clip.frames.length, clip.mode, clip.rate, timeSeconds, walkDistance, phaseOffset, walkingBackward,
     )
     const settling = slot === 'walk' && fighter.footwork?.phase === 'brake' && fighter.footwork.age > 0
-    const frame = clip.frames[settling ? plantedWalkFrame(fighter.name, clip.frames.length, index, walkingBackward) : index]
+    const frame = clip.frames[settling ? plantedWalkFrame(clip.frames.length, index, walkingBackward) : index]
     const refHeight = clip.scaleHeight ?? (clip.frames[0][3] - clip.frames[0][1])
     const clipScale = fighters[fighter.name].height / refHeight * figureScale
     const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
@@ -1052,6 +1024,14 @@ export function drawKomiksFighter(
       const readyScale = fighters[fighter.name].height / rh * figureScale
       const readyFrame: Frame = [0, 0, rw, rh, rw * readyShowcase.anchorX, rh * readyShowcase.anchorY]
       drawSingleFrame(readyImg, readyFrame, readyScale, frameRig)
+    } else if (!ghost && fighter.name === 'Lira' && sprite === 'guard') {
+      const guardSheet = loadArt(liraRevisedSignatureUrl)
+      if (guardSheet?.complete && guardSheet.naturalWidth) {
+        const scale = fighters.Lira.height / refreshedSprites.signature.Lira.scaleHeight * figureScale
+        drawSingleFrame(guardSheet, refreshedSprites.signature.Lira.frames[2], scale, frameRig)
+      } else {
+        drawSingleFrame(baseSheet, fighterFrames.guard, baseScale, frameRig)
+      }
     } else {
       drawSingleFrame(baseSheet, fighterFrames[sprite], baseScale, frameRig)
     }

@@ -5,8 +5,63 @@ import { stageIds } from '../src/game/stages'
 import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
 import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, spriteFor } from '../src/render/komiks'
 import { ZERO_RIG } from '../src/render/fighter-motion'
+import { refreshedSprites } from '../src/render/fighter-sprite-data'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
+  it('keeps refreshed walk frames within their sheets at a consistent scale', () => {
+    for (const name of ['Lira', 'Tala'] as const) {
+      const walk = refreshedSprites.walk[name]
+      expect(walk.frames).toHaveLength(6)
+      for (const [left, top, right, bottom, pivot] of walk.frames) {
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(top).toBeGreaterThanOrEqual(0)
+        expect(right).toBeLessThanOrEqual(walk.size[0])
+        expect(bottom).toBeLessThanOrEqual(walk.size[1])
+        expect(pivot).toBeGreaterThan(left)
+        expect(pivot).toBeLessThan(right)
+        expect((bottom - top) / walk.scaleHeight).toBeGreaterThan(.97)
+        expect((bottom - top) / walk.scaleHeight).toBeLessThan(1.03)
+      }
+    }
+    expect(refreshedSprites.walk.Tala.scaleHeight).toBeGreaterThan(800)
+  })
+
+  it.each(roster)('gives %s at least one dedicated signature windup and contact drawing', name => {
+    const round = createRound(name)
+    const id = fighters[name].moves.ability.signaturePose ? 'ability' : 'special'
+    const move = fighters[name].moves[id]
+    expect(move.signaturePose).toBeTruthy()
+    stepRound(round, { ...idleInput, attack: 'ability', crouch: id === 'special' })
+    if (move.vault) round.player.lift = move.vault.lift
+    const windup = signatureFrameFor(round.player, 'windup')
+    const contact = signatureFrameFor(round.player, 'strike')
+    expect(windup).toBeDefined()
+    expect(contact).toBeDefined()
+    expect(contact?.frame).not.toBe(windup?.frame)
+    expect(contact?.clip.url).toContain('signature')
+  })
+
+  it('renders Lira with a distinct low horizontal-baton guard', () => {
+    vi.stubGlobal('Image', class {
+      src = ''
+      complete = true
+      naturalWidth = 2172
+      naturalHeight = 1024
+    })
+    const drawImage = vi.fn()
+    const ctx = { save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, transform() {}, drawImage } as unknown as CanvasRenderingContext2D
+    try {
+      drawKomiksFighter(ctx, createRound('Lira').player, 'guard', false, 1, 0, 1, 1, 0)
+      expect(drawImage.mock.calls[0][0].src).toContain('lira-signature-v2.webp')
+      const [, left, top] = drawImage.mock.calls[0]
+      const guard = refreshedSprites.signature.Lira.frames[2]
+      expect(Math.abs(left - guard[0])).toBeLessThanOrEqual(3)
+      expect(Math.abs(top - guard[1])).toBeLessThanOrEqual(3)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('keeps Lira walking at her standing body scale', () => {
     const walk = getMultiFrameClip('Lira', 'walk')!
     const meanHeight = walk.frames.reduce((sum, frame) => sum + frame[3] - frame[1], 0) / walk.frames.length
@@ -294,7 +349,7 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     }
 
     const walkFighters: Array<[FighterName, number]> = [
-      ['Lira', 5],
+      ['Lira', 6],
       ['Dangal', 6],
       ['Sela', 6],
       ['Simo', 6],
