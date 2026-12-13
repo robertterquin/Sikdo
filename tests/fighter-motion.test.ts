@@ -1,11 +1,63 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
 import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
-import { getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, spriteFor } from '../src/render/komiks'
+import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, spriteFor } from '../src/render/komiks'
+import { ZERO_RIG } from '../src/render/fighter-motion'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
+  it('keeps Lira walking at her standing body scale', () => {
+    const walk = getMultiFrameClip('Lira', 'walk')!
+    const meanHeight = walk.frames.reduce((sum, frame) => sum + frame[3] - frame[1], 0) / walk.frames.length
+    expect(meanHeight / walk.scaleHeight!).toBeGreaterThan(.98)
+    expect(meanHeight / walk.scaleHeight!).toBeLessThan(1.02)
+    expect(Math.min(...walk.frames.map(frame => (frame[3] - frame[1]) / walk.scaleHeight!))).toBeGreaterThan(.93)
+  })
+
+  it('renders Lira standing from her high-resolution showcase', () => {
+    vi.stubGlobal('Image', class {
+      src = ''
+      complete = true
+      naturalWidth = 1000
+      naturalHeight = 1400
+    })
+    const drawImage = vi.fn()
+    const ctx = { save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, transform() {}, drawImage } as unknown as CanvasRenderingContext2D
+    try {
+      drawKomiksFighter(ctx, createRound('Lira').player, 'ready', false, 1, 0, 1, 1, 0)
+      expect(drawImage).toHaveBeenCalled()
+      expect(drawImage.mock.calls[0][0].src).toContain('lira-showcase.webp')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.each([-.3, -.05, 0, .05, .3])('clips the torso at the leg boundary for pitch %s', pitch => {
+    vi.stubGlobal('Image', class {
+      src = ''
+      complete = true
+      naturalWidth = 1000
+      naturalHeight = 1400
+    })
+    const rect = vi.fn()
+    vi.stubGlobal('Path2D', class { rect = rect })
+    const drawImage = vi.fn()
+    const clip = vi.fn()
+    const ctx = { save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, drawImage, clip } as unknown as CanvasRenderingContext2D
+    try {
+      drawKomiksShowcase(ctx, createRound('Sela').player, 1, false, {
+        ...ZERO_RIG, upperPitch: pitch, kneeDrop: 2, breathY: .5,
+      })
+      expect(clip).toHaveBeenCalledOnce()
+      const [, top, , height] = rect.mock.calls[0]
+      const firstLegTop = drawImage.mock.calls[0][6]
+      expect(top + height).toBeCloseTo(firstLegTop, 8)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it.each(roster)('gives %s natural planted-foot knee flex and front-to-back weight transfer while standing', name => {
     const round = createRound(name)
     const a = computeFighterMotion(round.player, .05, 1, false, 0)

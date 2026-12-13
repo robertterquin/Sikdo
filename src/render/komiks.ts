@@ -255,7 +255,7 @@ const sheets: Record<FighterName, string> = {
 }
 
 const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number; anchorY: number }> = {
-  Lira: { url: liraShowcaseUrl, frame: frames.Lira.guard, anchorX: .50, anchorY: .992 },
+  Lira: { url: liraShowcaseUrl, frame: frames.Lira.ready, anchorX: .50, anchorY: .992 },
   Dangal: { url: dangalShowcaseUrl, frame: frames.Dangal.ready, anchorX: .48, anchorY: .992 },
   Sela: { url: selaShowcaseUrl, frame: frames.Sela.ready, anchorX: .46, anchorY: .997 },
   Simo: { url: simoShowcaseUrl, frame: frames.Simo.ready, anchorX: .48, anchorY: .996 },
@@ -301,7 +301,7 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       ],
       mode: 'stride',
       rate: 94,
-      scaleHeight: 736,
+      scaleHeight: 695,
     },
   },
   Dangal: {
@@ -854,23 +854,22 @@ function drawRiggedSprite(
   }
 
   // 2. Solid rigid upper body (hips -> torso -> arms -> weapons -> head) pivoting cleanly at the hips
-  const steepPitch = Math.abs(rig.upperPitch) > .19
   const seamOverlap = Math.min(3, Math.round(srcH * .012))
   const edgeReach = Math.max(-destX, destX + destW) / destW * srcW
-  const seamOverlapSrc = seamOverlap + (steepPitch ? Math.ceil(Math.abs(Math.sin(rig.upperPitch)) * edgeReach) : 0)
+  const seamOverlapSrc = seamOverlap + Math.ceil(
+    Math.abs(Math.sin(rig.upperPitch)) * edgeReach + Math.max(0, breathPx) * srcH / destH,
+  )
   const upperSrcH = Math.min(srcH, (lowerSrcTop - srcY) + seamOverlapSrc)
   const upperDestH = (upperSrcH / srcH) * destH
   const hipPivotX = dxHip
   const hipPivotY = lowerDestTop + dyHip - breathPx
 
   ctx.save()
-  if (steepPitch) {
-    // Extend the rotated crop to the leg seam without drawing a second set of thighs beneath it.
-    const top = destY - destH
-    const torso = new Path2D()
-    torso.rect(destX - destW, top, destW * 3, lowerDestTop + dyHip + .5 - top)
-    ctx.clip(torso)
-  }
+  // Clip at the first leg row for every pitch so translucent ink is composited only once at the hip seam.
+  const top = destY - destH
+  const torso = new Path2D()
+  torso.rect(destX - destW, top, destW * 3, lowerDestTop + dyHip - top)
+  ctx.clip(torso)
   ctx.translate(hipPivotX, hipPivotY)
   if (rig.upperPitch) ctx.rotate(rig.upperPitch)
   ctx.drawImage(
