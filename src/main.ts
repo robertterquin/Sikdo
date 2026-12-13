@@ -423,8 +423,9 @@ function setHomePreviewMode(mode: HomeModeKey) {
   }
 }
 
-let titleStage: StageId = DEFAULT_STAGE
-let titlePreviousStage: StageId = DEFAULT_STAGE
+const TITLE_SHOWCASE_STAGES: readonly StageId[] = ['courier', 'forge', 'watchtower', 'harbor']
+let titleStage: StageId = TITLE_SHOWCASE_STAGES[0]
+let titlePreviousStage: StageId = TITLE_SHOWCASE_STAGES[0]
 let titleStageChangedAt = 0
 let titleRotateAt = performance.now() + TITLE_ROTATE_MS
 let round = createRound(selected)
@@ -1927,7 +1928,7 @@ function showScreen(next: Screen, focus = true) {
   if (settings) {
     showMessage('Settings', '', [['Back', closeSettings]])
   } else if (titleScreen) {
-    showMessage('Sikdo', '', [['Play', play], ['How to Play', () => openGuide('title')], ['Settings', openSettings]])
+    showMessage('Sikdo', '', [['Play Now', play], ['How to Play', () => openGuide('title')], ['Settings', openSettings]])
     detail.hidden = false
     const hook = document.createElement('strong')
     hook.className = 'title-hook'
@@ -3264,8 +3265,10 @@ function frame(now: number) {
   const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   const autoRotateBackdrop = scene === 'title' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   if (autoRotateBackdrop && !reduced && screen !== 'settings' && !document.hidden && now >= titleRotateAt) {
-    const nextIndex = (stageIds.indexOf(titleStage) + 1) % stageIds.length
-    setTitleStage(stageIds[nextIndex], now)
+    const cycle = scene === 'title' ? TITLE_SHOWCASE_STAGES : stageIds
+    const idx = cycle.indexOf(titleStage)
+    const nextIndex = (idx + 1) % cycle.length
+    setTitleStage(cycle[nextIndex], now)
   }
   const randomArenaPreview = scene === 'select' && selectStage === null
   const stage = replayPlayback ? replayPlayback.replay.stage
@@ -3471,12 +3474,12 @@ if (document.fullscreenEnabled && document.fullscreenElement !== view) {
     // Browsers normally require a user gesture; the first click or keypress will retry.
   })
 }
-const titleStageButtons = stageIds.map(id => {
+const titleStageButtons = TITLE_SHOWCASE_STAGES.map(id => {
   const button = document.createElement('button')
   button.type = 'button'
   button.dataset.stage = id
+  button.textContent = stageNames[id]
   button.setAttribute('aria-label', 'Preview ' + stageNames[id])
-  button.title = stageNames[id]
   button.addEventListener('click', () => setTitleStage(id))
   return button
 })
@@ -3498,7 +3501,10 @@ function setTitleStage(next: StageId, now = performance.now()) {
     button.setAttribute('aria-pressed', String(button.dataset.stage === titleStage))
   }
   void preloadStage(titleStage)
-  const upcoming = stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
+  const upcomingIdx = TITLE_SHOWCASE_STAGES.indexOf(titleStage)
+  const upcoming = upcomingIdx >= 0
+    ? TITLE_SHOWCASE_STAGES[(upcomingIdx + 1) % TITLE_SHOWCASE_STAGES.length]
+    : stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
   void preloadStage(upcoming)
 }
 
@@ -3532,7 +3538,7 @@ window.addEventListener('gamepadconnected', updateGamepadStatus)
 window.addEventListener('gamepaddisconnected', updateGamepadStatus)
 syncControlLabels()
 updateGamepadStatus()
-setTitleStage(DEFAULT_STAGE)
+setTitleStage(TITLE_SHOWCASE_STAGES[0])
 const inviteRoomCode = readRoomCodeFromUrl(window.location.search)
 if (inviteRoomCode) {
   openOnlineLobby(inviteRoomCode)

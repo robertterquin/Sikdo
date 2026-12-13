@@ -742,32 +742,32 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   if (options.scene === 'title') {
     const [leftName, rightName] = stageRivals[options.stage]
     const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
-    const floorY = arena.floor + 32 + floorShift
-    const lift = -(32 + floorShift)
+    const floorY = arena.floor + 40 + floorShift
+    const lift = -(40 + floorShift)
     const leftFighter: Fighter = {
-      ...showcaseTemplate, name: leftName, x: arena.width * .585, lift, facing: 1,
+      ...showcaseTemplate, name: leftName, x: arena.width * .605, lift, facing: 1,
     }
     const rightFighter: Fighter = {
-      ...showcaseTemplate, name: rightName, x: arena.width * .82, lift, facing: -1,
+      ...showcaseTemplate, name: rightName, x: arena.width * .808, lift, facing: -1,
     }
-    drawGroundedShadow(ctx, { ...leftFighter, lift: 0 }, options.stage, 2.15, floorY)
-    drawGroundedShadow(ctx, { ...rightFighter, lift: 0 }, options.stage, 2.25, floorY)
+    drawGroundedShadow(ctx, { ...leftFighter, lift: 0 }, options.stage, 2.35, floorY)
+    drawGroundedShadow(ctx, { ...rightFighter, lift: 0 }, options.stage, 2.55, floorY)
     if (leftName === 'Lira') {
       ctx.save()
-      ctx.globalAlpha = .58
+      ctx.globalAlpha = .72
       drawShowcase(ctx, {
-        ...showcaseTemplate, name: 'Lira', x: arena.width * .525, lift: lift + 10, facing: 1,
-      }, 2.08, true, animTime, options.reduced, 0, options.stage)
+        ...showcaseTemplate, name: 'Lira', x: arena.width * .55, lift: lift + 8, facing: 1,
+      }, 2.46, true, animTime, options.reduced, 0, options.stage)
       ctx.restore()
     }
-    drawShowcase(ctx, leftFighter, 2.36, false, animTime, options.reduced, 0, options.stage)
-    drawShowcase(ctx, rightFighter, 2.44, false, animTime, options.reduced, 1.8, options.stage)
+    drawShowcase(ctx, leftFighter, 2.66, false, animTime, options.reduced, 0, options.stage)
+    drawShowcase(ctx, rightFighter, 2.82, false, animTime, options.reduced, 1.8, options.stage)
     if (!options.reduced) {
       const pulse = .5 + .5 * Math.sin(animTime * 2.8)
-      const clashSize = 122 + pulse * 14
-      drawKomiksVfxSprite(ctx, 'clash', arena.width * .702, floorY - 170, clashSize, clashSize, {
+      const clashSize = 152 + pulse * 14
+      drawKomiksVfxSprite(ctx, 'clash', arena.width * .72, floorY - 196, clashSize, clashSize, {
         rotation: (pulse - .5) * .16,
-        alpha: .52 + pulse * .22,
+        alpha: .78 + pulse * .16,
       })
     }
     if (!options.reduced && options.weatherTime !== undefined) {
