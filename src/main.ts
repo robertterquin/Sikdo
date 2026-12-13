@@ -71,7 +71,7 @@ import {
 import { FightAudio, isDecisiveRound } from './audio/audio'
 import { preloadShowcaseRoster } from './render/komiks'
 import { preloadKomiksVfx } from './render/vfx-sprites'
-import { drawArena, type MovementSample } from './render/render'
+import { drawArena, type HomeShowcaseSpec, type MovementSample } from './render/render'
 import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import {
@@ -401,6 +401,28 @@ let practiceStageRequest = 0
 let cpuDifficulty: Difficulty = 'normal'
 const TITLE_ROTATE_MS = 6500
 const TITLE_FADE_MS = 900
+type HomeModeKey = 'arcade' | 'survival' | 'match' | 'versus' | 'online' | 'practice' | 'dossier' | 'title'
+const homeModeShowcases: Record<HomeModeKey, HomeShowcaseSpec & { stage: StageId }> = {
+  arcade: { hero: 'Lira', rival: 'Dangal', mode: 'gauntlet', stage: 'courier' },
+  survival: { hero: 'Belen', rival: 'Simo', mode: 'gauntlet', stage: 'forge' },
+  match: { hero: 'Dangal', rival: 'Lira', mode: 'vs', stage: 'harbor' },
+  versus: { hero: 'Aris', rival: 'Tala', mode: 'vs', stage: 'watchtower' },
+  online: { hero: 'Kiko', rival: 'Ines', mode: 'vs', stage: 'market' },
+  practice: { hero: 'Lira', mode: 'echo', stage: 'plaza' },
+  dossier: { hero: 'Tala', mode: 'solo', stage: 'terraces' },
+  title: { hero: 'Sela', mode: 'solo', stage: 'boatyard' },
+}
+let activeHomeMode: HomeModeKey = 'arcade'
+
+function setHomePreviewMode(mode: HomeModeKey) {
+  activeHomeMode = mode
+  const spec = homeModeShowcases[mode]
+  setTitleStage(spec.stage)
+  for (const button of actions.querySelectorAll<HTMLButtonElement>('button[data-home-mode]')) {
+    button.dataset.active = String(button.dataset.homeMode === mode)
+  }
+}
+
 let titleStage: StageId = DEFAULT_STAGE
 let titlePreviousStage: StageId = DEFAULT_STAGE
 let titleStageChangedAt = 0
@@ -2065,16 +2087,29 @@ function showScreen(next: Screen, focus = true) {
       ? `Endless bouts · HP carries over · Best ${careerRecord.bestSurvivalStreak}${careerRecord.bestSurvivalFighter ? ' (' + careerRecord.bestSurvivalFighter + ')' : ''}`
       : 'Endless gauntlet · carry HP forward with +28 HP per win'
     const dossierHint = `${dossier.rankTitle} · ${dossier.totalWins} ${dossier.totalWins === 1 ? 'win' : 'wins'} · ${dossier.trialsCompleted}/${dossier.trialsTotal} trials`
-    showMessage('Choose a Mode', '', [
-      ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint],
-      ['Survival', () => chooseFighter('survival'), survivalHint],
-      ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`],
-      ['Local 2P Versus', () => chooseFighter('versus'), '2 players · Shared keyboard or 2 controllers'],
-      ['Online Duel', () => openOnlineLobby(), 'Private room code · direct P2P rollback'],
-      ['Practice', () => chooseFighter('practice'), 'Train moves, combos, and Alingawngaw'],
-      ['Fighter Records', () => showScreen('dossier'), dossierHint],
-      ['Title Screen', openTitle],
-    ])
+    const homeModes: Array<[HomeModeKey, Action]> = [
+      ['arcade', ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint]],
+      ['survival', ['Survival', () => chooseFighter('survival'), survivalHint]],
+      ['match', ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`]],
+      ['versus', ['Local 2P Versus', () => chooseFighter('versus'), '2 players · Shared keyboard or 2 controllers']],
+      ['online', ['Online Duel', () => openOnlineLobby(), 'Private room code · direct P2P rollback']],
+      ['practice', ['Practice', () => chooseFighter('practice'), 'Train moves, combos, and Alingawngaw']],
+      ['dossier', ['Fighter Records', () => showScreen('dossier'), dossierHint]],
+      ['title', ['Title Screen', openTitle]],
+    ]
+    showMessage('Choose a Mode', '', homeModes.map(([, action]) => action))
+    const modeButtons = [...actions.querySelectorAll<HTMLButtonElement>('button')]
+    homeModes.forEach(([modeKey], index) => {
+      const btn = modeButtons[index]
+      if (!btn) return
+      btn.dataset.homeMode = modeKey
+      const previewMode = () => {
+        if (activeHomeMode !== modeKey) setHomePreviewMode(modeKey)
+      }
+      btn.addEventListener('mouseenter', previewMode)
+      btn.addEventListener('focus', previewMode)
+    })
+    setHomePreviewMode('arcade')
   } else if (screen === 'select') {
     delete view.dataset.onlineLocked
     for (const choice of chooser.querySelectorAll<HTMLButtonElement>('button')) {
@@ -3222,7 +3257,8 @@ function frame(now: number) {
   lastWeatherFrame = now
   const scene = screen === 'settings' ? settingsFrom : screen
   const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide'
-  if (worldBackdrop && !reduced && screen !== 'settings' && !document.hidden && now >= titleRotateAt) {
+  const autoRotateBackdrop = scene === 'title' || scene === 'online' || scene === 'dossier' || scene === 'guide'
+  if (autoRotateBackdrop && !reduced && screen !== 'settings' && !document.hidden && now >= titleRotateAt) {
     const nextIndex = (stageIds.indexOf(titleStage) + 1) % stageIds.length
     setTitleStage(stageIds[nextIndex], now)
   }
@@ -3268,6 +3304,7 @@ function frame(now: number) {
       : undefined,
     scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide' || scene === 'epilogue' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' || scene === 'guide' ? 'home' : scene === 'epilogue' ? 'select' : scene) : 'duel',
     featured: scene === 'select' ? preview : scene === 'epilogue' ? epilogueFighter : match?.winner ?? round.result?.winner,
+    homeShowcase: scene === 'home' ? homeModeShowcases[activeHomeMode] : undefined,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
@@ -3470,7 +3507,7 @@ function setCpuDifficulty(next: Difficulty, persist = true) {
     try { localStorage.setItem('sikdo:difficulty', next) } catch { /* session only */ }
   }
   if (screen === 'home') {
-    const quickMatchHint = actions.querySelectorAll('button span')[1]
+    const quickMatchHint = actions.querySelector<HTMLElement>('button[data-home-mode="match"] span')
     if (quickMatchHint) quickMatchHint.textContent = `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`
   }
 }

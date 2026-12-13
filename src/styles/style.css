@@ -982,6 +982,10 @@ kbd {
   border-block: 1px solid var(--rule);
   margin-top: var(--space-6);
 }
+[data-screen="home"] .round-overlay {
+  background: linear-gradient(94deg, #0b1920f4 0%, #0e2028dc 46%, #0e20282a 66%, transparent 82%),
+    linear-gradient(0deg, #09151bd9, transparent 26%);
+}
 [data-screen="home"] .round-card { width: min(100%, 620px); }
 [data-screen="dossier"] .round-overlay,
 [data-screen="guide"] .round-overlay,
@@ -1250,16 +1254,18 @@ kbd {
   font-size: .92rem;
 }
 [data-screen="paused"] .round-actions button:last-child { border-bottom: 0; }
-:is([data-screen="home"], [data-screen="paused"]) .round-actions button:hover,
-:is([data-screen="home"], [data-screen="paused"]) .round-actions button:first-child {
-  background: #f5d6a122;
+[data-screen="paused"] .round-actions button:hover,
+[data-screen="paused"] .round-actions button:first-child,
+[data-screen="home"] .round-actions button:hover,
+[data-screen="home"] .round-actions button[data-active="true"] {
+  background: #f5d6a126;
   color: #fff4da;
   border-color: #8e806785;
-  border-left-color: var(--stamp);
+  border-left-color: var(--gold);
   box-shadow: none;
   transform: none;
 }
-:is([data-screen="home"], [data-screen="paused"]) .round-actions button:first-child:hover {
+[data-screen="paused"] .round-actions button:first-child:hover {
   background: #f5d6a136;
   border-left-color: var(--gold);
   box-shadow: none;

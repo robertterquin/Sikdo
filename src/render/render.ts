@@ -90,6 +90,12 @@ function fallbackArt(ctx: CanvasRenderingContext2D) {
 
 export type MovementSample = Pick<Fighter, 'x' | 'lift' | 'stride' | 'velocity'>
 
+export type HomeShowcaseSpec = {
+  hero: FighterName
+  rival?: FighterName
+  mode: 'solo' | 'vs' | 'echo' | 'gauntlet'
+}
+
 type RenderOptions = {
   hitboxes: boolean
   reduced: boolean
@@ -102,6 +108,7 @@ type RenderOptions = {
   koProgress?: number
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
   featured?: FighterName | null
+  homeShowcase?: HomeShowcaseSpec
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
 }
 
@@ -762,6 +769,71 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
         rotation: (pulse - .5) * .16,
         alpha: .52 + pulse * .22,
       })
+    }
+    if (!options.reduced && options.weatherTime !== undefined) {
+      ctx.save()
+      ctx.translate(0, -cameraOffset)
+      drawStageForeground(ctx, options.stage, options.weatherTime, false)
+      ctx.restore()
+    }
+  } else if (options.scene === 'home' && options.homeShowcase) {
+    const spec = options.homeShowcase
+    const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
+    const floorY = arena.floor + 44 + floorShift
+    const lift = -(44 + floorShift)
+    if (spec.mode === 'vs' && spec.rival) {
+      const rivalFighter: Fighter = {
+        ...showcaseTemplate, name: spec.rival, x: arena.width * .69, lift, facing: 1,
+      }
+      const heroFighter: Fighter = {
+        ...showcaseTemplate, name: spec.hero, x: arena.width * .885, lift, facing: -1,
+      }
+      drawGroundedShadow(ctx, { ...rivalFighter, lift: 0 }, options.stage, 2.2, floorY)
+      drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.3, floorY)
+      drawShowcase(ctx, rivalFighter, 2.38, false, animTime, options.reduced, 0, options.stage)
+      drawShowcase(ctx, heroFighter, 2.5, false, animTime, options.reduced, 1.6, options.stage)
+      if (!options.reduced) {
+        const pulse = .5 + .5 * Math.sin(animTime * 2.8)
+        const clashSize = 116 + pulse * 14
+        drawKomiksVfxSprite(ctx, 'clash', arena.width * .788, floorY - 172, clashSize, clashSize, {
+          rotation: (pulse - .5) * .16,
+          alpha: .48 + pulse * .22,
+        })
+      }
+    } else if (spec.mode === 'gauntlet') {
+      if (spec.rival) {
+        const challenger: Fighter = {
+          ...showcaseTemplate, name: spec.rival, x: arena.width * .885, lift: lift - 4, facing: -1,
+        }
+        ctx.save()
+        ctx.globalAlpha = .42
+        drawGroundedShadow(ctx, { ...challenger, lift: 0 }, options.stage, 2.1, floorY + 4)
+        drawShowcase(ctx, challenger, 2.44, false, animTime, options.reduced, 2.1, options.stage)
+        ctx.restore()
+      }
+      const heroFighter: Fighter = {
+        ...showcaseTemplate, name: spec.hero, x: arena.width * .77, lift, facing: -1,
+      }
+      drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.45, floorY)
+      drawShowcase(ctx, heroFighter, 2.74, false, animTime, options.reduced, 0, options.stage)
+    } else if (spec.mode === 'echo') {
+      const heroFighter: Fighter = {
+        ...showcaseTemplate, name: spec.hero, x: arena.width * .815, lift, facing: -1,
+      }
+      drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.45, floorY)
+      ctx.save()
+      ctx.globalAlpha = .62
+      drawShowcase(ctx, {
+        ...showcaseTemplate, name: 'Lira', x: arena.width * .71, lift: lift + 12, facing: -1,
+      }, 2.4, true, animTime, options.reduced, 0, options.stage)
+      ctx.restore()
+      drawShowcase(ctx, heroFighter, 2.74, false, animTime, options.reduced, 0, options.stage)
+    } else {
+      const heroFighter: Fighter = {
+        ...showcaseTemplate, name: spec.hero, x: arena.width * .805, lift, facing: -1,
+      }
+      drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.45, floorY)
+      drawShowcase(ctx, heroFighter, 2.78, false, animTime, options.reduced, 0, options.stage)
     }
     if (!options.reduced && options.weatherTime !== undefined) {
       ctx.save()
