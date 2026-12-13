@@ -762,14 +762,6 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     }
     drawShowcase(ctx, leftFighter, 2.66, false, animTime, options.reduced, 0, options.stage)
     drawShowcase(ctx, rightFighter, 2.82, false, animTime, options.reduced, 1.8, options.stage)
-    if (!options.reduced) {
-      const pulse = .5 + .5 * Math.sin(animTime * 2.8)
-      const clashSize = 152 + pulse * 14
-      drawKomiksVfxSprite(ctx, 'clash', arena.width * .72, floorY - 196, clashSize, clashSize, {
-        rotation: (pulse - .5) * .16,
-        alpha: .78 + pulse * .16,
-      })
-    }
     if (!options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
@@ -792,14 +784,6 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
       drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.2, floorY)
       drawShowcase(ctx, rivalFighter, 2.28, false, animTime, options.reduced, 0, options.stage)
       drawShowcase(ctx, heroFighter, 2.38, false, animTime, options.reduced, 1.6, options.stage)
-      if (!options.reduced) {
-        const pulse = .5 + .5 * Math.sin(animTime * 2.8)
-        const clashSize = 112 + pulse * 14
-        drawKomiksVfxSprite(ctx, 'clash', arena.width * .76, floorY - 164, clashSize, clashSize, {
-          rotation: (pulse - .5) * .16,
-          alpha: .48 + pulse * .22,
-        })
-      }
     } else if (spec.mode === 'gauntlet') {
       if (spec.rival) {
         const challenger: Fighter = {
