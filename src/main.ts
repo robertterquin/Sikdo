@@ -2098,6 +2098,9 @@ function showScreen(next: Screen, focus = true) {
       ['title', ['Title Screen', openTitle]],
     ]
     showMessage('Choose a Mode', '', homeModes.map(([, action]) => action))
+    let homeHoverArmed = false
+    const armHomeHover = () => { homeHoverArmed = true }
+    window.addEventListener('pointermove', armHomeHover, { once: true })
     const modeButtons = [...actions.querySelectorAll<HTMLButtonElement>('button')]
     homeModes.forEach(([modeKey], index) => {
       const btn = modeButtons[index]
@@ -2106,7 +2109,9 @@ function showScreen(next: Screen, focus = true) {
       const previewMode = () => {
         if (activeHomeMode !== modeKey) setHomePreviewMode(modeKey)
       }
-      btn.addEventListener('mouseenter', previewMode)
+      btn.addEventListener('mouseenter', () => {
+        if (homeHoverArmed) previewMode()
+      })
       btn.addEventListener('focus', previewMode)
     })
     setHomePreviewMode('arcade')
