@@ -256,6 +256,34 @@ export function computeNaturalStance(
   }
 }
 
+/** The two sides of a menu matchup take turns testing distance over planted feet. */
+export function computeMenuStance(
+  name: FighterName, time: number, facing: Direction, reduced: boolean, paired: boolean,
+): StanceRig {
+  const profile = stanceProfiles[name]
+  const ready = { ...ZERO_RIG, kneeDrop: profile.kneeFlex, upperPitch: profile.pitch * 2 }
+  if (reduced) return ready
+
+  const rhythm = computeNaturalStance(name, time, facing === 1 ? 0 : 1.8, .65)
+  const turn = 2.4
+  const phase = (time + (paired && facing === -1 ? turn : 0)) % (2 * turn)
+  // Ease back, commit quickly, then take longer to settle. The rival reacts just after the advance.
+  const pulse = (start: number, peak: number, end: number) => {
+    if (phase <= start || phase >= end) return 0
+    return easeInOut(phase < peak ? (phase - start) / (peak - start) : (end - phase) / (end - peak))
+  }
+  const load = pulse(.28, .66, .87)
+  const advance = pulse(.66, .88, 1.52)
+  const check = paired ? pulse(turn + .76, turn + 1.02, turn + 1.6) : 0
+  const drive = advance - .7 * load - .65 * check
+  return {
+    ...rhythm,
+    hipShiftX: rhythm.hipShiftX + drive * profile.weightShift * 1.3,
+    kneeDrop: ready.kneeDrop + rhythm.kneeDrop + (load + .55 * advance + .7 * check) * profile.kneeFlex,
+    upperPitch: ready.upperPitch + rhythm.upperPitch + drive * profile.pitch * 1.6,
+  }
+}
+
 function springOmegaFor(pose: Pose, fighter: Fighter): number {
   if (pose === 'strike' || pose === 'hurt' || fighter.parry > 0 || fighter.feedback?.kind === 'parry') return 36
   if (pose === 'windup') return 28

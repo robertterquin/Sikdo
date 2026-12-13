@@ -4,10 +4,32 @@ import { fighters, roster, type FighterName } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
 import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
 import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, spriteFor } from '../src/render/komiks'
-import { ZERO_RIG } from '../src/render/fighter-motion'
+import { computeMenuStance, ZERO_RIG } from '../src/render/fighter-motion'
 import { refreshedSprites } from '../src/render/fighter-sprite-data'
 
 describe('natural fighter kinematics & multi-frame clip playback', () => {
+  it.each(roster)('plants %s in a ready stance and staggers the two menu feints', name => {
+    for (const facing of [1, -1] as const) {
+      const start = facing === 1 ? 0 : 2.4
+      const stance = (time: number) => computeMenuStance(name, time, facing, false, true)
+      const load = stance(start + .66)
+      const advance = stance(start + .88)
+      expect(advance.hipShiftX).toBeGreaterThan(load.hipShiftX)
+      expect(advance.upperPitch).toBeGreaterThan(load.upperPitch)
+      expect(advance.legSwing).toBe(0)
+      const responseTime = start + 1.02
+      const rival = facing === 1 ? -1 : 1
+      const response = computeMenuStance(name, responseTime, rival, false, true)
+      const solo = computeMenuStance(name, responseTime, rival, false, false)
+      expect(response.hipShiftX).toBeLessThan(solo.hipShiftX)
+      expect(response.kneeDrop).toBeGreaterThan(solo.kneeDrop)
+    }
+    const still = computeMenuStance(name, 0, 1, true, true)
+    expect(still.kneeDrop).toBeGreaterThan(0)
+    expect(still.upperPitch).toBeGreaterThan(0)
+    expect(computeMenuStance(name, 3.28, -1, true, true)).toEqual(still)
+  })
+
   it('keeps refreshed walk frames within their sheets at a consistent scale', () => {
     for (const name of ['Lira', 'Tala'] as const) {
       const walk = refreshedSprites.walk[name]

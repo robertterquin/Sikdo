@@ -150,6 +150,7 @@ if (!context) throw new Error('Sikdo requires Canvas 2D.')
 const canvas = context
 let needsResize = true
 let pixelRatio = 0
+let menuWidth = 1
 let triedLaunchFullscreen = false
 const adaptiveQuality = createAdaptiveQuality()
 new ResizeObserver(() => { needsResize = true }).observe(arena)
@@ -159,6 +160,8 @@ function resizeArena() {
   pixelRatio = window.devicePixelRatio || 1
   needsResize = false
   if (cssWidth === 0 || cssHeight === 0) return
+  // Menu canvases use object-fit: cover, which crops both sides on narrower displays.
+  menuWidth = Math.min(1, cssWidth * camera.height / (cssHeight * camera.width))
 
   const fit = Math.min(cssWidth / camera.width, cssHeight / camera.height)
   view.style.setProperty('--arena-width', (camera.width * fit) + 'px')
@@ -3313,6 +3316,7 @@ function frame(now: number) {
     scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide' || scene === 'epilogue' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' || scene === 'guide' ? 'home' : scene === 'epilogue' ? 'select' : scene) : 'duel',
     featured: scene === 'select' ? preview : scene === 'epilogue' ? epilogueFighter : match?.winner ?? round.result?.winner,
     homeShowcase: scene === 'home' ? homeModeShowcases[activeHomeMode] : undefined,
+    menuWidth,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)

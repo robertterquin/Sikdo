@@ -3,6 +3,7 @@ import { activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, h
 import { fighters, type FighterName } from '../game/moves'
 import {
   computeFighterMotion,
+  computeMenuStance,
   computeNaturalStance,
   drawStrikeArc,
   impactCameraEmphasis,
@@ -109,6 +110,7 @@ type RenderOptions = {
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
   featured?: FighterName | null
   homeShowcase?: HomeShowcaseSpec
+  menuWidth?: number
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
 }
 
@@ -739,86 +741,46 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   }
 
   ctx.translate(0, cameraOffset)
-  if (options.scene === 'title') {
-    const [leftName, rightName] = stageRivals[options.stage]
-    const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
-    const floorY = arena.floor + 40 + floorShift
-    const lift = -(40 + floorShift)
-    const leftFighter: Fighter = {
-      ...showcaseTemplate, name: leftName, x: arena.width * .605, lift, facing: 1,
-    }
-    const rightFighter: Fighter = {
-      ...showcaseTemplate, name: rightName, x: arena.width * .808, lift, facing: -1,
-    }
-    drawGroundedShadow(ctx, { ...leftFighter, lift: 0 }, options.stage, 2.35, floorY)
-    drawGroundedShadow(ctx, { ...rightFighter, lift: 0 }, options.stage, 2.55, floorY)
-    if (leftName === 'Lira') {
-      ctx.save()
-      ctx.globalAlpha = .72
-      drawShowcase(ctx, {
-        ...showcaseTemplate, name: 'Lira', x: arena.width * .55, lift: lift + 8, facing: 1,
-      }, 2.46, true, animTime, options.reduced, 0, options.stage)
-      ctx.restore()
-    }
-    drawShowcase(ctx, leftFighter, 2.66, false, animTime, options.reduced, 0, options.stage)
-    drawShowcase(ctx, rightFighter, 2.82, false, animTime, options.reduced, 1.8, options.stage)
-    if (!options.reduced && options.weatherTime !== undefined) {
-      ctx.save()
-      ctx.translate(0, -cameraOffset)
-      drawStageForeground(ctx, options.stage, options.weatherTime, false)
-      ctx.restore()
-    }
-  } else if (options.scene === 'home' && options.homeShowcase) {
+  if (options.scene === 'title' || (options.scene === 'home' && options.homeShowcase)) {
+    const title = options.scene === 'title'
     const spec = options.homeShowcase
-    const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
-    const floorY = arena.floor + 34 + floorShift
-    const lift = -(34 + floorShift)
-    if (spec.mode === 'vs' && spec.rival) {
-      const rivalFighter: Fighter = {
-        ...showcaseTemplate, name: spec.rival, x: arena.width * .67, lift, facing: 1,
-      }
-      const heroFighter: Fighter = {
-        ...showcaseTemplate, name: spec.hero, x: arena.width * .848, lift, facing: -1,
-      }
-      drawGroundedShadow(ctx, { ...rivalFighter, lift: 0 }, options.stage, 2.1, floorY)
-      drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.2, floorY)
-      drawShowcase(ctx, rivalFighter, 2.28, false, animTime, options.reduced, 0, options.stage)
-      drawShowcase(ctx, heroFighter, 2.38, false, animTime, options.reduced, 1.6, options.stage)
-    } else if (spec.mode === 'gauntlet') {
-      if (spec.rival) {
-        const challenger: Fighter = {
-          ...showcaseTemplate, name: spec.rival, x: arena.width * .855, lift: lift - 4, facing: -1,
-        }
+    const floorY = arena.floor + (title ? 40 : 34) + (stageLightingProfiles[options.stage].floorOffset ?? 0)
+    const lift = arena.floor - floorY
+    const visible = options.menuWidth ?? 1
+    ctx.save()
+    // Fit both fighters and their shadows in the visible strip without lifting their feet.
+    ctx.translate(arena.width * .5 * (1 - visible), floorY * (1 - visible))
+    ctx.scale(visible, visible)
+    const drawPreview = (name: FighterName, x: number, facing: 1 | -1, scale: number, paired: boolean) => {
+      const fighter = { ...showcaseTemplate, name, x: arena.width * x, lift, facing }
+      drawGroundedShadow(ctx, { ...fighter, lift: 0 }, options.stage, scale, floorY)
+      const rig = computeMenuStance(name, animTime, facing, options.reduced, paired)
+      drawShowcase(ctx, fighter, scale, false, animTime, options.reduced, 0, options.stage, rig)
+    }
+    if (title || spec?.rival) {
+      const [left, right] = !title && spec?.rival
+        ? spec.mode === 'gauntlet' ? [spec.hero, spec.rival] : [spec.rival, spec.hero]
+        : stageRivals[options.stage]
+      // Leave space between the lead feet even for the widest stances.
+      const wide = [left, right].some(name => name === 'Dangal' || name === 'Simo')
+      const scale = wide ? 2.24 : 2.48
+      const gap = wide ? .261 : .235
+      const center = title ? .702 : .733
+      const fit = title ? 1 : .91
+      drawPreview(left, center - gap * fit / 2, 1, scale * fit, true)
+      drawPreview(right, center + gap * fit / 2, -1, scale * fit, true)
+    } else if (spec) {
+      if (spec.mode === 'echo') {
         ctx.save()
-        ctx.globalAlpha = .42
-        drawGroundedShadow(ctx, { ...challenger, lift: 0 }, options.stage, 2.05, floorY + 4)
-        drawShowcase(ctx, challenger, 2.38, false, animTime, options.reduced, 2.1, options.stage)
+        ctx.globalAlpha = .62
+        drawShowcase(ctx, {
+          ...showcaseTemplate, name: 'Lira', x: arena.width * .7, lift: lift + 12, facing: -1,
+        }, 2.36, true, animTime, options.reduced, 0, options.stage)
         ctx.restore()
       }
-      const heroFighter: Fighter = {
-        ...showcaseTemplate, name: spec.hero, x: arena.width * .755, lift, facing: -1,
-      }
-      drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.4, floorY)
-      drawShowcase(ctx, heroFighter, 2.68, false, animTime, options.reduced, 0, options.stage)
-    } else if (spec.mode === 'echo') {
-      const heroFighter: Fighter = {
-        ...showcaseTemplate, name: spec.hero, x: arena.width * .8, lift, facing: -1,
-      }
-      drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.4, floorY)
-      ctx.save()
-      ctx.globalAlpha = .62
-      drawShowcase(ctx, {
-        ...showcaseTemplate, name: 'Lira', x: arena.width * .7, lift: lift + 12, facing: -1,
-      }, 2.36, true, animTime, options.reduced, 0, options.stage)
-      ctx.restore()
-      drawShowcase(ctx, heroFighter, 2.68, false, animTime, options.reduced, 0, options.stage)
-    } else {
-      const heroFighter: Fighter = {
-        ...showcaseTemplate, name: spec.hero, x: arena.width * .79, lift, facing: -1,
-      }
-      drawGroundedShadow(ctx, { ...heroFighter, lift: 0 }, options.stage, 2.4, floorY)
-      drawShowcase(ctx, heroFighter, 2.7, false, animTime, options.reduced, 0, options.stage)
+      drawPreview(spec.hero, .79, -1, 2.7, false)
     }
+    ctx.restore()
     if (!options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
@@ -968,10 +930,8 @@ const showcaseTemplate = createRound('Lira').player
 function drawShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false,
   timeSeconds = 0, reduced = false, phaseOffset = 0, stage?: StageId,
+  rig = reduced || ghost ? ZERO_RIG : computeNaturalStance(fighter.name, timeSeconds, phaseOffset, .7),
 ) {
-  const rig = reduced || ghost
-    ? ZERO_RIG
-    : computeNaturalStance(fighter.name, timeSeconds, phaseOffset, .7)
   if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig, stage)) {
     drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset, 'p', 1 / 60, stage)
   }
