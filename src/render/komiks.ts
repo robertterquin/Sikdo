@@ -731,10 +731,24 @@ const PREWARM_POSES: readonly Sprite[] = ['ready', 'guard', 'step', 'windup-mid'
 
 /** Incrementally pre-warms at most 1 uncached stage-lit fighter pose per call (used during faceoff to eliminate combat hitches). */
 export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1 | -1, alternatePalette = false) {
+  const readyShowcase = showcase[name]
+  if (readyShowcase.frame === frames[name].ready) {
+    const readyImg = loadArt(readyShowcase.url)
+    if (readyImg && readyImg.complete && readyImg.naturalWidth) {
+      const rw = readyImg.naturalWidth
+      const rh = readyImg.naturalHeight
+      const readyKey = `${alternatePalette ? '2:' : '1:'}${facing}:${MAX_LIT_DIM}:0,0,${rw},${rh}:${readyImg.src}`
+      if (!litFrames.has(readyKey)) {
+        shadeStageSprite(readyImg, name, stage, facing, 0, 0, rw, rh, alternatePalette)
+        return
+      }
+    }
+  }
   const sheet = loadArt(sheets[name])
   if (!sheet || !sheet.complete || !sheet.naturalWidth) return
   const fighterFrames = frames[name]
   for (const pose of PREWARM_POSES) {
+    if (pose === 'ready' && readyShowcase.frame === fighterFrames.ready) continue
     const [x, y, endX, bottom] = fighterFrames[pose]
     const sx = Math.max(0, x - spritePadding)
     const sy = Math.max(0, y - spritePadding)
@@ -1031,7 +1045,17 @@ export function drawKomiksFighter(
     const sprite = spriteFor(fighter, pose)
     const risingThrust = sprite === 'strike-mid' && fighter.attack?.move.trajectory === 'antiAir'
     const frameRig = risingThrust ? { ...rig, upperPitch: rig.upperPitch - .27 } : rig
-    drawSingleFrame(baseSheet, fighterFrames[sprite], baseScale, frameRig)
+    const readyShowcase = !ghost && sprite === 'ready' ? showcase[fighter.name] : null
+    const readyImg = readyShowcase && readyShowcase.frame === fighterFrames.ready ? loadArt(readyShowcase.url) : null
+    if (readyShowcase && readyImg?.complete && readyImg.naturalWidth) {
+      const rw = readyImg.naturalWidth
+      const rh = readyImg.naturalHeight
+      const readyScale = fighters[fighter.name].height / rh * figureScale
+      const readyFrame: Frame = [0, 0, rw, rh, rw * readyShowcase.anchorX, rh * readyShowcase.anchorY]
+      drawSingleFrame(readyImg, readyFrame, readyScale, frameRig)
+    } else {
+      drawSingleFrame(baseSheet, fighterFrames[sprite], baseScale, frameRig)
+    }
   }
 
   ctx.restore()
