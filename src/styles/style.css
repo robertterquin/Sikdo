@@ -587,8 +587,8 @@ kbd {
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  bottom: calc(var(--frame-top) + var(--edge-y));
-  max-width: min(35rem, calc(100% - 2 * (var(--gutter) + var(--match-menu-width) + var(--space-3))));
+  bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-2));
+  max-width: min(35rem, calc(100% - 2 * var(--gutter)));
   padding: var(--space-2) var(--space-3);
   text-align: center;
   background: #12262ded;
