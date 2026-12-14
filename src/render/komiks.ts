@@ -265,9 +265,15 @@ const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null
 let fxScratch: HTMLCanvasElement | null = null
 let flashScratch: HTMLCanvasElement | null = null
-const MAX_LIT_DIM = 600
-// Keep fine lines through the final camera transform, sharing the showcase cache with duels.
-const MAX_STANCE_DIM = 920
+// Preserve the full crop through lighting, including wide strikes. Budget by RGBA pixels
+// so a handful of large portraits can't crowd memory or trigger a full cache flush.
+const LIT_PIXEL_BUDGET = 32 * 1024 * 1024
+let litPixels = 0
+
+function litKey(sheet: HTMLImageElement, facing: 1 | -1, alternate: boolean, x: number, y: number, w: number, h: number) {
+  return `${alternate ? '2' : '1'}:${facing}:${x},${y},${w},${h}:${sheet.src}`
+}
+
 const MAX_FLASH_DIM = 360
 const spritePadding = 3
 
@@ -602,20 +608,23 @@ function shadeStageSprite(
   w: number,
   h: number,
   alternatePalette = false,
-  maxDim = MAX_LIT_DIM,
 ) {
   if (typeof document === 'undefined') return null
   if (litFramesStage !== stage) {
     litFrames.clear()
+    litPixels = 0
     litFramesStage = stage
   }
-  const key = `${alternatePalette ? '2:' : '1:'}${facing}:${maxDim}:${sx},${sy},${w},${h}:${sheet.src}`
+  const key = litKey(sheet, facing, alternatePalette, sx, sy, w, h)
   const cached = litFrames.get(key)
-  if (cached) return cached
+  if (cached) {
+    litFrames.delete(key)
+    litFrames.set(key, cached)
+    return cached
+  }
 
-  const down = Math.min(1, maxDim / Math.max(w, h))
-  const outW = Math.max(1, Math.round(w * down))
-  const outH = Math.max(1, Math.round(h * down))
+  const outW = w
+  const outH = h
   const out = document.createElement('canvas')
   out.width = outW
   out.height = outH
@@ -696,7 +705,14 @@ function shadeStageSprite(
   outCtx.drawImage(scratch, 0, 0, outW, outH, 0, 0, outW, outH)
   outCtx.restore()
 
-  if (litFrames.size >= 160) litFrames.clear()
+  const pixels = outW * outH
+  if (pixels > LIT_PIXEL_BUDGET) return out
+  while (litPixels + pixels > LIT_PIXEL_BUDGET) {
+    const [oldest, frame] = litFrames.entries().next().value!
+    litFrames.delete(oldest)
+    litPixels -= frame.width * frame.height
+  }
+  litPixels += pixels
   litFrames.set(key, out)
   return out
 }
@@ -711,9 +727,9 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
     if (readyImg && readyImg.complete && readyImg.naturalWidth) {
       const rw = readyImg.naturalWidth
       const rh = readyImg.naturalHeight
-      const readyKey = `${alternatePalette ? '2:' : '1:'}${facing}:${MAX_STANCE_DIM}:0,0,${rw},${rh}:${readyImg.src}`
-      if (!litFrames.has(readyKey)) {
-        shadeStageSprite(readyImg, name, stage, facing, 0, 0, rw, rh, alternatePalette, MAX_STANCE_DIM)
+      const readyKey = litKey(readyImg, facing, alternatePalette, 0, 0, rw, rh)
+      if (litFramesStage !== stage || !litFrames.has(readyKey)) {
+        shadeStageSprite(readyImg, name, stage, facing, 0, 0, rw, rh, alternatePalette)
         return
       }
     }
@@ -728,8 +744,8 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
     const sy = Math.max(0, y - spritePadding)
     const w = Math.min(sheet.naturalWidth - sx, endX - x + spritePadding * 2)
     const h = Math.min(sheet.naturalHeight - sy, bottom - y + spritePadding * 2)
-    const key = `${alternatePalette ? '2:' : '1:'}${facing}:${MAX_LIT_DIM}:${sx},${sy},${w},${h}:${sheet.src}`
-    if (!litFrames.has(key)) {
+    const key = litKey(sheet, facing, alternatePalette, sx, sy, w, h)
+    if (litFramesStage !== stage || !litFrames.has(key)) {
       shadeStageSprite(sheet, name, stage, facing, sx, sy, w, h, alternatePalette)
       return
     }
@@ -878,7 +894,7 @@ export function drawKomiksShowcase(
   const height = fighters[fighter.name].height * (frame[3] - frame[1]) / (ready[3] - ready[1]) * figureScale
   const width = height * image.naturalWidth / image.naturalHeight
   const lit = !ghost && stage
-    ? shadeStageSprite(image, fighter.name, stage, fighter.facing, 0, 0, image.naturalWidth, image.naturalHeight, false, MAX_STANCE_DIM)
+    ? shadeStageSprite(image, fighter.name, stage, fighter.facing, 0, 0, image.naturalWidth, image.naturalHeight, false)
     : null
   const source: CanvasImageSource = ghost
     ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image
@@ -936,7 +952,6 @@ export function drawKomiksFighter(
     frame: Frame,
     scale: number,
     activeRig: StanceRig,
-    maxDim = MAX_LIT_DIM,
   ) => {
     const [x, y, endX, bottom, footCenter, pivotY = bottom] = frame
     const sx = Math.max(0, x - spritePadding)
@@ -968,7 +983,7 @@ export function drawKomiksFighter(
         return
       }
     } else if (stage) {
-      const lit = shadeStageSprite(sourceSheet, fighter.name, stage, fighter.facing, sx, sy, w, h, alternatePalette, maxDim)
+      const lit = shadeStageSprite(sourceSheet, fighter.name, stage, fighter.facing, sx, sy, w, h, alternatePalette)
       if (lit) {
         drawRiggedSprite(
           ctx, lit, 0, 0, lit.width, lit.height,
@@ -1011,7 +1026,7 @@ export function drawKomiksFighter(
     const refHeight = clip.scaleHeight ?? (clip.frames[0][3] - clip.frames[0][1])
     const clipScale = fighters[fighter.name].height / refHeight * figureScale
     const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
-    drawSingleFrame(clipSheet, frame, clipScale, clipRig, MAX_STANCE_DIM)
+    drawSingleFrame(clipSheet, frame, clipScale, clipRig)
   } else if (signature && signatureSheet?.complete && signatureSheet.naturalWidth) {
     const scale = fighters[fighter.name].height / signature.clip.scaleHeight * figureScale
     drawSingleFrame(signatureSheet, signature.frame, scale, { ...ZERO_RIG, turnScaleX: rig.turnScaleX })
@@ -1026,7 +1041,7 @@ export function drawKomiksFighter(
       const rh = readyImg.naturalHeight
       const readyScale = fighters[fighter.name].height / rh * figureScale
       const readyFrame: Frame = [0, 0, rw, rh, rw * readyShowcase.anchorX, rh * readyShowcase.anchorY]
-      drawSingleFrame(readyImg, readyFrame, readyScale, frameRig, MAX_STANCE_DIM)
+      drawSingleFrame(readyImg, readyFrame, readyScale, frameRig)
     } else if (!ghost && fighter.name === 'Lira' && sprite === 'guard') {
       const guardSheet = loadArt(liraRevisedSignatureUrl)
       if (guardSheet?.complete && guardSheet.naturalWidth) {

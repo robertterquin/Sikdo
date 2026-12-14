@@ -1,12 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRound } from '../src/game/combat'
-import { roster } from '../src/game/moves'
+import type { Pose } from '../src/render/art'
+import { fighters, roster } from '../src/game/moves'
 import { ZERO_RIG } from '../src/render/fighter-motion'
 import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, prewarmStageFighter } from '../src/render/komiks'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it.each(roster)('keeps %s at showcase detail when walking and returning to idle under stage lighting', name => {
+it.each(roster)('keeps native %s detail through showcase, footwork, defense and attacks under stage lighting', name => {
   vi.stubGlobal('Image', class {
     src = ''
     complete = true
@@ -24,8 +25,8 @@ it.each(roster)('keeps %s at showcase detail when walking and returning to idle 
   const drawImage = vi.fn()
   const ctx = { drawImage, save() {}, restore() {}, translate() {}, scale() {}, transform() {} } as unknown as CanvasRenderingContext2D
   const fighter = createRound(name).player
-  const draw = () => {
-    drawKomiksFighter(ctx, fighter, fighter.walking ? 'step' : 'ready', false, 1, 0, 1, 1, 0, 0, 0, 0, 0, false, ZERO_RIG, 'courier')
+  const draw = (pose: Pose = fighter.walking ? 'step' : 'ready') => {
+    drawKomiksFighter(ctx, fighter, pose, false, 1, 0, 1, 1, 0, 0, 0, 0, 0, false, ZERO_RIG, 'courier')
     return drawImage.mock.lastCall![0] as HTMLCanvasElement
   }
 
@@ -33,7 +34,7 @@ it.each(roster)('keeps %s at showcase detail when walking and returning to idle 
   createElement.mockClear()
   drawKomiksShowcase(ctx, fighter, 1, false, ZERO_RIG, 'courier')
   const showcase = drawImage.mock.lastCall![0] as HTMLCanvasElement
-  expect(showcase.height).toBeGreaterThanOrEqual(920)
+  expect([showcase.width, showcase.height]).toEqual([1100, 1400])
   expect(draw()).toBe(showcase)
   expect(createElement).not.toHaveBeenCalled()
 
@@ -43,8 +44,24 @@ it.each(roster)('keeps %s at showcase detail when walking and returning to idle 
     fighter.stride = (i + .5) * walk.rate / walk.frames.length
     const frame = draw()
     expect(frame).not.toBe(showcase)
-    expect(frame.height).toBeGreaterThanOrEqual(Math.min(bottom - top, showcase.height))
+    expect(frame.height).toBeGreaterThanOrEqual(bottom - top)
   }
   fighter.walking = false
+  // Compare the lit canvas to the original crop, even when a long strike is wider than it is tall.
+  const checkCrop = (pose: Pose) => {
+    drawKomiksFighter(ctx, fighter, pose, false, 1, 0, 1, 1, 0)
+    const [, , , width, height] = drawImage.mock.lastCall!
+    const lit = draw(pose)
+    expect([lit.width, lit.height]).toEqual([width, height])
+  }
+  for (const pose of ['guard', 'crouch', 'hurt', 'jump'] as const) checkCrop(pose)
+  for (const key of ['light', 'heavy', 'ability', 'special'] as const) {
+    const move = fighters[name].moves[key]
+    fighter.attack = { move, age: 0, x: fighter.x, facing: fighter.facing, contact: null, comboQueued: false }
+    checkCrop('windup')
+    fighter.attack.age = move.startup
+    checkCrop('strike')
+  }
+  fighter.attack = null
   expect(draw()).toBe(showcase)
 })
