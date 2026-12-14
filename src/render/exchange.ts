@@ -1,5 +1,5 @@
 import type { StageId } from '../game/stages'
-import { daylightPainting } from './soft-daylight'
+import { gradeMenuPainting } from './menu-color'
 import { camera } from './resolution'
 import courier from '../assets/cinematics/courier.webp'
 import forge from '../assets/cinematics/forge.webp'
@@ -49,7 +49,7 @@ export function exchangeImage(src?: string) {
     image.decoding = 'async'
     image.src = src
     void image.decode().then(() => {
-      images.set(src, daylightPainting(image))
+      images.set(src, gradeMenuPainting(image))
     }).catch(() => {
       if (image.naturalWidth) images.set(src, image)
     })

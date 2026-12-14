@@ -1,4 +1,4 @@
-// Soft Daylight from the title mockup: interpolate the sRGB curves once per channel.
+// Natural Skin menu treatment. Interpolate the approved sRGB curves once per channel.
 function curve(stops: number[]) {
   return Uint8Array.from({ length: 256 }, (_, value) => {
     const position = value * (stops.length - 1) / 255
@@ -7,24 +7,25 @@ function curve(stops: number[]) {
   })
 }
 
-const red = curve([.055, .165, .293, .422, .542, .657, .770, .875, .962])
-const green = curve([.082, .192, .307, .428, .550, .663, .778, .880, .963])
-const blue = curve([.115, .217, .327, .448, .561, .675, .783, .882, .956])
+const red = curve([.103, .198, .306, .416, .524, .625, .730, .824, .916])
+const green = curve([.114, .213, .322, .436, .549, .654, .758, .856, .942])
+const blue = curve([.132, .231, .345, .461, .573, .675, .768, .860, .935])
+const saturation = .87
 
-export function softDaylight(pixels: Uint8ClampedArray) {
+export function applyNaturalSkin(pixels: Uint8ClampedArray) {
   for (let i = 0; i < pixels.length; i += 4) {
     const r = red[pixels[i]]
     const g = green[pixels[i + 1]]
     const b = blue[pixels[i + 2]]
-    // Match the preview's SVG saturate(1.1) matrix after lifting the shadows.
+    // Match the preview's SVG saturate(0.87) matrix after lifting the shadows.
     const luma = .213 * r + .715 * g + .072 * b
-    pixels[i] = r + .1 * (r - luma)
-    pixels[i + 1] = g + .1 * (g - luma)
-    pixels[i + 2] = b + .1 * (b - luma)
+    pixels[i] = luma + saturation * (r - luma)
+    pixels[i + 1] = luma + saturation * (g - luma)
+    pixels[i + 2] = luma + saturation * (b - luma)
   }
 }
 
-export function daylightPainting(image: HTMLImageElement) {
+export function gradeMenuPainting(image: HTMLImageElement) {
   const canvas = document.createElement('canvas')
   canvas.width = image.naturalWidth
   canvas.height = image.naturalHeight
@@ -32,7 +33,7 @@ export function daylightPainting(image: HTMLImageElement) {
   if (!ctx) return image
   ctx.drawImage(image, 0, 0)
   const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  softDaylight(frame.data)
+  applyNaturalSkin(frame.data)
   ctx.putImageData(frame, 0, 0)
   return canvas
 }
