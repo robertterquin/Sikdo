@@ -1,5 +1,3 @@
-import { createRound, type Fighter } from '../game/combat'
-import { fighters, type FighterName } from '../game/moves'
 import type { StageId } from '../game/stages'
 import { camera } from './resolution'
 import courier from '../assets/cinematics/courier.webp'
@@ -59,10 +57,6 @@ function ease(start: number, end: number, time: number) {
   return t * t * (3 - 2 * t)
 }
 
-export const CONTACT = 2.05
-export const COUNTER = 3.16
-export const PARRY = 5.04
-
 // Each title stays on one painting. Mode sheets dissolve between four inked panels.
 export function galleryShot(art: MenuArt, seconds: number, reduced: boolean) {
   const phase = (seconds % EXCHANGE_SECONDS) / EXCHANGE_SECONDS
@@ -73,35 +67,6 @@ export function galleryShot(art: MenuArt, seconds: number, reduced: boolean) {
 
 export function transitionOpacity(elapsed: number, duration: number) {
   return 1 - ease(0, duration, elapsed)
-}
-
-// Render-only samples. Never step a match or touch its input, spring slots or rollback history.
-const neutral = createRound('Lira').player
-export function exchangeFighter(name: FighterName, facing: 1 | -1, t: number, center: number, spacing: number, mirrored = false): Fighter {
-  const lead = mirrored ? facing === -1 : facing === 1
-  const closing = ease(1.26, 1.94, t)
-  const duck = ease(3.94, 4.42, t)
-  const drive = ease(4.7, PARRY, t)
-  const release = ease(PARRY + .09, 5.34, t)
-  const distance = 1 - .23 * closing + .16 * duck - .2 * drive + .19 * release + .08 * ease(5.46, 5.94, t)
-  const x = center - facing * spacing * distance
-  const fighter = { ...neutral, name, facing, x }
-  fighter.crouching = lead && t >= COUNTER && t < 4.3
-  fighter.guarding = !lead && ((t >= 1.75 && t < 2.76) || (t >= 4.82 && t < 5.52))
-  fighter.walking = (t > 1.26 && t < 1.73) || (t > 5.5 && t < 5.94)
-  fighter.stride = (1 - distance) * spacing
-  const strikeTime = lead ? (t < COUNTER ? CONTACT : PARRY) : COUNTER
-  const move = fighters[name].moves[lead ? 'light' : 'heavy']
-  // Hold contact briefly, then play the character's authored recovery poses.
-  const age = t < strikeTime ? move.startup * (1 - (strikeTime - t) / .32)
-    : move.startup + Math.max(0, t - strikeTime - .075) * 42
-  if (age >= 0 && age < move.startup + move.active + move.recovery) {
-    fighter.attack = { move, x, facing, age, contact: null, comboQueued: false }
-  }
-  if (!lead && t >= PARRY && t < PARRY + .24) {
-    fighter.feedback = { kind: 'parry', ticks: Math.ceil((PARRY + .24 - t) * 50), heavy: true }
-  }
-  return fighter
 }
 
 // The 16:9 canvas uses object-fit: cover on menus. Frame faces inside the visible crop.

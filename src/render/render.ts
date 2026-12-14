@@ -29,7 +29,7 @@ import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
 import type { StageId } from '../game/stages'
-import { transitionOpacity, exchangeImage, drawExchangePanel, exchangeFighter, galleryShot, menuArt, CONTACT, EXCHANGE_SECONDS, type HomeModeKey } from './exchange'
+import { transitionOpacity, exchangeImage, drawExchangePanel, galleryShot, menuArt, type HomeModeKey } from './exchange'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
@@ -819,8 +819,9 @@ function drawWideScene(
       facing: selection && name !== 'Lira' ? -1 : 1,
     }
     drawGroundedShadow(ctx, { ...showcaseFighter, lift: 0 }, options.stage, 2.55, arena.floor + 48)
-    if (selection) drawSolo(name, .69, showcaseFighter.facing, 2.9, -48, options.reduced ? CONTACT : animTime % EXCHANGE_SECONDS)
-    else drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage)
+    // A combat frame is too small for a full-screen preview. Animate the painted stance throughout.
+    const rig = selection ? computeMenuStance(name, animTime, showcaseFighter.facing, options.reduced, false) : undefined
+    drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage, rig)
     if (!options.randomArenaPreview && !options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
@@ -841,18 +842,6 @@ function drawWideScene(
     }
   }
   ctx.restore()
-
-  function drawSolo(name: FighterName, x: number, facing: 1 | -1, scale: number, lift: number, t: number) {
-    const fighter = exchangeFighter(name, facing, t, arena.width * x, 0, facing === -1)
-    if (!options.reduced && fighter.attack) {
-      fighter.lift = lift
-      drawCharacter(ctx, fighter, false, scale, 0, false, animTime, 0, 0, 'solo', dt, options.stage)
-      drawStrikeArc(ctx, fighter, scale, 0, false)
-    } else {
-      const rig = computeMenuStance(name, animTime, facing, options.reduced, false)
-      drawShowcase(ctx, { ...showcaseTemplate, name, x: fighter.x, facing, lift }, scale, false, animTime, options.reduced, 0, options.stage, rig)
-    }
-  }
 
   // Crisp mid-fight komiks emphasis flash & peripheral ink lines on SALAG!, PINGKIAN!, GUARD BREAK!, & ALINGAWNGAW!
   if (options.koProgress === undefined && emphasis && !options.reduced) {

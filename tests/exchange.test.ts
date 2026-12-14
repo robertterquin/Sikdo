@@ -1,10 +1,18 @@
-import { expect, it } from 'vitest'
-import { attackPhase } from '../src/game/combat'
+import { expect, it, vi } from 'vitest'
+import { createRound } from '../src/game/combat'
+import { drawArena } from '../src/render/render'
+import { drawKomiksFighter, drawKomiksShowcase } from '../src/render/komiks'
 import { roster } from '../src/game/moves'
 import {
-  CONTACT, COUNTER, EXCHANGE_SECONDS, PARRY, TITLE_SHOWCASE_STAGES,
-  exchangeFighter, galleryShot, homeArt, menuArt, panelLayout, transitionOpacity,
+  EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES,
+  galleryShot, homeArt, menuArt, panelLayout, transitionOpacity,
 } from '../src/render/exchange'
+
+vi.mock('../src/render/stage-art', () => ({}))
+vi.mock('../src/render/stage-motion', () => ({}))
+vi.mock('../src/render/komiks', () => ({
+  drawKomiksShowcase: vi.fn(() => true), drawKomiksFighter: vi.fn(() => true),
+}))
 
 it('keeps each full title illustration in view until the next stage', () => {
   const urls = new Set<string>()
@@ -38,15 +46,26 @@ it('cycles mode sheets without gaps or a cut to live fighters', () => {
   }
 })
 
-it.each(roster)('times %s to the same contact, dodge and parry cues regardless of startup', name => {
-  const sample = (t: number, facing: 1 | -1) => exchangeFighter(name, facing, t, 680, 139)
-  expect(attackPhase(sample(CONTACT, 1).attack)).toBe('active')
-  expect(sample(COUNTER, 1).crouching).toBe(true)
-  expect(attackPhase(sample(COUNTER, -1).attack)).toBe('active')
-  expect(attackPhase(sample(PARRY, 1).attack)).toBe('active')
-  expect(sample(PARRY, -1).feedback?.kind).toBe('parry')
-  expect(sample(6.35, 1).x).toBeCloseTo(sample(0, 1).x)
-  expect(sample(6.35, 1).attack).toBeNull()
+it.each(roster)('keeps %s on the painted showcase through the entire picker feint', name => {
+  const ctx = {
+    save() {}, restore() {}, translate() {}, fillRect() {}, beginPath() {}, ellipse() {}, fill() {},
+    createRadialGradient: () => ({ addColorStop() {} }),
+  } as unknown as CanvasRenderingContext2D
+  const round = createRound(name)
+  vi.clearAllMocks()
+  for (const weatherTime of [0, .66, .88, 2.05, 3.16, 5.04, 7.99]) {
+    drawArena(ctx, round, {
+      scene: 'select', stage: 'courier', hitboxes: false, stageReveal: 1,
+      randomArenaPreview: true, reduced: false, weatherTime, featured: name,
+    })
+    expect(drawKomiksShowcase).toHaveBeenLastCalledWith(
+      ctx, expect.objectContaining({ name, attack: null }), 2.9, false, expect.any(Object), 'courier',
+    )
+  }
+  expect(drawKomiksShowcase).toHaveBeenCalledTimes(7)
+  const calls = vi.mocked(drawKomiksShowcase).mock.calls
+  expect(calls[1][4]?.upperPitch).not.toEqual(calls[2][4]?.upperPitch)
+  expect(drawKomiksFighter).not.toHaveBeenCalled()
 })
 
 it('preserves the art aspect ratio and centers portrait layouts above their controls', () => {
