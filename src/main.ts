@@ -59,6 +59,7 @@ import {
   createCalloutState,
   createComboState,
   createDamageTrail,
+  portraitExpression,
   recordComboHit,
   resetCalloutState,
   resetComboState,
@@ -3108,6 +3109,8 @@ function renderFighter(
   reduced: boolean,
 ) {
   const { text, bar, charge, combo, callout, trailState, comboState, calloutState } = meter
+  const expression = portraitExpression(fighter, reduced)
+  if (meter.panel.dataset.expression !== expression) meter.panel.dataset.expression = expression
   const value = String(fighter.health)
   if (text.textContent !== value) {
     text.textContent = value

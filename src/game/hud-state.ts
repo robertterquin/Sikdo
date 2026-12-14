@@ -1,3 +1,17 @@
+import type { Fighter } from './combat'
+
+/** Derive from simulation ticks so hitstop, rollback and replay all hold the same expression. */
+export function portraitExpression(fighter: Fighter, reduced: boolean) {
+  if (reduced) return 'focus'
+  const { feedback, attack } = fighter
+  if (fighter.health <= 0 || feedback?.kind === 'hit' || feedback?.trait === 'guardBreak') return 'wince'
+  if (feedback?.kind === 'parry' || feedback?.trait === 'clash') return 'effort'
+  // Include the last instant of anticipation and first beats of recovery for fast jabs.
+  if (attack && attack.age >= attack.move.startup - 3 &&
+      attack.age < attack.move.startup + attack.move.active + 4) return 'effort'
+  return 'focus'
+}
+
 export type DamageTrail = {
   current: number
   trail: number

@@ -206,31 +206,41 @@ kbd {
 .health[data-fighter="Tala"] { --meter-color: #d4b16a; --portrait-ground: #425449; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
-[data-fighter="Lira"] { --painted-portrait: url("../assets/fighters/lira-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Dangal"] { --painted-portrait: url("../assets/fighters/dangal-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Sela"] { --painted-portrait: url("../assets/fighters/sela-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Simo"] { --painted-portrait: url("../assets/fighters/simo-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Ines"] { --painted-portrait: url("../assets/fighters/ines-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Belen"] { --painted-portrait: url("../assets/fighters/belen-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Kiko"] { --painted-portrait: url("../assets/fighters/kiko-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Mina"] { --painted-portrait: url("../assets/fighters/mina-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Aris"] { --painted-portrait: url("../assets/fighters/aris-portrait.webp") center top / cover no-repeat; }
-[data-fighter="Tala"] { --painted-portrait: url("../assets/fighters/tala-portrait.webp") center top / cover no-repeat; }
+/* Five fighters per sheet, three painted rows: focus, effort and recoil. */
+[data-fighter="Lira"] { --face-x: 0%; }
+[data-fighter="Dangal"] { --face-x: 25%; }
+[data-fighter="Sela"] { --face-x: 50%; }
+[data-fighter="Simo"] { --face-x: 75%; }
+[data-fighter="Ines"] { --face-x: 100%; }
+[data-fighter="Belen"] { --face-x: 0%; }
+[data-fighter="Kiko"] { --face-x: 25%; }
+[data-fighter="Mina"] { --face-x: 50%; }
+[data-fighter="Aris"] { --face-x: 75%; }
+[data-fighter="Tala"] { --face-x: 100%; }
+:is([data-fighter="Belen"], [data-fighter="Kiko"], [data-fighter="Mina"], [data-fighter="Aris"], [data-fighter="Tala"]) {
+  --face-sheet: url("../assets/cinematics/expressions-b.webp");
+}
+.health[data-expression="effort"],
+[data-reduced="false"] .fighter-select button.previewing { --face-y: 50%; }
+.health[data-expression="wince"] { --face-y: 100%; }
 .portrait {
   position: relative;
   width: clamp(32px, 3.65vw, 58px);
-  aspect-ratio: 58 / 67;
+  aspect-ratio: 1;
   grid-row: 1 / 4;
   align-self: start;
   margin-top: var(--space-1);
   background: var(--portrait-ground);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
 }
-.portrait::before {
+.portrait::before, .fighter-tile-art::before {
   position: absolute;
   inset: 0;
   content: "";
-  background: var(--painted-portrait, url("../assets/fighters/lira-portrait.webp") center top / cover no-repeat);
+  background-image: var(--face-sheet, url("../assets/cinematics/expressions-a.webp"));
+  background-position: var(--face-x) var(--face-y, 0%);
+  background-size: 500% 300%;
+  background-repeat: no-repeat;
 }
 .health--right .portrait {
   grid-column: 2;
@@ -304,10 +314,15 @@ kbd {
   background: #e17c5d;
   animation: criticalPulse 1.05s ease-in-out infinite;
 }
-.health[data-echo-ready="true"] .portrait {
+.portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.health[data-echo-ready="true"] .portrait::after {
   box-shadow: inset 0 0 0 2px var(--echo);
 }
-.health[data-critical="true"] .portrait {
+.health[data-critical="true"] .portrait::after {
   box-shadow: inset 0 0 0 2px #e17c5d;
 }
 .score-detail { align-items: center; }
@@ -1445,12 +1460,6 @@ kbd {
   inset: 0;
   pointer-events: none;
   transition: transform 180ms ease, filter 180ms ease;
-}
-.fighter-tile-art::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background: var(--painted-portrait, none);
 }
 .fighter-tile-art::after {
   position: absolute;

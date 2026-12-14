@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { createRound } from '../src/game/combat'
+import { fighters, roster } from '../src/game/moves'
 import {
   createCalloutState,
   createComboState,
   createDamageTrail,
+  portraitExpression,
   recordComboHit,
   resetCalloutState,
   resetComboState,
@@ -15,6 +18,24 @@ import {
 } from '../src/game/hud-state'
 
 describe('combat HUD state', () => {
+  it.each(roster)('tracks %s expressions from the current combat frame', name => {
+    const fighter = createRound(name).player
+    const move = fighters[name].moves.light
+    expect(portraitExpression(fighter, false)).toBe('focus')
+    fighter.attack = { move, age: move.startup, x: fighter.x, facing: 1, contact: null, comboQueued: false }
+    expect(portraitExpression(fighter, false)).toBe('effort')
+    fighter.feedback = { kind: 'hit', ticks: 12, heavy: true }
+    expect(portraitExpression(fighter, false)).toBe('wince')
+    expect(portraitExpression(fighter, true)).toBe('focus')
+    fighter.attack = null
+    fighter.feedback.kind = 'parry'
+    expect(portraitExpression(fighter, false)).toBe('effort')
+    fighter.feedback = null
+    expect(portraitExpression(fighter, false)).toBe('focus')
+    fighter.health = 0
+    expect(portraitExpression(fighter, false)).toBe('wince')
+  })
+
   it('holds the damage trail briefly after impact before draining smoothly, and snaps in reduced effects', () => {
     const state = createDamageTrail(100)
     updateDamageTrail(state, 82, .1, false)
