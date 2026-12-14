@@ -1,4 +1,5 @@
 import type { StageId } from '../game/stages'
+import { daylightPainting } from './soft-daylight'
 import { camera } from './resolution'
 import courier from '../assets/cinematics/courier.webp'
 import forge from '../assets/cinematics/forge.webp'
@@ -37,19 +38,25 @@ export function menuArt(stage: StageId, mode?: HomeModeKey): MenuArt {
   return { stage: id, src: titleArt[id] }
 }
 
-const images = new Map<string, HTMLImageElement>()
+type Painting = HTMLImageElement | HTMLCanvasElement
+const titleSources = new Set(Object.values(titleArt))
+const images = new Map<string, Painting | null>()
 
 export function exchangeImage(src?: string) {
   if (!src || typeof Image === 'undefined') return null
-  let image = images.get(src)
-  if (!image) {
-    image = new Image()
+  if (!images.has(src)) {
+    // Prepare the four paintings once during preload, before any zoom, fades or UI.
+    images.set(src, null)
+    const image = new Image()
     image.decoding = 'async'
     image.src = src
-    void image.decode().catch(() => null)
-    images.set(src, image)
+    void image.decode().then(() => {
+      images.set(src, titleSources.has(src) ? daylightPainting(image) : image)
+    }).catch(() => {
+      if (image.naturalWidth) images.set(src, image)
+    })
   }
-  return image.complete && image.naturalWidth ? image : null
+  return images.get(src) ?? null
 }
 
 function ease(start: number, end: number, time: number) {
@@ -80,15 +87,15 @@ export function panelLayout(visible: number, title: boolean) {
 }
 
 export function drawExchangePanel(
-  ctx: CanvasRenderingContext2D, image: HTMLImageElement, art: MenuArt,
+  ctx: CanvasRenderingContext2D, image: Painting, art: MenuArt,
   shot: ReturnType<typeof galleryShot>, title: boolean, visible: number,
 ) {
   const { panel, zoom } = shot
   const { center, w, h, stacked } = panelLayout(visible, title)
   const { width, height } = camera
   const cols = art.grid ? 2 : 1
-  const sw = image.naturalWidth / cols
-  const sh = image.naturalHeight / cols
+  const sw = image.width / cols
+  const sh = image.height / cols
   const gutter = art.grid ? 5 : 0
   const ink = '#061b22'
   const top = stacked && title ? Math.max(0, (height * .49 - h) * .72) : 0
