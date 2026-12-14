@@ -7,6 +7,7 @@ import watchtower from '../assets/cinematics/watchtower.webp'
 import harbor from '../assets/cinematics/harbor.webp'
 import survival from '../assets/cinematics/survival.webp'
 import versus from '../assets/cinematics/versus.webp'
+import records from '../assets/cinematics/records.webp'
 import online from '../assets/cinematics/online.webp'
 
 export const EXCHANGE_SECONDS = 8
@@ -14,12 +15,12 @@ const titleArt = { courier, forge, watchtower, harbor }
 export const TITLE_SHOWCASE_STAGES = Object.keys(titleArt) as readonly (keyof typeof titleArt)[]
 export const homeArt = {
   arcade: { stage: 'courier', src: courier },
-  survival: { stage: 'forge', src: survival, grid: true },
+  survival: { stage: 'forge', src: survival },
   match: { stage: 'harbor', src: harbor, mirrored: true },
-  versus: { stage: 'watchtower', src: versus, grid: true },
-  online: { stage: 'market', src: online, grid: true },
+  versus: { stage: 'watchtower', src: versus },
+  online: { stage: 'market', src: online },
   practice: { stage: 'harbor', src: harbor },
-  dossier: { stage: 'watchtower', src: versus, grid: true, portrait: true },
+  dossier: { stage: 'watchtower', src: records },
   title: { stage: 'forge', src: forge },
 } as const satisfies Record<string, MenuArt>
 
@@ -27,9 +28,7 @@ export type HomeModeKey = keyof typeof homeArt
 type MenuArt = {
   stage: StageId
   src: string
-  grid?: boolean
   mirrored?: boolean
-  portrait?: boolean
 }
 
 export function menuArt(stage: StageId, mode?: HomeModeKey): MenuArt {
@@ -39,19 +38,18 @@ export function menuArt(stage: StageId, mode?: HomeModeKey): MenuArt {
 }
 
 type Painting = HTMLImageElement | HTMLCanvasElement
-const titleSources = new Set(Object.values(titleArt))
 const images = new Map<string, Painting | null>()
 
 export function exchangeImage(src?: string) {
   if (!src || typeof Image === 'undefined') return null
   if (!images.has(src)) {
-    // Prepare the four paintings once during preload, before any zoom, fades or UI.
+    // Prepare each painting once during preload, before any zoom, fades or UI.
     images.set(src, null)
     const image = new Image()
     image.decoding = 'async'
     image.src = src
     void image.decode().then(() => {
-      images.set(src, titleSources.has(src) ? daylightPainting(image) : image)
+      images.set(src, daylightPainting(image))
     }).catch(() => {
       if (image.naturalWidth) images.set(src, image)
     })
@@ -64,12 +62,9 @@ function ease(start: number, end: number, time: number) {
   return t * t * (3 - 2 * t)
 }
 
-// Each title stays on one painting. Mode sheets dissolve between four inked panels.
-export function galleryShot(art: MenuArt, seconds: number, reduced: boolean) {
+export function galleryZoom(seconds: number, reduced: boolean) {
   const phase = (seconds % EXCHANGE_SECONDS) / EXCHANGE_SECONDS
-  const panel = !art.grid || art.portrait ? 0 : reduced ? 1 : Math.floor(phase * 4)
-  const zoom = reduced ? 1 : 1 + .024 * Math.sin(Math.PI * phase) ** 2
-  return { panel, zoom }
+  return reduced ? 1 : 1 + .024 * Math.sin(Math.PI * phase) ** 2
 }
 
 export function transitionOpacity(elapsed: number, duration: number) {
@@ -88,15 +83,10 @@ export function panelLayout(visible: number, title: boolean) {
 
 export function drawExchangePanel(
   ctx: CanvasRenderingContext2D, image: Painting, art: MenuArt,
-  shot: ReturnType<typeof galleryShot>, title: boolean, visible: number,
+  zoom: number, title: boolean, visible: number,
 ) {
-  const { panel, zoom } = shot
   const { center, w, h, stacked } = panelLayout(visible, title)
   const { width, height } = camera
-  const cols = art.grid ? 2 : 1
-  const sw = image.width / cols
-  const sh = image.height / cols
-  const gutter = art.grid ? 5 : 0
   const ink = '#061b22'
   const top = stacked && title ? Math.max(0, (height * .49 - h) * .72) : 0
   ctx.save()
@@ -105,8 +95,7 @@ export function drawExchangePanel(
   ctx.save()
   ctx.translate(center, top + Math.min(h, height) / 2)
   ctx.scale(art.mirrored ? -zoom : zoom, zoom)
-  ctx.drawImage(image, (panel % cols) * sw + gutter, Math.floor(panel / cols) * sh + gutter,
-    sw - 2 * gutter, sh - 2 * gutter, -w / 2, -h / 2, w, h)
+  ctx.drawImage(image, -w / 2, -h / 2, w, h)
   ctx.restore()
   if (!stacked) {
     const edge = center - w / 2

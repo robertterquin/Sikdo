@@ -170,7 +170,10 @@ function resizeArena() {
   view.style.setProperty('--arena-top', ((cssHeight - camera.height * fit) / 2) + 'px')
 
   const cover = getComputedStyle(arena).objectFit === 'cover'
-  const { width, height } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, adaptiveQuality.scale, cover)
+  // Don't carry a combat resolution drop into the full-screen paintings.
+  const scene = screen === 'settings' ? settingsFrom : screen
+  const quality = scene === 'home' || scene === 'title' ? 1 : adaptiveQuality.scale
+  const { width, height } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, quality, cover)
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
   canvas.imageSmoothingEnabled = true

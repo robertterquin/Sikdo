@@ -5,7 +5,7 @@ import { drawKomiksFighter, drawKomiksShowcase } from '../src/render/komiks'
 import { roster } from '../src/game/moves'
 import {
   EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES,
-  galleryShot, homeArt, menuArt, panelLayout, transitionOpacity,
+  drawExchangePanel, galleryZoom, homeArt, menuArt, panelLayout, transitionOpacity,
 } from '../src/render/exchange'
 
 vi.mock('../src/render/stage-art', () => ({}))
@@ -14,36 +14,35 @@ vi.mock('../src/render/komiks', () => ({
   drawKomiksShowcase: vi.fn(() => true), drawKomiksFighter: vi.fn(() => true),
 }))
 
-it('keeps each full title illustration in view until the next stage', () => {
-  const urls = new Set<string>()
-  for (const stage of TITLE_SHOWCASE_STAGES) {
-    const art = menuArt(stage)
-    expect(art.stage).toBe(stage)
-    expect(art.grid).toBeFalsy()
-    urls.add(art.src)
-    for (const t of [0, 1.6, 3.2, 5, 7.99, EXCHANGE_SECONDS]) {
-      expect(galleryShot(art, t, false).panel).toBe(0)
-    }
-    expect(galleryShot(art, 0, false)).toEqual(galleryShot(art, EXCHANGE_SECONDS, false))
-  }
-  expect(urls.size).toBe(4)
+it('keeps distinct full paintings for the title scenes and mode previews', () => {
+  const titles = TITLE_SHOWCASE_STAGES.map(stage => menuArt(stage).src)
+  expect(new Set(titles).size).toBe(4)
+  const modes = [homeArt.survival, homeArt.versus, homeArt.online, homeArt.dossier]
+  expect(new Set([...titles, ...modes.map(art => art.src)]).size).toBe(8)
+  expect(menuArt('harbor', 'match').mirrored).toBe(true)
 })
 
-it('gives every mode a painted preview, including the solo modes', () => {
+it('draws the entire illustration for every mode through a full preview cycle', () => {
+  const drawImage = vi.fn()
+  const ctx = {
+    drawImage, save() {}, restore() {}, fillRect() {}, translate() {}, scale() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+  } as unknown as CanvasRenderingContext2D
+  const image = { width: 1536, height: 1024 } as HTMLCanvasElement
   for (const art of Object.values(homeArt)) {
     expect(art.src).toBeTruthy()
-    expect(galleryShot(art, 7, true)).toEqual(galleryShot(art, 0, true))
-    expect(galleryShot(art, 4, true).zoom).toBe(1)
+    for (const t of [0, 2, 4, 6, EXCHANGE_SECONDS]) {
+      drawImage.mockClear()
+      drawExchangePanel(ctx, image, art, galleryZoom(t, false), false, 1)
+      expect(drawImage).toHaveBeenCalledExactlyOnceWith(image, -360, -240, 720, 480)
+    }
   }
-  expect(menuArt('harbor', 'match').mirrored).toBe(true)
-  expect(galleryShot(homeArt.dossier, 6, false).panel).toBe(0)
 })
 
-it('cycles mode sheets without gaps or a cut to live fighters', () => {
-  for (const art of [homeArt.survival, homeArt.online, homeArt.versus]) {
-    expect([0, 1.6, 2, 4, 5, 6, 7.99, EXCHANGE_SECONDS].map(t => galleryShot(art, t, false).panel))
-      .toEqual([0, 0, 1, 2, 2, 3, 3, 0])
-  }
+it('loops the slow zoom and respects reduced motion', () => {
+  expect(galleryZoom(EXCHANGE_SECONDS, false)).toBe(galleryZoom(0, false))
+  expect(galleryZoom(4, false)).toBeCloseTo(1.024)
+  expect(galleryZoom(4, true)).toBe(1)
 })
 
 it.each(roster)('keeps %s on the painted showcase through the entire picker feint', name => {

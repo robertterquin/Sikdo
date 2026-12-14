@@ -29,7 +29,7 @@ import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
 import type { StageId } from '../game/stages'
-import { transitionOpacity, exchangeImage, drawExchangePanel, galleryShot, menuArt, type HomeModeKey } from './exchange'
+import { transitionOpacity, exchangeImage, drawExchangePanel, galleryZoom, menuArt, type HomeModeKey } from './exchange'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
@@ -705,11 +705,10 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   const title = options.scene === 'title'
   const art = title || options.homeMode ? menuArt(options.stage, options.homeMode) : null
   const image = exchangeImage(art?.src)
-  const shot = art && galleryShot(art, options.exchangeTime ?? 0, options.reduced)
   // Keep the previous painting on screen during a cold load, including rapid changes.
   if (art && !image && lastMenuShot) return
-  const key = art && shot && image
-    ? [options.scene, art.src, art.mirrored, shot.panel].join('/')
+  const key = art && image
+    ? [options.scene, art.src, art.mirrored].join('/')
     : ''
   const surface = ctx.canvas
   if (!key || options.reduced || (menuFrame && (menuFrame.width !== surface.width || menuFrame.height !== surface.height))) {
@@ -724,9 +723,10 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   }
   lastMenuShot = key
 
-  if (art && shot) {
+  if (art) {
     if (image) {
-      drawExchangePanel(ctx, image, art, shot, title, options.menuWidth ?? 1)
+      const zoom = galleryZoom(options.exchangeTime ?? 0, options.reduced)
+      drawExchangePanel(ctx, image, art, zoom, title, options.menuWidth ?? 1)
       if (!options.reduced) drawStageForeground(ctx, art.stage, animTime)
     } else {
       ctx.save()
