@@ -73,7 +73,8 @@ import {
 import { FightAudio, isDecisiveRound } from './audio/audio'
 import { preloadShowcaseRoster } from './render/komiks'
 import { preloadKomiksVfx } from './render/vfx-sprites'
-import { drawArena, type HomeShowcaseSpec, type MovementSample } from './render/render'
+import { drawArena, type MovementSample } from './render/render'
+import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, menuDuel, type HomeShowcaseSpec } from './render/exchange'
 import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import {
@@ -168,7 +169,8 @@ function resizeArena() {
   view.style.setProperty('--arena-width', (camera.width * fit) + 'px')
   view.style.setProperty('--arena-top', ((cssHeight - camera.height * fit) / 2) + 'px')
 
-  const { width, height } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, adaptiveQuality.scale)
+  const cover = getComputedStyle(arena).objectFit === 'cover'
+  const { width, height } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, adaptiveQuality.scale, cover)
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
   canvas.imageSmoothingEnabled = true
@@ -403,7 +405,6 @@ let selectStageChangedAt = 0
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
 let cpuDifficulty: Difficulty = 'normal'
-const TITLE_ROTATE_MS = 6500
 const TITLE_FADE_MS = 900
 type HomeModeKey = 'arcade' | 'survival' | 'match' | 'versus' | 'online' | 'practice' | 'dossier' | 'title'
 const homeModeShowcases: Record<HomeModeKey, HomeShowcaseSpec & { stage: StageId }> = {
@@ -427,11 +428,10 @@ function setHomePreviewMode(mode: HomeModeKey) {
   }
 }
 
-const TITLE_SHOWCASE_STAGES: readonly StageId[] = ['courier', 'forge', 'watchtower', 'harbor']
 let titleStage: StageId = TITLE_SHOWCASE_STAGES[0]
 let titlePreviousStage: StageId = TITLE_SHOWCASE_STAGES[0]
 let titleStageChangedAt = 0
-let titleRotateAt = performance.now() + TITLE_ROTATE_MS
+let exchangeStart = 0
 let round = createRound(selected)
 let drill = startDrill()
 let practiceFrameData: FrameDataReadout | null = null
@@ -1832,6 +1832,7 @@ function closeEpilogue() {
 
 function showScreen(next: Screen, focus = true) {
   const changed = next !== screen
+  if (changed) needsResize = true
   screen = next
   resetInput()
   if (changed && next !== 'playing' && next !== 'countdown' && !preferences.reduced.checked) {
@@ -1840,6 +1841,7 @@ function showScreen(next: Screen, focus = true) {
     roundCard.classList.add(cardEnterParity ? 'card-enter-a' : 'card-enter-b')
   }
   const titleScreen = screen === 'title'
+  if (titleScreen && !TITLE_SHOWCASE_STAGES.includes(titleStage)) setTitleStage(TITLE_SHOWCASE_STAGES[0])
   const preparing = screen === 'home' || screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'epilogue' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
   const inReplay = screen === 'replay'
@@ -2098,9 +2100,6 @@ function showScreen(next: Screen, focus = true) {
       ['title', ['Title Screen', openTitle]],
     ]
     showMessage('Choose a Mode', '', homeModes.map(([, action]) => action))
-    let homeHoverArmed = false
-    const armHomeHover = () => { homeHoverArmed = true }
-    window.addEventListener('pointermove', armHomeHover, { once: true })
     const modeButtons = [...actions.querySelectorAll<HTMLButtonElement>('button')]
     homeModes.forEach(([modeKey], index) => {
       const btn = modeButtons[index]
@@ -2109,9 +2108,7 @@ function showScreen(next: Screen, focus = true) {
       const previewMode = () => {
         if (activeHomeMode !== modeKey) setHomePreviewMode(modeKey)
       }
-      btn.addEventListener('mouseenter', () => {
-        if (homeHoverArmed) previewMode()
-      })
+      btn.addEventListener('pointermove', previewMode)
       btn.addEventListener('focus', previewMode)
     })
     setHomePreviewMode('arcade')
@@ -3253,7 +3250,7 @@ function frame(now: number) {
   const scene = screen === 'settings' ? settingsFrom : screen
   const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   const autoRotateBackdrop = scene === 'title' || scene === 'online' || scene === 'dossier' || scene === 'guide'
-  if (autoRotateBackdrop && !reduced && screen !== 'settings' && !document.hidden && now >= titleRotateAt) {
+  if (autoRotateBackdrop && !reduced && screen !== 'settings' && !document.hidden && weatherTime - exchangeStart >= EXCHANGE_SECONDS) {
     const cycle = scene === 'title' ? TITLE_SHOWCASE_STAGES : stageIds
     const idx = cycle.indexOf(titleStage)
     const nextIndex = (idx + 1) % cycle.length
@@ -3296,6 +3293,7 @@ function frame(now: number) {
     climax,
     koProgress: koFinish ? Math.min(1, (now - koFinish.startedAt) / koFinish.duration) : undefined,
     weatherTime: reduced ? undefined : weatherTime,
+    exchangeTime: weatherTime - exchangeStart,
     motion: (screen === 'playing' || screen === 'replay') && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
       : undefined,
@@ -3468,7 +3466,10 @@ function setTitleStage(next: StageId, now = performance.now()) {
     titleStage = next
     titleStageChangedAt = now
   }
-  titleRotateAt = now + TITLE_ROTATE_MS
+  exchangeStart = weatherTime
+  if (screen === 'title' || screen === 'home') {
+    exchangeImage(menuDuel(next, screen === 'home' ? homeModeShowcases[activeHomeMode] : undefined)?.sheet?.src)
+  }
   titleStageName.textContent = stageNames[titleStage]
   titleStageMood.textContent = stageMoods[titleStage]
   const [leftRival, rightRival] = stageRivals[titleStage]
@@ -3483,6 +3484,7 @@ function setTitleStage(next: StageId, now = performance.now()) {
     ? TITLE_SHOWCASE_STAGES[(upcomingIdx + 1) % TITLE_SHOWCASE_STAGES.length]
     : stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
   void preloadStage(upcoming)
+  if (screen === 'title' && !preferences.reduced.checked) exchangeImage(menuDuel(upcoming)?.sheet?.src)
 }
 
 function setCpuDifficulty(next: Difficulty, persist = true) {

@@ -40,8 +40,9 @@ export function backingSize(cssWidth: number, cssHeight: number, deviceScale: nu
  * keeps full crisp Retina detail up to 2560x1440 (QHD) and applies optional adaptive qualityScale (0.75..1.0)
  * so high-graphics rendering stays locked at 60fps even on high-DPI laptop or integrated GPUs.
  */
-export function realtimeBackingSize(cssWidth: number, cssHeight: number, deviceScale: number, qualityScale = 1) {
-  const fit = Math.min(cssWidth / camera.width, cssHeight / camera.height)
+export function realtimeBackingSize(cssWidth: number, cssHeight: number, deviceScale: number, qualityScale = 1, cover = false) {
+  // The menu crops the longer axis. Size from the same dimension CSS uses to avoid upscaling.
+  const fit = (cover ? Math.max : Math.min)(cssWidth / camera.width, cssHeight / camera.height)
   const clampedScale = Math.max(.75, Math.min(1, qualityScale))
   const density = Math.min(REALTIME_MAX_SCALE, fit * Math.min(deviceScale, 2)) * clampedScale
   return {

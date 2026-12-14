@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest'
 import { artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, realtimeBackingSize, stepAdaptiveQuality } from '../src/render/resolution'
 
+it('uses cover resolution for portrait menus while keeping battles fitted and capped', () => {
+  expect(realtimeBackingSize(390, 844, 1, 1, true).height).toBe(844)
+  expect(realtimeBackingSize(390, 844, 1).width).toBe(390)
+  expect(realtimeBackingSize(390, 844, 3, 1, true).width).toBe(2560)
+})
+
 it('renders the full 16:9 arena at its actual physical pixel size', () => {
   expect(backingSize(800, 450, 2)).toEqual({ width: 1600, height: 900 })
 })

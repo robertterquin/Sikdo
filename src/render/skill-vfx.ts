@@ -467,6 +467,29 @@ export function drawKomiksParryBurst(
   ctx.restore()
 }
 
+/** Short ballistic flecks around the painted core. No random state to rewind in replays. */
+export function drawImpactFlecks(ctx: CanvasRenderingContext2D, x: number, y: number, p: number, scale: number) {
+  if (p < 0 || p >= 1) return
+  ctx.save()
+  ctx.globalAlpha *= 1 - p * p
+  for (let i = 0; i < 17; i++) {
+    const angle = i * 2.4 + .3
+    const speed = (45 + (i * 37) % 89) * scale
+    const vx = Math.cos(angle) * speed
+    const vy = Math.sin(angle) * speed - 28 * scale
+    const px = x + vx * (p + .1)
+    const py = y + vy * (p + .1) + 67 * p * p * scale
+    const tail = .13 * (1 - p) + .02
+    ctx.fillStyle = i % 3 === 0 ? '#fff3cd' : '#ffbd62'
+    ctx.beginPath()
+    ctx.moveTo(px, py)
+    ctx.lineTo(px - vx * tail, py - (vy + 134 * p * scale) * tail)
+    ctx.lineTo(px - (vx * .03 + vy * .022), py + vx * .022)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 /** Hand-inked twin comic starburst & kinetic speed rays for PINGKIAN! (Weapon Clash). */
 export function drawKomiksClashBurst(
   ctx: CanvasRenderingContext2D,
@@ -482,6 +505,7 @@ export function drawKomiksClashBurst(
   ctx.save()
   ctx.globalAlpha = alpha
   const clashSize = (reduced ? 94 : 148 + p * 54) * scale
+  if (!reduced) drawImpactFlecks(ctx, x, y, p, scale)
   if (drawKomiksVfxSprite(ctx, 'clash', x, y, clashSize, clashSize * .92, { rotation: p * .16 })) {
     ctx.restore()
     return

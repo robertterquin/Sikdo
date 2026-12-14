@@ -18,6 +18,7 @@ import {
   drawAlingawngawAnchor,
   drawArenaWallSlamBurst,
   drawAttackTelegraph,
+  drawImpactFlecks,
   drawKomiksClashBurst,
   drawKomiksGuardBreakBurst,
   drawKomiksParryBurst,
@@ -27,7 +28,8 @@ import {
 import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
-import { stageRivals, type StageId } from '../game/stages'
+import type { StageId } from '../game/stages'
+import { drawExchangePanel, drawFootfall, exchangeFighter, exchangeShot, menuDuel, PARRY, type HomeShowcaseSpec } from './exchange'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
@@ -91,12 +93,6 @@ function fallbackArt(ctx: CanvasRenderingContext2D) {
 
 export type MovementSample = Pick<Fighter, 'x' | 'lift' | 'stride' | 'velocity'>
 
-export type HomeShowcaseSpec = {
-  hero: FighterName
-  rival?: FighterName
-  mode: 'solo' | 'vs' | 'echo' | 'gauntlet'
-}
-
 type RenderOptions = {
   hitboxes: boolean
   reduced: boolean
@@ -111,6 +107,7 @@ type RenderOptions = {
   featured?: FighterName | null
   homeShowcase?: HomeShowcaseSpec
   menuWidth?: number
+  exchangeTime?: number
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
 }
 
@@ -673,6 +670,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       line(ctx, [[guardFront, y - span], [guardFront + span * direction, y], [guardFront, y + span]], '#bce7ef', reduced ? 2 : 3)
     }
   } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 6) {
+    if (contact.heavy) drawImpactFlecks(ctx, fighter.x, y, 1 - (contact.ticks - 6) / 8, .8)
     flash(ctx, fighter.x, y, contact.heavy ? '#ffc388' : '#f6e4bd', contact.heavy ? 1.25 : .68)
     if (contact.trait === 'pull') {
       const dir = fighter.facing
@@ -699,9 +697,31 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   const dt = Math.max(0, Math.min(.05, animTime - lastRenderTime || 1 / 60))
   lastRenderTime = animTime
 
+  const title = options.scene === 'title'
+  const duel = title || (options.scene === 'home' && options.homeShowcase)
+    ? menuDuel(options.stage, options.homeShowcase) : null
+  const visible = options.menuWidth ?? 1
+  const shot = duel && exchangeShot(options.exchangeTime ?? 0, options.reduced)
+  if (duel && shot && shot.reveal === 1 && drawExchangePanel(ctx, duel, shot, title, visible, options.reduced)) {
+    if (!options.reduced) {
+      prewarmStageFighter(duel.left, options.stage, 1)
+      prewarmStageFighter(duel.right, options.stage, -1)
+      drawStageForeground(ctx, options.stage, animTime)
+    }
+    return
+  }
+
   const emphasis = roster ? impactCameraEmphasis(round, options.reduced) : null
+  const stacked = visible <= .675 && (title || (options.scene === 'home' && !!options.homeShowcase))
+  const stageScale = stacked ? Math.max(.51, visible) : 1
 
   ctx.save()
+  if (stacked) {
+    ctx.fillStyle = '#061b22'
+    ctx.fillRect(0, 0, camera.width, camera.height)
+    ctx.translate(camera.width * (1 - stageScale) / 2, 0)
+    ctx.scale(stageScale, stageScale)
+  }
   if (roster && !options.reduced) {
     const floor = cameraOffset + arena.floor + (stageLightingProfiles[options.stage].floorOffset ?? 0)
     // Include raised hands and weapons above the standing pose.
@@ -742,43 +762,64 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
   ctx.translate(0, cameraOffset)
   if (options.scene === 'title' || (options.scene === 'home' && options.homeShowcase)) {
-    const title = options.scene === 'title'
     const spec = options.homeShowcase
     const floorY = arena.floor + (title ? 40 : 34) + (stageLightingProfiles[options.stage].floorOffset ?? 0)
     const lift = arena.floor - floorY
-    const visible = options.menuWidth ?? 1
     ctx.save()
     // Fit both fighters and their shadows in the visible strip without lifting their feet.
-    ctx.translate(arena.width * .5 * (1 - visible), floorY * (1 - visible))
-    ctx.scale(visible, visible)
+    const fitWidth = visible / stageScale
+    ctx.translate(arena.width * .5 * (1 - fitWidth), floorY * (1 - fitWidth))
+    ctx.scale(fitWidth, fitWidth)
     const drawPreview = (name: FighterName, x: number, facing: 1 | -1, scale: number, paired: boolean) => {
       const fighter = { ...showcaseTemplate, name, x: arena.width * x, lift, facing }
       drawGroundedShadow(ctx, { ...fighter, lift: 0 }, options.stage, scale, floorY)
       const rig = computeMenuStance(name, animTime, facing, options.reduced, paired)
       drawShowcase(ctx, fighter, scale, false, animTime, options.reduced, 0, options.stage, rig)
     }
-    if (title || spec?.rival) {
-      const [left, right] = !title && spec?.rival
-        ? spec.mode === 'gauntlet' ? [spec.hero, spec.rival] : [spec.rival, spec.hero]
-        : stageRivals[options.stage]
-      // Leave space between the lead feet even for the widest stances.
-      const wide = [left, right].some(name => name === 'Dangal' || name === 'Simo')
-      const scale = wide ? 2.24 : 2.48
-      const gap = wide ? .261 : .235
-      const center = title ? .702 : .733
-      const fit = title ? 1 : .91
-      drawPreview(left, center - gap * fit / 2, 1, scale * fit, true)
-      drawPreview(right, center + gap * fit / 2, -1, scale * fit, true)
+    if (duel && shot) {
+      const { left, right } = duel
+      const center = arena.width * (stacked ? .5 : title ? .693 : .742)
+      const fit = stacked ? 1.37 : title ? 1 : .88
+      const scale = (left === 'Dangal' || right === 'Dangal' || right === 'Simo' ? 2.24 : 2.4) * fit
+      const spacing = 139 * fit
+      if (options.reduced) {
+        drawPreview(left, (center - spacing) / arena.width, 1, scale, true)
+        drawPreview(right, (center + spacing) / arena.width, -1, scale, true)
+      } else {
+        ctx.save()
+        ctx.translate(0, -lift)
+        const one = exchangeFighter(left, 1, shot.t, center, spacing, duel.mirrored)
+        const two = exchangeFighter(right, -1, shot.t, center, spacing, duel.mirrored)
+        for (const fighter of [one, two]) {
+          drawGroundedShadow(ctx, fighter, options.stage, scale)
+          drawFootfall(ctx, fighter, options.stage, shot.t, scale)
+          drawCharacter(ctx, fighter, false, scale, 0, false, animTime, 0, fighter === one ? 0 : 1.8,
+            fighter === one ? 'menu-left' : 'menu-right', dt, options.stage)
+          drawStrikeArc(ctx, fighter, scale, 0, false)
+        }
+        const parry = (shot.t - PARRY) / .32
+        if (parry >= 0 && parry < 1) {
+          const rival = duel.mirrored ? one : two
+          const x = rival.x + rival.facing * scale * fighters[rival.name].width * .55
+          const y = arena.floor - scale * fighters[rival.name].height * .64
+          drawKomiksParryBurst(ctx, x, y, rival.facing, parry, false, false)
+          drawImpactFlecks(ctx, x, y, parry, 1.1)
+        }
+        ctx.restore()
+      }
     } else if (spec) {
+      const x = stacked ? .54 : .79
+      const t = exchangeShot(options.exchangeTime ?? 0, options.reduced).t
       if (spec.mode === 'echo') {
         ctx.save()
-        ctx.globalAlpha = .62
+        ctx.globalAlpha = options.reduced ? .55 : .36 + .27 * Math.sin(t * Math.PI / 2) ** 2
         drawShowcase(ctx, {
-          ...showcaseTemplate, name: 'Lira', x: arena.width * .7, lift: lift + 12, facing: -1,
+          ...showcaseTemplate, name: 'Lira', x: arena.width * (stacked ? .4 : .7), lift: lift + 12, facing: -1,
         }, 2.36, true, animTime, options.reduced, 0, options.stage)
         ctx.restore()
       }
-      drawPreview(spec.hero, .79, -1, 2.7, false)
+      drawGroundedShadow(ctx, { ...showcaseTemplate, name: spec.hero, x: arena.width * x }, options.stage, 2.7, floorY)
+      drawSolo(spec.hero, x, -1, 2.7, lift, t)
     }
     ctx.restore()
     if (!options.reduced && options.weatherTime !== undefined) {
@@ -810,7 +851,8 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
       facing: selection && name !== 'Lira' ? -1 : 1,
     }
     drawGroundedShadow(ctx, { ...showcaseFighter, lift: 0 }, options.stage, 2.55, arena.floor + 48)
-    drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage)
+    if (selection) drawSolo(name, .69, showcaseFighter.facing, 2.9, -48, exchangeShot(animTime, options.reduced).t)
+    else drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage)
     if (!options.randomArenaPreview && !options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
@@ -831,6 +873,31 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     }
   }
   ctx.restore()
+
+  function drawSolo(name: FighterName, x: number, facing: 1 | -1, scale: number, lift: number, t: number) {
+    const fighter = exchangeFighter(name, facing, t, arena.width * x, 0, facing === -1)
+    if (!options.reduced && fighter.attack) {
+      fighter.lift = lift
+      drawCharacter(ctx, fighter, false, scale, 0, false, animTime, 0, 0, 'solo', dt, options.stage)
+      drawStrikeArc(ctx, fighter, scale, 0, false)
+    } else {
+      const rig = computeMenuStance(name, animTime, facing, options.reduced, false)
+      drawShowcase(ctx, { ...showcaseTemplate, name, x: fighter.x, facing, lift }, scale, false, animTime, options.reduced, 0, options.stage, rig)
+    }
+  }
+
+  if (stacked) {
+    ctx.save()
+    const end = camera.height * stageScale
+    const fade = ctx.createLinearGradient(0, end * .88, 0, end)
+    fade.addColorStop(0, 'rgba(6,27,34,0)')
+    fade.addColorStop(1, '#061b22')
+    ctx.fillStyle = fade
+    ctx.fillRect(0, end * .88, camera.width, end * .12 + 2)
+    ctx.restore()
+  }
+
+  if (duel && shot && shot.reveal < 1) drawExchangePanel(ctx, duel, shot, title, visible, options.reduced)
 
   // Crisp mid-fight komiks emphasis flash & peripheral ink lines on SALAG!, PINGKIAN!, GUARD BREAK!, & ALINGAWNGAW!
   if (options.koProgress === undefined && emphasis && !options.reduced) {
