@@ -20,12 +20,12 @@ export type HomeShowcaseSpec = {
 }
 export const TITLE_SHOWCASE_STAGES: readonly StageId[] = ['courier', 'forge', 'watchtower', 'harbor']
 
-// The contact point is measured within each painted impact panel, not the whole sheet.
+// Normalized impact anchors. Three mode-specific illustrations still use 2×2 sheets.
 const cuts = {
-  courier: { src: courier, x: .59, y: .44 },
-  forge: { src: forge, x: .61, y: .50 },
-  watchtower: { src: watchtower, x: .58, y: .45 },
-  harbor: { src: harbor, x: .63, y: .52 },
+  courier: { src: courier, x: .64, y: .44, full: true },
+  forge: { src: forge, x: .60, y: .48, full: true },
+  watchtower: { src: watchtower, x: .60, y: .45, full: true },
+  harbor: { src: harbor, x: .58, y: .49, full: true },
   survival: { src: survival, x: .59, y: .52 },
   versus: { src: versus, x: .61, y: .50 },
   online: { src: online, x: .64, y: .45 },
@@ -57,6 +57,7 @@ export function exchangeImage(src?: string) {
     image = new Image()
     image.decoding = 'async'
     image.src = src
+    void image.decode().catch(() => null)
     images.set(src, image)
   }
   return image.complete && image.naturalWidth ? image : null
@@ -71,24 +72,25 @@ export const CONTACT = 2.05
 export const COUNTER = 3.16
 export const PARRY = 5.04
 
-// Cut on action. The two wide shots run on the same clock as the painted close-ups.
-export function exchangeShot(seconds: number, reduced: boolean) {
-  const t = reduced ? CONTACT : seconds % EXCHANGE_SECONDS
+// Hold the full-size illustration, then pick up the live exchange just before the approach.
+export function exchangeShot(seconds: number, reduced: boolean, full = false) {
+  const elapsed = seconds % EXCHANGE_SECONDS
+  if (full) {
+    const close = reduced || elapsed < 3.2
+    return {
+      t: reduced ? CONTACT : Math.max(0, elapsed - 2),
+      panel: close ? 1 : null,
+      zoom: reduced ? 1 : 1 + .024 * ease(0, 3.2, elapsed),
+    }
+  }
+  const t = reduced ? CONTACT : elapsed
   const panel = t < 1.24 ? 0 : t < CONTACT ? null : t < COUNTER ? 1
     : t < 3.87 ? 2 : t < 6.36 ? null : 3
-  const impact = t - CONTACT
-  const recoil = reduced ? 0 : 1 - ease(0, .29, impact)
-  // Diagonal comic panel reveals between the wide and close cameras. Cut at full contact.
-  const reveal = reduced ? 1 : panel === 0 ? 1 - ease(.98, 1.24, t)
-    : panel === 2 ? 1 - ease(3.67, 3.87, t) : panel === 3 ? ease(6.36, 6.64, t) : 1
-  return {
-    t, panel, reveal,
-    shake: impact > 0 ? recoil * Math.sin(impact * 95) * 5 : 0,
-    zoom: reduced ? 1 : panel === 0 ? 1 + .065 * ease(0, 1.24, t)
-      : panel === 1 ? 1.08 - .08 * ease(.09, 1.06, impact)
-      : panel === 2 ? 1 + .06 * ease(COUNTER, 3.87, t)
-      : panel === 3 ? 1 + .045 * (1 - ease(6.36, EXCHANGE_SECONDS, t)) : 1,
-  }
+  return { t, panel, zoom: reduced ? 1 : 1 + .025 * Math.sin(Math.PI * t / EXCHANGE_SECONDS) ** 2 }
+}
+
+export function transitionOpacity(elapsed: number, duration: number) {
+  return 1 - ease(0, duration, elapsed)
 }
 
 // Render-only samples. Never step a match or touch its input, spring slots or rollback history.
@@ -145,8 +147,8 @@ export function panelLayout(visible: number, title: boolean) {
   const width = camera.width * visible
   const stacked = visible <= .675
   const w = stacked ? Math.max(width * 1.05, Math.min(width * 1.22, camera.height * .71))
-    : width * (title ? .85 : .748)
-  const center = (camera.width - width) / 2 + width * (stacked ? .5 : title ? .68 : .716)
+    : width * (title ? .79 : .72)
+  const center = (camera.width - width) / 2 + width * (stacked ? .5 : title ? .65 : .708)
   return { center, w, h: w / 1.5, stacked }
 }
 
@@ -154,41 +156,34 @@ export function drawExchangePanel(
   ctx: CanvasRenderingContext2D, duel: NonNullable<ReturnType<typeof menuDuel>>,
   shot: ReturnType<typeof exchangeShot>, title: boolean, visible: number, reduced: boolean,
 ) {
-  const { panel, t, shake, zoom, reveal } = shot
+  const { panel, t, zoom } = shot
   const { sheet, mirrored } = duel
   const image = exchangeImage(sheet?.src)
   if (!sheet || !image || panel === null) return false
 
   const { center, w, h, stacked } = panelLayout(visible, title)
   const { width, height } = camera
-  const sw = image.naturalWidth / 2
-  const sh = image.naturalHeight / 2
-  const gutter = 5
+  const full = 'full' in sheet
+  const sw = full ? image.naturalWidth : image.naturalWidth / 2
+  const sh = full ? image.naturalHeight : image.naturalHeight / 2
+  const gutter = full ? 0 : 5
+  const index = full ? 0 : panel
   const ink = '#061b22'
   const top = stacked && title ? Math.max(0, (height * .49 - h) * .72) : 0
   ctx.save()
-  const cut = (width + 160) * (1 - reveal)
-  if (reveal < 1) {
-    ctx.beginPath()
-    ctx.moveTo(cut, 0)
-    ctx.lineTo(width, 0)
-    ctx.lineTo(width, height)
-    ctx.lineTo(cut - 160, height)
-    ctx.clip()
-  }
   ctx.fillStyle = ink
   ctx.fillRect(0, 0, width, height)
   ctx.save()
-  ctx.translate(center + shake, top + Math.min(h, height) / 2 + shake * .42)
+  ctx.translate(center, top + Math.min(h, height) / 2)
   ctx.scale(mirrored ? -zoom : zoom, zoom)
-  ctx.drawImage(image, (panel % 2) * sw + gutter, Math.floor(panel / 2) * sh + gutter,
+  ctx.drawImage(image, (index % 2) * sw + gutter, Math.floor(index / 2) * sh + gutter,
     sw - 2 * gutter, sh - 2 * gutter, -w / 2, -h / 2, w, h)
   if (!reduced && panel === 1) {
-    const age = t - CONTACT
+    const age = full ? t : t - CONTACT
     const x = w * (sheet.x - .5)
     const y = h * (sheet.y - .5)
-    if (age < .23) drawKomiksClashBurst(ctx, x, y, age / .23, w / 950, false)
-    drawImpactFlecks(ctx, x, y, age / .66, w / 640)
+    if (!full && age < .23) drawKomiksClashBurst(ctx, x, y, age / .23, w / 950, false)
+    if (!full || age > 0) drawImpactFlecks(ctx, x, y, age / .66, w / 640)
   } else if (!reduced && panel === 2) {
     const p = (t - COUNTER) / .51
     if (p < 1) {
@@ -224,17 +219,6 @@ export function drawExchangePanel(
     fade.addColorStop(1, ink)
     ctx.fillStyle = fade
     ctx.fillRect(0, 0, width, height)
-  }
-  if (reveal < 1) {
-    ctx.beginPath()
-    ctx.moveTo(cut, 0)
-    ctx.lineTo(cut - 160, height)
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 16
-    ctx.stroke()
-    ctx.strokeStyle = '#ffc363'
-    ctx.lineWidth = 4
-    ctx.stroke()
   }
   ctx.restore()
   return true

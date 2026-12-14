@@ -29,7 +29,7 @@ import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
 import type { StageId } from '../game/stages'
-import { drawExchangePanel, drawFootfall, exchangeFighter, exchangeShot, menuDuel, PARRY, type HomeShowcaseSpec } from './exchange'
+import { transitionOpacity, exchangeImage, drawExchangePanel, drawFootfall, exchangeFighter, exchangeShot, menuDuel, PARRY, type HomeShowcaseSpec } from './exchange'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
@@ -690,9 +690,14 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
   }
 }
 
+// Keep a single snapshot only while blending menu cuts. Interruptions start from
+// the last composited frame, including any transition already in progress.
+let menuFrame: HTMLCanvasElement | undefined
+let lastMenuShot = ''
+let fadeStarted = 0
+let fadeDuration = 0
+
 export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
-  const cameraOffset = camera.height - arena.height
-  const roster = options.scene === 'duel' ? renderFighters(round, options) : null
   const animTime = options.weatherTime ?? round.elapsed / 60
   const dt = Math.max(0, Math.min(.05, animTime - lastRenderTime || 1 / 60))
   lastRenderTime = animTime
@@ -701,16 +706,55 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   const duel = title || (options.scene === 'home' && options.homeShowcase)
     ? menuDuel(options.stage, options.homeShowcase) : null
   const visible = options.menuWidth ?? 1
-  const shot = duel && exchangeShot(options.exchangeTime ?? 0, options.reduced)
-  if (duel && shot && shot.reveal === 1 && drawExchangePanel(ctx, duel, shot, title, visible, options.reduced)) {
+  const sheet = duel?.sheet
+  const shot = duel && exchangeShot(options.exchangeTime ?? 0, options.reduced, !!sheet && 'full' in sheet)
+  const close = shot && shot.panel !== null && exchangeImage(sheet?.src)
+  const menu = title || !!options.homeShowcase
+  const key = menu && !options.reduced
+    ? [options.scene, options.stage, options.homeShowcase?.mode, close ? shot.panel : 'wide'].join('/')
+    : ''
+  const surface = ctx.canvas
+  if (!key || (menuFrame && (menuFrame.width !== surface.width || menuFrame.height !== surface.height))) {
+    menuFrame = undefined
+  } else if (lastMenuShot && key !== lastMenuShot) {
+    menuFrame ??= document.createElement('canvas')
+    if (menuFrame.width !== surface.width) menuFrame.width = surface.width
+    if (menuFrame.height !== surface.height) menuFrame.height = surface.height
+    menuFrame.getContext('2d')!.drawImage(surface, 0, 0)
+    fadeStarted = animTime
+    fadeDuration = title ? .46 : .25
+  }
+  lastMenuShot = key
+
+  if (duel && shot && close && drawExchangePanel(ctx, duel, shot, title, visible, options.reduced)) {
     if (!options.reduced) {
       prewarmStageFighter(duel.left, options.stage, 1)
       prewarmStageFighter(duel.right, options.stage, -1)
       drawStageForeground(ctx, options.stage, animTime)
     }
-    return
+  } else {
+    drawWideScene(ctx, round, options, animTime, dt, duel, shot)
   }
+  if (menuFrame) {
+    const opacity = transitionOpacity(animTime - fadeStarted, fadeDuration)
+    if (opacity > 0) {
+      ctx.save()
+      ctx.resetTransform()
+      ctx.globalAlpha = opacity
+      ctx.drawImage(menuFrame, 0, 0)
+      ctx.restore()
+    } else menuFrame = undefined
+  }
+}
 
+function drawWideScene(
+  ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions, animTime: number, dt: number,
+  duel: ReturnType<typeof menuDuel>, shot: ReturnType<typeof exchangeShot> | null,
+) {
+  const title = options.scene === 'title'
+  const cameraOffset = camera.height - arena.height
+  const roster = options.scene === 'duel' ? renderFighters(round, options) : null
+  const visible = options.menuWidth ?? 1
   const emphasis = roster ? impactCameraEmphasis(round, options.reduced) : null
   const stacked = visible <= .675 && (title || (options.scene === 'home' && !!options.homeShowcase))
   const stageScale = stacked ? Math.max(.51, visible) : 1
@@ -754,7 +798,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     glow.addColorStop(1, '#12252d')
     ctx.fillStyle = glow
     ctx.fillRect(0, 0, camera.width, camera.height)
-  } else if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced))) {
+  } else if (!drawStage(ctx, options.stage, options.weatherTime, title || options.homeShowcase ? 1 : options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced))) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
@@ -896,8 +940,6 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     ctx.fillRect(0, end * .88, camera.width, end * .12 + 2)
     ctx.restore()
   }
-
-  if (duel && shot && shot.reveal < 1) drawExchangePanel(ctx, duel, shot, title, visible, options.reduced)
 
   // Crisp mid-fight komiks emphasis flash & peripheral ink lines on SALAG!, PINGKIAN!, GUARD BREAK!, & ALINGAWNGAW!
   if (options.koProgress === undefined && emphasis && !options.reduced) {
