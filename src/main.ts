@@ -1,4 +1,5 @@
 import './styles/style.css'
+import { launchFullscreen } from './fullscreen'
 import { attackPhase, createRound, idleInput, MAX_HEALTH, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input, type Round } from './game/combat'
 import { difficultyLabels, type Difficulty } from './game/ai'
 import { createMatch, nextRound, recordMatchEvent, recordMatchHit, scoreRound, type Match } from './game/match'
@@ -151,7 +152,6 @@ const canvas = context
 let needsResize = true
 let pixelRatio = 0
 let menuWidth = 1
-let triedLaunchFullscreen = false
 const adaptiveQuality = createAdaptiveQuality()
 new ResizeObserver(() => { needsResize = true }).observe(arena)
 
@@ -969,11 +969,6 @@ function refreshOnlineSelectTiles() {
       }], ['Leave room', openMenu]]
     : []
   showMessage(selectHeading, selectDetail, onlineActions)
-}
-
-function play() {
-  tryLaunchFullscreen()
-  openMenu()
 }
 
 function chooseFighter(mode = selection) {
@@ -1931,7 +1926,7 @@ function showScreen(next: Screen, focus = true) {
   if (settings) {
     showMessage('Settings', '', [['Back', closeSettings]])
   } else if (titleScreen) {
-    showMessage('Sikdo', '', [['Play Now', play], ['How to Play', () => openGuide('title')], ['Settings', openSettings]])
+    showMessage('Sikdo', '', [['Play Now', openMenu], ['How to Play', () => openGuide('title')], ['Settings', openSettings]])
     detail.hidden = false
     const hook = document.createElement('strong')
     hook.className = 'title-hook'
@@ -2374,7 +2369,7 @@ function handleMenuNav(event: MenuNavEvent) {
   if (event === 'confirm') {
     if (screen === 'title') {
       if (active && actions.contains(active) && !active.disabled) active.click()
-      else play()
+      else openMenu()
       return
     }
     if (screen === 'select') {
@@ -2628,50 +2623,38 @@ pqResetBtn.addEventListener('click', () => {
   arena.focus({ preventScroll: true })
 })
 
+const fullscreenDisplay = window.matchMedia('(display-mode: fullscreen)')
 function updateFullscreen() {
   needsResize = true
+  get('fullscreen-row').hidden = !document.fullscreenEnabled || (fullscreenDisplay.matches && !document.fullscreenElement)
   fullscreenButton.textContent = document.fullscreenElement === view ? 'Exit fullscreen' : 'Fullscreen'
 }
 
-function tryLaunchFullscreen() {
-  if (triedLaunchFullscreen || document.fullscreenElement === view || !document.fullscreenEnabled) return
-  triedLaunchFullscreen = true
-  void changeFullscreen(true, false, true)
-}
-
-async function changeFullscreen(enter: boolean, restoreFocus: boolean, silent = false) {
+const enterFullscreen = () => view.requestFullscreen({ navigationUI: 'hide' })
+updateFullscreen()
+document.addEventListener('fullscreenchange', updateFullscreen)
+fullscreenDisplay.addEventListener('change', updateFullscreen)
+const stopLaunchFullscreen = launchFullscreen(enterFullscreen, fullscreenDisplay)
+fullscreenButton.addEventListener('click', async () => {
+  stopLaunchFullscreen()
   if (fullscreenButton.disabled) return
+  const enter = document.fullscreenElement !== view
   fullscreenButton.disabled = true
-  if (!silent) fullscreenNote.hidden = true
+  fullscreenNote.hidden = true
   try {
-    if (enter) {
-      if (!document.fullscreenEnabled) throw new Error('Fullscreen unavailable.')
-      await view.requestFullscreen({ navigationUI: 'hide' })
-    } else {
-      await document.exitFullscreen()
-    }
+    if (enter) await enterFullscreen()
+    else await document.exitFullscreen()
   } catch {
-    if (!silent) {
-      fullscreenNote.textContent = enter
-        ? 'Native fullscreen is unavailable here. Open Sikdo in a browser that allows it.'
-        : 'Press Escape to exit fullscreen.'
-      fullscreenNote.hidden = false
-    }
+    fullscreenNote.textContent = enter
+      ? 'Native fullscreen is unavailable here. Open Sikdo in a browser that allows it.'
+      : 'Press Escape to exit fullscreen.'
+    fullscreenNote.hidden = false
   } finally {
     updateFullscreen()
     fullscreenButton.disabled = false
-    if (restoreFocus) {
-      if (screen === 'playing') arena.focus({ preventScroll: true })
-      else fullscreenButton.focus({ preventScroll: true })
-    }
+    if (screen === 'playing') arena.focus({ preventScroll: true })
+    else fullscreenButton.focus({ preventScroll: true })
   }
-}
-
-get('fullscreen-row').hidden = !document.fullscreenEnabled
-document.addEventListener('fullscreenchange', updateFullscreen)
-fullscreenButton.addEventListener('click', () => {
-  triedLaunchFullscreen = true
-  void changeFullscreen(document.fullscreenElement !== view, true)
 })
 
 window.addEventListener('keydown', (event) => {
@@ -2699,7 +2682,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (screen === 'title' && event.code === 'Enter' && event.target === document.body && !event.repeat) {
     event.preventDefault()
-    play()
+    openMenu()
     return
   }
   if (event.code === keybinds.pause || event.code === 'Escape') {
@@ -3464,20 +3447,7 @@ audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 audio.music = preferences.duelMusic.checked
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true })
-// Let the first click finish before fullscreen can move its target.
-window.addEventListener('click', tryLaunchFullscreen, { once: true })
-window.addEventListener('keydown', () => {
-  audio.unlock()
-  tryLaunchFullscreen()
-}, { once: true })
-if (document.fullscreenEnabled && document.fullscreenElement !== view) {
-  void view.requestFullscreen({ navigationUI: 'hide' }).then(() => {
-    triedLaunchFullscreen = true
-    updateFullscreen()
-  }).catch(() => {
-    // Browsers normally require a user gesture; the first click or keypress will retry.
-  })
-}
+window.addEventListener('keydown', () => audio.unlock(), { once: true })
 const titleStageButtons = TITLE_SHOWCASE_STAGES.map(id => {
   const button = document.createElement('button')
   button.type = 'button'
