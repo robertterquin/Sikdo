@@ -1,39 +1,41 @@
 import { expect, it } from 'vitest'
 import { attackPhase } from '../src/game/combat'
 import { roster } from '../src/game/moves'
-import { stageRivals } from '../src/game/stages'
 import {
   CONTACT, COUNTER, EXCHANGE_SECONDS, PARRY, TITLE_SHOWCASE_STAGES,
-  exchangeFighter, exchangeShot, menuDuel, panelLayout, transitionOpacity,
+  exchangeFighter, galleryShot, homeArt, menuArt, panelLayout, transitionOpacity,
 } from '../src/render/exchange'
 
-it('matches every title illustration to its arena and label order', () => {
+it('keeps each full title illustration in view until the next stage', () => {
   const urls = new Set<string>()
   for (const stage of TITLE_SHOWCASE_STAGES) {
-    const duel = menuDuel(stage)!
-    expect([duel.left, duel.right]).toEqual(stageRivals[stage])
-    expect(duel.mirrored).toBe(false)
-    expect(duel.sheet?.src).toBeTruthy()
-    urls.add(duel.sheet!.src)
+    const art = menuArt(stage)
+    expect(art.stage).toBe(stage)
+    expect(art.grid).toBeFalsy()
+    urls.add(art.src)
+    for (const t of [0, 1.6, 3.2, 5, 7.99, EXCHANGE_SECONDS]) {
+      expect(galleryShot(art, t, false).panel).toBe(0)
+    }
+    expect(galleryShot(art, 0, false)).toEqual(galleryShot(art, EXCHANGE_SECONDS, false))
   }
   expect(urls.size).toBe(4)
 })
 
-it('uses the mode-specific pair and mirrors Quick Match through both camera shots', () => {
-  const harbor = menuDuel('harbor', { hero: 'Dangal', rival: 'Lira', mode: 'vs' })!
-  expect(harbor).toMatchObject({ left: 'Lira', right: 'Dangal', mirrored: true })
-  expect(exchangeFighter(harbor.left, 1, PARRY, 500, 130, harbor.mirrored).feedback?.kind).toBe('parry')
-  expect(menuDuel('forge', { hero: 'Belen', rival: 'Simo', mode: 'gauntlet' })?.sheet?.src).toContain('survival')
-  expect(menuDuel('watchtower', { hero: 'Aris', rival: 'Tala', mode: 'vs' })?.sheet?.src).toContain('versus')
-  expect(menuDuel('market', { hero: 'Kiko', rival: 'Ines', mode: 'vs' })?.sheet?.src).toContain('online')
-  expect(menuDuel('plaza', { hero: 'Lira', mode: 'echo' })).toBeNull()
+it('gives every mode a painted preview, including the solo modes', () => {
+  for (const art of Object.values(homeArt)) {
+    expect(art.src).toBeTruthy()
+    expect(galleryShot(art, 7, true)).toEqual(galleryShot(art, 0, true))
+    expect(galleryShot(art, 4, true).zoom).toBe(1)
+  }
+  expect(menuArt('harbor', 'match').mirrored).toBe(true)
+  expect(galleryShot(homeArt.dossier, 6, false).panel).toBe(0)
 })
 
-it('plays both wide shots between painted beats and holds the impact in reduced effects', () => {
-  expect([0, 1.6, CONTACT, COUNTER, PARRY, 7, EXCHANGE_SECONDS].map(t => exchangeShot(t, false).panel))
-    .toEqual([0, null, 1, 2, null, 3, 0])
-  expect(exchangeShot(7, true)).toEqual(exchangeShot(.5, true))
-  expect(exchangeShot(0, true)).toMatchObject({ zoom: 1, panel: 1 })
+it('cycles mode sheets without gaps or a cut to live fighters', () => {
+  for (const art of [homeArt.survival, homeArt.online, homeArt.versus]) {
+    expect([0, 1.6, 2, 4, 5, 6, 7.99, EXCHANGE_SECONDS].map(t => galleryShot(art, t, false).panel))
+      .toEqual([0, 0, 1, 2, 2, 3, 3, 0])
+  }
 })
 
 it.each(roster)('times %s to the same contact, dodge and parry cues regardless of startup', name => {
@@ -56,14 +58,6 @@ it('preserves the art aspect ratio and centers portrait layouts above their cont
   }
 })
 
-it('holds the full painting before both animated contacts and loops smoothly', () => {
-  expect(exchangeShot(0, false, true).panel).toBe(1)
-  for (const cue of [CONTACT, COUNTER, PARRY]) {
-    const shot = exchangeShot(cue + 2, false, true)
-    expect(shot.panel).toBeNull()
-    expect(shot.t).toBeCloseTo(cue)
-  }
-  expect(exchangeShot(EXCHANGE_SECONDS, false, true)).toEqual(exchangeShot(0, false, true))
-  expect(exchangeShot(7, true, true)).toEqual(exchangeShot(0, true, true))
+it('eases the outgoing illustration away completely', () => {
   expect([0, .2, .4, .5].map(t => transitionOpacity(t, .4))).toEqual([1, .5, 0, 0])
 })

@@ -74,7 +74,7 @@ import { FightAudio, isDecisiveRound } from './audio/audio'
 import { preloadShowcaseRoster } from './render/komiks'
 import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
-import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, menuDuel, type HomeShowcaseSpec } from './render/exchange'
+import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, homeArt, menuArt, type HomeModeKey } from './render/exchange'
 import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import {
@@ -406,22 +406,11 @@ let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
 let cpuDifficulty: Difficulty = 'normal'
 const TITLE_FADE_MS = 900
-type HomeModeKey = 'arcade' | 'survival' | 'match' | 'versus' | 'online' | 'practice' | 'dossier' | 'title'
-const homeModeShowcases: Record<HomeModeKey, HomeShowcaseSpec & { stage: StageId }> = {
-  arcade: { hero: 'Lira', rival: 'Dangal', mode: 'gauntlet', stage: 'courier' },
-  survival: { hero: 'Belen', rival: 'Simo', mode: 'gauntlet', stage: 'forge' },
-  match: { hero: 'Dangal', rival: 'Lira', mode: 'vs', stage: 'harbor' },
-  versus: { hero: 'Aris', rival: 'Tala', mode: 'vs', stage: 'watchtower' },
-  online: { hero: 'Kiko', rival: 'Ines', mode: 'vs', stage: 'market' },
-  practice: { hero: 'Lira', mode: 'echo', stage: 'plaza' },
-  dossier: { hero: 'Tala', mode: 'solo', stage: 'terraces' },
-  title: { hero: 'Sela', mode: 'solo', stage: 'boatyard' },
-}
 let activeHomeMode: HomeModeKey = 'arcade'
 
 function setHomePreviewMode(mode: HomeModeKey) {
   activeHomeMode = mode
-  const spec = homeModeShowcases[mode]
+  const spec = homeArt[mode]
   setTitleStage(spec.stage)
   for (const button of actions.querySelectorAll<HTMLButtonElement>('button[data-home-mode]')) {
     button.dataset.active = String(button.dataset.homeMode === mode)
@@ -1841,7 +1830,7 @@ function showScreen(next: Screen, focus = true) {
     roundCard.classList.add(cardEnterParity ? 'card-enter-a' : 'card-enter-b')
   }
   const titleScreen = screen === 'title'
-  if (titleScreen && !TITLE_SHOWCASE_STAGES.includes(titleStage)) setTitleStage(TITLE_SHOWCASE_STAGES[0])
+  if (titleScreen && !TITLE_SHOWCASE_STAGES.some(id => id === titleStage)) setTitleStage(TITLE_SHOWCASE_STAGES[0])
   const preparing = screen === 'home' || screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'epilogue' || screen === 'select' || screen === 'faceoff'
   const settings = screen === 'settings'
   const inReplay = screen === 'replay'
@@ -3251,7 +3240,7 @@ function frame(now: number) {
   const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   const autoRotateBackdrop = scene === 'title' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   if (autoRotateBackdrop && !reduced && screen !== 'settings' && !document.hidden && weatherTime - exchangeStart >= EXCHANGE_SECONDS) {
-    const cycle = scene === 'title' ? TITLE_SHOWCASE_STAGES : stageIds
+    const cycle: readonly StageId[] = scene === 'title' ? TITLE_SHOWCASE_STAGES : stageIds
     const idx = cycle.indexOf(titleStage)
     const nextIndex = (idx + 1) % cycle.length
     setTitleStage(cycle[nextIndex], now)
@@ -3299,7 +3288,7 @@ function frame(now: number) {
       : undefined,
     scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide' || scene === 'epilogue' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' || scene === 'guide' ? 'home' : scene === 'epilogue' ? 'select' : scene) : 'duel',
     featured: scene === 'select' ? preview : scene === 'epilogue' ? epilogueFighter : match?.winner ?? round.result?.winner,
-    homeShowcase: scene === 'home' ? homeModeShowcases[activeHomeMode] : undefined,
+    homeMode: scene === 'home' ? activeHomeMode : undefined,
     menuWidth,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
@@ -3468,7 +3457,7 @@ function setTitleStage(next: StageId, now = performance.now()) {
   }
   exchangeStart = weatherTime
   if (screen === 'title' || screen === 'home') {
-    exchangeImage(menuDuel(next, screen === 'home' ? homeModeShowcases[activeHomeMode] : undefined)?.sheet?.src)
+    exchangeImage(menuArt(next, screen === 'home' ? activeHomeMode : undefined).src)
   }
   titleStageName.textContent = stageNames[titleStage]
   titleStageMood.textContent = stageMoods[titleStage]
@@ -3479,12 +3468,12 @@ function setTitleStage(next: StageId, now = performance.now()) {
     button.setAttribute('aria-pressed', String(button.dataset.stage === titleStage))
   }
   void preloadStage(titleStage)
-  const upcomingIdx = TITLE_SHOWCASE_STAGES.indexOf(titleStage)
+  const upcomingIdx = TITLE_SHOWCASE_STAGES.findIndex(id => id === titleStage)
   const upcoming = upcomingIdx >= 0
     ? TITLE_SHOWCASE_STAGES[(upcomingIdx + 1) % TITLE_SHOWCASE_STAGES.length]
     : stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
   void preloadStage(upcoming)
-  if (screen === 'title' && !preferences.reduced.checked) exchangeImage(menuDuel(upcoming)?.sheet?.src)
+  if (screen === 'title' && !preferences.reduced.checked) exchangeImage(menuArt(upcoming).src)
 }
 
 function setCpuDifficulty(next: Difficulty, persist = true) {

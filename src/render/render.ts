@@ -29,7 +29,7 @@ import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
 import type { StageId } from '../game/stages'
-import { transitionOpacity, exchangeImage, drawExchangePanel, drawFootfall, exchangeFighter, exchangeShot, menuDuel, PARRY, type HomeShowcaseSpec } from './exchange'
+import { transitionOpacity, exchangeImage, drawExchangePanel, exchangeFighter, galleryShot, menuArt, CONTACT, EXCHANGE_SECONDS, type HomeModeKey } from './exchange'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
@@ -105,7 +105,7 @@ type RenderOptions = {
   koProgress?: number
   scene: 'title' | 'home' | 'select' | 'faceoff' | 'matchResult' | 'duel'
   featured?: FighterName | null
-  homeShowcase?: HomeShowcaseSpec
+  homeMode?: HomeModeKey
   menuWidth?: number
   exchangeTime?: number
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
@@ -703,18 +703,16 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   lastRenderTime = animTime
 
   const title = options.scene === 'title'
-  const duel = title || (options.scene === 'home' && options.homeShowcase)
-    ? menuDuel(options.stage, options.homeShowcase) : null
-  const visible = options.menuWidth ?? 1
-  const sheet = duel?.sheet
-  const shot = duel && exchangeShot(options.exchangeTime ?? 0, options.reduced, !!sheet && 'full' in sheet)
-  const close = shot && shot.panel !== null && exchangeImage(sheet?.src)
-  const menu = title || !!options.homeShowcase
-  const key = menu && !options.reduced
-    ? [options.scene, options.stage, options.homeShowcase?.mode, close ? shot.panel : 'wide'].join('/')
+  const art = title || options.homeMode ? menuArt(options.stage, options.homeMode) : null
+  const image = exchangeImage(art?.src)
+  const shot = art && galleryShot(art, options.exchangeTime ?? 0, options.reduced)
+  // Keep the previous painting on screen during a cold load, including rapid changes.
+  if (art && !image && lastMenuShot) return
+  const key = art && shot && image
+    ? [options.scene, art.src, art.mirrored, shot.panel].join('/')
     : ''
   const surface = ctx.canvas
-  if (!key || (menuFrame && (menuFrame.width !== surface.width || menuFrame.height !== surface.height))) {
+  if (!key || options.reduced || (menuFrame && (menuFrame.width !== surface.width || menuFrame.height !== surface.height))) {
     menuFrame = undefined
   } else if (lastMenuShot && key !== lastMenuShot) {
     menuFrame ??= document.createElement('canvas')
@@ -726,14 +724,18 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   }
   lastMenuShot = key
 
-  if (duel && shot && close && drawExchangePanel(ctx, duel, shot, title, visible, options.reduced)) {
-    if (!options.reduced) {
-      prewarmStageFighter(duel.left, options.stage, 1)
-      prewarmStageFighter(duel.right, options.stage, -1)
-      drawStageForeground(ctx, options.stage, animTime)
+  if (art && shot) {
+    if (image) {
+      drawExchangePanel(ctx, image, art, shot, title, options.menuWidth ?? 1)
+      if (!options.reduced) drawStageForeground(ctx, art.stage, animTime)
+    } else {
+      ctx.save()
+      ctx.fillStyle = '#061b22'
+      ctx.fillRect(0, 0, camera.width, camera.height)
+      ctx.restore()
     }
   } else {
-    drawWideScene(ctx, round, options, animTime, dt, duel, shot)
+    drawWideScene(ctx, round, options, animTime, dt)
   }
   if (menuFrame) {
     const opacity = transitionOpacity(animTime - fadeStarted, fadeDuration)
@@ -749,23 +751,12 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
 
 function drawWideScene(
   ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions, animTime: number, dt: number,
-  duel: ReturnType<typeof menuDuel>, shot: ReturnType<typeof exchangeShot> | null,
 ) {
-  const title = options.scene === 'title'
   const cameraOffset = camera.height - arena.height
   const roster = options.scene === 'duel' ? renderFighters(round, options) : null
-  const visible = options.menuWidth ?? 1
   const emphasis = roster ? impactCameraEmphasis(round, options.reduced) : null
-  const stacked = visible <= .675 && (title || (options.scene === 'home' && !!options.homeShowcase))
-  const stageScale = stacked ? Math.max(.51, visible) : 1
 
   ctx.save()
-  if (stacked) {
-    ctx.fillStyle = '#061b22'
-    ctx.fillRect(0, 0, camera.width, camera.height)
-    ctx.translate(camera.width * (1 - stageScale) / 2, 0)
-    ctx.scale(stageScale, stageScale)
-  }
   if (roster && !options.reduced) {
     const floor = cameraOffset + arena.floor + (stageLightingProfiles[options.stage].floorOffset ?? 0)
     // Include raised hands and weapons above the standing pose.
@@ -782,7 +773,7 @@ function drawWideScene(
     const shake = impactCameraShake(round, options.reduced)
     ctx.scale(zoom, zoom)
     ctx.translate(-adjustedLeft + shake.x, -adjustedTop + shake.y)
-  } else if ((options.scene === 'title' || options.scene === 'home') && !options.reduced) {
+  } else if (options.scene === 'home' && !options.reduced) {
     // Gentle atmospheric panorama drift across the living Philippine world.
     const drift = .5 - .5 * Math.cos(animTime * .24)
     const zoom = 1 + drift * .032
@@ -798,81 +789,14 @@ function drawWideScene(
     glow.addColorStop(1, '#12252d')
     ctx.fillStyle = glow
     ctx.fillRect(0, 0, camera.width, camera.height)
-  } else if (!drawStage(ctx, options.stage, options.weatherTime, title || options.homeShowcase ? 1 : options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced))) {
+  } else if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced))) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
   }
 
   ctx.translate(0, cameraOffset)
-  if (options.scene === 'title' || (options.scene === 'home' && options.homeShowcase)) {
-    const spec = options.homeShowcase
-    const floorY = arena.floor + (title ? 40 : 34) + (stageLightingProfiles[options.stage].floorOffset ?? 0)
-    const lift = arena.floor - floorY
-    ctx.save()
-    // Fit both fighters and their shadows in the visible strip without lifting their feet.
-    const fitWidth = visible / stageScale
-    ctx.translate(arena.width * .5 * (1 - fitWidth), floorY * (1 - fitWidth))
-    ctx.scale(fitWidth, fitWidth)
-    const drawPreview = (name: FighterName, x: number, facing: 1 | -1, scale: number, paired: boolean) => {
-      const fighter = { ...showcaseTemplate, name, x: arena.width * x, lift, facing }
-      drawGroundedShadow(ctx, { ...fighter, lift: 0 }, options.stage, scale, floorY)
-      const rig = computeMenuStance(name, animTime, facing, options.reduced, paired)
-      drawShowcase(ctx, fighter, scale, false, animTime, options.reduced, 0, options.stage, rig)
-    }
-    if (duel && shot) {
-      const { left, right } = duel
-      const center = arena.width * (stacked ? .5 : title ? .693 : .742)
-      const fit = stacked ? 1.37 : title ? 1 : .88
-      const scale = (left === 'Dangal' || right === 'Dangal' || right === 'Simo' ? 2.24 : 2.4) * fit
-      const spacing = 139 * fit
-      if (options.reduced) {
-        drawPreview(left, (center - spacing) / arena.width, 1, scale, true)
-        drawPreview(right, (center + spacing) / arena.width, -1, scale, true)
-      } else {
-        ctx.save()
-        ctx.translate(0, -lift)
-        const one = exchangeFighter(left, 1, shot.t, center, spacing, duel.mirrored)
-        const two = exchangeFighter(right, -1, shot.t, center, spacing, duel.mirrored)
-        for (const fighter of [one, two]) {
-          drawGroundedShadow(ctx, fighter, options.stage, scale)
-          drawFootfall(ctx, fighter, options.stage, shot.t, scale)
-          drawCharacter(ctx, fighter, false, scale, 0, false, animTime, 0, fighter === one ? 0 : 1.8,
-            fighter === one ? 'menu-left' : 'menu-right', dt, options.stage)
-          drawStrikeArc(ctx, fighter, scale, 0, false)
-        }
-        const parry = (shot.t - PARRY) / .32
-        if (parry >= 0 && parry < 1) {
-          const rival = duel.mirrored ? one : two
-          const x = rival.x + rival.facing * scale * fighters[rival.name].width * .55
-          const y = arena.floor - scale * fighters[rival.name].height * .64
-          drawKomiksParryBurst(ctx, x, y, rival.facing, parry, false, false)
-          drawImpactFlecks(ctx, x, y, parry, 1.1)
-        }
-        ctx.restore()
-      }
-    } else if (spec) {
-      const x = stacked ? .54 : .79
-      const t = exchangeShot(options.exchangeTime ?? 0, options.reduced).t
-      if (spec.mode === 'echo') {
-        ctx.save()
-        ctx.globalAlpha = options.reduced ? .55 : .36 + .27 * Math.sin(t * Math.PI / 2) ** 2
-        drawShowcase(ctx, {
-          ...showcaseTemplate, name: 'Lira', x: arena.width * (stacked ? .4 : .7), lift: lift + 12, facing: -1,
-        }, 2.36, true, animTime, options.reduced, 0, options.stage)
-        ctx.restore()
-      }
-      drawGroundedShadow(ctx, { ...showcaseTemplate, name: spec.hero, x: arena.width * x }, options.stage, 2.7, floorY)
-      drawSolo(spec.hero, x, -1, 2.7, lift, t)
-    }
-    ctx.restore()
-    if (!options.reduced && options.weatherTime !== undefined) {
-      ctx.save()
-      ctx.translate(0, -cameraOffset)
-      drawStageForeground(ctx, options.stage, options.weatherTime, false)
-      ctx.restore()
-    }
-  } else if (options.scene === 'faceoff') {
+  if (options.scene === 'faceoff') {
     const mirror = round.player.name === round.opponent.name
     prewarmStageFighter(round.player.name, options.stage, 1, false)
     prewarmStageFighter(round.opponent.name, options.stage, -1, mirror)
@@ -895,7 +819,7 @@ function drawWideScene(
       facing: selection && name !== 'Lira' ? -1 : 1,
     }
     drawGroundedShadow(ctx, { ...showcaseFighter, lift: 0 }, options.stage, 2.55, arena.floor + 48)
-    if (selection) drawSolo(name, .69, showcaseFighter.facing, 2.9, -48, exchangeShot(animTime, options.reduced).t)
+    if (selection) drawSolo(name, .69, showcaseFighter.facing, 2.9, -48, options.reduced ? CONTACT : animTime % EXCHANGE_SECONDS)
     else drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage)
     if (!options.randomArenaPreview && !options.reduced && options.weatherTime !== undefined) {
       ctx.save()
@@ -928,17 +852,6 @@ function drawWideScene(
       const rig = computeMenuStance(name, animTime, facing, options.reduced, false)
       drawShowcase(ctx, { ...showcaseTemplate, name, x: fighter.x, facing, lift }, scale, false, animTime, options.reduced, 0, options.stage, rig)
     }
-  }
-
-  if (stacked) {
-    ctx.save()
-    const end = camera.height * stageScale
-    const fade = ctx.createLinearGradient(0, end * .88, 0, end)
-    fade.addColorStop(0, 'rgba(6,27,34,0)')
-    fade.addColorStop(1, '#061b22')
-    ctx.fillStyle = fade
-    ctx.fillRect(0, end * .88, camera.width, end * .12 + 2)
-    ctx.restore()
   }
 
   // Crisp mid-fight komiks emphasis flash & peripheral ink lines on SALAG!, PINGKIAN!, GUARD BREAK!, & ALINGAWNGAW!

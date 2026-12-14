@@ -1,9 +1,7 @@
-import { arena, createRound, type Fighter } from '../game/combat'
+import { createRound, type Fighter } from '../game/combat'
 import { fighters, type FighterName } from '../game/moves'
-import { stageRivals, type StageId } from '../game/stages'
+import type { StageId } from '../game/stages'
 import { camera } from './resolution'
-import { stageFloorPaletteFor } from './fighter-motion'
-import { drawImpactFlecks, drawKomiksClashBurst } from './skill-vfx'
 import courier from '../assets/cinematics/courier.webp'
 import forge from '../assets/cinematics/forge.webp'
 import watchtower from '../assets/cinematics/watchtower.webp'
@@ -13,39 +11,32 @@ import versus from '../assets/cinematics/versus.webp'
 import online from '../assets/cinematics/online.webp'
 
 export const EXCHANGE_SECONDS = 8
-export type HomeShowcaseSpec = {
-  hero: FighterName
-  rival?: FighterName
-  mode: 'solo' | 'vs' | 'echo' | 'gauntlet'
-}
-export const TITLE_SHOWCASE_STAGES: readonly StageId[] = ['courier', 'forge', 'watchtower', 'harbor']
+const titleArt = { courier, forge, watchtower, harbor }
+export const TITLE_SHOWCASE_STAGES = Object.keys(titleArt) as readonly (keyof typeof titleArt)[]
+export const homeArt = {
+  arcade: { stage: 'courier', src: courier },
+  survival: { stage: 'forge', src: survival, grid: true },
+  match: { stage: 'harbor', src: harbor, mirrored: true },
+  versus: { stage: 'watchtower', src: versus, grid: true },
+  online: { stage: 'market', src: online, grid: true },
+  practice: { stage: 'harbor', src: harbor },
+  dossier: { stage: 'watchtower', src: versus, grid: true, portrait: true },
+  title: { stage: 'forge', src: forge },
+} as const satisfies Record<string, MenuArt>
 
-// Normalized impact anchors. Three mode-specific illustrations still use 2×2 sheets.
-const cuts = {
-  courier: { src: courier, x: .64, y: .44, full: true },
-  forge: { src: forge, x: .60, y: .48, full: true },
-  watchtower: { src: watchtower, x: .60, y: .45, full: true },
-  harbor: { src: harbor, x: .58, y: .49, full: true },
-  survival: { src: survival, x: .59, y: .52 },
-  versus: { src: versus, x: .61, y: .50 },
-  online: { src: online, x: .64, y: .45 },
+export type HomeModeKey = keyof typeof homeArt
+type MenuArt = {
+  stage: StageId
+  src: string
+  grid?: boolean
+  mirrored?: boolean
+  portrait?: boolean
 }
 
-export function menuDuel(stage: StageId, mode?: HomeShowcaseSpec) {
-  if (mode && !mode.rival) return null
-  const [left, right] = mode?.rival
-    ? mode.mode === 'gauntlet' ? [mode.hero, mode.rival] : [mode.rival, mode.hero]
-    : stageRivals[stage]
-  const [a, b] = stageRivals[stage]
-  const mirrored = left === b && right === a
-  let sheet = null
-  if ((left === a && right === b) || mirrored) {
-    if (stage === 'harbor' || stage === 'courier' || stage === 'forge' || stage === 'watchtower') sheet = cuts[stage]
-  }
-  if (stage === 'forge' && left === 'Belen' && right === 'Simo') sheet = cuts.survival
-  if (stage === 'watchtower' && left === 'Tala' && right === 'Aris') sheet = cuts.versus
-  if (stage === 'market' && left === 'Ines' && right === 'Kiko') sheet = cuts.online
-  return { left, right, sheet, mirrored: sheet === cuts.harbor && mirrored }
+export function menuArt(stage: StageId, mode?: HomeModeKey): MenuArt {
+  if (mode) return homeArt[mode]
+  const id = TITLE_SHOWCASE_STAGES.find(key => key === stage) ?? TITLE_SHOWCASE_STAGES[0]
+  return { stage: id, src: titleArt[id] }
 }
 
 const images = new Map<string, HTMLImageElement>()
@@ -72,21 +63,12 @@ export const CONTACT = 2.05
 export const COUNTER = 3.16
 export const PARRY = 5.04
 
-// Hold the full-size illustration, then pick up the live exchange just before the approach.
-export function exchangeShot(seconds: number, reduced: boolean, full = false) {
-  const elapsed = seconds % EXCHANGE_SECONDS
-  if (full) {
-    const close = reduced || elapsed < 3.2
-    return {
-      t: reduced ? CONTACT : Math.max(0, elapsed - 2),
-      panel: close ? 1 : null,
-      zoom: reduced ? 1 : 1 + .024 * ease(0, 3.2, elapsed),
-    }
-  }
-  const t = reduced ? CONTACT : elapsed
-  const panel = t < 1.24 ? 0 : t < CONTACT ? null : t < COUNTER ? 1
-    : t < 3.87 ? 2 : t < 6.36 ? null : 3
-  return { t, panel, zoom: reduced ? 1 : 1 + .025 * Math.sin(Math.PI * t / EXCHANGE_SECONDS) ** 2 }
+// Each title stays on one painting. Mode sheets dissolve between four inked panels.
+export function galleryShot(art: MenuArt, seconds: number, reduced: boolean) {
+  const phase = (seconds % EXCHANGE_SECONDS) / EXCHANGE_SECONDS
+  const panel = !art.grid || art.portrait ? 0 : reduced ? 1 : Math.floor(phase * 4)
+  const zoom = reduced ? 1 : 1 + .024 * Math.sin(Math.PI * phase) ** 2
+  return { panel, zoom }
 }
 
 export function transitionOpacity(elapsed: number, duration: number) {
@@ -122,26 +104,6 @@ export function exchangeFighter(name: FighterName, facing: 1 | -1, t: number, ce
   return fighter
 }
 
-// Keep showcase footfalls independent of the live match's persistent particle pool.
-export function drawFootfall(ctx: CanvasRenderingContext2D, fighter: Fighter, stage: StageId, t: number, scale: number) {
-  const p = (t - (t < PARRY ? 1.63 : PARRY + .08)) / .46
-  if (p < 0 || p >= 1) return
-  const palette = stageFloorPaletteFor(stage)
-  ctx.save()
-  ctx.translate(fighter.x, arena.floor)
-  ctx.scale(-fighter.facing * scale, scale)
-  ctx.globalAlpha *= Math.sin(p * Math.PI) * .34
-  for (let i = 0; i < 9; i++) {
-    const x = 30 + (i * 13 % 29) + (14 + i * 3) * p
-    const y = -3 - (9 + i * 5 % 15) * p * (1 - p * .7)
-    ctx.fillStyle = 'rgb(' + (i % 2 ? palette.dustPrimary : palette.dustSecondary) + ')'
-    ctx.beginPath()
-    ctx.ellipse(x, y, 1 + p * (i + 4), 1 + p * (i % 5), -.18, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  ctx.restore()
-}
-
 // The 16:9 canvas uses object-fit: cover on menus. Frame faces inside the visible crop.
 export function panelLayout(visible: number, title: boolean) {
   const width = camera.width * visible
@@ -153,21 +115,16 @@ export function panelLayout(visible: number, title: boolean) {
 }
 
 export function drawExchangePanel(
-  ctx: CanvasRenderingContext2D, duel: NonNullable<ReturnType<typeof menuDuel>>,
-  shot: ReturnType<typeof exchangeShot>, title: boolean, visible: number, reduced: boolean,
+  ctx: CanvasRenderingContext2D, image: HTMLImageElement, art: MenuArt,
+  shot: ReturnType<typeof galleryShot>, title: boolean, visible: number,
 ) {
-  const { panel, t, zoom } = shot
-  const { sheet, mirrored } = duel
-  const image = exchangeImage(sheet?.src)
-  if (!sheet || !image || panel === null) return false
-
+  const { panel, zoom } = shot
   const { center, w, h, stacked } = panelLayout(visible, title)
   const { width, height } = camera
-  const full = 'full' in sheet
-  const sw = full ? image.naturalWidth : image.naturalWidth / 2
-  const sh = full ? image.naturalHeight : image.naturalHeight / 2
-  const gutter = full ? 0 : 5
-  const index = full ? 0 : panel
+  const cols = art.grid ? 2 : 1
+  const sw = image.naturalWidth / cols
+  const sh = image.naturalHeight / cols
+  const gutter = art.grid ? 5 : 0
   const ink = '#061b22'
   const top = stacked && title ? Math.max(0, (height * .49 - h) * .72) : 0
   ctx.save()
@@ -175,28 +132,9 @@ export function drawExchangePanel(
   ctx.fillRect(0, 0, width, height)
   ctx.save()
   ctx.translate(center, top + Math.min(h, height) / 2)
-  ctx.scale(mirrored ? -zoom : zoom, zoom)
-  ctx.drawImage(image, (index % 2) * sw + gutter, Math.floor(index / 2) * sh + gutter,
+  ctx.scale(art.mirrored ? -zoom : zoom, zoom)
+  ctx.drawImage(image, (panel % cols) * sw + gutter, Math.floor(panel / cols) * sh + gutter,
     sw - 2 * gutter, sh - 2 * gutter, -w / 2, -h / 2, w, h)
-  if (!reduced && panel === 1) {
-    const age = full ? t : t - CONTACT
-    const x = w * (sheet.x - .5)
-    const y = h * (sheet.y - .5)
-    if (!full && age < .23) drawKomiksClashBurst(ctx, x, y, age / .23, w / 950, false)
-    if (!full || age > 0) drawImpactFlecks(ctx, x, y, age / .66, w / 640)
-  } else if (!reduced && panel === 2) {
-    const p = (t - COUNTER) / .51
-    if (p < 1) {
-      ctx.globalAlpha = .73 * (1 - p)
-      ctx.translate(w * (.2 - .44 * p), -h * .23)
-      ctx.fillStyle = '#e7c2ff'
-      ctx.beginPath()
-      ctx.moveTo(-w * .27, h * .12)
-      ctx.quadraticCurveTo(-w * .12, -h * .12, w * .26, -h * .058)
-      ctx.quadraticCurveTo(-w * .11, -h * .085, -w * .27, h * .12)
-      ctx.fill()
-    }
-  }
   ctx.restore()
   if (!stacked) {
     const edge = center - w / 2
@@ -221,5 +159,4 @@ export function drawExchangePanel(
     ctx.fillRect(0, 0, width, height)
   }
   ctx.restore()
-  return true
 }
