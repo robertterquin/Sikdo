@@ -69,3 +69,27 @@ it.each(['close', 'error'])('ends a connected duel immediately on channel %s', e
   expect(destroy).toHaveBeenCalledOnce()
   expect(onState.mock.calls.filter(([state]) => state === 'disconnected')).toHaveLength(1)
 })
+
+it('ends a stalled fight even while the opponent still answers pings', () => {
+  const { room, emit, onState } = connect()
+  room.setWaitingForInput(true)
+  vi.advanceTimersByTime(10500)
+  emit('data', { t: 'ping', id: 1, sentAt: 0 })
+  room.setWaitingForInput(true)
+  vi.advanceTimersByTime(1500)
+  expect(onState).toHaveBeenLastCalledWith('disconnected', expect.stringContaining('stopped responding'))
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+it('clears a brief input stall when the simulation resumes', () => {
+  const { room, emit } = connect()
+  for (let i = 0; i < 3; i++) {
+    room.setWaitingForInput(true)
+    vi.advanceTimersByTime(6000)
+    room.setWaitingForInput(false)
+    emit('data', { t: 'ping', id: i, sentAt: 0 })
+    vi.advanceTimersByTime(1500)
+  }
+  expect(room.state).toBe('connected')
+  room.close()
+})

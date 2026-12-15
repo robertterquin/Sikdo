@@ -116,6 +116,7 @@ export class OnlineRoom {
   private joinTimer: number | null = null
   private pingSeq = 0
   private lastReceivedAt = 0
+  private waitingSince: number | null = null
   private closed = false
 
   constructor(callbacks: OnlineRoomCallbacks) {
@@ -261,6 +262,11 @@ export class OnlineRoom {
     })
   }
 
+  // A background tab can answer pings while its game loop is suspended.
+  setWaitingForInput(waiting: boolean) {
+    this.waitingSince = waiting ? this.waitingSince ?? performance.now() : null
+  }
+
   private startPingLoop() {
     this.stopPingLoop()
     this.lastReceivedAt = performance.now()
@@ -272,6 +278,10 @@ export class OnlineRoom {
         this.setState('disconnected', 'Connection to opponent timed out. Create or join a new room.')
         return
       }
+      if (this.waitingSince !== null && now - this.waitingSince >= PEER_TIMEOUT_MS) {
+        this.setState('disconnected', 'Opponent stopped responding during the fight. Create or join a new room.')
+        return
+      }
       this.send({ t: 'ping', id: ++this.pingSeq, sentAt: now })
     }
     sendPing()
@@ -279,6 +289,7 @@ export class OnlineRoom {
   }
 
   private stopPingLoop() {
+    this.waitingSince = null
     if (this.pingTimer !== null) {
       window.clearInterval(this.pingTimer)
       this.pingTimer = null

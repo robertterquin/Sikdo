@@ -677,6 +677,7 @@ function enterOnlineSelect(note = '') {
   online.pendingStart = null
   online.rollback = null
   online.waitingForPeer = false
+  online.room.setWaitingForInput(false)
   online.note = note
   match = null
   selection = 'online'
@@ -718,6 +719,7 @@ function enterOnlineMatch(p1: FighterName, p2: FighterName, stage: StageId, matc
   online.localRematch = false
   online.remoteRematch = false
   online.waitingForPeer = false
+  online.room.setWaitingForInput(false)
   selected = p1
   rival = p2
   void preloadStage(stage)
@@ -738,6 +740,7 @@ function advanceOnlineRound(attempt: number) {
   nextRound(match)
   online.rollback = new RollbackSession(match.round, online.room.slot)
   online.waitingForPeer = false
+  online.room.setWaitingForInput(false)
   round = online.rollback.round
   match.round = round
   resetHudEffects()
@@ -885,7 +888,7 @@ function renderOnlineBar() {
 
   const rtt = online.room.rttMs
   const quality = pingQuality(rtt, online.waitingForPeer)
-  const pingLabel = online.waitingForPeer ? 'Syncing…' : rtt === null ? 'P2P' : `${rtt} ms`
+  const pingLabel = online.waitingForPeer ? 'Waiting for opponent…' : rtt === null ? 'P2P' : `${rtt} ms`
   if (showOverlayBar) {
     const roleLabel = online.room.role === 'host' ? 'P1 Host' : 'P2 Guest'
     onlineRoomTag.textContent = `Room ${online.room.code} · ${roleLabel}`
@@ -2881,6 +2884,7 @@ function step() {
     if (match) match.round = round
     if (activeOnline.waitingForPeer !== stepped.waitingForPeer) {
       activeOnline.waitingForPeer = stepped.waitingForPeer
+      activeOnline.room.setWaitingForInput(stepped.waitingForPeer)
       renderOnlineBar()
     }
     if (!stepped.advanced) {
