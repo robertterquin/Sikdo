@@ -2878,8 +2878,8 @@ function step() {
     activeOnline.stallResendTicks = 0
   } else {
     training = trainingMode()
-    const pad2Connected = Boolean(pads[1]) && !arcade && !survival && (!round.practice || training === 'stand')
-    const pad2 = pad2Connected ? sampleGamepad(pads[1], gamepadEdges[1]) : null
+    const allowPad2 = localVersus || (round.practice && training === 'stand')
+    const pad2 = allowPad2 && pads[1] ? sampleGamepad(pads[1], gamepadEdges[1]) : null
     const humanP2 = localVersus ? mergeInputs(p2KbInput, pad2?.input ?? idleInput) : pad2?.input ?? null
     const cpuTier = survival ? survival.difficulty : arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty
     if (round.practice && dummyRec.mode === 'recording') {
