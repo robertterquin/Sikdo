@@ -204,6 +204,7 @@ kbd {
 .health[data-fighter="Mina"] { --meter-color: #93a96e; --portrait-ground: #48563f; }
 .health[data-fighter="Aris"] { --meter-color: #b97580; --portrait-ground: #3d4554; }
 .health[data-fighter="Tala"] { --meter-color: #d4b16a; --portrait-ground: #425449; }
+.health[data-fighter="Tomas"] { --meter-color: #d8c08a; --portrait-ground: #5c513e; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
 /* Five fighters per sheet, three painted rows: focus, effort and recoil. */
@@ -219,6 +220,12 @@ kbd {
 [data-fighter="Tala"] { --face-x: 100%; }
 :is([data-fighter="Belen"], [data-fighter="Kiko"], [data-fighter="Mina"], [data-fighter="Aris"], [data-fighter="Tala"]) {
   --face-sheet: url("../assets/cinematics/expressions-b.webp");
+}
+[data-fighter="Tomas"] {
+  --face-sheet: url("../assets/fighters/tomas-portrait.webp");
+  --face-x: 50%;
+  --face-y: 0%;
+  --face-size: cover;
 }
 .health[data-expression="effort"],
 [data-reduced="false"] .fighter-select button.previewing { --face-y: 50%; }
@@ -239,7 +246,7 @@ kbd {
   content: "";
   background-image: var(--face-sheet, url("../assets/cinematics/expressions-a.webp"));
   background-position: var(--face-x) var(--face-y, 0%);
-  background-size: 500% 300%;
+  background-size: var(--face-size, 500% 300%);
   background-repeat: no-repeat;
 }
 .health--right .portrait {
@@ -1456,6 +1463,7 @@ kbd {
 .fighter-select button[data-fighter="Mina"] { --portrait-ground: #48563f; }
 .fighter-select button[data-fighter="Aris"] { --portrait-ground: #3d4554; }
 .fighter-select button[data-fighter="Tala"] { --portrait-ground: #425449; }
+.fighter-select button[data-fighter="Tomas"] { --portrait-ground: #5c513e; }
 .fighter-tile-art {
   position: absolute;
   inset: 0;

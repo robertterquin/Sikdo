@@ -34,6 +34,8 @@ export const footworkProfiles: Record<FighterName, FootworkProfile> = {
   Aris: { push: 4, brake: 5, pivot: 5, plant: .68, firstBeat: .95, lean: .064, load: .074, brace: .038, landing: { ticks: 7, compression: .135 } },
   // Tala bounds lightly across steep ground with springy landings.
   Tala: { push: 3, brake: 4, pivot: 4, plant: .62, firstBeat: .90, lean: .115, load: .068, brace: .024, landing: { ticks: 5, compression: .095 } },
+  // Tomas keeps sure-footed coastal dike traction with steady wide raking steps.
+  Tomas: { push: 4, brake: 6, pivot: 5, plant: .69, firstBeat: .94, lean: .072, load: .084, brace: .040, landing: { ticks: 8, compression: .14 } },
 }
 
 export type Footwork = {

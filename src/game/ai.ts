@@ -186,6 +186,15 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .68,
     guardBreaker: 'ability',
   },
+  // Tomas: salt-pan space controller zoning ground lanes with Hila ng Asinan and wide rake sweeps.
+  Tomas: {
+    idealMin: 92,
+    idealMax: 142,
+    neutralPool: ['light', 'low', 'heavy', 'special', 'forward', 'back'],
+    punishMove: 'light',
+    aggression: .60,
+    guardBreaker: 'low',
+  },
 }
 
 /** Fast deterministic [0, 1) hash so AI decisions vary organically without hidden mutable RNG. */

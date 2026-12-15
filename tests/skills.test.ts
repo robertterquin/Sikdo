@@ -285,4 +285,25 @@ describe('character-specific skills (I & S + I)', () => {
     expect(round.player.attack).toBeNull()
     expect(round.opponent.health).toBe(100)
   })
+
+  it('launches Tomas’s low rolling salt-crust wave and grants Echo on Kalaykay-Salo hit', () => {
+    const round = createRound('Tomas', false, 'Kiko', 'saltpans')
+    round.player.x = 300
+    round.opponent.x = 560
+    stepRound(round, ability, idleInput)
+    advance(round, 18)
+    expect(round.player.projectile?.move.name).toBe('Hila ng Asinan')
+    advance(round, 24)
+    expect(round.opponent.health).toBeLessThan(100)
+    expect(round.opponent.x).toBeLessThan(560)
+
+    const sweep = createRound('Tomas', false, 'Kiko', 'saltpans')
+    sweep.player.x = 420
+    sweep.opponent.x = 530
+    sweep.player.charge = false
+    stepRound(sweep, special, idleInput)
+    advance(sweep, 22)
+    expect(sweep.player.charge).toBe(true)
+    expect(sweep.opponent.x).toBeGreaterThan(530)
+  })
 })

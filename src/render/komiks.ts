@@ -40,6 +40,10 @@ import talaUrl from '../assets/fighters/tala-combat-v2.webp'
 import talaShowcaseUrl from '../assets/fighters/tala-showcase.webp'
 import talaWalkUrl from '../assets/fighters/tala-walk-v2.webp'
 import talaSignatureUrl from '../assets/fighters/tala-signature.webp'
+import tomasUrl from '../assets/fighters/tomas-combat-v2.webp'
+import tomasShowcaseUrl from '../assets/fighters/tomas-showcase.webp'
+import tomasWalkUrl from '../assets/fighters/tomas-walk.webp'
+import tomasSignatureUrl from '../assets/fighters/tomas-signature.webp'
 
 import liraRevisedSignatureUrl from '../assets/fighters/lira-signature-v2.webp'
 import dangalRevisedSignatureUrl from '../assets/fighters/dangal-signature-v2.webp'
@@ -117,6 +121,11 @@ const signatureClips: Record<SignaturePose, SignatureClip> = {
     url: kikoSignatureUrl, scaleHeight: 680,
     windup: [183, 21, 877, 701, 526],
     contact: [1109, 36, 2049, 701, 1552],
+  },
+  'salt-snare': {
+    url: tomasSignatureUrl, scaleHeight: 680,
+    windup: [28, 28, 909, 708, 560],
+    contact: [937, 33, 1819, 708, 1247],
   },
 }
 
@@ -212,6 +221,20 @@ const frames: Record<FighterName, Record<Sprite, Frame>> = {
   Mina: refreshedSprites.combat.Mina,
   Aris: refreshedSprites.combat.Aris,
   Tala: refreshedSprites.combat.Tala,
+  Tomas: {
+    ready: [90, 24, 603, 664, 346],
+    step: [772, 56, 1440, 664, 1038],
+    crouch: [1561, 228, 2155, 664, 1897],
+    jump: [2337, 137, 2916, 664, 2519],
+    guard: [99, 712, 594, 1390, 347],
+    hurt: [849, 742, 1362, 1390, 1115],
+    'windup-mid': [1542, 750, 2174, 1390, 1816],
+    'strike-mid': [2222, 770, 3031, 1390, 2508],
+    'windup-low': [24, 1540, 670, 2123, 399],
+    'strike-low': [718, 1607, 1494, 2123, 1065],
+    'windup-overhead': [1543, 1438, 2173, 2123, 1897],
+    'strike-overhead': [2289, 1524, 2964, 2123, 2568],
+  },
 }
 
 const images = new Map<string, HTMLImageElement>()
@@ -238,6 +261,7 @@ const sheets: Record<FighterName, string> = {
   Mina: minaUrl,
   Aris: arisUrl,
   Tala: talaUrl,
+  Tomas: tomasUrl,
 }
 
 const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number; anchorY: number }> = {
@@ -251,6 +275,7 @@ const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number
   Mina: { url: minaShowcaseUrl, frame: frames.Mina.ready, anchorX: 0.5, anchorY: 0.9961 },
   Aris: { url: arisShowcaseUrl, frame: frames.Aris.ready, anchorX: 0.5, anchorY: 0.9962 },
   Tala: { url: talaShowcaseUrl, frame: frames.Tala.ready, anchorX: 0.4951, anchorY: 0.9962 },
+  Tomas: { url: tomasShowcaseUrl, frame: frames.Tomas.ready, anchorX: 0.4985, anchorY: 0.996 },
 }
 const showcaseEcho = { url: echoShowcaseUrl, frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 
@@ -427,6 +452,22 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       mode: 'stride',
       rate: 92,
       scaleHeight: refreshedSprites.walk.Tala.scaleHeight,
+    },
+  },
+  Tomas: {
+    walk: {
+      url: tomasWalkUrl,
+      frames: [
+        [16, 27, 620, 804, 318],
+        [636, 42, 1218, 804, 876],
+        [1234, 22, 1794, 804, 1438],
+        [1810, 29, 2421, 804, 2109],
+        [2437, 38, 3022, 804, 2682],
+        [3038, 18, 3598, 804, 3225],
+      ],
+      mode: 'stride',
+      rate: 98,
+      scaleHeight: 775,
     },
   },
 }

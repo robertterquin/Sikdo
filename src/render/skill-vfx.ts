@@ -25,6 +25,7 @@ export const skillVfxPalettes: Record<SkillVfx, SkillVfxPalette> = {
   drum: { primary: '#d8a6e8', highlight: '#f8e6ff', ink: INK, accent: '#f1dfba' },
   iron: { primary: '#d8b474', highlight: '#fff0cc', ink: INK, accent: '#998977' },
   terrace: { primary: '#deb968', highlight: '#fff3ce', ink: INK, accent: '#93b679' },
+  salt: { primary: '#e2eff5', highlight: '#ffffff', ink: INK, accent: '#d4b882' },
 }
 
 function inkStroke(
@@ -375,6 +376,23 @@ export function drawSignatureSkillVfx(
       drawBrushArc(ctx, fighter.x - dir * 32, arena.floor - 6, fighter.x, arena.floor - 11, front + dir * 18, arena.floor - 5, 4.5, pal.accent, .56)
       break
     }
+
+    case 'salt': {
+      // Crystalline white coastal salt-crust sweep + glittering kicked-up grains along the ground
+      const floorY = arena.floor - 8
+      drawSoftGlow(ctx, front + dir * 24, floorY - 10, 32 + p * 18, pal.highlight, .40)
+      drawBrushArc(ctx, front - dir * 8, floorY + 2, front + dir * 32, floorY - 30, tipX + dir * 16, floorY - 6, 9.5, pal.primary, .78)
+      drawBrushArc(ctx, front + dir * 6, floorY - 2, front + dir * 34, floorY - 20, tipX + dir * 8, floorY - 8, 4.2, pal.highlight, .88)
+      for (const [ox, oy, dx2, dy2] of [[4, -14, 12, -16], [26, -12, 14, -10], [-6, -12, 8, -14]] as const) {
+        drawTaperedNeedle(
+          ctx,
+          front + dir * ox, floorY + oy - p * 6,
+          front + dir * (ox + dx2), floorY + oy + dy2 - p * 12,
+          1.9, pal.highlight, .82,
+        )
+      }
+      break
+    }
   }
 
   ctx.restore()
@@ -714,6 +732,7 @@ export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
   forge: { arc: '#ffab70', primary: '#ff7c3f', secondary: '#ca5137', accent: '#ffe3a8', shape: 'ember' },
   weavery: { arc: '#efe5d0', primary: '#b98473', secondary: '#798b9f', accent: '#ecce94', shape: 'confetti' },
   watchtower: { arc: '#dbe7ee', primary: '#adb9c2', secondary: '#737c85', accent: '#f5d09c', shape: 'splinter' },
+  saltpans: { arc: '#f2f8fc', primary: '#ffffff', secondary: '#c5e0ee', accent: '#e0c58e', shape: 'splinter' },
 }
 
 const WALL_SLAM_SHARDS: ReadonlyArray<readonly [number, number, number, number]> = [

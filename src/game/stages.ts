@@ -11,6 +11,7 @@ export const stageNames = {
   forge: 'Iron Aflame',
   weavery: 'Threads of Light',
   watchtower: 'The Quiet Watch',
+  saltpans: 'Salt Mirrors',
 } as const
 
 export const stageMoods: Record<StageId, string> = {
@@ -24,6 +25,7 @@ export const stageMoods: Record<StageId, string> = {
   forge: 'Furnace glow over charcoal stone',
   weavery: 'Filtered daylight in the weaving yard',
   watchtower: 'Moonlight at the watchhouse',
+  saltpans: 'Midday coastal salt pans',
 }
 
 export type StageId = keyof typeof stageNames
@@ -41,11 +43,12 @@ export const stageOwners = {
   forge: 'Belen',
   weavery: 'Mina',
   watchtower: 'Aris',
+  saltpans: 'Tomas',
 } satisfies Record<StageId, FighterName>
 
 export const stageRivals = {
   harbor: ['Dangal', 'Lira'],
-  market: ['Kiko', 'Ines'],
+  market: ['Kiko', 'Tomas'],
   terraces: ['Tala', 'Simo'],
   mill: ['Simo', 'Belen'],
   plaza: ['Ines', 'Kiko'],
@@ -54,6 +57,7 @@ export const stageRivals = {
   forge: ['Belen', 'Sela'],
   weavery: ['Mina', 'Aris'],
   watchtower: ['Aris', 'Mina'],
+  saltpans: ['Tomas', 'Ines'],
 } as const satisfies Record<StageId, readonly [FighterName, FighterName]>
 
 export function homeStageFor(fighter: FighterName): StageId {
@@ -136,6 +140,15 @@ export const stageTwists: Record<StageId, StageTwist> = {
   forge: STANDARD_TWIST,
   weavery: STANDARD_TWIST,
   watchtower: STANDARD_TWIST,
+  saltpans: {
+    title: 'Salt Crust',
+    summary: '+8% dash burst traction & +2 HP on SALAG! parry',
+    dashScale: 1.08,
+    wallInset: 0,
+    jumpScale: 1,
+    heavyBlockChip: 0,
+    parryHeal: 2,
+  },
 }
 
 export function randomStage(random = Math.random): StageId {

@@ -137,6 +137,13 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     ambientMode: 'multiply', groundShade: 'rgba(29, 32, 39, 0.30)',
     hazeTint: 'rgba(155, 176, 197, 0.06)', rimColor: '#cddded', rimAlpha: .41, inkPopAlpha: .53,
   },
+  saltpans: {
+    lightDirX: .22, rimOffsetY: -1.7, shadowRgb: [58, 48, 36],
+    castAlpha: .36, contactAlpha: .58, ambientTint: 'rgba(232, 240, 248, 0.14)',
+    ambientMode: 'soft-light', groundShade: 'rgba(66, 52, 36, 0.24)',
+    hazeTint: 'rgba(238, 246, 252, 0.09)', rimColor: '#fff8e2', rimAlpha: .40, inkPopAlpha: .45,
+    wetSurface: true,
+  },
 }
 
 export type LocalRimVector = {
@@ -311,6 +318,7 @@ export const mirrorMatchPalettes: Record<FighterName, MirrorPaletteSpec> = {
   Mina: { washColor: '#4c4688', washAlpha: .42, rimAccent: '#d2ccf4' },
   Aris: { washColor: '#2f6d60', washAlpha: .40, rimAccent: '#bee8dc' },
   Tala: { washColor: '#385d90', washAlpha: .42, rimAccent: '#c4dcf5' },
+  Tomas: { washColor: '#3a6c7a', washAlpha: .42, rimAccent: '#d6eff6' },
 }
 
 export function mirrorMatchPaletteFor(name: FighterName): MirrorPaletteSpec {
@@ -335,4 +343,5 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   forge: { kind: 'ember', colors: ['#ffbf77', '#f16b37', '#ffe5af'], ripple: false, gravity: -60 },
   weavery: { kind: 'petal', colors: ['#a2806c', '#dbc49b', '#758494'], ripple: false, gravity: 46 },
   watchtower: { kind: 'chaff', colors: ['#b6bfc8', '#777f87', '#e6d4b3'], ripple: false, gravity: 52 },
+  saltpans: { kind: 'droplet', colors: ['#f7f9fc', '#cbe3f2', '#e8d6b2'], ripple: true, gravity: 210 },
 }

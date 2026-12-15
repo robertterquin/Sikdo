@@ -45,6 +45,7 @@ const duelFigureScale: Record<StageId, number> = {
   forge: 1.53,      // Anvil and tool bench
   weavery: 1.85,    // Loom work surface and stool
   watchtower: 1.53, // Watchhouse door
+  saltpans: 1.48,   // Coastal nipa salt-shed doorway
 }
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined
@@ -354,8 +355,9 @@ function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: strin
 function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, stage: StageId, reduced: boolean) {
   const { x, facing, profile } = projectile
   const low = projectile.move.guard === 'low'
+  const isSalt = projectile.move.skillVfx === 'salt'
   const isNet = projectile.move.name === 'Hila ng Lambat'
-  const isDispatch = !isNet && !low
+  const isDispatch = !isNet && !isSalt && !low
 
   // Ground shadow directly beneath the flying projectile so it reads inside the 3D arena space
   const [sr, sg, sb] = stageLightingProfiles[stage].shadowRgb
@@ -427,6 +429,29 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
     ctx.lineTo(-3, 3)
     ctx.stroke()
     ctx.restore()
+  } else if (isSalt) {
+    // Painterly coastal salt-crust ground wave using hand-painted komiks wave atlas + crisp airborne salt grains
+    if (drawKomiksVfxSprite(ctx, 'wave', -2, -8, 122, 76, { alpha: .94 })) {
+      if (!reduced) {
+        ctx.fillStyle = 'rgba(255,255,255,.88)'
+        for (const [cx, cy, r] of [[-24, -10, 2.0], [-6, -20, 2.4], [14, -14, 1.9], [-36, -2, 1.6], [24, -6, 1.7]] as const) {
+          ctx.beginPath()
+          ctx.arc(cx, cy, r, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      ctx.restore()
+      return
+    }
+    // Soft painterly fallback while VFX atlas decodes
+    const grad = ctx.createRadialGradient(2, -4, 4, 0, -2, 34)
+    grad.addColorStop(0, 'rgba(255,255,255,.92)')
+    grad.addColorStop(.6, 'rgba(208,232,244,.65)')
+    grad.addColorStop(1, 'rgba(208,232,244,0)')
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.ellipse(0, -2, 36, 16, 0, 0, Math.PI * 2)
+    ctx.fill()
   } else if (isNet) {
     if (drawKomiksVfxSprite(ctx, 'net', 0, -2, 108, 86, { alpha: .96 })) {
       ctx.restore()

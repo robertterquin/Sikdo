@@ -927,6 +927,35 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
   ctx.restore()
 }
 
+// ==================== SALT MIRRORS (COASTAL SALT PANS) ====================
+function drawSaltpans(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number) {
+  // Sunlit specular glints shimmering across the mirror evaporation pools
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  for (let i = 0; i < 12; i++) {
+    const px = 215 + ((i * 57) % 560) + Math.sin(time * .8 + i * 1.7) * 8
+    const py = 308 + (i % 4) * 26 + Math.cos(time * .6 + i) * 2
+    const sparkle = Math.max(0, Math.sin(time * 2.1 + i * 2.4))
+    if (sparkle < .25) continue
+    ctx.globalAlpha = (sparkle - .25) * .55
+    ctx.fillStyle = '#fffef2'
+    ctx.beginPath()
+    ctx.ellipse(px, py, 12 + sparkle * 14, 1.4, 0, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
+
+  // Distant coastal seabirds gliding across the midday clouds
+  ctx.strokeStyle = 'rgba(58,76,92,0.46)'
+  ctx.lineWidth = 1.15
+  for (let b = 0; b < 3; b++) {
+    const bx = wrap(b * 340 + time * (20 + b * 4), 1120) - 60
+    const by = 112 + b * 20 + Math.sin(time * 1.3 + b) * 7
+    const flap = Math.sin(time * 5.6 + b * 1.9) * 2.6
+    drawDistantBird(ctx, bx, by, 4.4, flap)
+  }
+}
+
 export function drawStageMotion(
   ctx: CanvasRenderingContext2D,
   stage: Exclude<StageId, 'harbor'>,
@@ -945,6 +974,7 @@ export function drawStageMotion(
     case 'forge': drawForge(ctx, art, time, climax); break
     case 'weavery': drawWeavery(ctx, art, time); break
     case 'watchtower': drawWatchtower(ctx, art, time); break
+    case 'saltpans': drawSaltpans(ctx, art, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
@@ -1055,6 +1085,19 @@ export function drawStageForeground(
       ctx.fillStyle = climax ? fiestaColors[m.colorIdx] : '#f2d085'
       ctx.beginPath()
       ctx.ellipse(px, py, m.size * 1.25, m.size * .55, time + m.phase, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'saltpans') {
+    const count = climax ? 9 : 5
+    for (let i = 0; i < count; i++) {
+      const m = fgMotes[i]
+      const cycle = (time * (m.speed / 260) + m.phase / TAU) % 1
+      const px = wrap(m.x0 + time * 42 * (1 + gust * .35), width)
+      const py = height - 44 - cycle * 210 + Math.sin(time * 2.2 + m.phase) * 8
+      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .58
+      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#dceef8'
+      ctx.beginPath()
+      ctx.arc(px, py, m.size * .6, 0, TAU)
       ctx.fill()
     }
   }

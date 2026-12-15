@@ -237,6 +237,28 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
     ],
   },
+  Tomas: {
+    fighter: 'Tomas',
+    issueNumber: '11',
+    title: 'Asin ng Araw',
+    subtitle: 'Salt of the Sun',
+    homeStage: homeStageFor('Tomas'),
+    panels: [
+      {
+        heading: 'I · Measured Harvest',
+        caption: 'Every rushdown challenger met the patient sweep of Tomas’s bamboo rake; none could break his footing across the islands.',
+      },
+      {
+        heading: 'II · Back to the Pans',
+        caption: `By noon he returns to ${stageNames.saltpans}, stacking fresh crystalline pyramids beside the boardwalk while the tide settles into glass.`,
+      },
+      {
+        heading: 'III · Clear Reflection',
+        caption: 'Tomas lifts his salakot against the noon glare, watching clouds drift across the salt mirrors—proof that patience outlasts every storm.',
+        quote: '“Ang asin ay hindi minamadali—sa init ng araw at tiyaga, tumitibay ang ani.”',
+      },
+    ],
+  },
 }
 
 export function getFighterEpilogue(fighter: FighterName): FighterEpilogue {

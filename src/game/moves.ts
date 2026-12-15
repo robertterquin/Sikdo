@@ -1,8 +1,9 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
-export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace'
+export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt'
 export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
   | 'courier-cast' | 'harbor-stamp' | 'boat-vault' | 'porter-rush' | 'drum-resonance' | 'forge-slam' | 'shuttle-rush'
+  | 'salt-snare'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -47,7 +48,7 @@ export type Move = {
   summary?: string
 }
 
-export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala'] as const
+export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas'] as const
 export type FighterName = typeof roster[number]
 
 export function defaultRival(fighter: FighterName): FighterName {
@@ -294,6 +295,29 @@ export const fighters: Record<FighterName, {
         name: 'Talon sa Palayan', guard: 'mid', startup: 10, active: 4, recovery: 20, reach: 112, damage: 12,
         travel: -86, vault: { lift: 64 }, pushback: 72,
         skillVfx: 'terrace', signaturePose: 'terrace-backflip', summary: 'Evasive backflip pole kick · creates space',
+      },
+    },
+  },
+  Tomas: {
+    width: 58, height: 124, speed: 4.1, dashSpeed: 11.4, strideLength: 49, jumpSpeed: 16.6, airSpeed: 7.4, color: '#d5b983',
+    role: 'Salt harvester · Space control', quote: 'Bawat butil ng asin, pinaghirapan sa araw.',
+    moves: {
+      light: { name: 'Rake Jab', guard: 'mid', startup: 7, active: 3, recovery: 14, reach: 106, damage: 7, combo: 'heavy', hitStun: 18 },
+      low: { name: 'Salt Scrape', guard: 'low', startup: 11, active: 3, recovery: 16, reach: 118, damage: 10 },
+      heavy: { name: 'Rake Sweep', guard: 'mid', startup: 14, active: 3, recovery: 20, reach: 126, damage: 15 },
+      forward: { name: 'Dike Lunge', guard: 'mid', startup: 15, active: 4, recovery: 21, reach: 122, damage: 14, travel: 42 },
+      back: { name: 'Tide Step', guard: 'mid', startup: 16, active: 3, recovery: 19, reach: 116, damage: 12, travel: -34 },
+      air: { name: 'Sun Rake', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 11, reach: 86, damage: 12 },
+      antiAir: { name: 'High Tines', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 5, recovery: 17, reach: 94, damage: 14 },
+      ability: {
+        name: 'Hila ng Asinan', guard: 'low', startup: 15, active: 4, recovery: 26, reach: 360, damage: 11,
+        projectile: { speed: 10.5, width: 58, height: 24, altitude: 22 }, pullDistance: 44,
+        skillVfx: 'salt', signaturePose: 'salt-snare', summary: 'Low rolling salt-crust wave · snags rushdown & pulls in',
+      },
+      special: {
+        name: 'Kalaykay-Salo', guard: 'low', startup: 14, active: 4, recovery: 24, reach: 134, damage: 12,
+        pushback: 72, echoGrant: true,
+        skillVfx: 'salt', signaturePose: 'salt-snare', summary: 'Wide bamboo-rake ground sweep · grants Echo & space',
       },
     },
   },

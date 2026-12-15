@@ -14,9 +14,10 @@ const ambienceProfiles = {
   forge: { cutoff: 285, volume: .075 },
   weavery: { cutoff: 1130, volume: .035 },
   watchtower: { cutoff: 420, volume: .046 },
+  saltpans: { cutoff: 1240, volume: .058 },
 } satisfies Record<StageId, { cutoff: number; volume: number }>
 
-export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole'
+export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake'
 
 export type HitLayer = {
   burstFreq: number
@@ -320,6 +321,30 @@ export const weaponAudioProfiles: Record<FighterName, WeaponAudioProfile> = {
     },
     parryTint: { from: 1690, to: 1430 },
   },
+  // Dry bamboo salt-rake (kalaykay) clatter & granular scrape
+  Tomas: {
+    timbre: 'rake',
+    wind: { freq: 1180, q: .82, duration: .13, volume: .16 },
+    lightHit: {
+      burstFreq: 1760, burstQ: 1.7, burstDuration: .064, burstVolume: .20,
+      toneFrom: 340, toneTo: 168, toneDuration: .086, toneVolume: .15, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 1320, burstQ: 1.4, burstDuration: .115, burstVolume: .22,
+      toneFrom: 255, toneTo: 98, toneDuration: .15, toneVolume: .19, toneShape: 'triangle',
+      secondaryBurstFreq: 2520, secondaryBurstQ: 2.0, secondaryBurstDuration: .055, secondaryBurstVolume: .12, secondaryBurstDelay: .02,
+    },
+    block: {
+      burstFreq: 2050, burstQ: 1.9, burstDuration: .065, burstVolume: .16,
+      toneFrom: 430, toneTo: 270, toneDuration: .075, toneVolume: .11, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 1580, burstQ: .7, burstDuration: .25, burstVolume: .20,
+      toneFrom: 310, toneTo: 135, toneDuration: .22, toneVolume: .14, toneShape: 'triangle',
+      overtoneFrom: 620, overtoneTo: 390, overtoneDuration: .19, overtoneVolume: .06,
+    },
+    parryTint: { from: 1620, to: 1380 },
+  },
 }
 
 export type TensionBeat =
@@ -347,6 +372,7 @@ const stageKulintangScales: Record<StageId, readonly [number, number, number, nu
   forge: [196.0, 233.08, 261.63, 293.66, 349.23],
   weavery: [349.23, 392.0, 440.0, 523.25, 587.33],
   watchtower: [246.94, 293.66, 329.63, 369.99, 440.0],
+  saltpans: [329.63, 369.99, 440.0, 493.88, 587.33],
 }
 
 const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
@@ -360,6 +386,7 @@ const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
   forge:    [0, 0, null, 2, null, 1, 3, null,  0, 1, null, 2, null, 4, 2, null],
   weavery:  [0, 2, 1, null, 3, 2, 4, null,     2, 3, 2, null, 4, 3, 1, null],
   watchtower: [0, null, null, 3, 1, null, 2, null, 0, null, 2, null, 4, null, 1, null],
+  saltpans: [0, null, 2, 3, null, 4, 2, null,  0, 1, null, 3, 4, null, 2, 1],
 }
 
 const stageRhythmTempoMs: Record<StageId, number> = {
@@ -373,6 +400,7 @@ const stageRhythmTempoMs: Record<StageId, number> = {
   forge: 200,
   weavery: 218,
   watchtower: 265,
+  saltpans: 222,
 }
 
 export function duelRhythmIntervalMs(stage: StageId, intense: boolean): number {
@@ -449,6 +477,7 @@ export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
   forge: { surface: 'cobble', freqScale: .91 },
   weavery: { surface: 'cobble', freqScale: 1.14 },
   watchtower: { surface: 'cobble', freqScale: .98 },
+  saltpans: { surface: 'earth', freqScale: .94 },
 }
 
 type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'
