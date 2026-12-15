@@ -26,23 +26,32 @@ export type ArcadeRecord = {
 }
 
 const STORAGE_KEY = 'sikdo:arcade'
+export const ARCADE_CIRCUIT_LENGTH = 8
 
 export function escalateDifficulty(difficulty: Difficulty): Difficulty {
   if (difficulty === 'easy') return 'normal'
   return 'fierce'
 }
 
-/** Opens on the player's home ground and ends on their signature rival's. */
+/** Opens on the player's home ground, tours distinct islands, and ends on their signature rival's stage. */
 export function createArcadeRun(player: FighterName, baseDifficulty: Difficulty): ArcadeRun {
   const signatureRival = defaultRival(player)
   const home = homeStageFor(player)
   const finale = homeStageFor(signatureRival)
-  const stages = [home, ...stageIds.filter(stage => stage !== home && stage !== finale), finale]
+  const others = stageIds.filter(stage => stage !== home && stage !== finale)
+  const offset = others.length > 0 ? roster.indexOf(player) % others.length : 0
+  const rotated = [...others.slice(offset), ...others.slice(0, offset)]
+  const targetBouts = Math.min(ARCADE_CIRCUIT_LENGTH, stageIds.length)
+  const middleCount = Math.max(0, targetBouts - 2)
+  const middle = rotated.slice(0, middleCount)
+  const openerStage = rotated[middleCount]
+  const openerRival = openerStage ? stageOwners[openerStage] : signatureRival
+  const stages = [home, ...middle, finale]
 
-  const bouts: ArcadeBout[] = stages.map(stage => {
-    const final = stage === finale
+  const bouts: ArcadeBout[] = stages.map((stage, index) => {
+    const final = index === stages.length - 1
     return {
-      rival: stage === home ? signatureRival : stageOwners[stage],
+      rival: index === 0 ? openerRival : stageOwners[stage],
       stage,
       difficulty: final ? escalateDifficulty(baseDifficulty) : baseDifficulty,
       final,

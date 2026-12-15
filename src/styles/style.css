@@ -1427,7 +1427,7 @@ kbd {
 
 .fighter-select {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
@@ -1436,7 +1436,7 @@ kbd {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  aspect-ratio: 10 / 11;
+  aspect-ratio: 10 / 9;
   min-block-size: 0;
   padding: 0;
   border: 1px solid #a0937780;
@@ -1591,7 +1591,7 @@ kbd {
   inline-size: 100%;
   min-inline-size: 0;
   aspect-ratio: 16 / 10;
-  min-block-size: 3.75rem;
+  min-block-size: 3.15rem;
   padding: 4px 5px;
   border: 1px solid #a0937780;
   background-color: #152a31;

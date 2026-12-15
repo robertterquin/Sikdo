@@ -39,6 +39,7 @@ import {
 import {
   advanceArcadeRun,
   applyRunToRecord,
+  ARCADE_CIRCUIT_LENGTH,
   createArcadeRun,
   currentArcadeBout,
   loadArcadeRecord,
@@ -2098,9 +2099,10 @@ function showScreen(next: Screen, focus = true) {
     ])
   } else if (screen === 'home') {
     const dossier = buildCareerDossier(careerRecord, arcadeRecord, trialProgress)
+    const arcadeBouts = Math.min(ARCADE_CIRCUIT_LENGTH, stageIds.length)
     const arcadeHint = arcadeRecord.clears > 0 || arcadeRecord.bestStreak > 0
-      ? `${stageIds.length}-arena gauntlet · Best streak ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`
-      : `Battle through all ${stageIds.length} Philippine arenas`
+      ? `${arcadeBouts}-bout circuit · Best streak ${arcadeRecord.bestStreak} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`
+      : `Battle an ${arcadeBouts}-bout archipelago circuit`
     const survivalHint = careerRecord.bestSurvivalStreak > 0
       ? `Endless bouts · HP carries over · Best ${careerRecord.bestSurvivalStreak}${careerRecord.bestSurvivalFighter ? ' (' + careerRecord.bestSurvivalFighter + ')' : ''}`
       : 'Endless gauntlet · carry HP forward with +28 HP per win'
@@ -2155,7 +2157,7 @@ function showScreen(next: Screen, focus = true) {
       refreshOnlineSelectTiles()
     } else {
       const selectDetail = selection === 'arcade'
-        ? `${stageIds.length}-arena gauntlet · Starts at your home arena`
+        ? `${Math.min(ARCADE_CIRCUIT_LENGTH, stageIds.length)}-bout circuit · Starts at your home arena`
         : selection === 'survival'
           ? 'Endless gauntlet · remaining HP carries over (+28 HP per win)'
           : selection === 'versus'

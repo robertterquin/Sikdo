@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   advanceArcadeRun,
   applyRunToRecord,
+  ARCADE_CIRCUIT_LENGTH,
   createArcadeRun,
   currentArcadeBout,
   emptyArcadeRecord,
@@ -12,20 +13,21 @@ import { defaultRival, roster } from '../src/game/moves'
 import { homeStageFor, stageIds } from '../src/game/stages'
 
 describe('arcade ladder mode', () => {
-  it.each(roster)('builds a 10-arena gauntlet for %s with every other fighter and arena', player => {
+  it.each(roster)('builds a crisp 8-bout archipelago circuit for %s with unique rivals and arenas', player => {
     const run = createArcadeRun(player, 'normal')
-    expect(run.bouts.length).toBe(stageIds.length)
-    expect(new Set(run.bouts.map(b => b.stage))).toEqual(new Set(stageIds))
+    const expectedBouts = Math.min(ARCADE_CIRCUIT_LENGTH, stageIds.length)
+    expect(run.bouts.length).toBe(expectedBouts)
+    expect(new Set(run.bouts.map(b => b.stage)).size).toBe(expectedBouts)
     expect(run.bouts[0].stage).toBe(homeStageFor(player))
 
     run.bouts.forEach((bout, index) => {
       expect(bout.rival).not.toBe(player)
       if (index > 0) expect(bout.rival).not.toBe(run.bouts[index - 1].rival)
-      expect(bout.final).toBe(index === stageIds.length - 1)
+      expect(bout.final).toBe(index === expectedBouts - 1)
       if (index > 0) expect(bout.stage).toBe(homeStageFor(bout.rival))
     })
 
-    expect(new Set(run.bouts.map(b => b.rival))).toEqual(new Set(roster.filter(name => name !== player)))
+    expect(new Set(run.bouts.map(b => b.rival)).size).toBe(expectedBouts)
 
     // Final bout escalates CPU difficulty
     expect(run.bouts[0].difficulty).toBe('normal')
@@ -71,12 +73,17 @@ describe('arcade ladder mode', () => {
     expect(escalateDifficulty('fierce')).toBe('fierce')
   })
 
-  it('features all 10 fighters across the cast of Arcade gauntlets', () => {
+  it('features every fighter and arena across the cast of Arcade circuits', () => {
     const seenRivals = new Set<string>()
+    const seenStages = new Set<string>()
     for (const player of roster) {
       const run = createArcadeRun(player, 'normal')
-      for (const bout of run.bouts) seenRivals.add(bout.rival)
+      for (const bout of run.bouts) {
+        seenRivals.add(bout.rival)
+        seenStages.add(bout.stage)
+      }
     }
     expect(seenRivals.size).toBe(roster.length)
+    expect(seenStages.size).toBe(stageIds.length)
   })
 })
