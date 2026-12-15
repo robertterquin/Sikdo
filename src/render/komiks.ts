@@ -462,7 +462,8 @@ function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: 
   const showingStep = footwork?.phase === 'brake'
     ? footwork.age < Math.floor(footworkProfiles[fighter.name].brake / 2) && fighter.stride > footwork.origin
     : fighter.walking
-  if (showingStep && !fighter.dash && !fighter.attack && fighter.lift === 0 && (pose === 'ready' || pose === 'step') && registry.walk && registry.walk.frames.length > 1) {
+  const dashingStep = Boolean(fighter.dash && pose === 'step')
+  if ((showingStep || dashingStep) && !fighter.attack && fighter.lift === 0 && (pose === 'ready' || pose === 'step') && registry.walk && registry.walk.frames.length > 1) {
     return { clip: registry.walk, slot: 'walk' }
   }
   const standingIdle = pose === 'ready' && !fighter.walking && !fighter.dash && !fighter.attack && fighter.lift === 0 && fighter.landing === 0
@@ -1022,7 +1023,12 @@ export function drawKomiksFighter(
       clip.frames.length, clip.mode, clip.rate, timeSeconds, walkDistance, phaseOffset, walkingBackward,
     )
     const settling = slot === 'walk' && fighter.footwork?.phase === 'brake' && fighter.footwork.age > 0
-    const frame = clip.frames[settling ? plantedWalkFrame(clip.frames.length, index, walkingBackward) : index]
+    const frameIndex = slot === 'walk' && fighter.dash
+      ? (fighter.dash.back ? 4 : 1) % clip.frames.length
+      : settling
+        ? plantedWalkFrame(clip.frames.length, index, walkingBackward)
+        : index
+    const frame = clip.frames[frameIndex]
     const refHeight = clip.scaleHeight ?? (clip.frames[0][3] - clip.frames[0][1])
     const clipScale = fighters[fighter.name].height / refHeight * figureScale
     const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
