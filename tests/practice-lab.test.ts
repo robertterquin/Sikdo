@@ -49,6 +49,25 @@ describe('Practice mode training lab — frame data & input tape', () => {
     expect(blockReadout!.advantage!).toBeLessThan(0)
   })
 
+  it('clears the last hit and advantage when the same move misses', () => {
+    const round = createRound('Lira', true, 'Dangal')
+    let readout: FrameDataReadout | null = null
+    for (let t = 0; t <= 110; t++) {
+      stepRound(round, {
+        ...idleInput,
+        attack: t === 0 || t === 80 ? 'light' : null,
+        move: t > 30 && t < 70 ? -1 : 0,
+      }, idleInput)
+      readout = samplePracticeFrameData(round, readout)
+      if (t === 25) expect(readout?.contact).toBe('Hit')
+      if (t === 80) expect(readout?.phase).toBe('windup')
+      if (t >= 80) {
+        expect(readout?.contact).toBeNull()
+        expect(readout?.advantage).toBeNull()
+      }
+    }
+  })
+
   it('records rolling input history with hold duration and clamps to 8 entries', () => {
     const tape: InputTapeEntry[] = []
     expect(formatInputToken(idleInput, 1)).toBeNull()

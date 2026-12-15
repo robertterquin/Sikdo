@@ -127,19 +127,15 @@ export function samplePracticeFrameData(round: Round, previous: FrameDataReadout
   const { move } = attack
   const total = move.startup + move.active + move.recovery
   const phase = attackPhase(attack) ?? 'recovery'
-  let advantage = previous?.moveName === move.name ? previous.advantage : null
-  let contact = previous?.moveName === move.name ? previous.contact : null
-
+  let advantage: number | null = null
+  let contact: string | null = null
   if (attack.contact && attack.contact !== 'spent') {
+    const continuing = previous?.moveName === move.name && previous.phase !== 'idle' && previous.age <= attack.age
     const remaining = Math.max(0, total - attack.age)
-    const oppBusy = opponent.stun > 0 ? opponent.stun : 0
-    if (previous?.moveName !== move.name || previous.contact === null) {
-      advantage = oppBusy - remaining
-      contact = attack.contact === 'hit' ? 'Hit' : attack.contact === 'block' ? 'Block' : 'Parry'
-    }
-  } else if (previous?.moveName !== move.name) {
-    advantage = null
-    contact = null
+    advantage = continuing && previous.advantage !== null
+      ? previous.advantage
+      : Math.max(0, opponent.stun) - remaining
+    contact = attack.contact === 'hit' ? 'Hit' : attack.contact === 'block' ? 'Block' : 'Parry'
   }
 
   return {
