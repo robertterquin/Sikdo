@@ -33,8 +33,6 @@ export function preloadStage(stage: StageId): Promise<boolean> {
   return ready
 }
 
-void preloadStage(DEFAULT_STAGE)
-
 export function drawStage(
   ctx: CanvasRenderingContext2D,
   stage: StageId,

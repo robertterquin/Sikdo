@@ -1852,7 +1852,9 @@ function showScreen(next: Screen, focus = true) {
   const settings = screen === 'settings'
   const inReplay = screen === 'replay'
   const inFight = screen === 'playing' || screen === 'countdown' || inReplay
-  if (screen === 'title' || screen === 'home' || screen === 'select') {
+  if (screen === 'online' || screen === 'guide' || screen === 'dossier') void preloadStage(titleStage)
+  if (screen === 'home' || screen === 'select') {
+    void preloadStage(DEFAULT_STAGE)
     preloadShowcaseRoster()
     preloadKomiksVfx()
   }
@@ -3486,9 +3488,6 @@ function setTitleStage(next: StageId, now = performance.now()) {
     titleStageChangedAt = now
   }
   exchangeStart = weatherTime
-  if (screen === 'title' || screen === 'home') {
-    exchangeImage(menuArt(next, screen === 'home' ? activeHomeMode : undefined).src)
-  }
   titleStageName.textContent = stageNames[titleStage]
   titleStageMood.textContent = stageMoods[titleStage]
   const [leftRival, rightRival] = stageRivals[titleStage]
@@ -3497,13 +3496,16 @@ function setTitleStage(next: StageId, now = performance.now()) {
   for (const button of titleStageButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.stage === titleStage))
   }
-  void preloadStage(titleStage)
-  const upcomingIdx = TITLE_SHOWCASE_STAGES.findIndex(id => id === titleStage)
-  const upcoming = upcomingIdx >= 0
-    ? TITLE_SHOWCASE_STAGES[(upcomingIdx + 1) % TITLE_SHOWCASE_STAGES.length]
-    : stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length]
-  void preloadStage(upcoming)
-  if (screen === 'title' && !preferences.reduced.checked) exchangeImage(menuArt(upcoming).src)
+  if (screen === 'title') {
+    const idx = TITLE_SHOWCASE_STAGES.findIndex(id => id === titleStage)
+    const upcoming = TITLE_SHOWCASE_STAGES[(idx + 1) % TITLE_SHOWCASE_STAGES.length]
+    exchangeImage(menuArt(next).src, preferences.reduced.checked ? undefined : menuArt(upcoming).src)
+  } else if (screen === 'home') {
+    exchangeImage(menuArt(next, activeHomeMode).src)
+  } else {
+    void preloadStage(titleStage)
+    void preloadStage(stageIds[(stageIds.indexOf(titleStage) + 1) % stageIds.length])
+  }
 }
 
 function setCpuDifficulty(next: Difficulty, persist = true) {

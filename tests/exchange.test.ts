@@ -5,7 +5,7 @@ import { drawKomiksFighter, drawKomiksShowcase } from '../src/render/komiks'
 import { roster } from '../src/game/moves'
 import {
   EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES,
-  drawExchangePanel, galleryZoom, homeArt, menuArt, panelLayout, transitionOpacity,
+  drawExchangePanel, exchangeImage, galleryZoom, homeArt, menuArt, panelLayout, transitionOpacity,
 } from '../src/render/exchange'
 
 vi.mock('../src/render/stage-art', () => ({}))
@@ -78,4 +78,22 @@ it('preserves the art aspect ratio and centers portrait layouts above their cont
 
 it('eases the outgoing illustration away completely', () => {
   expect([0, .2, .4, .5].map(t => transitionOpacity(t, .4))).toEqual([1, .5, 0, 0])
+})
+
+it('defers the next title download until the visible painting is ready', async () => {
+  const requested: string[] = []
+  let finish!: () => void
+  const pending = new Promise<void>(resolve => { finish = resolve })
+  vi.stubGlobal('Image', class {
+    set src(url: string) { requested.push(url) }
+    decode() { return pending }
+  })
+  try {
+    exchangeImage('visible', 'next')
+    expect(requested).toEqual(['visible'])
+    finish()
+    await vi.waitFor(() => expect(requested).toEqual(['visible', 'next']))
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
