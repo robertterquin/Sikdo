@@ -1692,7 +1692,7 @@ get('reset-keybinds').addEventListener('click', () => {
 arenaTwistToggle.addEventListener('click', () => {
   if (online) return
   preferences.arenaTwists.checked = !preferences.arenaTwists.checked
-  renderArenaPicker()
+  preferences.arenaTwists.dispatchEvent(new Event('change'))
 })
 
 randomFighterBtn.addEventListener('click', () => {
