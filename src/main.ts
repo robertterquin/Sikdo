@@ -1762,7 +1762,7 @@ function showRoundHud() {
   get('round-number').textContent = round.practice
     ? 'Practice' + twistTag
     : survival
-      ? `Survival · Bout ${survival.bout}${twistTag}`
+      ? `Survival · Bout ${match?.roundNumber ?? survival.bout}${twistTag}`
       : match ? 'Round ' + match.roundNumber + twistTag : ''
   if (online) {
     const isLeftLocal = online.room.slot === 0
