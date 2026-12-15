@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_KEYBINDS,
   formatKeyCode,
   gameplayKeySet,
   isBindableKeyCode,
+  loadKeybinds,
   p2GameplayKeySet,
   readP2KeyboardInput,
   rebindAction,
@@ -37,6 +38,19 @@ describe('Custom keybind store & formatting', () => {
     expect(keys.has('KeyA')).toBe(true)
     expect(keys.has('ShiftLeft')).toBe(true)
     expect(keys.has('KeyP')).toBe(false)
+  })
+
+  it('reserves the entire fixed P2 layout for both new and saved bindings', () => {
+    for (const code of p2GameplayKeySet()) {
+      expect(isBindableKeyCode(code)).toBe(false)
+      expect(rebindAction(DEFAULT_KEYBINDS, 'pause', code)).toEqual(DEFAULT_KEYBINDS)
+    }
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ pause: 'Comma', heavy: 'KeyU' }) })
+    try {
+      expect(loadKeybinds()).toEqual({ ...DEFAULT_KEYBINDS, heavy: 'KeyU' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('maps Local Player 2 keyboard inputs cleanly without colliding with Player 1 defaults', () => {

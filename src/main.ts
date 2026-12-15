@@ -2665,7 +2665,8 @@ window.addEventListener('keydown', (event) => {
       return
     }
     if (!isBindableKeyCode(event.code)) {
-      get('keybind-status').textContent = `${formatKeyCode(event.code)} is reserved — choose another key.`
+      const reason = p2GameKeys.has(event.code) ? 'reserved for Player 2' : 'reserved'
+      get('keybind-status').textContent = `${formatKeyCode(event.code)} is ${reason} — choose another key.`
       return
     }
     const action = rebindingAction

@@ -52,7 +52,7 @@ const RESERVED_CODES = new Set([
 ])
 
 export function isBindableKeyCode(code: string): boolean {
-  return Boolean(code) && !RESERVED_CODES.has(code)
+  return Boolean(code) && !RESERVED_CODES.has(code) && !PLAYER_TWO_CODES.has(code)
 }
 
 /** Rebinds an action to a new KeyboardEvent.code, swapping automatically if another action owns that key. */
@@ -140,8 +140,10 @@ export const P2_KEYBINDS = {
   dashMod: ['ShiftRight', 'BracketRight'],
 } as const
 
+const PLAYER_TWO_CODES = new Set<string>(Object.values(P2_KEYBINDS).flat())
+
 export function p2GameplayKeySet(): Set<string> {
-  return new Set(Object.values(P2_KEYBINDS).flat())
+  return new Set(PLAYER_TWO_CODES)
 }
 
 function anyCode(set: ReadonlySet<string>, codes: readonly string[]): boolean {
