@@ -88,10 +88,10 @@ export function isFighterMastered(progress: TrialProgress, fighter: FighterName)
   return fighterTrialCount(progress, fighter) >= TRIALS_PER_FIGHTER
 }
 
-export function loadTrialProgress(storage: Pick<Storage, 'getItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null): TrialProgress {
-  if (!storage) return {}
+export function loadTrialProgress(storage?: Pick<Storage, 'getItem'> | null): TrialProgress {
   try {
-    const raw = storage.getItem(STORAGE_KEY)
+    const store = storage === undefined ? globalThis.localStorage : storage
+    const raw = store?.getItem(STORAGE_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Record<string, unknown>
     const result: TrialProgress = {}
@@ -109,11 +109,11 @@ export function loadTrialProgress(storage: Pick<Storage, 'getItem'> | null = typ
   }
 }
 
-export function saveTrialProgress(progress: TrialProgress, storage: Pick<Storage, 'setItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null) {
-  if (!storage) return
+export function saveTrialProgress(progress: TrialProgress, storage?: Pick<Storage, 'setItem'> | null) {
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(progress))
+    const store = storage === undefined ? globalThis.localStorage : storage
+    store?.setItem(STORAGE_KEY, JSON.stringify(progress))
   } catch {
-    // Ignore storage quota errors cleanly.
+    // Progress stays in memory when storage access is denied or full.
   }
 }

@@ -72,3 +72,21 @@ describe('fighter combo trials & mastery tracking', () => {
     expect(isFighterMastered(reloaded, 'Dangal')).toBe(true)
   })
 })
+
+it('keeps trials playable when reading the browser storage property itself throws', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() { throw new DOMException('Storage blocked', 'SecurityError') },
+  })
+  try {
+    const initial = loadTrialProgress()
+    expect(initial).toEqual({})
+    const { progress } = markTrialComplete(initial, 'Lira', 'target')
+    expect(() => saveTrialProgress(progress)).not.toThrow()
+    expect(fighterTrialCount(progress, 'Lira')).toBe(1)
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else Reflect.deleteProperty(globalThis, 'localStorage')
+  }
+})
