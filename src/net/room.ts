@@ -6,6 +6,8 @@ import type { PlayerSlot } from './rollback'
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const PEER_PREFIX = 'sikdo-p2p-'
+const PING_INTERVAL_MS = 1500
+const PEER_TIMEOUT_MS = 12000
 
 export function generateRoomCode(random = Math.random): string {
   let code = ''
@@ -105,6 +107,7 @@ export class OnlineRoom {
   private pingTimer: number | null = null
   private joinTimer: number | null = null
   private pingSeq = 0
+  private lastReceivedAt = 0
   private closed = false
 
   constructor(callbacks: OnlineRoomCallbacks) {
@@ -224,6 +227,7 @@ export class OnlineRoom {
 
     conn.on('data', (data) => {
       if (this.closed || !isNetMessage(data)) return
+      this.lastReceivedAt = performance.now()
       if (data.t === 'ping') {
         this.send({ t: 'pong', id: data.id, sentAt: data.sentAt })
         return
@@ -239,14 +243,11 @@ export class OnlineRoom {
 
     conn.on('close', () => {
       if (this.closed) return
-      this.stopPingLoop()
-      this.clearJoinTimer()
       this.setState('disconnected', 'Opponent disconnected.')
     })
 
     conn.on('error', (err) => {
       if (this.closed) return
-      this.stopPingLoop()
       this.clearJoinTimer()
       this.setState('error', err.message || 'Peer connection error.')
     })
@@ -254,12 +255,19 @@ export class OnlineRoom {
 
   private startPingLoop() {
     this.stopPingLoop()
+    this.lastReceivedAt = performance.now()
     const sendPing = () => {
-      if (this.closed || !this.conn?.open) return
-      this.send({ t: 'ping', id: ++this.pingSeq, sentAt: performance.now() })
+      if (this.closed) return
+      // A vanished tab can leave the data channel open without a close event.
+      const now = performance.now()
+      if (now - this.lastReceivedAt >= PEER_TIMEOUT_MS) {
+        this.setState('disconnected', 'Connection to opponent timed out. Create or join a new room.')
+        return
+      }
+      this.send({ t: 'ping', id: ++this.pingSeq, sentAt: now })
     }
     sendPing()
-    this.pingTimer = window.setInterval(sendPing, 1500)
+    this.pingTimer = window.setInterval(sendPing, PING_INTERVAL_MS)
   }
 
   private stopPingLoop() {
@@ -292,6 +300,11 @@ export class OnlineRoom {
   }
 
   private setState(state: RoomState, detail?: string) {
+    if (state === 'error' && this.state === 'connected') state = 'disconnected'
+    if (state === 'disconnected') {
+      this.closed = true
+      this.teardown()
+    }
     this.state = state
     this.callbacks.onState(state, detail)
   }

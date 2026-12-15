@@ -777,11 +777,10 @@ function handleOnlineState(state: RoomState, info?: string) {
     return
   }
   if (state === 'disconnected') {
-    if (online) {
-      clearOnlineTimers(online)
-      online.rollback = null
-      online.pendingStart = null
-    }
+    clearOnlineTimers(online)
+    // A new room starts its match IDs from one, so discard the old session too.
+    online = null
+    delete view.dataset.onlineLocked
     match = null
     if (screen !== 'home' && screen !== 'title') {
       showScreen('online')
