@@ -1957,7 +1957,7 @@ function showScreen(next: Screen, focus = true) {
       card.append(titleEl, keyEl, descEl)
       return card
     }))
-    showMessage('How to Play', '4 core mechanics to master in Sikdo', [
+    showMessage('How to Play', online ? 'Your match is still live while you read.' : '4 core mechanics to master in Sikdo', [
       ['Back', closeGuide],
       ['Try in Practice', () => chooseFighter('practice')],
     ])
@@ -2773,9 +2773,14 @@ document.addEventListener('visibilitychange', () => {
 })
 
 function step() {
-  if (screen === 'countdown') {
+  // Online menus must follow the same countdown as the opponent.
+  if (screen === 'countdown' || (online?.rollback && countdown > 0)) {
     if (--countdown === 0) {
       audio.play('fight')
+      if (screen !== 'countdown') {
+        pausedFrom = 'playing'
+        return
+      }
       showScreen('playing')
       if (!preferences.reduced.checked) {
         fightBannerUntil = performance.now() + 650
@@ -2783,7 +2788,7 @@ function step() {
         koBanner.hidden = false
       }
     } else if (countdown % TICKS_PER_SECOND === 0) {
-      title.textContent = String(Math.ceil(countdown / TICKS_PER_SECOND))
+      if (screen === 'countdown') title.textContent = String(Math.ceil(countdown / TICKS_PER_SECOND))
       audio.play('count')
     }
     return
@@ -3219,7 +3224,8 @@ function frame(now: number) {
   } else {
     sampleGamepadMenu(null, gamepadMenuState, 0)
   }
-  const onlineLive = Boolean(online?.rollback && online.room.state === 'connected' && (screen === 'paused' || screen === 'settings') && match?.status === 'playing')
+  const onlineMenu = screen === 'paused' || screen === 'settings' || screen === 'guide'
+  const onlineLive = onlineMenu && online?.rollback && online.room.state === 'connected' && match?.status === 'playing'
   const replayScale = replayPlayback?.slowMo ? .5 : 1
   if (screen === 'playing' || screen === 'countdown' || screen === 'replay' || onlineLive) {
     const timeScale = koFinish ? .22 : replayScale
