@@ -79,6 +79,23 @@ it('replays a tied round without adding a win or carrying over health, time, or 
   expect(match.round.player.latestStrike).toBeNull()
 })
 
+it('identifies each tied round separately while preserving the displayed number', () => {
+  const match = createMatch('Sela')
+  for (const attempt of [1, 2]) {
+    expect(match.roundAttempt).toBe(attempt)
+    endRound(match, null)
+    nextRound(match)
+    expect(match.roundNumber).toBe(1)
+  }
+  expect(match.roundAttempt).toBe(3)
+  endRound(match, 'Sela')
+  nextRound(match)
+  nextRound(match)
+  expect(match.roundAttempt).toBe(4)
+  expect(match.roundNumber).toBe(2)
+  expect(match.wins.Sela).toBe(1)
+})
+
 it('ends at two wins and refuses to add a repeated result', () => {
   const match = createMatch('Lira')
   endRound(match, 'Lira')

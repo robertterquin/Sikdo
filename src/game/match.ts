@@ -49,6 +49,8 @@ export type Match = {
   twists: boolean
   round: Round
   roundNumber: number
+  // Replaying a draw starts a fresh attempt without advancing the scoreboard.
+  roundAttempt: number
   wins: Partial<Record<FighterName, number>>
   status: 'playing' | 'betweenRounds' | 'finished'
   winner: FighterName | null
@@ -67,6 +69,7 @@ export function createMatch(
     twists,
     round,
     roundNumber: 1,
+    roundAttempt: 1,
     wins: { [round.player.name]: 0, [round.opponent.name]: 0 },
     status: 'playing',
     winner: null,
@@ -91,6 +94,7 @@ export function scoreRound(match: Match) {
 
 export function nextRound(match: Match) {
   if (match.status !== 'betweenRounds') return
+  match.roundAttempt++
   if (match.round.result?.winner) match.roundNumber++
   match.round = createRound(
     match.round.player.name,

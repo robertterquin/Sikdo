@@ -323,7 +323,6 @@ type OnlineSession = {
   remoteLocked: boolean
   matchId: number
   startedMatchId: number
-  advancedRound: number
   localRematch: boolean
   remoteRematch: boolean
   rollback: RollbackSession | null
@@ -598,7 +597,6 @@ function ensureOnlineRoom(): OnlineSession {
     remoteLocked: false,
     matchId: 0,
     startedMatchId: 0,
-    advancedRound: 0,
     localRematch: false,
     remoteRematch: false,
     rollback: null,
@@ -711,7 +709,6 @@ function enterOnlineMatch(p1: FighterName, p2: FighterName, stage: StageId, matc
   if (!online || online.startedMatchId === matchId) return
   clearOnlineTimers(online)
   online.startedMatchId = matchId
-  online.advancedRound = 0
   online.pendingStart = null
   online.localRematch = false
   online.remoteRematch = false
@@ -731,8 +728,7 @@ function enterOnlineMatch(p1: FighterName, p2: FighterName, stage: StageId, matc
 
 function advanceOnlineRound(roundNumber: number) {
   if (!online || !match || match.status !== 'betweenRounds') return
-  if (online.advancedRound >= roundNumber) return
-  online.advancedRound = roundNumber
+  if (match.roundAttempt !== roundNumber) return
   nextRound(match)
   online.rollback = new RollbackSession(match.round, online.room.slot)
   online.waitingForPeer = false
@@ -746,7 +742,7 @@ function advanceOnlineRound(roundNumber: number) {
 
 function requestOnlineNextRound() {
   if (!online || !match || match.status !== 'betweenRounds') return
-  const roundNumber = match.roundNumber
+  const roundNumber = match.roundAttempt
   online.room.send({ t: 'nextRound', matchId: online.startedMatchId, roundNumber })
   window.setTimeout(() => {
     if (online && match && online.startedMatchId > 0) {
