@@ -5,6 +5,7 @@ import {
   createTouchPadState,
   pressTouchControl,
   releaseTouchControl,
+  touchDrillPrompts,
 } from '../src/game/touch'
 
 describe('Multi-touch virtual arcade pad state', () => {
@@ -39,4 +40,11 @@ describe('Multi-touch virtual arcade pad state', () => {
     expect(cleared.crouch).toBe(false)
     expect(cleared.attack).toBeNull()
   })
+})
+
+it('guides the drill using the visible touch controls', () => {
+  expect(touchDrillPrompts.parry).toContain('Guard')
+  expect(touchDrillPrompts.strike).toContain('Light or Heavy')
+  expect(touchDrillPrompts.echo).toContain('Tap Echo')
+  expect(touchDrillPrompts.complete).toContain('Menu')
 })

@@ -2084,17 +2084,38 @@ kbd {
   pointer-events: auto;
 }
 .touch-btn {
+  min-width: 0;
+  min-block-size: 0;
+  padding: 0;
   display: grid;
   place-items: center;
   border: 1.5px solid #e7d4ad88;
   background: #102128b8;
   color: var(--paper);
-  font: 800 .78rem/1 var(--body);
-  letter-spacing: .03em;
+  font-weight: 800;
+  font-size: clamp(.66rem, 1.6vw, .78rem);
+  line-height: 1;
   text-transform: uppercase;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+#game-view[data-touch-ui="true"] .drill {
+  top: calc(var(--frame-top) + var(--edge-y) + clamp(54px, 7.5vw, 76px) + 2.5rem);
+  bottom: auto;
+  margin: 0;
+  padding: 5px 10px;
+  text-wrap: balance;
+}
+#touch-trials summary {
+  color: var(--gold);
+  padding: 12px 0;
+  cursor: pointer;
+}
+@media (max-width: 340px) {
+  .touch-controls { padding-inline: 5px; }
+  .touch-dpad, .touch-actions { column-gap: 4px; }
+  .touch-actions { grid-template-columns: repeat(3, 46px); }
 }
 .touch-btn[data-active="true"] {
   background: #473a22e6;

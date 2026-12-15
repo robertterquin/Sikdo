@@ -92,3 +92,11 @@ export function consumeTouchInput(state: TouchPadState, frozen: boolean): Input 
   }
   return input
 }
+
+export const touchDrillPrompts: Record<import('./practice').Drill['phase'], string> = {
+  parry: '1 / 4 · Tap Guard just before impact.',
+  strike: '2 / 4 · Tap Light or Heavy to record a strike.',
+  retreat: '3 / 4 · Hold the arrow away from your rival.',
+  echo: '4 / 4 · Tap Echo to replay your strike.',
+  complete: 'Drill complete! Open Menu for Combo Trials.',
+}

@@ -18,6 +18,7 @@ import {
   isTouchHeld,
   pressTouchControl,
   releaseTouchControl,
+  touchDrillPrompts,
   type TouchControl,
 } from './game/touch'
 import {
@@ -260,6 +261,7 @@ const replayProgressFillEl = get('replay-progress-fill')
 const replaySpeedBtn = get<HTMLButtonElement>('replay-speed')
 const replayRestartBtn = get<HTMLButtonElement>('replay-restart')
 const replayExitBtn = get<HTMLButtonElement>('replay-exit')
+const touchTrials = get<HTMLDetailsElement>('touch-trials')
 const trialHudEl = get('trial-hud')
 const trialHudTitleEl = get('trial-hud-title')
 const trialHudCountEl = get('trial-hud-count')
@@ -347,10 +349,11 @@ const p2GameKeys = p2GameplayKeySet()
 let rebindingAction: BindAction | null = null
 const tickLength = 1000 / TICKS_PER_SECOND
 function currentMoveKeys(): Record<MoveId, string> {
-  const s = formatKeyCode(keybinds.crouch)
-  const j = formatKeyCode(keybinds.light)
-  const k = formatKeyCode(keybinds.heavy)
-  const i = formatKeyCode(keybinds.ability)
+  const touch = preferences.touchControls.checked
+  const s = touch ? '↓' : formatKeyCode(keybinds.crouch)
+  const j = touch ? 'Light' : formatKeyCode(keybinds.light)
+  const k = touch ? 'Heavy' : formatKeyCode(keybinds.heavy)
+  const i = touch ? 'Skill' : formatKeyCode(keybinds.ability)
   return {
     light: j,
     low: `${s} + ${j}`,
@@ -366,6 +369,7 @@ function currentMoveKeys(): Record<MoveId, string> {
 type DrillPhase = ReturnType<typeof startDrill>['phase']
 
 function drillPromptFor(phase: DrillPhase): string {
+  if (preferences.touchControls.checked) return touchDrillPrompts[phase]
   const j = formatKeyCode(keybinds.light)
   const k = formatKeyCode(keybinds.heavy)
   const l = formatKeyCode(keybinds.guard)
@@ -1022,9 +1026,10 @@ function previewFighter(fighter: FighterName) {
     span.append(kbd, label)
     return span
   }
+  const moveKeys = currentMoveKeys()
   previewSkills.replaceChildren(
-    makeSkillChip(formatKeyCode(keybinds.ability), profile.moves.ability.name),
-    makeSkillChip(`${formatKeyCode(keybinds.crouch)}+${formatKeyCode(keybinds.ability)}`, profile.moves.special.name),
+    makeSkillChip(moveKeys.ability, profile.moves.ability.name),
+    makeSkillChip(moveKeys.special, profile.moves.special.name),
   )
   if (!previewMoveList.hidden) renderCommandList(previewMoveList, fighter)
   const career = getFighterCareer(careerRecord, fighter)
@@ -1383,13 +1388,13 @@ const QUICK_DUMMY_CYCLE: readonly PracticeMode[] = [
   'stand', 'crouch', 'jump', 'guard', 'guardAfterHit', 'reversal', 'repeat', 'guided',
 ]
 
-function renderTrialHud() {
+function renderTrialHud(list: HTMLElement = trialHudListEl) {
   const fighter = selected
   const doneSet = new Set(trialProgress[fighter] ?? [])
   const trials = buildFighterTrials(fighter, currentMoveKeys())
   trialHudTitleEl.textContent = `${fighter} · Combo Trials`
   trialHudCountEl.textContent = `${doneSet.size}/${TRIALS_PER_FIGHTER}`
-  trialHudListEl.replaceChildren(...trials.map((trial) => {
+  list.replaceChildren(...trials.map((trial) => {
     const li = document.createElement('li')
     const done = doneSet.has(trial.id)
     li.dataset.done = String(done)
@@ -1398,7 +1403,8 @@ function renderTrialHud() {
     const recipe = document.createElement('span')
     recipe.textContent = trial.recipe
     const hint = document.createElement('small')
-    hint.textContent = trial.hint
+    hint.textContent = preferences.touchControls.checked && trial.id === 'echo'
+      ? 'In Free Practice, open Settings to give yourself Echo charge.' : trial.hint
     li.append(strong, recipe, hint)
     return li
   }))
@@ -1865,6 +1871,11 @@ function showScreen(next: Screen, focus = true) {
   onlinePanel.hidden = screen !== 'online'
   dossierPanel.hidden = screen !== 'dossier'
   guidePanel.hidden = screen !== 'guide'
+  touchTrials.hidden = screen !== 'paused' || !round.practice || !preferences.touchControls.checked
+  if (!touchTrials.hidden) {
+    touchTrials.open = false
+    renderTrialHud(touchTrials.querySelector('ol')!)
+  }
   epiloguePanel.hidden = screen !== 'epilogue'
   if (settings) {
     practiceCategory.hidden = !round.practice
@@ -1944,11 +1955,12 @@ function showScreen(next: Screen, focus = true) {
     detail.replaceChildren(hook)
   } else if (screen === 'guide') {
     const moveKeys = currentMoveKeys()
-    const l = formatKeyCode(keybinds.guard)
-    const echoKey = formatKeyCode(keybinds.echo)
-    const dash = `${formatKeyCode(keybinds.left)} / ${formatKeyCode(keybinds.right)}`
+    const touch = preferences.touchControls.checked
+    const l = touch ? 'Guard' : formatKeyCode(keybinds.guard)
+    const echoKey = touch ? 'Echo' : formatKeyCode(keybinds.echo)
+    const dash = touch ? '← / → + Dash' : `${formatKeyCode(keybinds.left)} / ${formatKeyCode(keybinds.right)} + Shift (Dash)`
     const cards: Array<[string, string, string]> = [
-      ['1. Footwork & Target Combos', `${dash} + Shift (Dash) · ${moveKeys.light} → ${moveKeys.heavy} / ${moveKeys.forward}`, 'Weave around strikes with a quick dash, and cancel a Light hit straight into your fighter’s Target Combo.'],
+      ['1. Footwork & Target Combos', `${dash} · ${moveKeys.light} → ${moveKeys.heavy} / ${moveKeys.forward}`, 'Weave around strikes with a quick dash, and cancel a Light hit straight into your fighter’s Target Combo.'],
       ['2. SALAG! (Perfect Parry)', `Tap ${l} right before impact`, 'Takes zero damage, freezes the opponent briefly, and instantly charges your Alingawngaw!'],
       ['3. Signature Skills', `${moveKeys.ability} (Ability) · ${moveKeys.special} (Special)`, 'Every fighter carries two signature techniques — throws, iron armor, counters, vaults, or guard breaks.'],
       ['4. Alingawngaw (Echo)', `Press ${echoKey} when ready`, 'Replays your last strike from where you stood for combo extensions or two-sided mixups!'],
@@ -3312,6 +3324,7 @@ function frame(now: number) {
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
   renderFighter(round.opponent, round.player, opponentMeter, hudDt, reduced)
   const showLab = screen === 'playing' && round.practice && preferences.practiceLab.checked
+    && !(preferences.touchControls.checked && !drillText.hidden)
   const hideTape = !showLab || practiceInputTape.length === 0
   if (inputTapeEl.hidden !== hideTape) inputTapeEl.hidden = hideTape
   if (frameDataBarEl.hidden !== !showLab) frameDataBarEl.hidden = !showLab
