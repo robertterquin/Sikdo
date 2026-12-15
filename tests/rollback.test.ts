@@ -138,6 +138,34 @@ describe('RollbackSession determinism under latency and packet loss', () => {
     expect(host.round).toEqual(reference)
   })
 
+  it.each([8, 10, 40])('recovers the original inputs after %i consecutive missing packets', lost => {
+    const initial = createRound('Lira', false, 'Dangal')
+    const a = new RollbackSession(initial, 0)
+    const b = new RollbackSession(initial, 1)
+    const reference = cloneRound(initial)
+    const input = (frame: number): Input => ({ ...idleInput, move: frame < 35 ? 1 : 0, jump: frame === 20 })
+    for (let tick = 0; tick < 180; tick++) {
+      const outgoing = a.submitLocalInput(input(a.frame))
+      const reply = b.submitLocalInput(idleInput)
+      if (tick < 20 || tick >= 20 + lost) b.receiveRemoteBundle(outgoing)
+      a.receiveRemoteBundle(reply)
+      a.step()
+      b.step()
+    }
+    expect(b.frame).toBeGreaterThan(100)
+    expect(a.latestLocalBundle().bits.length).toBe(a.historySize)
+    for (let f = 0; f < b.frame; f++) {
+      stepRound(reference, f < a.inputDelay ? idleInput : input(f - a.inputDelay), idleInput)
+    }
+    expect(b.round).toEqual(reference)
+  })
+
+  it('keeps an already sent action stable when a frame stalls', () => {
+    const session = new RollbackSession(createRound('Sela'), 0)
+    const first = session.submitLocalInput({ ...idleInput, attack: 'light' })
+    expect(session.submitLocalInput(idleInput)).toEqual(first)
+  })
+
   it('pauses advancement instead of desyncing when remote exceeds maxRollback', () => {
     const initial = createRound('Sela', false, 'Ines')
     const session = new RollbackSession(initial, 0, { inputDelay: 2, maxRollback: 4 })

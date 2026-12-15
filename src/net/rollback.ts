@@ -148,6 +148,8 @@ export class RollbackSession {
   totalRollbacks = 0
 
   private confirmedFrame = -1
+  private peerAck = -1
+  private readonly recoverySize: number
   private pendingRollbackFrame: number | null = null
   private localInputs = new Map<number, number>()
   private remoteInputs = new Map<number, number>()
@@ -160,6 +162,9 @@ export class RollbackSession {
     this.inputDelay = Math.max(0, options.inputDelay ?? 2)
     this.maxRollback = Math.max(1, options.maxRollback ?? 12)
     this.historySize = Math.max(2, options.historySize ?? 8)
+    // Both peers can advance to their prediction limits before they stall.
+    this.recoverySize = Math.max(this.historySize, 2 * (this.maxRollback + this.inputDelay + 1) + 1)
+    this.peerAck = this.inputDelay - 1
 
     for (let f = 0; f < this.inputDelay; f++) {
       this.localInputs.set(f, IDLE_PACKED)
@@ -171,8 +176,9 @@ export class RollbackSession {
 
   submitLocalInput(input: Input): InputBundle {
     const targetFrame = this.frame + this.inputDelay
-    const packed = packInput(input)
-    this.localInputs.set(targetFrame, packed)
+    // Repeated sends while stalled must agree with the first copy the peer saw.
+    if (!this.localInputs.has(targetFrame)) this.localInputs.set(targetFrame, packInput(input))
+    this.localInputs.delete(targetFrame - this.recoverySize - 1)
     return this.buildBundle(targetFrame)
   }
 
@@ -183,7 +189,9 @@ export class RollbackSession {
 
   private buildBundle(latestFrame: number): InputBundle {
     const bits: number[] = []
-    for (let offset = 0; offset < this.historySize; offset++) {
+    // Expand only while the other player is missing earlier inputs.
+    const count = Math.min(this.recoverySize, Math.max(this.historySize, latestFrame - this.peerAck))
+    for (let offset = 0; offset < count; offset++) {
       const f = latestFrame - offset
       if (f < 0) break
       bits.push(this.localInputs.get(f) ?? IDLE_PACKED)
@@ -197,6 +205,9 @@ export class RollbackSession {
 
   receiveRemoteBundle(bundle: InputBundle) {
     if (!Number.isInteger(bundle.frame) || bundle.frame < 0 || !Array.isArray(bundle.bits)) return
+    if (Number.isInteger(bundle.ack) && bundle.ack <= this.frame + this.inputDelay) {
+      this.peerAck = Math.max(this.peerAck, bundle.ack)
+    }
     if (bundle.frame > this.remoteLatestFrame) {
       this.remoteLatestFrame = bundle.frame
     }
@@ -297,10 +308,7 @@ export class RollbackSession {
     for (let f = Math.max(0, this.confirmedFrame); f < newConfirmed; f++) {
       this.snapshots.delete(f)
       this.predictedRemoteInputs.delete(f)
-      if (f < this.frame - this.historySize - 2) {
-        this.localInputs.delete(f)
-        this.remoteInputs.delete(f)
-      }
+      this.remoteInputs.delete(f)
     }
     this.confirmedFrame = newConfirmed
   }
