@@ -1957,10 +1957,9 @@ function showScreen(next: Screen, focus = true) {
       card.append(titleEl, keyEl, descEl)
       return card
     }))
-    showMessage('How to Play', online ? 'Your match is still live while you read.' : '4 core mechanics to master in Sikdo', [
-      ['Back', closeGuide],
-      ['Try in Practice', () => chooseFighter('practice')],
-    ])
+    const guideActions: Action[] = [['Back', closeGuide]]
+    if (!online) guideActions.push(['Try in Practice', () => chooseFighter('practice')])
+    showMessage('How to Play', online ? 'Your match is still live while you read.' : '4 core mechanics to master in Sikdo', guideActions)
   } else if (screen === 'online') {
     renderOnlineScreen()
   } else if (screen === 'dossier') {
