@@ -7,6 +7,7 @@ import {
   normalizeRoomCode,
   readRoomCodeFromUrl,
   roomCodeToPeerId,
+  roundRequestAction,
 } from '../src/net/room'
 import { stageIds } from '../src/game/stages'
 
@@ -39,7 +40,7 @@ describe('online room codes and invite URLs', () => {
   })
 
   it('maps room codes to namespaced PeerJS IDs and invite links', () => {
-    expect(roomCodeToPeerId('K7M4P2')).toBe('sikdo-p2p-k7m4p2')
+    expect(roomCodeToPeerId('K7M4P2')).toBe('sikdo-p2p-v2-k7m4p2')
 
     const invite = buildInviteUrl('k7m4p2', 'https://sikdo.example/play')
     expect(invite).toBe('https://sikdo.example/play?room=K7M4P2')
@@ -47,4 +48,13 @@ describe('online room codes and invite URLs', () => {
     expect(readRoomCodeFromUrl('?room=bad')).toBeNull()
     expect(readRoomCodeFromUrl('')).toBeNull()
   })
+})
+
+it('waits for local scoring and acknowledges retries without skipping rounds', () => {
+  expect(roundRequestAction(1, 1, false)).toBe('ignore')
+  expect(roundRequestAction(1, 1, true)).toBe('advance')
+  expect(roundRequestAction(2, 1, false)).toBe('ack')
+  expect(roundRequestAction(2, 1, true)).toBe('ack')
+  expect(roundRequestAction(2, 3, true)).toBe('ignore')
+  expect(roundRequestAction(3, 1, true)).toBe('ignore')
 })

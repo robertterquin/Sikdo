@@ -131,6 +131,7 @@ import {
   normalizeRoomCode,
   OnlineRoom,
   readRoomCodeFromUrl,
+  roundRequestAction,
   type NetMessage,
   type RoomState,
 } from './net/room'
@@ -726,9 +727,10 @@ function enterOnlineMatch(p1: FighterName, p2: FighterName, stage: StageId, matc
   audio.play('count')
 }
 
-function advanceOnlineRound(roundNumber: number) {
+function advanceOnlineRound(attempt: number) {
   if (!online || !match || match.status !== 'betweenRounds') return
-  if (match.roundAttempt !== roundNumber) return
+  if (match.roundAttempt !== attempt) return
+  clearOnlineTimers(online)
   nextRound(match)
   online.rollback = new RollbackSession(match.round, online.room.slot)
   online.waitingForPeer = false
@@ -742,14 +744,18 @@ function advanceOnlineRound(roundNumber: number) {
 
 function requestOnlineNextRound() {
   if (!online || !match || match.status !== 'betweenRounds') return
-  const roundNumber = match.roundAttempt
-  online.room.send({ t: 'nextRound', matchId: online.startedMatchId, roundNumber })
-  window.setTimeout(() => {
-    if (online && match && online.startedMatchId > 0) {
-      online.room.send({ t: 'nextRound', matchId: online.startedMatchId, roundNumber })
-    }
-  }, 90)
-  advanceOnlineRound(roundNumber)
+  if (online.startTimer !== null) return
+  // The other screen may still be finishing its knockout animation.
+  const { room, startedMatchId } = online
+  const attempt = match.roundAttempt
+  const request = () => room.send({ t: 'nextRound', matchId: startedMatchId, attempt })
+  online.startTimer = window.setInterval(request, 280)
+  request()
+  const button = actions.querySelector('button')
+  if (button) {
+    button.disabled = true
+    button.textContent = 'Waiting for opponent…'
+  }
 }
 
 function requestOnlineRematch() {
@@ -790,6 +796,7 @@ function handleOnlineState(state: RoomState, info?: string) {
 function handleOnlineMessage(message: NetMessage) {
   if (!online) return
   if (message.t === 'in') {
+    if (message.matchId !== online.startedMatchId || message.attempt !== match?.roundAttempt) return
     online.rollback?.receiveRemoteBundle({ frame: message.f, bits: message.bits, ack: message.ack })
     return
   }
@@ -830,10 +837,16 @@ function handleOnlineMessage(message: NetMessage) {
     }
     return
   }
-  if (message.t === 'nextRound') {
-    if (message.matchId === online.startedMatchId) {
-      advanceOnlineRound(message.roundNumber)
+  if (message.t === 'nextRound' || message.t === 'nextRoundAck') {
+    if (!match || message.matchId !== online.startedMatchId) return
+    if (message.t === 'nextRoundAck') {
+      if (online.startTimer !== null) advanceOnlineRound(message.attempt)
+      return
     }
+    const action = roundRequestAction(match.roundAttempt, message.attempt, match.status === 'betweenRounds')
+    if (action === 'ignore') return
+    online.room.send({ t: 'nextRoundAck', matchId: message.matchId, attempt: message.attempt })
+    if (action === 'advance') advanceOnlineRound(message.attempt)
     return
   }
   if (message.t === 'rematch') {
@@ -2840,14 +2853,14 @@ function step() {
     const stepped = stepReplayPlayback(replayPlayback)
     replayDone = stepped.done
     replayProgressFillEl.style.transform = `scaleX(${replayProgress(replayPlayback).toFixed(4)})`
-  } else if (activeOnline && activeOnline.rollback) {
+  } else if (activeOnline && activeOnline.rollback && match) {
     const rb = activeOnline.rollback
     // Gentle drift pacing if local simulation is running ahead of the peer.
     if (rb.frameAdvantage() > 2 && ++activeOnline.driftTick % 8 === 0) {
       return
     }
     const bundle = rb.submitLocalInput(input)
-    activeOnline.room.send({ t: 'in', f: bundle.frame, bits: bundle.bits, ack: bundle.ack })
+    activeOnline.room.send({ t: 'in', matchId: activeOnline.startedMatchId, attempt: match.roundAttempt, f: bundle.frame, bits: bundle.bits, ack: bundle.ack })
     const stepped = rb.step()
     round = stepped.round
     if (match) match.round = round
@@ -2858,7 +2871,7 @@ function step() {
     if (!stepped.advanced) {
       if (++activeOnline.stallResendTicks % 6 === 0) {
         const retry = rb.latestLocalBundle()
-        activeOnline.room.send({ t: 'in', f: retry.frame, bits: retry.bits, ack: retry.ack })
+        activeOnline.room.send({ t: 'in', matchId: activeOnline.startedMatchId, attempt: match.roundAttempt, f: retry.frame, bits: retry.bits, ack: retry.ack })
       }
       return
     }

@@ -48,7 +48,7 @@ it('ends a silent room even if the channel never signals close', () => {
 
 it('keeps a room alive through idle menus, missed pings, and resumed combat', () => {
   const { room, emit } = connect()
-  for (const message of [{ t: 'ping', id: 1, sentAt: 0 }, { t: 'in', f: 0, bits: [0], ack: 0 }]) {
+  for (const message of [{ t: 'ping', id: 1, sentAt: 0 }, { t: 'in', matchId: 1, attempt: 1, f: 0, bits: [0], ack: 0 }]) {
     vi.advanceTimersByTime(10500)
     emit('data', message)
   }

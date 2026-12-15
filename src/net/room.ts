@@ -5,7 +5,8 @@ import type { StageId } from '../game/stages'
 import type { PlayerSlot } from './rollback'
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const PEER_PREFIX = 'sikdo-p2p-'
+// Peers must both support attempt-scoped inputs and round acknowledgements.
+const PEER_PREFIX = 'sikdo-p2p-v2-'
 const PING_INTERVAL_MS = 1500
 const PEER_TIMEOUT_MS = 12000
 
@@ -50,15 +51,22 @@ export function readRoomCodeFromUrl(search: string): string | null {
 }
 
 export type NetMessage =
-  | { t: 'in'; f: number; bits: number[]; ack: number }
+  | { t: 'in'; matchId: number; attempt: number; f: number; bits: number[]; ack: number }
   | { t: 'lobby'; fighter: FighterName; locked: boolean; arena: ArenaChoice }
   | { t: 'start'; p1: FighterName; p2: FighterName; stage: StageId; matchId: number }
   | { t: 'startAck'; matchId: number }
-  | { t: 'nextRound'; matchId: number; roundNumber: number }
+  | { t: 'nextRound' | 'nextRoundAck'; matchId: number; attempt: number }
   | { t: 'rematch'; matchId: number; want: boolean }
   | { t: 'toSelect' }
   | { t: 'ping'; id: number; sentAt: number }
   | { t: 'pong'; id: number; sentAt: number }
+
+// A retry after a lost acknowledgement must never start another round.
+export function roundRequestAction(current: number, requested: number, betweenRounds: boolean) {
+  if (requested === current - 1) return 'ack'
+  if (requested === current && betweenRounds) return 'advance'
+  return 'ignore'
+}
 
 export type RoomState = 'idle' | 'creating' | 'waiting' | 'joining' | 'connected' | 'disconnected' | 'error'
 
