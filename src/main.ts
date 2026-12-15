@@ -2958,7 +2958,7 @@ function step() {
         const cue = trait === 'guardBreak' ? 'guardBreak' : trait === 'armor' ? 'armor' : kind
         audio.play(cue, kind === 'parry' || trait === 'armor' ? fighter.name : attacker.name, heavy)
         if (kind === 'hit') {
-          const viaEcho = Boolean(attacker.echo && attackPhase(attacker.echo) === 'active')
+          const viaEcho = fighter.feedback.echo ?? false
           const delta = previous.health - fighter.health
           const dealt = delta > 0
             ? delta
@@ -2967,10 +2967,7 @@ function step() {
               : attacker.attack?.move.damage ?? 0
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
           if (round.practice && attacker === round.player) {
-            const hitMoveName = viaEcho
-              ? attacker.echo?.move.name ?? null
-              : attacker.attack?.move.name ?? attacker.projectile?.move.name ?? null
-            checkPracticeTrials(hitMoveName, trait ?? null)
+            checkPracticeTrials(fighter.feedback.moveName ?? null, trait ?? null)
           }
           if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, attackerMeter.comboState.count)
           if (trait === 'counterHit' || previous.phase === 'windup') {

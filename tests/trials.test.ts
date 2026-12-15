@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type MoveId } from '../src/game/moves'
 import {
   buildFighterTrials,
@@ -46,6 +47,25 @@ describe('fighter combo trials & mastery tracking', () => {
       fighter: 'Lira', comboCount: 2, comboDamage: 24, comboEcho: true,
       lastHitMove: fighters.Lira.moves.ability.name, lastFeedbackTrait: null,
     })).toEqual(['target', 'skill', 'echo'])
+  })
+
+  it.each(['near', 'far'])('credits the skill that landed at %s range', range => {
+    const round = createRound('Dangal', true, 'Lira')
+    if (range === 'far') round.player.x = 96
+    stepRound(round, { ...idleInput, attack: 'ability' }, idleInput)
+    for (let tick = 0; tick < 100 && !round.opponent.feedback; tick++) {
+      stepRound(round, idleInput, idleInput)
+    }
+    const { player, opponent } = round
+    if (range === 'far') expect(player.attack).toBeNull()
+    expect(player.projectile).toBeNull()
+    expect(opponent.feedback?.kind).toBe('hit')
+    expect(evaluateCompletedTrials({
+      fighter: player.name, comboCount: 1, comboDamage: 100 - opponent.health,
+      comboEcho: opponent.feedback?.echo ?? false,
+      lastHitMove: opponent.feedback?.moveName ?? null,
+      lastFeedbackTrait: opponent.feedback?.trait ?? null,
+    })).toEqual(['skill'])
   })
 
   it('tracks and persists mastery progress safely without duplicates', () => {

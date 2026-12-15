@@ -86,7 +86,7 @@ export type Fighter = {
   guardStun: boolean
   comboHits: number
   throwTechReady: number
-  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; moveName?: string; echo?: boolean } | null
 }
 
 export type Round = {
@@ -594,7 +594,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
         attacker.attack = null
         attacker.dash = null
         attacker.lateralSpeed = 0
-        attacker.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'counterHit' }
+        attacker.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'counterHit', moveName: stanceMove.name }
       } else if (contact.strike && attacker.attack === contact.strike) {
         attacker.attack = { ...contact.strike, age: move.startup + move.active, move: { ...move, recovery: move.recovery + 8 } }
       }
@@ -708,7 +708,11 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     trait ??= 'echoGrant'
   }
 
-  defender.feedback = { kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait }
+  // A projectile may outlive its casting animation or land during another move.
+  defender.feedback = {
+    kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait,
+    moveName: move.name, echo: contact.echo,
+  }
   defender.attack = null
   defender.dash = null
   defender.lateralSpeed = 0
