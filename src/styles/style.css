@@ -2217,11 +2217,47 @@ kbd {
   -webkit-user-select: none;
 }
 #game-view[data-touch-ui="true"] .drill {
-  top: calc(var(--frame-top) + var(--edge-y) + clamp(54px, 7.5vw, 76px) + 2.5rem);
+  top: calc(var(--frame-top) + var(--edge-y) + 58px);
+  max-width: calc(100% - 116px);
   bottom: auto;
   margin: 0;
   padding: 5px 10px;
   text-wrap: balance;
+}
+[data-touch-ui="true"] .combat-feed { max-width: 32vw; gap: 4px; }
+[data-touch-ui="true"] .combat-callout { white-space: normal; font-size: .72rem; padding: 4px 6px; }
+[data-touch-ui="true"] .combo-count { font-size: 30px; }
+[data-touch-ui="true"] .combo-head { gap: 5px; }
+[data-touch-ui="true"] .combo-counter { min-width: 76px; }
+[data-touch-ui="true"]:has(.match-ping:not([hidden])) .combat-feed--left {
+  top: calc(var(--frame-top) + var(--edge-y) + 112px);
+}
+@media (orientation: portrait) {
+  [data-touch-ui="true"] .combat-feed { top: calc(var(--edge-y) + 108px); }
+  #game-view[data-touch-ui="true"] .frame-data-bar { top: calc(var(--edge-y) + 106px); }
+}
+@media (orientation: landscape) {
+  [data-touch-ui="true"] .combat-feed { inset-block-start: calc(var(--frame-top) + var(--edge-y) + 60px); max-width: 22vw; }
+  [data-touch-ui="true"] .combat-feed--left { left: max(10px, var(--cutout)); }
+  [data-touch-ui="true"] .combat-feed--right { right: max(10px, var(--cutout)); }
+  #game-view[data-touch-ui="true"] .drill { max-width: 49vw; }
+  #game-view[data-touch-ui="true"] .frame-data-bar { top: calc(var(--frame-top) + var(--edge-y) + 58px); width: 50vw; }
+  .touch-controls:not([data-pad-fill="solid"])[data-left-edge] .touch-dpad,
+  .touch-controls:not([data-pad-fill="solid"])[data-right-edge] .touch-actions {
+    --button-fill: #07182026;
+  }
+}
+@media (orientation: landscape) and (min-width: 760px) {
+  [data-touch-ui="true"][data-practice="true"]:has(#drill:not([hidden])) .scoreboard {
+    grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr);
+  }
+  [data-touch-ui="true"][data-practice="true"]:has(#drill:not([hidden])) .timer { display: none; }
+  #game-view[data-touch-ui="true"] .drill {
+    top: calc(var(--frame-top) + var(--edge-y) + 17px);
+    max-width: 200px;
+    padding: 3px 6px;
+    font-size: .73rem;
+  }
 }
 #touch-trials summary {
   color: var(--gold);

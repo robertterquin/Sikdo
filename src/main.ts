@@ -3543,6 +3543,13 @@ function frame(now: number) {
   }
   const hideTouch = screen !== 'playing' || !preferences.touchControls.checked || Boolean(koFinish)
   if (touchControlsEl.hidden !== hideTouch) touchControlsEl.hidden = hideTouch
+  if (!hideTouch) {
+    // Leave an unobstructed silhouette at either wall, even after a side swap.
+    const left = Math.min(round.player.x, round.opponent.x)
+    const right = Math.max(round.player.x, round.opponent.x)
+    touchControlsEl.toggleAttribute('data-left-edge', left < camera.width * .28)
+    touchControlsEl.toggleAttribute('data-right-edge', right > camera.width * .72)
+  }
   const localCombatant = online?.room.slot === 1 ? round.opponent : round.player
   const echoReadyText = String(localCombatant.charge)
   if (controlsHintEcho.dataset.ready !== echoReadyText) controlsHintEcho.dataset.ready = echoReadyText
