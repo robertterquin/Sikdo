@@ -843,6 +843,26 @@ kbd {
   gap: var(--space-4);
 }
 .title-topbar { top: calc(var(--frame-top) + var(--edge-y)); }
+.ios-install-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  padding: 5px 10px;
+  border: 1px solid #ddb37480;
+  background: #081b22e0;
+  color: var(--paper);
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+}
+.ios-install-tip em {
+  font-style: normal;
+  color: var(--gold);
+  font-size: 1rem;
+  line-height: 1;
+}
 .title-footer { bottom: calc(var(--frame-top) + var(--edge-y)); }
 .title-location {
   display: inline-flex;

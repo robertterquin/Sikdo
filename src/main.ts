@@ -156,6 +156,14 @@ rotateTip.addEventListener('click', () => {
   rotateTip.hidden = true
   try { sessionStorage.setItem('sikdo:rotateDismissed', '1') } catch { /* Still hidden for this visit. */ }
 })
+const iosInstallTip = get<HTMLButtonElement>('ios-install-tip')
+let iosInstallDismissed = false
+try { iosInstallDismissed = localStorage.getItem('sikdo:iosFullscreenTipDismissed') === '1' } catch { /* Storage is optional. */ }
+iosInstallTip.addEventListener('click', () => {
+  iosInstallDismissed = true
+  iosInstallTip.hidden = true
+  try { localStorage.setItem('sikdo:iosFullscreenTipDismissed', '1') } catch { /* Session only. */ }
+})
 const faceoffLines = get('faceoff-lines')
 const faceoffControls = get('faceoff-controls')
 const arena = get<HTMLCanvasElement>('arena')
@@ -2812,6 +2820,7 @@ function updateFullscreen() {
     fullscreenNote.textContent = 'For true fullscreen on iPhone, open Sikdo in Safari and tap Share → Add to Home Screen.'
     fullscreenNote.hidden = false
   }
+  iosInstallTip.hidden = !(!nativeSupported && isIosTouch && !installed && !iosInstallDismissed)
 }
 
 const enterFullscreen = async () => {
