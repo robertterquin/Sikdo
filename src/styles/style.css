@@ -66,15 +66,17 @@ kbd {
   overscroll-behavior: contain;
   --frame: var(--arena-width, 100vw);
   --frame-top: var(--arena-top, 0px);
-  --gutter: max(var(--space-4), calc((100% - var(--frame)) / 2 + var(--frame) * .045));
-  --left-column: max(var(--space-6), calc((100% - var(--frame)) / 2 + var(--frame) * .065));
-  --edge-y: clamp(var(--space-3), 2.2vw, 35px);
+  --cutout: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --gutter: max(var(--space-4), var(--cutout), calc((100% - var(--frame)) / 2 + var(--frame) * .045));
+  --left-column: max(var(--space-6), var(--cutout), calc((100% - var(--frame)) / 2 + var(--frame) * .065));
+  --edge-y: max(env(safe-area-inset-top, 0px), clamp(var(--space-3), 2.2vw, 35px));
   --match-menu-width: 6.5rem;
 }
 
 #game-view:fullscreen { width: 100%; height: 100%; }
 #game-view::backdrop { background: var(--ink); }
 .duel, .stage, .stage canvas { position: absolute; inset: 0; }
+.stage { overflow: clip; }
 .stage canvas {
   width: 100%;
   height: 100%;
@@ -2115,7 +2117,11 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: end;
-  padding: clamp(10px, 2.2vw, 22px);
+  --pad: clamp(44px, min(12vw, 13dvh), 56px);
+  --gap: clamp(4px, 1.4vw, 7px);
+  --inset: clamp(6px, 2vw, 18px);
+  padding: 0 max(var(--inset), env(safe-area-inset-right, 0px))
+    max(var(--inset), env(safe-area-inset-bottom, 0px)) max(var(--inset), env(safe-area-inset-left, 0px));
   pointer-events: none;
   touch-action: none;
   user-select: none;
@@ -2124,10 +2130,20 @@ kbd {
 .touch-controls[hidden] { display: none; }
 .touch-dpad {
   display: grid;
-  grid-template-columns: repeat(3, clamp(44px, 11vw, 56px));
-  grid-template-rows: repeat(3, clamp(40px, 9.5vw, 50px));
-  gap: 6px;
+  grid-template-columns: repeat(3, var(--pad));
+  grid-template-rows: repeat(3, var(--pad));
+  gap: var(--gap);
   pointer-events: auto;
+}
+.touch-dpad::before {
+  content: "";
+  grid-area: 2 / 2;
+  place-self: center;
+  width: 32%;
+  aspect-ratio: 1;
+  border: 1px solid #f8e7c87a;
+  border-radius: 50%;
+  background: #06171e55;
 }
 .touch-up { grid-column: 2; grid-row: 1; }
 .touch-left { grid-column: 1; grid-row: 2; }
@@ -2136,9 +2152,9 @@ kbd {
 .touch-dash { grid-column: 1 / 2; grid-row: 3; font-size: .68rem; }
 .touch-actions {
   display: grid;
-  grid-template-columns: repeat(3, clamp(50px, 12.5vw, 66px));
-  grid-template-rows: repeat(2, clamp(44px, 10vw, 54px));
-  gap: 7px;
+  grid-template-columns: repeat(3, var(--pad));
+  grid-template-rows: repeat(2, var(--pad));
+  gap: var(--gap);
   pointer-events: auto;
 }
 .touch-btn {
@@ -2148,7 +2164,11 @@ kbd {
   display: grid;
   place-items: center;
   border: 1.5px solid #e7d4ad88;
-  background: #102128b8;
+  border-radius: 18%;
+  background: #0718208c;
+  text-shadow: 0 1px 3px #000;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   color: var(--paper);
   font-weight: 800;
   font-size: clamp(.66rem, 1.6vw, .78rem);
@@ -2170,19 +2190,15 @@ kbd {
   padding: 12px 0;
   cursor: pointer;
 }
-@media (max-width: 340px) {
-  .touch-controls { padding-inline: 5px; }
-  .touch-dpad, .touch-actions { column-gap: 4px; }
-  .touch-actions { grid-template-columns: repeat(3, 46px); }
-}
+.touch-dpad .touch-btn:not(.touch-dash) { font: 700 1.15rem/1 system-ui, sans-serif; }
 .touch-btn[data-active="true"] {
   background: #473a22e6;
   border-color: var(--gold);
   color: var(--gold);
-  transform: scale(.95);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 .touch-skill { border-color: #d99f62aa; }
-.touch-echo { grid-column: 3; grid-row: 1 / 3; border-color: #c6a1fc88; }
+.touch-echo { grid-column: 3; grid-row: 1 / 3; border-color: #c6a1fc88; border-radius: 12px; }
 .touch-echo[data-ready="true"] {
   border-color: #e6c9ff;
   background: #3d2c59d9;
