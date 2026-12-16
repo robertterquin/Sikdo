@@ -16,20 +16,23 @@ export function isCompactTouchViewport(cssWidth: number, cssHeight: number, coar
 export function duelCamera(
   playerX: number, opponentX: number,
   highestPoint = camera.height, floor = camera.height - arena.height + arena.floor,
+  visibleHeight = camera.height,
 ) {
   // Leave room for wide stances and weapons as the fighters spread apart.
   const requiredWidth = Math.abs(playerX - opponentX) + 240
   const hudMargin = 52
   const footMargin = 18
-  const verticalFit = (camera.height - hudMargin - footMargin) / Math.max(1, floor - highestPoint)
+  const clampedVisible = Math.max(260, Math.min(camera.height, visibleHeight))
+  const verticalFit = (clampedVisible - hudMargin - footMargin) / Math.max(1, floor - highestPoint)
   const zoom = Math.max(1, Math.min(1.26, camera.width / requiredWidth, verticalFit))
   const visibleWidth = camera.width / zoom
   const center = (playerX + opponentX) / 2
   const left = Math.max(0, Math.min(center - visibleWidth / 2, camera.width - visibleWidth))
 
   // Keep the grounded framing until a jumping fighter needs the space below the HUD.
+  const cropTop = camera.height - clampedVisible
   const groundedTop = camera.height - camera.height / zoom
-  const top = Math.max(0, Math.min(groundedTop, highestPoint - hudMargin / zoom))
+  const top = Math.max(0, Math.min(groundedTop, highestPoint - (cropTop + hudMargin) / zoom))
   return { zoom, left, top }
 }
 

@@ -116,13 +116,18 @@ kbd {
     opacity: .42;
   }
 }
+/* Extend wide mobile landscape screens true edge-to-edge without dark side bars. */
 @media (min-aspect-ratio: 16 / 9) and (max-width: 1024px), (min-aspect-ratio: 16 / 9) and (pointer: coarse) {
-  :is([data-screen="faceoff"], [data-screen="practice"], [data-screen="countdown"],
-      [data-screen="playing"], [data-screen="paused"], [data-screen="roundResult"], [data-screen="replay"]) .stage canvas {
-    --side: calc((100% - var(--arena-width)) / 2);
-    --blend: min(var(--side), 3vw);
-    mask-image: linear-gradient(90deg, transparent var(--side), black calc(var(--side) + var(--blend)),
-      black calc(100% - var(--side) - var(--blend)), transparent calc(100% - var(--side)));
+  #game-view {
+    --frame: 100vw;
+    --frame-top: 0px;
+  }
+  .stage canvas {
+    object-fit: cover;
+    object-position: center bottom;
+  }
+  [data-screen="faceoff"] .stage canvas {
+    object-position: center 72%;
   }
 }
 .stage::after {

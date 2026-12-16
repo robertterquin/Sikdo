@@ -166,6 +166,7 @@ let needsResize = true
 let pixelRatio = 0
 let menuWidth = 1
 let portraitHeight: number | undefined
+let visibleDuelHeight = camera.height
 let compactMobile = false
 const adaptiveQuality = createAdaptiveQuality()
 new ResizeObserver(() => { needsResize = true }).observe(arena)
@@ -200,6 +201,9 @@ function resizeArena() {
   const touchCapable = view.dataset.touchUi === 'true' || window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
   compactMobile = isCompactTouchViewport(cssWidth, cssHeight, touchCapable)
   setLitSpriteBudget(compactMobile)
+  visibleDuelHeight = cover && cssWidth > cssHeight
+    ? Math.min(camera.height, camera.width * cssHeight / cssWidth)
+    : camera.height
   // Don't carry a combat resolution drop into the full-screen paintings.
   const scene = screen === 'settings' ? settingsFrom : screen
   const quality = scene === 'home' || scene === 'title' ? 1 : adaptiveQuality.scale
@@ -3518,6 +3522,7 @@ function frame(now: number) {
     homeMode: scene === 'home' ? activeHomeMode : undefined,
     menuWidth,
     portraitHeight,
+    visibleHeight: visibleDuelHeight,
     compact: compactMobile,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt

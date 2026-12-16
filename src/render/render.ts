@@ -110,6 +110,7 @@ type RenderOptions = {
   homeMode?: HomeModeKey
   menuWidth?: number
   portraitHeight?: number
+  visibleHeight?: number
   compact?: boolean
   exchangeTime?: number
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
@@ -808,7 +809,9 @@ function drawWideScene(
     const highestPoint = Math.min(...roster.map(({ fighter }) =>
       floor - fighter.lift - (fighters[fighter.name].height + 18) * duelFigureScale[options.stage],
     ))
-    const { zoom: baseZoom, left, top } = duelCamera(roster[0].fighter.x, roster[1].fighter.x, highestPoint, floor)
+    const { zoom: baseZoom, left, top } = duelCamera(
+      roster[0].fighter.x, roster[1].fighter.x, highestPoint, floor, options.visibleHeight ?? camera.height,
+    )
     const koEase = options.koProgress ? 1 - (1 - Math.min(1, options.koProgress)) ** 3 : 0
     const zoom = baseZoom * (1 + Math.max(koEase * .065, emphasis?.zoomBoost ?? 0))
     const cx = left + camera.width / (2 * baseZoom)

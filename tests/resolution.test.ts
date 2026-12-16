@@ -131,4 +131,10 @@ it('caps mobile touch backing density and lit-sprite pixel budget without shrink
   expect(litSpriteBudget()).toBe(MOBILE_LIT_PIXEL_BUDGET)
   setLitSpriteBudget(false)
   expect(litSpriteBudget()).toBe(DESKTOP_LIT_PIXEL_BUDGET)
+
+  // Wide full-bleed landscape (e.g. iPhone XS 812x310 -> visibleHeight ~382) reduces zoom to keep jumps below HUD
+  const desktopJump = duelCamera(330, 670, 140, 510, camera.height)
+  const wideJump = duelCamera(330, 670, 140, 510, 382)
+  expect(wideJump.zoom).toBeLessThanOrEqual(desktopJump.zoom)
+  expect(wideJump.zoom).toBeGreaterThanOrEqual(1)
 })
