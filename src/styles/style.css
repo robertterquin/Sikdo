@@ -2938,3 +2938,20 @@ kbd {
 #local-setup p { margin: 0 0 14px; color: var(--muted); }
 #local-setup p + p { color: var(--paper); }
 #local-online { width: 100%; border-color: var(--gold); color: var(--gold); }
+
+@media (max-width: 640px), (pointer: coarse) {
+  .replay-bar {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: min(440px, calc(100% - 24px));
+    padding: 6px;
+    gap: 6px;
+  }
+  .replay-bar kbd { display: none; }
+  .replay-bar button { min-block-size: 44px; padding-inline: 7px; }
+  .replay-progress { flex: 1; min-width: 24px; }
+}
+@media (max-width: 440px) {
+  .replay-bar { display: grid; grid-template-columns: 1.4fr 1fr .8fr; }
+  .replay-badge { grid-column: 1; }
+  .replay-progress { grid-column: 2 / -1; width: 100%; }
+}
