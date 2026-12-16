@@ -2003,10 +2003,12 @@ function showScreen(next: Screen, focus = true) {
     koBanner.hidden = true
   }
   menuButton.hidden = (!inFight || inReplay) && !preparing
-  get('game-menu-label').textContent = inFight ? 'Menu'
+  const menuLabel = inFight ? 'Menu'
     : screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'epilogue' ? 'Back'
       : screen === 'select' ? (online ? 'Leave room' : 'Back')
         : screen === 'faceoff' ? 'Change fighter' : 'Settings'
+  get('game-menu-label').textContent = menuLabel
+  menuButton.setAttribute('aria-label', inFight ? 'Pause' : menuLabel)
   get('pause-key').hidden = !inFight
   overlay.hidden = screen === 'playing' || inReplay
   faceoffLines.hidden = screen !== 'faceoff'

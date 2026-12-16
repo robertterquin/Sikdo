@@ -2538,11 +2538,11 @@ kbd {
   [data-screen="title"] .round-overlay { padding-top: var(--space-4); }
   .round-card h2 { font-size: clamp(32px, 11vh, 52px); }
   [data-screen="title"] .round-card { margin-top: 0; width: min(40vw, 368px); }
-  [data-screen="title"] .round-actions { gap: 5px; }
-  [data-screen="title"] #round-detail { padding: 6px 10px; margin-top: 9px; }
-  [data-screen="title"] .title-hook { font-size: .95rem; }
+  [data-screen="title"] .round-actions { gap: 5px; margin-top: 8px; }
+  [data-screen="title"] #round-detail { padding: 5px 10px; margin-top: 6px; }
+  [data-screen="title"] .title-hook { font-size: .92rem; }
   [data-screen="title"] .round-actions > button:first-child,
-  [data-screen="title"] .round-actions > button + button { min-width: 0; min-height: 36px; padding: 6px; font-size: .78rem; }
+  [data-screen="title"] .round-actions > button + button { min-width: 0; min-height: 44px; padding: 6px; font-size: .78rem; }
   #title-wordmark { width: min(100%, 59vh); }
   :is([data-screen="paused"], [data-screen="home"]) .round-actions { margin-top: var(--space-3); }
   .fighter-preview, .fighter-select, .arena-picker { margin-top: var(--space-2); }
@@ -2838,7 +2838,7 @@ kbd {
 @media (max-height: 540px) and (orientation: landscape) {
   .settings-panel { grid-template-columns: 9rem minmax(0, 1fr); }
   .settings-nav { display: grid; align-self: start; position: sticky; top: 0; }
-  .settings-nav button { min-block-size: 42px; padding-block: 3px; }
+  .settings-nav button { min-block-size: 44px; padding-block: 3px; }
   .settings-group { padding-left: 8px; }
   [data-screen="home"] .small-wordmark { display: none; }
   [data-screen="home"] .round-overlay {
@@ -2852,6 +2852,7 @@ kbd {
 @media (max-height: 540px), (max-height: 740px) and (max-width: 640px) {
   [data-screen="home"] .round-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
     margin-top: 6px;
     background: #06171e66;
   }
@@ -2893,8 +2894,10 @@ kbd {
 #arena-sheet .arena-picker-label, #arena-open { display: none; }
 #arena-sheet .arena-picker-value { flex: 1; }
 #arena-sheet .arena-twist-toggle { min-height: 44px; }
-#arena-sheet .arena-options button { aspect-ratio: auto; min-height: 64px; }
+#arena-sheet .arena-options button { aspect-ratio: auto; min-height: 64px; padding: 5px 6px; }
 @media (max-width: 900px), (max-height: 540px), (pointer: coarse) {
+  .title-stages button { min-block-size: 44px; padding-block: 6px; line-height: 1.15; }
+  [data-screen="select"] #game-menu { right: max(var(--cutout), 12px); }
   [data-screen="select"] .round-overlay {
     top: calc(var(--edge-y) + var(--control-height) + 6px);
     align-items: safe center;
@@ -2906,6 +2909,10 @@ kbd {
   #arena-open, .random-fighter-btn { min-block-size: 44px; padding: 5px 8px; font-size: .78rem; }
   #arena-open { display: block; flex: 1; text-align: left; font-weight: 700; }
   .fighter-preview { margin-top: 8px; padding: 7px; }
+  .fighter-preview-head { align-items: center; row-gap: 4px; }
+  .preview-moves-toggle { min-block-size: 44px; padding: 6px 10px; }
+  .preview-home { align-items: center; }
+  .preview-home button { margin-left: auto; min-block-size: 44px; padding: 6px 10px; }
   .fighter-select { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
   .fighter-tile-name { font-size: .86rem; padding: 3px 4px; }
   #preview-quote { display: none; }
