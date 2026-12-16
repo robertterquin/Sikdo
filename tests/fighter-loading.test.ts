@@ -46,3 +46,17 @@ it('waits for both fighters and retries a failed sheet without reloading other a
   expect(requests).toHaveLength(6)
   expect(requests[5]).toContain('lira-komiks')
 })
+
+it('does not cache a blank sprite after download while decoding is pending', async () => {
+  let finish!: () => void
+  vi.stubGlobal('Image', class {
+    complete = true
+    naturalWidth = 500
+    decode() { return new Promise<void>(resolve => { finish = resolve }) }
+  })
+  const { player } = createRound('Mina')
+  const ctx = { save: vi.fn() } as unknown as CanvasRenderingContext2D
+  expect(drawKomiksShowcase(ctx, player, 1, false)).toBe(true)
+  expect(ctx.save).not.toHaveBeenCalled()
+  finish()
+})

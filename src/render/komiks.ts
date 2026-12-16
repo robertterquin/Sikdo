@@ -239,6 +239,9 @@ const frames: Record<FighterName, Record<Sprite, Frame>> = {
 
 const images = new Map<string, HTMLImageElement>()
 
+// A complete download can still have a pending decode. Never bake such a frame
+// into the stage lighting cache, including images requested by the picker first.
+const decoding = new WeakMap<HTMLImageElement, Promise<boolean>>()
 function loadArt(url: string) {
   if (typeof Image === 'undefined') return null
   const cached = images.get(url)
@@ -246,6 +249,13 @@ function loadArt(url: string) {
   const image = new Image()
   image.decoding = 'async'
   image.src = url
+  if (image.decode) {
+    const ready = image.decode().then(() => true, () => false)
+    decoding.set(image, ready)
+    void ready.then(ok => {
+      if (ok) decoding.delete(image)
+    })
+  }
   images.set(url, image)
   return image
 }
@@ -286,12 +296,9 @@ export async function preloadFighter(name: FighterName) {
     const image = loadArt(url)
     if (!image) return false
     image.fetchPriority = 'high'
-    try {
-      await image.decode()
-      return true
-    } catch {
-      return image.naturalWidth > 0
-    }
+    const ready = await (decoding.get(image) ?? (image.complete && image.naturalWidth > 0))
+    if (!ready && images.get(url) === image) images.delete(url)
+    return ready
   }))
   return ready.every(Boolean)
 }
@@ -777,7 +784,7 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
   const readyShowcase = showcase[name]
   if (readyShowcase.frame === frames[name].ready) {
     const readyImg = loadArt(readyShowcase.url)
-    if (readyImg && readyImg.complete && readyImg.naturalWidth) {
+    if (readyImg && readyImg.complete && !decoding.has(readyImg) && readyImg.naturalWidth) {
       const rw = readyImg.naturalWidth
       const rh = readyImg.naturalHeight
       const readyKey = litKey(readyImg, facing, alternatePalette, 0, 0, rw, rh)
@@ -788,7 +795,7 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
     }
   }
   const sheet = loadArt(sheets[name])
-  if (!sheet || !sheet.complete || !sheet.naturalWidth) return
+  if (!sheet || !sheet.complete || decoding.has(sheet) || !sheet.naturalWidth) return
   const fighterFrames = frames[name]
   for (const pose of PREWARM_POSES) {
     if (pose === 'ready' && readyShowcase.frame === fighterFrames.ready) continue
@@ -932,7 +939,7 @@ export function drawKomiksShowcase(
   const image = loadArt(url)
   if (!image) return false
   // Hold clean frame while the WebP illustration is still decoding instead of flashing a geometric vector rig.
-  if (!image.complete) return true
+  if (!image.complete || decoding.has(image)) return true
   if (!image.naturalWidth) return false
 
   // Match the sprite's stage height and foot anchor when loading the larger illustration.
@@ -985,7 +992,7 @@ export function drawKomiksFighter(
   if (ability.signaturePose) loadArt(signatureClips[ability.signaturePose].url)
   if (special.signaturePose) loadArt(signatureClips[special.signaturePose].url)
   if (!baseSheet) return false
-  if (!baseSheet.complete) return drawKomiksShowcase(ctx, fighter, figureScale, false, rig) || true
+  if (!baseSheet.complete || decoding.has(baseSheet)) return drawKomiksShowcase(ctx, fighter, figureScale, false, rig) || true
   if (!baseSheet.naturalWidth) {
     return drawKomiksShowcase(ctx, fighter, figureScale, false, rig)
   }
@@ -1060,7 +1067,7 @@ export function drawKomiksFighter(
   const clipSheet = clipMatch ? (clipMatch.clip.sheet ?? (clipMatch.clip.url ? loadArt(clipMatch.clip.url) : null)) : null
   const signature = signatureFrameFor(fighter, pose)
   const signatureSheet = signature ? loadArt(signature.clip.url) : null
-  if (clipMatch && clipSheet && clipSheet.complete && clipSheet.naturalWidth) {
+  if (clipMatch && clipSheet && clipSheet.complete && !decoding.has(clipSheet) && clipSheet.naturalWidth) {
     const { clip, slot } = clipMatch
     const walkDistance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
     const walkingBackward = slot === 'walk' && Boolean(fighter.footwork && fighter.footwork.direction !== fighter.facing)
@@ -1078,7 +1085,7 @@ export function drawKomiksFighter(
     const clipScale = fighters[fighter.name].height / refHeight * figureScale
     const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
     drawSingleFrame(clipSheet, frame, clipScale, clipRig)
-  } else if (signature && signatureSheet?.complete && signatureSheet.naturalWidth) {
+  } else if (signature && signatureSheet?.complete && !decoding.has(signatureSheet) && signatureSheet.naturalWidth) {
     const scale = fighters[fighter.name].height / signature.clip.scaleHeight * figureScale
     drawSingleFrame(signatureSheet, signature.frame, scale, { ...ZERO_RIG, turnScaleX: rig.turnScaleX })
   } else {
@@ -1087,7 +1094,7 @@ export function drawKomiksFighter(
     const frameRig = risingThrust ? { ...rig, upperPitch: rig.upperPitch - .27 } : rig
     const readyShowcase = !ghost && sprite === 'ready' ? showcase[fighter.name] : null
     const readyImg = readyShowcase && readyShowcase.frame === fighterFrames.ready ? loadArt(readyShowcase.url) : null
-    if (readyShowcase && readyImg?.complete && readyImg.naturalWidth) {
+    if (readyShowcase && readyImg?.complete && !decoding.has(readyImg) && readyImg.naturalWidth) {
       const rw = readyImg.naturalWidth
       const rh = readyImg.naturalHeight
       const readyScale = fighters[fighter.name].height / rh * figureScale
@@ -1095,7 +1102,7 @@ export function drawKomiksFighter(
       drawSingleFrame(readyImg, readyFrame, readyScale, frameRig)
     } else if (!ghost && fighter.name === 'Lira' && sprite === 'guard') {
       const guardSheet = loadArt(liraRevisedSignatureUrl)
-      if (guardSheet?.complete && guardSheet.naturalWidth) {
+      if (guardSheet?.complete && !decoding.has(guardSheet) && guardSheet.naturalWidth) {
         const scale = fighters.Lira.height / refreshedSprites.signature.Lira.scaleHeight * figureScale
         drawSingleFrame(guardSheet, refreshedSprites.signature.Lira.frames[2], scale, frameRig)
       } else {
