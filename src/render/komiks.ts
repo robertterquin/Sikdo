@@ -279,6 +279,23 @@ const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number
 }
 const showcaseEcho = { url: echoShowcaseUrl, frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 
+export async function preloadFighter(name: FighterName) {
+  const ready = await Promise.all([sheets[name], showcase[name].url].map(async url => {
+    const cached = images.get(url)
+    if (cached?.complete && !cached.naturalWidth) images.delete(url)
+    const image = loadArt(url)
+    if (!image) return false
+    image.fetchPriority = 'high'
+    try {
+      await image.decode()
+      return true
+    } catch {
+      return image.naturalWidth > 0
+    }
+  }))
+  return ready.every(Boolean)
+}
+
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
 const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null

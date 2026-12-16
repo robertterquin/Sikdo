@@ -112,6 +112,7 @@ import {
 } from './game/practice'
 import { plantedStep } from './game/footwork'
 import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice } from './game/select'
+import { loadFightArt } from './render/fight-loading'
 import { preloadStage } from './render/stage-art'
 import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageRivals, stageTwists, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
@@ -316,7 +317,7 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
 
 type Screen = 'title' | 'home' | 'online' | 'dossier' | 'guide' | 'epilogue' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'replay' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
-type StagePick = { choice: ArenaChoice; stage: StageId | null; revealedAt: number }
+type StagePick = { choice: ArenaChoice; stage: StageId; revealedAt: number }
 type OnlineSession = {
   room: OnlineRoom
   localFighter: FighterName
@@ -689,18 +690,40 @@ function enterOnlineSelect(note = '') {
 }
 
 function launchOnlineStart(p1: FighterName, p2: FighterName, stage: StageId) {
-  if (!online || online.room.role !== 'host') return
-  clearOnlineTimers(online)
-  const matchId = ++online.matchId
-  online.pendingStart = { p1, p2, stage, matchId }
+  if (!online || online.room.role !== 'host' || online.pendingStart) return
+  void prepareOnlineStart(online, { p1, p2, stage, matchId: ++online.matchId })
+}
+
+// Keep the existing start/ack protocol. Neither peer starts its countdown before both are ready.
+async function prepareOnlineStart(session: OnlineSession, pick: NonNullable<OnlineSession['pendingStart']>) {
+  clearOnlineTimers(session)
+  session.pendingStart = pick
   renderArenaPicker()
-  const sendStart = () => {
-    if (!online?.pendingStart) return
-    online.room.send({ t: 'start', ...online.pendingStart })
+  const { p1, p2, stage, matchId } = pick
+  const current = () => online === session && session.pendingStart === pick
+  const report = (loaded: number) => {
+    if (!current()) return
+    session.note = 'Loading ' + stageNames[stage] + ' · ' + loaded + ' / 3'
+    if (screen === 'select') refreshOnlineSelectTiles()
   }
+  report(0)
+  const ready = await loadFightArt(stage, p1, p2, report)
+  if (!current()) return
+  if (!ready) {
+    openOnlineLobby()
+    onlineRoomError = true
+    onlineRoomStatus = 'Could not load the arena or fighters. Create or join a new room to retry.'
+    renderOnlineScreen()
+    return
+  }
+  if (session.room.role === 'guest') {
+    session.room.send({ t: 'startAck', matchId })
+    enterOnlineMatch(p1, p2, stage, matchId)
+    return
+  }
+  const sendStart = () => session.room.send({ t: 'start', ...pick })
   sendStart()
-  online.startTimer = window.setInterval(sendStart, 280)
-  void preloadStage(stage)
+  session.startTimer = window.setInterval(sendStart, 280)
 }
 
 function maybeLaunchOnlineMatch() {
@@ -831,15 +854,15 @@ function handleOnlineMessage(message: NetMessage) {
   }
   if (message.t === 'start') {
     if (online.room.role !== 'guest') return
-    online.room.send({ t: 'startAck', matchId: message.matchId })
-    window.setTimeout(() => {
-      if (online) online.room.send({ t: 'startAck', matchId: message.matchId })
-    }, 80)
-    enterOnlineMatch(message.p1, message.p2, message.stage, message.matchId)
+    if (message.matchId === online.startedMatchId) {
+      online.room.send({ t: 'startAck', matchId: message.matchId })
+    } else if (!online.pendingStart && message.matchId > online.startedMatchId) {
+      void prepareOnlineStart(online, message)
+    }
     return
   }
   if (message.t === 'startAck') {
-    if (online.pendingStart && online.pendingStart.matchId === message.matchId) {
+    if (online.room.role === 'host' && online.pendingStart?.matchId === message.matchId) {
       const { p1, p2, stage, matchId } = online.pendingStart
       enterOnlineMatch(p1, p2, stage, matchId)
     }
@@ -967,6 +990,10 @@ function refreshOnlineSelectTiles() {
     : online.room.role === 'host'
       ? 'Pick your fighter and arena — match begins when both lock in'
       : 'Pick your fighter — host selects the arena')
+  if (online.pendingStart) {
+    showMessage('Preparing duel', selectDetail, [['Leave room', openMenu]])
+    return
+  }
   const onlineActions: Action[] = online.localLocked
     ? [['Unlock fighter', () => {
         if (!online) return
@@ -1150,7 +1177,7 @@ function backFromSelection() {
 function setFighter(fighter: FighterName) {
   audio.play('uiConfirm')
   if (online) {
-    if (online.localLocked) return
+    if (online.localLocked || online.pendingStart) return
     if (online.remoteLocked && online.remoteFighter === fighter) return
     online.localFighter = fighter
     online.localLocked = true
@@ -1189,7 +1216,6 @@ function setFighter(fighter: FighterName) {
     const resolvedStage = resolveArenaChoice(practiceArenaChoice)
     practiceStage = resolvedStage
     practiceStageControl.value = resolvedStage
-    void preloadStage(resolvedStage)
     practiceMode.value = 'guided'
     practiceFighter.replaceChildren(...roster.filter(name => name !== selected).map(name => new Option(name, name)))
     practiceFighter.value = rival
@@ -1253,16 +1279,40 @@ function renderArcadeLadder() {
 }
 
 function pickMatchStage(choice: ArenaChoice) {
-  const stage = resolveArenaChoice(choice)
-  const pick: StagePick = { choice, stage: null, revealedAt: 0 }
-  stagePick = pick
-  const pause = preferences.reduced.checked || choice !== 'random' ? 0 : 320
-  void Promise.all([preloadStage(stage), new Promise(resolve => setTimeout(resolve, pause))]).then(([ready]) => {
-    if (stagePick !== pick) return
-    pick.stage = ready ? stage : DEFAULT_STAGE
-    pick.revealedAt = performance.now()
-    if (screen === 'faceoff') showPickedStage()
-  })
+  stagePick = { choice, stage: resolveArenaChoice(choice), revealedAt: performance.now() }
+}
+
+function showFightIntro(stage: StageId, heading: string, description: string, buttons: Action[]) {
+  const [label, start] = buttons[0]
+  let failed = false
+  showMessage(heading, description, [[label, () => failed ? void load() : start()], ...buttons.slice(1)])
+  const begin = actions.querySelector('button')!
+  const current = () => begin.isConnected && (screen === 'faceoff' || screen === 'practice')
+  async function load() {
+    failed = false
+    begin.disabled = true
+    begin.textContent = label
+    view.dataset.stagePending = 'true'
+    const report = (loaded: number) => {
+      if (current()) detail.textContent = 'Loading ' + stageNames[stage] + ' · ' + loaded + ' / 3'
+    }
+    report(0)
+    const ready = await loadFightArt(stage, round.player.name, round.opponent.name, report)
+    if (!current()) return
+    failed = !ready
+    view.dataset.stagePending = 'false'
+    if (failed) {
+      detail.textContent = 'Could not load the arena or fighters.'
+      begin.textContent = 'Retry loading'
+    } else if (screen === 'faceoff') {
+      showPickedStage()
+    } else {
+      detail.textContent = description
+    }
+    begin.disabled = false
+    if (document.activeElement === title) begin.focus({ preventScroll: true })
+  }
+  void load()
 }
 
 function showPickedStage() {
@@ -1278,10 +1328,6 @@ function showPickedStage() {
   } else {
     detail.textContent = stage ? stageNames[stage] : 'Picking arena…'
   }
-  view.dataset.stagePending = String(!stage)
-  const begin = actions.querySelector('button')!
-  begin.disabled = !stage
-  if (stage && document.activeElement === title) begin.focus({ preventScroll: true })
 }
 
 function startMatch() {
@@ -1906,9 +1952,9 @@ function showScreen(next: Screen, focus = true) {
   faceoffLines.hidden = screen !== 'faceoff'
   faceoffControls.hidden = screen !== 'faceoff'
   if (screen !== 'epilogue') title.removeAttribute('lang')
-  if (screen === 'faceoff') {
+  if (screen === 'faceoff' || screen === 'practice') {
     detail.setAttribute('aria-live', 'polite')
-    renderFaceoffControls()
+    if (screen === 'faceoff') renderFaceoffControls()
   } else {
     detail.removeAttribute('aria-live')
     detail.removeAttribute('lang')
@@ -2183,7 +2229,7 @@ function showScreen(next: Screen, focus = true) {
       line.append(label, quote)
       return line
     }))
-    showMessage(
+    showFightIntro(stagePick!.stage,
       selected + ' vs ' + round.opponent.name,
       survival ? `Survival Bout ${survival.bout} · ${survival.carryHealth} HP · ${difficultyLabels[survival.difficulty]} CPU` : 'Picking arena…',
       arcade
@@ -2192,7 +2238,6 @@ function showScreen(next: Screen, focus = true) {
           ? [['Begin Bout', startMatch], ['Change Fighter', () => chooseFighter('survival')]]
           : [['Begin Duel', startMatch], ['Change Rival', chooseOpponent]],
     )
-    showPickedStage()
   } else if (screen === 'practice') {
     const mode = trainingMode()
     const move = mode === 'repeat' ? (practiceMove.value as MoveId) : 'heavy'
@@ -2206,7 +2251,7 @@ function showScreen(next: Screen, focus = true) {
       reversal: 'Dummy blocks pressure and jabs on frame 1 — practice frame traps.',
       repeat: round.opponent.name + ' repeats ' + fighters[round.opponent.name].moves[move].name + '.',
     }
-    showMessage(mode === 'guided' ? 'Practice · Alingawngaw' : 'Free Practice', descriptions[mode], [
+    showFightIntro(practiceStage, mode === 'guided' ? 'Practice · Alingawngaw' : 'Free Practice', descriptions[mode], [
       [mode === 'guided' ? 'Start Drill' : 'Start Practice', () => showScreen('playing')],
       ['How to Play', () => openGuide('practice')],
       ['Practice Setup', openSettings],
@@ -2401,6 +2446,7 @@ function handleMenuNav(event: MenuNavEvent) {
       active.click()
       return
     }
+    if (view.dataset.stagePending === 'true') return
     const primary = visibleButtons(actions)[0]
     if (primary) primary.click()
     return
