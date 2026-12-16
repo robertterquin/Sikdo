@@ -26,6 +26,31 @@ export function duelCamera(
   return { zoom, left, top }
 }
 
+// Reserve the HUD and both thumb rows. Keep the logical arena and combat rules unchanged.
+export function portraitDuelHeight(width: number, height: number) {
+  if (width <= 0 || height <= width || width > 1024) return undefined
+  const available = (height - 240) * camera.width / width
+  return available > camera.height ? Math.min(1280, available) : undefined
+}
+
+export type PortraitView = { zoom: number; left: number }
+
+export function portraitCamera(
+  subjects: number[], height: number, previous?: PortraitView, dt = 0,
+): PortraitView {
+  const start = Math.max(0, Math.min(...subjects) - 120)
+  const end = Math.min(camera.width, Math.max(...subjects) + 120)
+  const target = Math.min(height / camera.height, camera.width / (end - start))
+  // Widen immediately for new threats, ease back in when a projectile or Echo expires.
+  const follow = 1 - Math.exp(-8 * dt)
+  const zoom = previous ? Math.min(target, previous.zoom + (target - previous.zoom) * follow) : target
+  const width = camera.width / zoom
+  const center = (start + end) / 2
+  const oldCenter = previous ? previous.left + camera.width / (2 * previous.zoom) : center
+  const left = oldCenter + (center - oldCenter) * follow - width / 2
+  return { zoom, left: Math.max(0, end - width, Math.min(start, camera.width - width, left)) }
+}
+
 export function backingSize(cssWidth: number, cssHeight: number, deviceScale: number) {
   const fit = Math.min(cssWidth / camera.width, cssHeight / camera.height)
   const density = Math.min(MAX_RENDER_SCALE, fit * deviceScale)

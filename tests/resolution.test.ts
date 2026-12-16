@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, realtimeBackingSize, stepAdaptiveQuality } from '../src/render/resolution'
+import { artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from '../src/render/resolution'
 
 it('uses cover resolution for portrait menus while keeping battles fitted and capped', () => {
   expect(realtimeBackingSize(390, 844, 1, 1, true).height).toBe(844)
@@ -80,4 +80,33 @@ it('caps real-time backing resolution at QHD (2560x1440) and steps adaptive qual
   expect(state.scale).toBe(.85)
   for (let i = 0; i < 120; i++) stepAdaptiveQuality(state, 14)
   expect(state.scale).toBe(1)
+})
+
+it('reserves portrait control space without changing wide or very short layouts', () => {
+  expect(portraitDuelHeight(390, 844)).toBe(1280)
+  expect(portraitDuelHeight(320, 568)).toBe(1025)
+  expect(portraitDuelHeight(768, 1024)).toBeCloseTo(1020.83)
+  expect(portraitDuelHeight(390, 400)).toBeUndefined()
+  expect(portraitDuelHeight(844, 390)).toBeUndefined()
+})
+
+it('frames both sides, jumps and the floor inside the taller portrait buffer', () => {
+  const height = 1280
+  const near = portraitCamera([447, 553], height)
+  expect(near.zoom * camera.height).toBeCloseTo(height)
+  expect(near.zoom).toBeGreaterThan(duelCamera(447, 553).zoom)
+  expect(portraitCamera([553, 447], height)).toEqual(near)
+  expect(portraitCamera([90, 910], height, near, .016)).toEqual({ zoom: 1, left: 0 })
+  expect(portraitCamera([90, 210], height).left).toBe(0)
+  const right = portraitCamera([810, 910], height)
+  expect(right.left + camera.width / right.zoom).toBeCloseTo(camera.width)
+})
+
+it('immediately includes distant projectiles and Echoes, then eases inward', () => {
+  const close = portraitCamera([440, 560], 1280)
+  const wide = portraitCamera([440, 560, 90, 890], 1280, close, .016)
+  expect(wide).toEqual({ zoom: 1, left: 0 })
+  const step = portraitCamera([440, 560], 1280, wide, .016)
+  expect(step.zoom).toBeGreaterThan(wide.zoom)
+  expect(step.zoom).toBeLessThan(close.zoom)
 })

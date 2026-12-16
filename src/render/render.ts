@@ -12,7 +12,7 @@ import {
   updateAndDrawKomiksImpacts,
   ZERO_RIG,
 } from './fighter-motion'
-import { artDensity, camera, duelCamera } from './resolution'
+import { artDensity, camera, duelCamera, portraitCamera, type PortraitView } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter, signatureEffectPosition } from './komiks'
 import {
   drawAlingawngawAnchor,
@@ -50,6 +50,7 @@ const duelFigureScale: Record<StageId, number> = {
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined
 let lastRenderTime = 0
+let portraitView: PortraitView | undefined
 const softShadowCache = new Map<string, HTMLCanvasElement>()
 
 function softShadowSprite(colorKey: string, r: number, g: number, b: number): HTMLCanvasElement | null {
@@ -108,6 +109,7 @@ type RenderOptions = {
   featured?: FighterName | null
   homeMode?: HomeModeKey
   menuWidth?: number
+  portraitHeight?: number
   exchangeTime?: number
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
 }
@@ -726,6 +728,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   const animTime = options.weatherTime ?? round.elapsed / 60
   const dt = Math.max(0, Math.min(.05, animTime - lastRenderTime || 1 / 60))
   lastRenderTime = animTime
+  if (!options.portraitHeight || options.scene !== 'duel' || options.reduced) portraitView = undefined
 
   const title = options.scene === 'title'
   const art = title || options.homeMode ? menuArt(options.stage, options.homeMode) : null
@@ -782,7 +785,24 @@ function drawWideScene(
   const emphasis = roster ? impactCameraEmphasis(round, options.reduced) : null
 
   ctx.save()
-  if (roster && !options.reduced) {
+  const height = options.portraitHeight ?? camera.height
+  if (roster && options.portraitHeight) {
+    ctx.fillStyle = '#0b252d'
+    ctx.fillRect(0, 0, camera.width, height)
+    const inset = activeTwist(round).wallInset
+    const subjects = roster.flatMap(({ fighter }) => [
+      fighter.x, echoPosition(fighter, inset) ?? fighter.x, fighter.projectile?.x ?? fighter.x,
+    ])
+    // Reduced motion keeps the whole field in sight without tracking.
+    portraitView = options.reduced ? { zoom: 1, left: 0 } : portraitCamera(subjects, height, portraitView, dt)
+    const { zoom, left } = portraitView
+    ctx.translate(0, (height - camera.height * zoom) / 2)
+    ctx.scale(zoom, zoom)
+    ctx.translate(-left, 0)
+    ctx.beginPath()
+    ctx.rect(0, 0, camera.width, camera.height)
+    ctx.clip()
+  } else if (roster && !options.reduced) {
     const floor = cameraOffset + arena.floor + (stageLightingProfiles[options.stage].floorOffset ?? 0)
     // Include raised hands and weapons above the standing pose.
     const highestPoint = Math.min(...roster.map(({ fighter }) =>
@@ -871,11 +891,11 @@ function drawWideScene(
   // Crisp mid-fight komiks emphasis flash & peripheral ink lines on SALAG!, PINGKIAN!, GUARD BREAK!, & ALINGAWNGAW!
   if (options.koProgress === undefined && emphasis && !options.reduced) {
     const cx = camera.width * .5
-    const cy = camera.height * .5
+    const cy = height * .5
     ctx.save()
     if (emphasis.flashAlpha > .01) {
       ctx.fillStyle = `rgba(${emphasis.tintRgb},${emphasis.flashAlpha})`
-      ctx.fillRect(0, 0, camera.width, camera.height)
+      ctx.fillRect(0, 0, camera.width, height)
     }
     if (emphasis.vignetteAlpha > .01) {
       const gr = ctx.createRadialGradient(
@@ -885,7 +905,7 @@ function drawWideScene(
       gr.addColorStop(0, 'rgba(10,22,28,0)')
       gr.addColorStop(1, `rgba(10,22,28,${emphasis.vignetteAlpha})`)
       ctx.fillStyle = gr
-      ctx.fillRect(0, 0, camera.width, camera.height)
+      ctx.fillRect(0, 0, camera.width, height)
     }
     if (emphasis.focusLinesAlpha > .03) {
       const outerR = Math.hypot(cx, cy) + 20
@@ -914,12 +934,12 @@ function drawWideScene(
   if (options.koProgress !== undefined && !options.reduced) {
     const p = Math.max(0, Math.min(1, options.koProgress))
     const cx = camera.width * .5
-    const cy = camera.height * .48
+    const cy = height * .48
     ctx.save()
     if (p < .24) {
       const flashAlpha = Math.sin((p / .24) * Math.PI) * .36
       ctx.fillStyle = `rgba(241,223,186,${flashAlpha})`
-      ctx.fillRect(0, 0, camera.width, camera.height)
+      ctx.fillRect(0, 0, camera.width, height)
     }
     const vignette = Math.sin(Math.min(1, p * 1.15) * Math.PI * .5) * .36
     const gr = ctx.createRadialGradient(
@@ -929,7 +949,7 @@ function drawWideScene(
     gr.addColorStop(0, 'rgba(16,35,41,0)')
     gr.addColorStop(1, `rgba(16,35,41,${vignette})`)
     ctx.fillStyle = gr
-    ctx.fillRect(0, 0, camera.width, camera.height)
+    ctx.fillRect(0, 0, camera.width, height)
 
     // 28 radial hand-inked komiks speed-lines converging from screen corners toward the K.O. climax
     const lineFade = Math.sin(Math.min(1, p * 1.15) * Math.PI) * .72
@@ -956,7 +976,7 @@ function drawWideScene(
     const barH = Math.sin(Math.min(1, p * 1.4) * Math.PI * .5) * 18
     ctx.fillStyle = 'rgba(7, 19, 24, 0.86)'
     ctx.fillRect(0, 0, camera.width, barH)
-    ctx.fillRect(0, camera.height - barH, camera.width, barH)
+    ctx.fillRect(0, height - barH, camera.width, barH)
     ctx.restore()
   }
 }

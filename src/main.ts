@@ -76,7 +76,7 @@ import { FightAudio, isDecisiveRound } from './audio/audio'
 import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
 import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, homeArt, menuArt, type HomeModeKey } from './render/exchange'
-import { camera, createAdaptiveQuality, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
+import { camera, createAdaptiveQuality, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import {
   buildFighterTrials,
@@ -157,6 +157,7 @@ const canvas = context
 let needsResize = true
 let pixelRatio = 0
 let menuWidth = 1
+let portraitHeight: number | undefined
 const adaptiveQuality = createAdaptiveQuality()
 new ResizeObserver(() => { needsResize = true }).observe(arena)
 
@@ -176,12 +177,15 @@ function resizeArena() {
   // Don't carry a combat resolution drop into the full-screen paintings.
   const scene = screen === 'settings' ? settingsFrom : screen
   const quality = scene === 'home' || scene === 'title' ? 1 : adaptiveQuality.scale
-  const { width, height } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, quality, cover)
+  const duel = ['practice', 'countdown', 'playing', 'replay', 'paused', 'roundResult'].includes(scene)
+  portraitHeight = duel ? portraitDuelHeight(cssWidth, cssHeight) : undefined
+  const { width, height: wideHeight } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, quality, cover)
+  const height = portraitHeight ? Math.round(width * portraitHeight / camera.width) : wideHeight
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
   canvas.imageSmoothingEnabled = true
   canvas.imageSmoothingQuality = 'medium'
-  canvas.setTransform(width / camera.width, 0, 0, height / camera.height, 0, 0)
+  canvas.setTransform(width / camera.width, 0, 0, height / (portraitHeight ?? camera.height), 0, 0)
 }
 const hitboxes = get<HTMLInputElement>('hitboxes')
 const overlay = get('round-overlay')
@@ -3380,6 +3384,7 @@ function frame(now: number) {
     featured: scene === 'select' ? preview : scene === 'epilogue' ? epilogueFighter : match?.winner ?? round.result?.winner,
     homeMode: scene === 'home' ? activeHomeMode : undefined,
     menuWidth,
+    portraitHeight,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
