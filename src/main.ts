@@ -113,7 +113,7 @@ import {
 } from './game/practice'
 import { plantedStep } from './game/footwork'
 import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice } from './game/select'
-import { preloadStage, stageSources } from './render/stage-art'
+import { preloadStage } from './render/stage-art'
 import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageRivals, stageTwists, type StageId } from './game/stages'
 import { RollbackSession } from './net/rollback'
 import {
@@ -2511,7 +2511,13 @@ for (const choice of arenaChoices) {
     button.setAttribute('aria-label', button.title)
   } else {
     span.textContent = stageNames[choice]
-    button.style.setProperty('--stage-thumb', `url("${stageSources[choice]}")`)
+    const thumbnail = new Image()
+    thumbnail.alt = ''
+    thumbnail.loading = 'lazy'
+    thumbnail.decoding = 'async'
+    thumbnail.fetchPriority = 'low'
+    thumbnail.src = import.meta.env.BASE_URL + 'arena-thumbs/' + choice + '.webp'
+    button.prepend(thumbnail)
     const owner = document.createElement('small')
     owner.textContent = `Home of ${stageOwners[choice]}`
     button.append(owner)
