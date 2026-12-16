@@ -3148,3 +3148,44 @@ kbd {
   .replay-badge { grid-column: 1; }
   .replay-progress { grid-column: 2 / -1; width: 100%; }
 }
+/* Ultra-short mobile landscape viewports (e.g. iPhone XS 812x310 with browser URL bar open). */
+@media (orientation: landscape) and (max-height: 360px) {
+  #game-view { --edge-y: max(env(safe-area-inset-top, 0px), 6px); }
+  .title-topbar { top: var(--edge-y); }
+  .title-footer { bottom: max(6px, env(safe-area-inset-bottom)); }
+  [data-screen="title"] .round-overlay { padding-top: 6px; padding-bottom: 58px; }
+  [data-screen="title"] #title-wordmark { width: min(100%, 44dvh); }
+  [data-screen="title"] #round-detail { padding: 4px 8px; margin-top: 4px; }
+  [data-screen="title"] .title-hook { font-size: .82rem; }
+  [data-screen="title"] .round-actions { margin-top: 6px; }
+  [data-screen="home"] .round-overlay { padding-block: 6px max(6px, env(safe-area-inset-bottom)); }
+  [data-screen="home"] #round-title { font-size: clamp(22px, 7.5dvh, 28px); }
+  [data-screen="home"] .difficulty-picker { margin-top: 4px; padding-top: 4px; }
+  [data-screen="home"] .round-actions button,
+  [data-screen="home"] .round-actions button:nth-last-child(-n+2) { min-block-size: 44px; padding: 4px 8px; }
+  [data-screen="select"] .round-overlay {
+    top: calc(var(--edge-y) + var(--control-height) + 2px);
+    padding-block: 2px max(6px, env(safe-area-inset-bottom));
+  }
+  [data-screen="select"] #round-title { font-size: clamp(19px, 3.4vw, 24px); }
+  [data-screen="select"] #round-detail { margin-top: 2px; font-size: .74rem; }
+  .fighter-select button { height: clamp(44px, 16dvh, 62px); }
+  .fighter-preview { padding: 5px 7px; }
+  .preview-home { margin-top: 4px; }
+  .preview-stats { margin-top: 4px; }
+  .preview-skills, .preview-career { display: none; }
+  [data-screen="paused"] #round-title { font-size: clamp(22px, 7dvh, 28px); }
+  [data-screen="paused"] .round-actions { margin-top: 6px; }
+  [data-screen="paused"] .round-actions button { min-block-size: 44px; padding: 6px 10px; }
+  .touch-controls {
+    --stick: clamp(98px, 31dvh, 114px);
+    --pad: clamp(44px, 14dvh, 48px);
+    --gap: 5px;
+    --inset: max(6px, 1vw);
+  }
+  .touch-controls[data-pad-size="large"] {
+    --stick: clamp(110px, 34dvh, 126px);
+    --pad: clamp(46px, 15dvh, 52px);
+  }
+  #game-view[data-touch-ui="true"] .frame-data-bar { top: calc(var(--frame-top) + var(--edge-y) + 48px); }
+}
