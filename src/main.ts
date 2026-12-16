@@ -3538,6 +3538,20 @@ touchControlsEl.addEventListener('pointerup', releasePointer)
 touchControlsEl.addEventListener('pointercancel', releasePointer)
 touchControlsEl.addEventListener('lostpointercapture', releasePointer)
 
+for (const setting of get('touch-layout').querySelectorAll('select')) {
+  const key = 'sikdo:' + setting.id
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved && Array.from(setting.options).some(option => option.value === saved)) setting.value = saved
+  } catch { /* Use defaults when storage is unavailable. */ }
+  const apply = () => touchControlsEl.setAttribute('data-' + setting.id, setting.value)
+  apply()
+  setting.addEventListener('change', () => {
+    apply()
+    try { localStorage.setItem(key, setting.value) } catch { /* Session only. */ }
+  })
+}
+
 preferences.reduced.checked = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 preferences.touchControls.checked = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
 for (const [key, input] of Object.entries(preferences)) {

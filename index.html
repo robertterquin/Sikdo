@@ -258,6 +258,17 @@
                   <label class="settings-row">Show hitboxes <input id="hitboxes" type="checkbox" /></label>
                   <label class="settings-row">Show controls hint <input id="controls-hint-toggle" type="checkbox" checked /></label>
                   <label class="settings-row">Show touch controls <input id="touch-controls-toggle" type="checkbox" /></label>
+                  <div id="touch-layout">
+                    <label class="settings-row">Button size
+                      <select id="pad-size"><option value="compact">Compact</option><option value="auto" selected>Auto</option><option value="large">Large</option></select>
+                    </label>
+                    <label class="settings-row">Button background
+                      <select id="pad-fill"><option value="light">Subtle</option><option value="normal" selected>Standard</option><option value="solid">Solid</option></select>
+                    </label>
+                    <label class="settings-row">Thumb position
+                      <select id="pad-position"><option value="low">Low</option><option value="raised">Raised</option></select>
+                    </label>
+                  </div>
                   <label class="settings-row">Reduced effects <input id="reduced-effects" type="checkbox" /></label>
                   <div class="settings-row" id="fullscreen-row"><span>Screen mode</span><button id="fullscreen" type="button">Fullscreen</button></div>
                   <p id="fullscreen-note" role="status" hidden></p>

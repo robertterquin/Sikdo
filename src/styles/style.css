@@ -2127,7 +2127,12 @@ kbd {
   user-select: none;
   -webkit-user-select: none;
 }
-.touch-controls[hidden] { display: none; }
+#game-view[data-touch-ui="false"] #touch-layout, .touch-controls[hidden] { display: none; }
+.touch-controls[data-pad-size="compact"] { --pad: 44px; }
+.touch-controls[data-pad-size="large"] { --pad: clamp(44px, min(14vw, 15dvh), 64px); }
+.touch-controls[data-pad-position="raised"] { bottom: min(5dvh, 36px); }
+.touch-controls[data-pad-fill="light"] { --button-fill: #0718204d; }
+.touch-controls[data-pad-fill="solid"] { --button-fill: #071820f2; }
 .touch-dpad {
   display: grid;
   grid-template-columns: repeat(3, var(--pad));
@@ -2165,7 +2170,7 @@ kbd {
   place-items: center;
   border: 1.5px solid #e7d4ad88;
   border-radius: 18%;
-  background: #0718208c;
+  background: var(--button-fill, #0718208c);
   text-shadow: 0 1px 3px #000;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
