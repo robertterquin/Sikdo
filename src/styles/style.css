@@ -2797,3 +2797,71 @@ kbd {
 @media (max-height: 410px) and (orientation: landscape), (max-width: 360px) {
   [data-screen="home"] .round-actions button span { display: none; }
 }
+
+.menu-sheet {
+  width: min(660px, calc(100% - 2 * var(--cutout) - 24px));
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  padding: 0 14px 14px;
+  background: #102830;
+  color: var(--paper);
+  border: 1px solid var(--rule);
+  overscroll-behavior: contain;
+}
+.menu-sheet::backdrop { background: #041116d9; }
+.menu-sheet header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  background: #102830;
+}
+.menu-sheet h3 { margin: 0; font: 800 1.4rem/1 var(--display); text-transform: uppercase; }
+#arena-sheet .arena-picker { margin: 0; padding-top: 6px; }
+#arena-sheet .arena-picker-label, #arena-open { display: none; }
+#arena-sheet .arena-picker-value { flex: 1; }
+#arena-sheet .arena-twist-toggle { min-height: 44px; }
+#arena-sheet .arena-options button { aspect-ratio: auto; min-height: 64px; }
+@media (max-width: 900px), (max-height: 540px), (pointer: coarse) {
+  [data-screen="select"] .round-overlay {
+    top: calc(var(--edge-y) + var(--control-height) + 6px);
+    align-items: safe center;
+    padding: 6px max(var(--cutout), 12px) max(10px, env(safe-area-inset-bottom));
+  }
+  [data-screen="select"] #round-title { font-size: clamp(23px, 6vw, 32px); }
+  [data-screen="select"] .round-card > .arena-picker, .select-keys-hint { display: none; }
+  .select-footer { gap: 6px; }
+  #arena-open, .random-fighter-btn { min-block-size: 44px; padding: 5px 8px; font-size: .78rem; }
+  #arena-open { display: block; flex: 1; text-align: left; font-weight: 700; }
+  .fighter-preview { margin-top: 8px; padding: 7px; }
+  .fighter-select { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+  .fighter-tile-name { font-size: .86rem; padding: 3px 4px; }
+  #preview-quote { display: none; }
+  [data-screen="select"] .online-bar { position: static; transform: none; align-self: center; }
+  [data-screen="select"] .round-overlay:has(.online-bar:not([hidden])) { flex-direction: column; align-items: start; }
+}
+@media (max-height: 540px) and (orientation: landscape) and (min-width: 520px) {
+  [data-screen="select"] .round-card {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 12px;
+    align-content: center;
+  }
+  [data-screen="select"] #round-title { font-size: clamp(22px, 4vw, 30px); }
+  [data-screen="select"] #round-detail { margin-top: 4px; font-size: .78rem; }
+  .fighter-select { grid-column: 1; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .fighter-select button { aspect-ratio: auto; height: clamp(48px, 18dvh, 84px); }
+  .fighter-preview { grid-area: 1 / 2 / 6 / 3; align-self: start; margin: 0; background: #102329dd; }
+  .select-footer { grid-column: 1; margin-top: 6px; padding-top: 6px; }
+  #arena-sheet .arena-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) and (max-height: 620px) {
+  .fighter-select button { aspect-ratio: auto; height: 54px; }
+  .select-footer { margin-top: 6px; padding-top: 4px; }
+  #preview-role { font-size: .76rem; }
+  .fighter-preview-head { column-gap: 6px; }
+}

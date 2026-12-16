@@ -245,7 +245,15 @@ const previewSkills = get('preview-skills')
 const previewMovesToggle = get<HTMLButtonElement>('preview-moves-toggle')
 const previewMoveList = get('preview-movelist')
 const previewCareer = get('preview-career')
+const arenaSheet = get<HTMLDialogElement>('arena-sheet')
+const arenaOpen = get<HTMLButtonElement>('arena-open')
 const arenaPicker = get('arena-picker')
+arenaOpen.addEventListener('click', () => {
+  arenaSheet.append(arenaPicker)
+  arenaSheet.showModal()
+  arenaOptions.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+})
+arenaSheet.addEventListener('close', () => arenaSheet.after(arenaPicker))
 const arenaPickerValue = get('arena-picker-value')
 const arenaOptions = get('arena-options')
 const arenaTwistToggle = get<HTMLButtonElement>('arena-twist-toggle')
@@ -1124,12 +1132,15 @@ function syncSelectStage(animate = true) {
 function renderArenaPicker() {
   const show = screen === 'select' && selection !== 'arcade' && selection !== 'survival'
   arenaPicker.hidden = !show
+  arenaOpen.hidden = !show
+  if (!show && arenaSheet.open) arenaSheet.close()
   const readOnly = Boolean(online && (online.room.role === 'guest' || online.pendingStart))
   previewHomeButton.hidden = !show || readOnly
   if (!show) return
   arenaPicker.dataset.readonly = String(readOnly)
   get('arena-picker-label').textContent = online?.room.role === 'guest' ? 'Arena (Host)' : 'Arena'
   const current = activeArenaChoice()
+  arenaOpen.textContent = (readOnly ? 'Host arena · ' : 'Arena · ') + (current === 'random' ? 'Random' : stageNames[current])
   arenaPickerValue.textContent = current === 'random'
     ? `Random · All ${stageIds.length} arenas`
     : `${stageNames[current]} · Home of ${stageOwners[current]} · ${stageMoods[current]}`
@@ -1898,6 +1909,7 @@ function closeEpilogue() {
 
 function showScreen(next: Screen, focus = true) {
   const changed = next !== screen
+  if (next === 'select' || changed) overlay.scrollTop = 0
   if (changed) needsResize = true
   screen = next
   resetInput()
@@ -2432,6 +2444,18 @@ function handleMenuBack() {
 }
 
 function handleMenuNav(event: MenuNavEvent) {
+  const sheet = view.querySelector<HTMLDialogElement>('dialog[open]')
+  if (sheet) {
+    const buttons = visibleButtons(sheet)
+    const index = buttons.findIndex(button => button === document.activeElement)
+    if (event === 'back') sheet.close()
+    else if (event === 'confirm') buttons[index]?.click()
+    else {
+      const step = event === 'up' || event === 'left' ? -1 : 1
+      buttons[(index + step + buttons.length) % buttons.length]?.focus()
+    }
+    return
+  }
   if (event === 'back') {
     handleMenuBack()
     return
@@ -2466,9 +2490,13 @@ function handleMenuNav(event: MenuNavEvent) {
   if (screen === 'select') {
     const tiles = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button:not([hidden])'))
     const available = tiles.filter(button => !button.disabled)
-    const arenas = arenaPicker.hidden ? [] : visibleButtons(arenaOptions)
+    const arenas = arenaPicker.hidden ? [] : arenaOpen.offsetWidth ? [arenaOpen] : visibleButtons(arenaOptions)
     const arenaIndex = active ? arenas.indexOf(active) : -1
     const previewTile = available.find(button => button.dataset.fighter === preview)
+    if (active === arenaOpen) {
+      previewTile?.focus()
+      return
+    }
     if (arenaIndex >= 0) {
       const columns = liveGridColumns(arenaOptions)
       if (dir === 'up' && arenaIndex < columns) {
@@ -2580,7 +2608,10 @@ for (const choice of arenaChoices) {
     button.title = `${stageNames[choice]} · ${owner.textContent}`
     button.setAttribute('aria-label', button.title)
   }
-  button.addEventListener('click', () => selectArena(choice))
+  button.addEventListener('click', () => {
+    selectArena(choice)
+    if (arenaSheet.open) arenaSheet.close()
+  })
   arenaOptions.append(button)
 }
 for (const category of categories) {
@@ -2736,6 +2767,7 @@ fullscreenButton.addEventListener('click', async () => {
 })
 
 window.addEventListener('keydown', (event) => {
+  if (view.querySelector('dialog[open]')) return
   if (rebindingAction) {
     event.preventDefault()
     event.stopPropagation()

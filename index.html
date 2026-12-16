@@ -187,6 +187,9 @@
                 <p id="preview-career" class="preview-career" hidden></p>
               </div>
               <div id="fighter-select" class="fighter-select" role="group" aria-label="Fighters" hidden></div>
+              <dialog id="arena-sheet" class="menu-sheet" aria-labelledby="arena-sheet-heading">
+                <header><h3 id="arena-sheet-heading">Choose an arena</h3><form method="dialog"><button>Back</button></form></header>
+              </dialog>
               <div id="arena-picker" class="arena-picker" role="group" aria-labelledby="arena-picker-label" hidden>
                 <div class="arena-picker-head">
                   <span id="arena-picker-label" class="arena-picker-label">Arena</span>
@@ -197,6 +200,7 @@
                 <p id="arena-twist-note" class="arena-twist-note" hidden></p>
               </div>
               <div id="select-footer" class="select-footer" hidden>
+                <button id="arena-open" type="button" aria-haspopup="dialog" aria-controls="arena-sheet"></button>
                 <button id="random-fighter" class="random-fighter-btn" type="button">Random Fighter</button>
                 <span class="select-keys-hint">Arrows Browse · Enter Select · Esc Back</span>
               </div>
