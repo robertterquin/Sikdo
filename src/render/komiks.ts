@@ -279,12 +279,6 @@ const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number
 }
 const showcaseEcho = { url: echoShowcaseUrl, frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 
-/** Preloads all 10 fighter showcase WebP illustrations so Fighter Select never flashes a fallback rig. */
-export function preloadShowcaseRoster(): void {
-  for (const entry of Object.values(showcase)) {
-    loadArt(entry.url)
-  }
-}
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
 const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null
@@ -919,13 +913,6 @@ export function drawKomiksShowcase(
 ) {
   const { url, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
   const image = loadArt(url)
-  // Warm multi-frame animation sheets while on selection / face-off screen.
-  if (!ghost) {
-    loadArt(sheets[fighter.name])
-    const clips = multiFrameClips[fighter.name]
-    if (clips?.walk?.url) loadArt(clips.walk.url)
-    if (clips?.idle?.url) loadArt(clips.idle.url)
-  }
   if (!image) return false
   // Hold clean frame while the WebP illustration is still decoding instead of flashing a geometric vector rig.
   if (!image.complete) return true

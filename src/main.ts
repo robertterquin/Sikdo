@@ -73,7 +73,6 @@ import {
   updateDamageTrail,
 } from './game/hud-state'
 import { FightAudio, isDecisiveRound } from './audio/audio'
-import { preloadShowcaseRoster } from './render/komiks'
 import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
 import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, homeArt, menuArt, type HomeModeKey } from './render/exchange'
@@ -429,6 +428,7 @@ let titleStage: StageId = TITLE_SHOWCASE_STAGES[0]
 let titlePreviousStage: StageId = TITLE_SHOWCASE_STAGES[0]
 let titleStageChangedAt = 0
 let exchangeStart = 0
+let pendingTitleArt: string | undefined
 let round = createRound(selected)
 let drill = startDrill()
 let practiceFrameData: FrameDataReadout | null = null
@@ -1857,11 +1857,7 @@ function showScreen(next: Screen, focus = true) {
   const inReplay = screen === 'replay'
   const inFight = screen === 'playing' || screen === 'countdown' || inReplay
   if (screen === 'online' || screen === 'guide' || screen === 'dossier') void preloadStage(titleStage)
-  if (screen === 'home' || screen === 'select') {
-    void preloadStage(DEFAULT_STAGE)
-    preloadShowcaseRoster()
-    preloadKomiksVfx()
-  }
+  if (screen === 'countdown' || screen === 'playing') preloadKomiksVfx()
   view.dataset.screen = screen
   view.dataset.practice = String(round.practice)
   wordmark.hidden = !titleScreen
@@ -2126,8 +2122,12 @@ function showScreen(next: Screen, focus = true) {
       const previewMode = () => {
         if (activeHomeMode !== modeKey) setHomePreviewMode(modeKey)
       }
-      btn.addEventListener('pointermove', previewMode)
-      btn.addEventListener('focus', previewMode)
+      btn.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'touch') previewMode()
+      })
+      btn.addEventListener('focus', () => {
+        if (btn.matches(':focus-visible')) previewMode()
+      })
     })
     setHomePreviewMode('arcade')
   } else if (screen === 'select') {
@@ -3279,6 +3279,10 @@ function frame(now: number) {
   const scene = screen === 'settings' ? settingsFrom : screen
   const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   const autoRotateBackdrop = scene === 'title' || scene === 'online' || scene === 'dossier' || scene === 'guide'
+  // A quick tap on Play should never compete with the second gallery painting.
+  if (screen === 'title' && !reduced && pendingTitleArt && weatherTime - exchangeStart >= EXCHANGE_SECONDS / 2) {
+    if (exchangeImage(menuArt(titleStage).src, pendingTitleArt)) pendingTitleArt = undefined
+  }
   if (autoRotateBackdrop && !reduced && screen !== 'settings' && !document.hidden && weatherTime - exchangeStart >= EXCHANGE_SECONDS) {
     const cycle: readonly StageId[] = scene === 'title' ? TITLE_SHOWCASE_STAGES : stageIds
     const idx = cycle.indexOf(titleStage)
@@ -3508,7 +3512,8 @@ function setTitleStage(next: StageId, now = performance.now()) {
   if (screen === 'title') {
     const idx = TITLE_SHOWCASE_STAGES.findIndex(id => id === titleStage)
     const upcoming = TITLE_SHOWCASE_STAGES[(idx + 1) % TITLE_SHOWCASE_STAGES.length]
-    exchangeImage(menuArt(next).src, preferences.reduced.checked ? undefined : menuArt(upcoming).src)
+    exchangeImage(menuArt(next).src)
+    pendingTitleArt = menuArt(upcoming).src
   } else if (screen === 'home') {
     exchangeImage(menuArt(next, activeHomeMode).src)
   } else {
