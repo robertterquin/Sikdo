@@ -151,7 +151,7 @@ const [practiceCategory, displayCategory] = categories
 const faceoffLines = get('faceoff-lines')
 const faceoffControls = get('faceoff-controls')
 const arena = get<HTMLCanvasElement>('arena')
-const context = arena.getContext('2d', { alpha: false })
+const context = arena.getContext('2d')
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
 const canvas = context
 let needsResize = true
@@ -3359,6 +3359,7 @@ function frame(now: number) {
   const displayedStage = randomArenaPreview ? 'random' : stage
   if (arena.dataset.stage !== displayedStage) {
     arena.dataset.stage = displayedStage
+    view.style.setProperty('--arena-backdrop', 'url("' + import.meta.env.BASE_URL + 'arena-thumbs/' + stage + '.webp")')
     arena.setAttribute('aria-label', randomArenaPreview ? 'Random arena preview' : stageNames[stage] + ' fighting arena')
   }
   const climax = replayPlayback ? replayPlayback.replay.climax

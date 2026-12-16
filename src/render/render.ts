@@ -787,8 +787,7 @@ function drawWideScene(
   ctx.save()
   const height = options.portraitHeight ?? camera.height
   if (roster && options.portraitHeight) {
-    ctx.fillStyle = '#0b252d'
-    ctx.fillRect(0, 0, camera.width, height)
+    ctx.clearRect(0, 0, camera.width, height)
     const inset = activeTwist(round).wallInset
     const subjects = roster.flatMap(({ fighter }) => [
       fighter.x, echoPosition(fighter, inset) ?? fighter.x, fighter.projectile?.x ?? fighter.x,
@@ -884,6 +883,18 @@ function drawWideScene(
       ctx.translate(0, -cameraOffset)
       drawStageForeground(ctx, options.stage, options.weatherTime, Boolean(options.climax))
       ctx.restore()
+    }
+    if (options.portraitHeight) {
+      // Blend only the sky and the ground below the feet into the static backdrop.
+      ctx.translate(0, -cameraOffset)
+      const fade = ctx.createLinearGradient(0, 0, 0, camera.height)
+      fade.addColorStop(0, '#000')
+      fade.addColorStop(.12, 'transparent')
+      fade.addColorStop(.92, 'transparent')
+      fade.addColorStop(1, '#000')
+      ctx.globalCompositeOperation = 'destination-out'
+      ctx.fillStyle = fade
+      ctx.fillRect(0, 0, camera.width, camera.height)
     }
   }
   ctx.restore()
