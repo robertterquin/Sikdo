@@ -1,0 +1,82 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it, vi } from 'vitest'
+import { stageIds } from '../src/game/stages'
+import { drawStageForeground } from '../src/render/stage-motion'
+
+vi.hoisted(() => {
+  vi.stubGlobal('Path2D', class { ellipse() {} })
+})
+vi.mock('../src/render/motion-helpers', async (importOriginal) => {
+  const helpers = await importOriginal()
+  const sprite = () => ({})
+  return { ...helpers, mistDawn: sprite, mistLight: sprite }
+})
+
+const css = readFileSync('src/styles/style.css', 'utf8')
+const html = readFileSync('index.html', 'utf8')
+
+function countingContext() {
+  let ops = 0
+  const noop = () => { ops += 1 }
+  const ctx = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    moveTo: noop,
+    lineTo: noop,
+    stroke() {},
+    arc: noop,
+    ellipse: noop,
+    fill() {},
+    drawImage: noop,
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    globalAlpha: 1,
+  }
+  return { ctx, count: () => ops }
+}
+
+describe('mobile polish and performance guards', () => {
+  it('avoids :has() selectors in style.css so live mobile HUD updates skip ancestor invalidation', () => {
+    expect(css.length).toBeGreaterThan(1000)
+    expect(css).not.toMatch(/:has\s*\(/)
+  })
+
+  it('marks every select-bearing settings-row explicitly without relying on :has()', () => {
+    const selectRowMatches = html.match(/class="[^"]*settings-row[^"]*"[^>]*>[\s\S]*?<select\b/g) ?? []
+    expect(selectRowMatches.length).toBeGreaterThanOrEqual(8)
+    for (const block of selectRowMatches) {
+      expect(block).toContain('settings-row--select')
+    }
+  })
+
+  it('enforces 44px minimum touch targets on mobile title, select, settings, and replay controls', () => {
+    expect(css).toMatch(/\.title-stages button\s*\{[^}]*min-block-size:\s*44px/)
+    expect(css).toMatch(/\.preview-moves-toggle\s*\{[^}]*min-block-size:\s*44px/)
+    expect(css).toMatch(/\.preview-home button\s*\{[^}]*min-block-size:\s*44px/)
+    expect(css).toMatch(/\[data-screen="title"\] \.round-actions > button \+ button\s*\{[^}]*min-height:\s*44px/)
+    expect(css).toMatch(/\.settings-nav button\s*\{[^}]*min-block-size:\s*44px/)
+    expect(css).toMatch(/\.replay-bar button\s*\{[^}]*min-block-size:\s*44px/)
+  })
+
+  it('uses viewport-fit=cover and roster-agnostic share metadata in index.html', () => {
+    expect(html.length).toBeGreaterThan(1000)
+    expect(html).toContain('viewport-fit=cover')
+    expect(html).not.toMatch(/Pick one of 10 fighters/i)
+  })
+
+  it('reduces foreground weather draw operations in compact mobile mode across animated weather stages', () => {
+    const weatherStages = new Set(['harbor', 'market', 'terraces', 'mill', 'plaza', 'saltpans'])
+    for (const stage of stageIds) {
+      const desktop = countingContext()
+      const mobile = countingContext()
+      drawStageForeground(desktop.ctx, stage, 1.25, true, false)
+      drawStageForeground(mobile.ctx, stage, 1.25, true, true)
+      if (weatherStages.has(stage)) {
+        expect(mobile.count()).toBeGreaterThan(0)
+        expect(mobile.count()).toBeLessThan(desktop.count())
+      }
+    }
+  })
+})
