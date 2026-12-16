@@ -18,6 +18,7 @@ import {
   isTouchHeld,
   pressTouchControl,
   releaseTouchControl,
+  slideTouchDirection,
   touchDrillPrompts,
   type TouchControl,
 } from './game/touch'
@@ -506,8 +507,7 @@ function resetInput() {
   pressed.clear()
   dashRequest = 0
   p2DashRequest = 0
-  clearTouchPadState(touchPad)
-  syncTouchVisuals()
+  releaseAllTouches()
   round.player.bufferedAttack = null
   round.opponent.bufferedAttack = null
   accumulated = 0
@@ -2843,10 +2843,10 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => held.delete(event.code))
 window.matchMedia('(orientation: portrait)').addEventListener('change', () => {
   needsResize = true
-  clearTouchPadState(touchPad)
-  syncTouchVisuals()
+  releaseAllTouches()
 })
 window.addEventListener('blur', () => {
+  releaseAllTouches()
   if (online) {
     held.clear()
     pressed.clear()
@@ -2856,6 +2856,7 @@ window.addEventListener('blur', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause(false)
 })
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseAllTouches()
   if (online) {
     if (document.hidden) {
       held.clear()
@@ -3497,22 +3498,45 @@ function syncTouchVisuals() {
     button.dataset.active = String(isTouchHeld(touchPad, control))
   }
 }
-for (const button of touchButtons) {
-  const control = button.dataset.touch as TouchControl
-  button.addEventListener('pointerdown', (event) => {
-    event.preventDefault()
-    try { button.setPointerCapture(event.pointerId) } catch { /* ignore */ }
-    pressTouchControl(touchPad, event.pointerId, control)
-    syncTouchVisuals()
-  })
-  const release = (event: PointerEvent) => {
-    releaseTouchControl(touchPad, event.pointerId)
-    syncTouchVisuals()
-  }
-  button.addEventListener('pointerup', release)
-  button.addEventListener('pointercancel', release)
-  button.addEventListener('lostpointercapture', release)
+function releaseAllTouches() {
+  clearTouchPadState(touchPad)
+  syncTouchVisuals()
 }
+
+const directionPad = touchControlsEl.querySelector<HTMLElement>('.touch-dpad')!
+function trackDirection(event: PointerEvent) {
+  if (!touchPad.pointers.has(event.pointerId)) return
+  const pad = directionPad.getBoundingClientRect()
+  if (!pad.width || !pad.height) return
+  const previous = touchPad.pointers.get(event.pointerId)
+  slideTouchDirection(touchPad, event.pointerId,
+    2 * (event.clientX - pad.left) / pad.width - 1,
+    2 * (event.clientY - pad.top) / pad.height - 1)
+  if (touchPad.pointers.get(event.pointerId) !== previous) syncTouchVisuals()
+}
+
+touchControlsEl.addEventListener('pointerdown', event => {
+  const target = event.target as HTMLElement
+  const control = target.closest<HTMLElement>('[data-touch]')?.dataset.touch as TouchControl | undefined
+  if (!control && target !== directionPad) return
+  event.preventDefault()
+  try { target.setPointerCapture(event.pointerId) } catch { /* The pointer may already be up. */ }
+  if (control) pressTouchControl(touchPad, event.pointerId, control)
+  else {
+    touchPad.pointers.set(event.pointerId, null)
+    trackDirection(event)
+  }
+  syncTouchVisuals()
+})
+directionPad.addEventListener('pointermove', trackDirection)
+function releasePointer(event: PointerEvent) {
+  if (!touchPad.pointers.has(event.pointerId)) return
+  releaseTouchControl(touchPad, event.pointerId)
+  syncTouchVisuals()
+}
+touchControlsEl.addEventListener('pointerup', releasePointer)
+touchControlsEl.addEventListener('pointercancel', releasePointer)
+touchControlsEl.addEventListener('lostpointercapture', releasePointer)
 
 preferences.reduced.checked = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 preferences.touchControls.checked = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0

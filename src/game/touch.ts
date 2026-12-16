@@ -13,7 +13,7 @@ export type TouchControl =
   | 'echo'
 
 export type TouchPadState = {
-  pointers: Map<number, TouchControl>
+  pointers: Map<number, TouchControl | null>
   pressed: Set<TouchControl>
   dashRequest: Direction | 0
 }
@@ -46,6 +46,23 @@ export function pressTouchControl(state: TouchPadState, pointerId: number, contr
       state.dashRequest = control === 'left' ? -1 : 1
     }
   }
+}
+
+/** Relative coordinates use the middle of the pad as zero and its outer edges as ±1. */
+export function slideTouchDirection(state: TouchPadState, pointerId: number, x: number, y: number) {
+  const held = state.pointers.get(pointerId)
+  if (held !== null && held !== 'up' && held !== 'down' && held !== 'left' && held !== 'right') return
+  const dx = Math.abs(x)
+  const dy = Math.abs(y)
+  const reach = Math.max(dx, dy)
+  if (reach < .27 || reach > 1.25) {
+    state.pointers.set(pointerId, null)
+    return
+  }
+  // A little hysteresis at the center and diagonals prevents thumb jitter from firing jumps.
+  if (reach < .36 || Math.abs(dx - dy) < .10) return
+  const next = dx > dy ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down')
+  if (held !== next) pressTouchControl(state, pointerId, next)
 }
 
 export function releaseTouchControl(state: TouchPadState, pointerId: number) {

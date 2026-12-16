@@ -5,6 +5,7 @@ import {
   createTouchPadState,
   pressTouchControl,
   releaseTouchControl,
+  slideTouchDirection,
   touchDrillPrompts,
 } from '../src/game/touch'
 
@@ -47,4 +48,35 @@ it('guides the drill using the visible touch controls', () => {
   expect(touchDrillPrompts.strike).toContain('Light or Heavy')
   expect(touchDrillPrompts.echo).toContain('Tap Echo')
   expect(touchDrillPrompts.complete).toContain('Menu')
+})
+
+it('tracks a sliding thumb through neutral while a second finger attacks independently', () => {
+  const pad = createTouchPadState()
+  pressTouchControl(pad, 1, 'left')
+  expect(consumeTouchInput(pad, false).move).toBe(-1)
+  slideTouchDirection(pad, 1, .02, .12)
+  slideTouchDirection(pad, 1, .29, 0)
+  expect(consumeTouchInput(pad, false).move).toBe(0)
+  slideTouchDirection(pad, 1, .7, 0)
+  expect(consumeTouchInput(pad, false).move).toBe(1)
+  pressTouchControl(pad, 2, 'skill')
+  slideTouchDirection(pad, 1, 0, .7)
+  slideTouchDirection(pad, 2, -.8, 0)
+  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 0, crouch: true, attack: 'ability' })
+  slideTouchDirection(pad, 1, 1.6, .5)
+  expect(consumeTouchInput(pad, false).crouch).toBe(false)
+  clearTouchPadState(pad)
+  slideTouchDirection(pad, 1, .8, 0)
+  expect(consumeTouchInput(pad, false).move).toBe(0)
+})
+
+it('ignores diagonal jitter and fires jump only once on entry', () => {
+  const pad = createTouchPadState()
+  pressTouchControl(pad, 1, 'right')
+  slideTouchDirection(pad, 1, .55, -.59)
+  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 1, jump: false })
+  slideTouchDirection(pad, 1, .1, -.72)
+  expect(consumeTouchInput(pad, false).jump).toBe(true)
+  slideTouchDirection(pad, 1, 0, -.82)
+  expect(consumeTouchInput(pad, false).jump).toBe(false)
 })
