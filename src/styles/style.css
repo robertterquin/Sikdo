@@ -2160,12 +2160,23 @@ kbd {
   user-select: none;
   -webkit-user-select: none;
 }
+.touch-controls[data-standby="true"] { opacity: .48; }
+.touch-controls { transition: opacity 150ms ease; }
 #game-view[data-touch-ui="false"] #touch-layout, .touch-controls[hidden] { display: none; }
 .touch-controls[data-pad-size="compact"] { --pad: 44px; }
 .touch-controls[data-pad-size="large"] { --pad: clamp(44px, min(14vw, 15dvh), 64px); }
 .touch-controls[data-pad-position="raised"] { bottom: min(5dvh, 36px); }
 .touch-controls[data-pad-fill="light"] { --button-fill: #0718204d; }
 .touch-controls[data-pad-fill="solid"] { --button-fill: #071820f2; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .touch-controls {
+    --pad: clamp(44px, min(10vw, 12dvh), 50px);
+    --gap: 4px;
+    --inset: clamp(6px, 1.2vw, 12px);
+  }
+  .touch-controls[data-pad-size="large"] { --pad: clamp(46px, min(11.5vw, 13.5dvh), 56px); }
+  .touch-controls[data-pad-position="raised"] { bottom: min(3.5dvh, 18px); }
+}
 .touch-dpad {
   display: grid;
   grid-template-columns: repeat(3, var(--pad));

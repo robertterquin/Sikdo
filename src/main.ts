@@ -2957,6 +2957,9 @@ function step() {
         pausedFrom = 'playing'
         return
       }
+      touchPad.pressed.clear()
+      touchPad.dashRequest = 0
+      touchPad.dashFallback = false
       showScreen('playing')
       if (!preferences.reduced.checked) {
         fightBannerUntil = performance.now() + 650
@@ -3563,9 +3566,10 @@ function frame(now: number) {
     trialHudEl.hidden = hideTrials
     if (!hideTrials) renderTrialHud()
   }
-  const hideTouch = screen !== 'playing' || !preferences.touchControls.checked || Boolean(koFinish)
+  const hideTouch = (screen !== 'playing' && screen !== 'countdown') || !preferences.touchControls.checked || Boolean(koFinish)
   if (touchControlsEl.hidden !== hideTouch) touchControlsEl.hidden = hideTouch
   if (!hideTouch) {
+    touchControlsEl.dataset.standby = String(screen === 'countdown')
     // Leave an unobstructed silhouette at either wall, even after a side swap.
     const left = Math.min(round.player.x, round.opponent.x)
     const right = Math.max(round.player.x, round.opponent.x)
