@@ -16,9 +16,9 @@ import {
   consumeTouchInput,
   createTouchPadState,
   isTouchHeld,
+  moveTouchStick,
   pressTouchControl,
   releaseTouchControl,
-  slideTouchDirection,
   touchDrillPrompts,
   type TouchControl,
 } from './game/touch'
@@ -3586,46 +3586,60 @@ function frame(now: number) {
 }
 
 const touchButtons = Array.from(touchControlsEl.querySelectorAll<HTMLButtonElement>('[data-touch]'))
+const touchStickEl = get('touch-stick')
+const touchStickKnob = get('touch-stick-knob')
+
 function syncTouchVisuals() {
   for (const button of touchButtons) {
     const control = button.dataset.touch as TouchControl
     button.dataset.active = String(isTouchHeld(touchPad, control))
   }
+  const { stick } = touchPad
+  const active = stick.pointerId !== null
+  touchStickEl.dataset.active = String(active)
+  touchStickEl.dataset.move = stick.move === -1 ? 'left' : stick.move === 1 ? 'right' : ''
+  touchStickEl.dataset.vert = stick.jumpHeld ? 'up' : stick.crouch ? 'down' : ''
+  const travel = Math.max(24, (touchStickEl.clientWidth - touchStickKnob.clientWidth) * .5)
+  touchStickKnob.style.transform = active
+    ? `translate3d(${(stick.x * travel).toFixed(1)}px, ${(stick.y * travel).toFixed(1)}px, 0)`
+    : 'translate3d(0, 0, 0)'
 }
 function releaseAllTouches() {
   clearTouchPadState(touchPad)
   syncTouchVisuals()
 }
 
-const directionPad = touchControlsEl.querySelector<HTMLElement>('.touch-dpad')!
-function trackDirection(event: PointerEvent) {
-  if (!touchPad.pointers.has(event.pointerId)) return
-  const pad = directionPad.getBoundingClientRect()
-  if (!pad.width || !pad.height) return
-  const previous = touchPad.pointers.get(event.pointerId)
-  slideTouchDirection(touchPad, event.pointerId,
-    2 * (event.clientX - pad.left) / pad.width - 1,
-    2 * (event.clientY - pad.top) / pad.height - 1,
-    event.timeStamp)
-  if (touchPad.pointers.get(event.pointerId) !== previous) syncTouchVisuals()
+function trackStick(event: PointerEvent) {
+  const rect = touchStickEl.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  const radius = Math.min(rect.width, rect.height) * .42
+  const nx = (event.clientX - (rect.left + rect.width * .5)) / radius
+  const ny = (event.clientY - (rect.top + rect.height * .5)) / radius
+  moveTouchStick(touchPad, event.pointerId, nx, ny, event.timeStamp)
+  syncTouchVisuals()
 }
 
 touchControlsEl.addEventListener('pointerdown', event => {
   const target = event.target as HTMLElement
+  if (target.closest('#touch-stick')) {
+    event.preventDefault()
+    try { touchStickEl.setPointerCapture(event.pointerId) } catch { /* The pointer may already be up. */ }
+    trackStick(event)
+    return
+  }
   const control = target.closest<HTMLElement>('[data-touch]')?.dataset.touch as TouchControl | undefined
-  if (!control && target !== directionPad) return
+  if (!control) return
   event.preventDefault()
   try { target.setPointerCapture(event.pointerId) } catch { /* The pointer may already be up. */ }
-  if (control) pressTouchControl(touchPad, event.pointerId, control, event.timeStamp)
-  else {
-    touchPad.pointers.set(event.pointerId, null)
-    trackDirection(event)
-  }
+  pressTouchControl(touchPad, event.pointerId, control, event.timeStamp)
   syncTouchVisuals()
 })
-directionPad.addEventListener('pointermove', trackDirection)
+touchStickEl.addEventListener('pointermove', event => {
+  if (touchPad.stick.pointerId !== event.pointerId) return
+  trackStick(event)
+})
 function releasePointer(event: PointerEvent) {
-  if (!touchPad.pointers.has(event.pointerId)) return
+  if (!touchPad.pointers.has(event.pointerId) && touchPad.stick.pointerId !== event.pointerId) return
   releaseTouchControl(touchPad, event.pointerId)
   syncTouchVisuals()
 }

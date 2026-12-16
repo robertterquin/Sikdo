@@ -15,10 +15,24 @@ export type TouchControl =
 export const TOUCH_DOUBLE_TAP_MS = 260
 export const TOUCH_DASH_MEMORY_MS = 280
 export const TOUCH_SLIDE_MAX_REACH = 2.2
+export const TOUCH_STICK_DEADZONE = .24
+export const TOUCH_STICK_MOVE_X = .28
+export const TOUCH_STICK_JUMP_Y = -.54
+export const TOUCH_STICK_CROUCH_Y = .50
+
+export type TouchStickState = {
+  pointerId: number | null
+  x: number
+  y: number
+  move: Direction | 0
+  crouch: boolean
+  jumpHeld: boolean
+}
 
 export type TouchPadState = {
   pointers: Map<number, TouchControl | null>
   pressed: Set<TouchControl>
+  stick: TouchStickState
   dashRequest: Direction | 0
   dashFallback: boolean
   lastMoveDir: Direction | 0
@@ -31,6 +45,7 @@ export function createTouchPadState(): TouchPadState {
   return {
     pointers: new Map(),
     pressed: new Set(),
+    stick: { pointerId: null, x: 0, y: 0, move: 0, crouch: false, jumpHeld: false },
     dashRequest: 0,
     dashFallback: false,
     lastMoveDir: 0,
@@ -41,10 +56,77 @@ export function createTouchPadState(): TouchPadState {
 }
 
 export function isTouchHeld(state: TouchPadState, control: TouchControl): boolean {
+  if (control === 'left' && state.stick.move === -1) return true
+  if (control === 'right' && state.stick.move === 1) return true
+  if (control === 'up' && state.stick.jumpHeld) return true
+  if (control === 'down' && state.stick.crouch) return true
   for (const active of state.pointers.values()) {
     if (active === control) return true
   }
   return false
+}
+
+/** Updates the 360° virtual arcade joystick from normalized offsets (-1..1, clamped to unit circle). */
+export function moveTouchStick(state: TouchPadState, pointerId: number, nx: number, ny: number, now = 0) {
+  if (state.stick.pointerId !== null && state.stick.pointerId !== pointerId) return
+  state.stick.pointerId = pointerId
+
+  const dist = Math.hypot(nx, ny)
+  const clampedDist = Math.min(1, dist)
+  const scale = dist > 1 ? 1 / dist : 1
+  const x = nx * scale
+  const y = ny * scale
+  state.stick.x = x
+  state.stick.y = y
+
+  const prevMove = state.stick.move
+  const prevJump = state.stick.jumpHeld
+
+  let move: Direction | 0 = 0
+  let crouch = false
+  let jumpHeld = false
+
+  if (clampedDist >= TOUCH_STICK_DEADZONE) {
+    if (x <= -TOUCH_STICK_MOVE_X) move = -1
+    else if (x >= TOUCH_STICK_MOVE_X) move = 1
+    if (y <= TOUCH_STICK_JUMP_Y) jumpHeld = true
+    else if (y >= TOUCH_STICK_CROUCH_Y) crouch = true
+  }
+
+  state.stick.move = move
+  state.stick.crouch = crouch
+  state.stick.jumpHeld = jumpHeld
+
+  if (jumpHeld && !prevJump) state.pressed.add('up')
+
+  if (move !== 0 && prevMove !== move) {
+    if (isTouchHeld(state, 'dash')) {
+      state.dashRequest = move
+      state.dashFallback = false
+    } else if (prevMove === 0 && now > 0 && state.lastTapDir === move && now - state.lastTapAt <= TOUCH_DOUBLE_TAP_MS) {
+      state.dashRequest = move
+      state.dashFallback = false
+      state.lastTapDir = 0
+    } else if (prevMove === 0 && now > 0) {
+      state.lastTapDir = move
+      state.lastTapAt = now
+    }
+    state.lastMoveDir = move
+    state.lastMoveAt = now
+  } else if (move !== 0 && now > 0) {
+    state.lastMoveDir = move
+    state.lastMoveAt = now
+  }
+}
+
+export function releaseTouchStick(state: TouchPadState, pointerId: number) {
+  if (state.stick.pointerId !== pointerId) return
+  state.stick.pointerId = null
+  state.stick.x = 0
+  state.stick.y = 0
+  state.stick.move = 0
+  state.stick.crouch = false
+  state.stick.jumpHeld = false
 }
 
 export function pressTouchControl(
@@ -108,11 +190,18 @@ export function slideTouchDirection(state: TouchPadState, pointerId: number, x: 
 
 export function releaseTouchControl(state: TouchPadState, pointerId: number) {
   state.pointers.delete(pointerId)
+  releaseTouchStick(state, pointerId)
 }
 
 export function clearTouchPadState(state: TouchPadState) {
   state.pointers.clear()
   state.pressed.clear()
+  state.stick.pointerId = null
+  state.stick.x = 0
+  state.stick.y = 0
+  state.stick.move = 0
+  state.stick.crouch = false
+  state.stick.jumpHeld = false
   state.dashRequest = 0
   state.dashFallback = false
   state.lastMoveDir = 0
@@ -161,7 +250,7 @@ export function consumeTouchInput(state: TouchPadState, frozen: boolean, facing:
 export const touchDrillPrompts: Record<import('./practice').Drill['phase'], string> = {
   parry: '1 / 4 · Tap Guard just before impact.',
   strike: '2 / 4 · Tap Light or Heavy to record a strike.',
-  retreat: '3 / 4 · Hold the arrow away from your rival.',
+  retreat: '3 / 4 · Pull the stick away from your rival.',
   echo: '4 / 4 · Tap Echo to replay your strike.',
   complete: 'Drill complete! Open Menu for Combo Trials.',
 }

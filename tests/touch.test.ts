@@ -3,8 +3,10 @@ import {
   clearTouchPadState,
   consumeTouchInput,
   createTouchPadState,
+  moveTouchStick,
   pressTouchControl,
   releaseTouchControl,
+  releaseTouchStick,
   slideTouchDirection,
   touchDrillPrompts,
 } from '../src/game/touch'
@@ -46,8 +48,48 @@ describe('Multi-touch virtual arcade pad state', () => {
 it('guides the drill using the visible touch controls', () => {
   expect(touchDrillPrompts.parry).toContain('Guard')
   expect(touchDrillPrompts.strike).toContain('Light or Heavy')
+  expect(touchDrillPrompts.retreat).toContain('stick')
   expect(touchDrillPrompts.echo).toContain('Tap Echo')
   expect(touchDrillPrompts.complete).toContain('Menu')
+})
+
+it('supports 360-degree virtual joystick movement, diagonal jumps, crouch, and simultaneous attacks/dash', () => {
+  const pad = createTouchPadState()
+
+  // Center deadzone stays neutral
+  moveTouchStick(pad, 10, .1, .1, 100)
+  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 0, jump: false, crouch: false })
+
+  // Tilt right -> walk right, tap Dash with right thumb -> forward dash
+  moveTouchStick(pad, 10, .85, .05, 150)
+  pressTouchControl(pad, 11, 'dash', 160)
+  expect(consumeTouchInput(pad, false, 1)).toMatchObject({ move: 1, dash: 1 })
+  releaseTouchControl(pad, 11)
+
+  // Upper-right diagonal fires jump once while preserving forward movement
+  moveTouchStick(pad, 10, .75, -.75, 220)
+  expect(consumeTouchInput(pad, false, 1)).toMatchObject({ move: 1, jump: true, crouch: false })
+  moveTouchStick(pad, 10, .72, -.82, 240)
+  expect(consumeTouchInput(pad, false, 1)).toMatchObject({ move: 1, jump: false })
+
+  // Lower-left diagonal crouches + lets right thumb fire Skill (down+skill)
+  moveTouchStick(pad, 10, -.5, .8, 300)
+  pressTouchControl(pad, 12, 'skill', 310)
+  expect(consumeTouchInput(pad, false, 1)).toMatchObject({ crouch: true, attack: 'ability' })
+  releaseTouchControl(pad, 12)
+
+  // Double-flick left through neutral triggers backdash
+  releaseTouchStick(pad, 10)
+  moveTouchStick(pad, 13, -.9, 0, 500)
+  consumeTouchInput(pad, false, 1)
+  moveTouchStick(pad, 13, 0, 0, 540)
+  consumeTouchInput(pad, false, 1)
+  moveTouchStick(pad, 13, -.9, 0, 620)
+  expect(consumeTouchInput(pad, false, 1)).toMatchObject({ move: -1, dash: -1 })
+
+  // Release resets knob cleanly to origin
+  releaseTouchControl(pad, 13)
+  expect(pad.stick).toMatchObject({ pointerId: null, x: 0, y: 0, move: 0, crouch: false, jumpHeld: false })
 })
 
 it('tracks a sliding thumb through neutral while a second finger attacks independently', () => {
