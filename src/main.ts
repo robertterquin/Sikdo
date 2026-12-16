@@ -169,6 +169,20 @@ let portraitHeight: number | undefined
 let compactMobile = false
 const adaptiveQuality = createAdaptiveQuality()
 new ResizeObserver(() => { needsResize = true }).observe(arena)
+window.visualViewport?.addEventListener('resize', () => { needsResize = true })
+// Prevent iOS Safari/Chrome pinch-zoom and double-tap zoom on dead space during matches.
+for (const gesture of ['gesturestart', 'gesturechange', 'gestureend'] as const) {
+  document.addEventListener(gesture, event => event.preventDefault(), { passive: false })
+}
+let lastDeadTapAt = 0
+view.addEventListener('touchend', event => {
+  if (event.touches.length > 0) return
+  const target = event.target as HTMLElement | null
+  if (target?.closest('button, select, input, summary, a')) return
+  const now = event.timeStamp
+  if (now - lastDeadTapAt < 320) event.preventDefault()
+  lastDeadTapAt = now
+}, { passive: false })
 
 function resizeArena() {
   const { width: cssWidth, height: cssHeight } = arena.getBoundingClientRect()
@@ -2776,16 +2790,37 @@ pqResetBtn.addEventListener('click', () => {
 })
 
 const fullscreenDisplay = window.matchMedia('(display-mode: fullscreen)')
+const standaloneDisplay = window.matchMedia('(display-mode: standalone)')
+const isIosTouch = /iP(hone|ad|od)/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+function isInstalledDisplay() {
+  return fullscreenDisplay.matches
+    || standaloneDisplay.matches
+    || Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+}
 function updateFullscreen() {
   needsResize = true
-  get('fullscreen-row').hidden = !document.fullscreenEnabled || (fullscreenDisplay.matches && !document.fullscreenElement)
+  const installed = isInstalledDisplay()
+  const nativeSupported = Boolean(document.fullscreenEnabled)
+  get('fullscreen-row').hidden = !nativeSupported || (installed && !document.fullscreenElement)
   fullscreenButton.textContent = document.fullscreenElement === view ? 'Exit fullscreen' : 'Fullscreen'
+  if (!nativeSupported && isIosTouch && !installed) {
+    fullscreenNote.textContent = 'For true fullscreen on iPhone, open Sikdo in Safari and tap Share → Add to Home Screen.'
+    fullscreenNote.hidden = false
+  }
 }
 
-const enterFullscreen = () => view.requestFullscreen({ navigationUI: 'hide' })
+const enterFullscreen = async () => {
+  await view.requestFullscreen({ navigationUI: 'hide' })
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    const orientation = window.screen.orientation as ScreenOrientation & { lock?: (mode: string) => Promise<void> }
+    orientation?.lock?.('landscape').catch(() => {})
+  }
+}
 updateFullscreen()
 document.addEventListener('fullscreenchange', updateFullscreen)
 fullscreenDisplay.addEventListener('change', updateFullscreen)
+standaloneDisplay.addEventListener('change', updateFullscreen)
 const stopLaunchFullscreen = launchFullscreen(enterFullscreen, fullscreenDisplay)
 fullscreenButton.addEventListener('click', async () => {
   stopLaunchFullscreen()

@@ -4,8 +4,9 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "theme_color": "#172a30",
-  "background_color": "#102329",
+  "orientation": "landscape",
+  "theme_color": "#06171e",
+  "background_color": "#06171e",
   "icons": [
     { "src": "sikdo-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "sikdo-512.png", "sizes": "512x512", "type": "image/png" }
