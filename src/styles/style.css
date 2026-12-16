@@ -191,8 +191,8 @@ kbd {
 @media (max-width: 374px) {
   .scoreboard { inset-inline: 8px; gap: 4px; }
   .charge { font-size: .6rem; }
-  .health:has(.role-tag:not([hidden])) .portrait { display: none; }
-  .health:has(.role-tag:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .health[data-has-role="true"] .portrait { display: none; }
+  .health[data-has-role="true"] { grid-template-columns: minmax(0, 1fr); }
 }
 #game-view[data-touch-ui="true"] #pause-key { display: none; }
 #game-view[data-touch-ui="true"] .input-tape { display: none; }
@@ -2229,7 +2229,7 @@ kbd {
 [data-touch-ui="true"] .combo-count { font-size: 30px; }
 [data-touch-ui="true"] .combo-head { gap: 5px; }
 [data-touch-ui="true"] .combo-counter { min-width: 76px; }
-[data-touch-ui="true"]:has(.match-ping:not([hidden])) .combat-feed--left {
+[data-touch-ui="true"][data-has-ping="true"] .combat-feed--left {
   top: calc(var(--frame-top) + var(--edge-y) + 112px);
 }
 @media (orientation: portrait) {
@@ -2248,10 +2248,10 @@ kbd {
   }
 }
 @media (orientation: landscape) and (min-width: 760px) {
-  [data-touch-ui="true"][data-practice="true"]:has(#drill:not([hidden])) .scoreboard {
+  [data-touch-ui="true"][data-practice="true"][data-has-drill="true"] .scoreboard {
     grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr);
   }
-  [data-touch-ui="true"][data-practice="true"]:has(#drill:not([hidden])) .timer { display: none; }
+  [data-touch-ui="true"][data-practice="true"][data-has-drill="true"] .timer { display: none; }
   #game-view[data-touch-ui="true"] .drill {
     top: calc(var(--frame-top) + var(--edge-y) + 17px);
     max-width: 200px;
@@ -2335,7 +2335,7 @@ kbd {
 }
 .settings-row button, .settings-actions button, .settings-row select { font-size: .875rem; max-width: 100%; }
 .settings-row input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--gold); }
-.settings-row:has(select), .settings-actions { flex-wrap: wrap; }
+.settings-row--select, .settings-actions { flex-wrap: wrap; }
 .settings-row select { min-width: min(100%, 10rem); margin-left: auto; }
 #practice-stage-status:empty { margin: 0; }
 #practice-stage-status, #fullscreen-note { margin-top: var(--space-2); color: var(--muted); font-size: .875rem; }
@@ -2910,7 +2910,7 @@ kbd {
   .fighter-tile-name { font-size: .86rem; padding: 3px 4px; }
   #preview-quote { display: none; }
   [data-screen="select"] .online-bar { position: static; transform: none; align-self: center; }
-  [data-screen="select"] .round-overlay:has(.online-bar:not([hidden])) { flex-direction: column; align-items: start; }
+  [data-screen="select"][data-online-bar="true"] .round-overlay { flex-direction: column; align-items: start; }
 }
 @media (max-height: 540px) and (orientation: landscape) and (min-width: 520px) {
   [data-screen="select"] .round-card {

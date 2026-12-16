@@ -920,12 +920,19 @@ function pingQuality(rtt: number | null, waiting = false): 'good' | 'warn' | 'ba
   return rtt >= 140 ? 'bad' : rtt >= 85 ? 'warn' : 'good'
 }
 
+function setDrillVisible(visible: boolean) {
+  drillText.hidden = !visible
+  view.dataset.hasDrill = String(visible)
+}
+
 function renderOnlineBar() {
   const connected = Boolean(online && online.room.state === 'connected')
   const showOverlayBar = connected && (screen === 'select' || screen === 'faceoff' || screen === 'roundResult' || screen === 'matchResult' || screen === 'paused')
   onlineBar.hidden = !showOverlayBar
+  view.dataset.onlineBar = String(showOverlayBar)
   const showMatchPing = connected && (screen === 'playing' || screen === 'countdown')
   matchPing.hidden = !showMatchPing
+  view.dataset.hasPing = String(showMatchPing)
   if (!online) return
 
   const rtt = online.room.rttMs
@@ -1525,13 +1532,13 @@ function updateDummyBanner() {
     const leftSec = Math.max(0, Math.ceil((MAX_DUMMY_RECORD_TICKS - dummyRec.frames.length) / TICKS_PER_SECOND))
     const text = `REC · Controlling ${round.opponent.name} (${leftSec}s left) — press F1 to stop`
     if (drillText.textContent !== text) drillText.textContent = text
-    drillText.hidden = false
+    setDrillVisible(true)
   } else if (trainingMode() === 'guided') {
     const text = drillPromptFor(drill.phase)
     if (drillText.textContent !== text) drillText.textContent = text
-    drillText.hidden = false
+    setDrillVisible(true)
   } else {
-    drillText.hidden = true
+    setDrillVisible(false)
   }
 }
 
@@ -1865,6 +1872,8 @@ function showRoundHud() {
     const isLeftLocal = online.room.slot === 0
     leftRoleTag.hidden = false
     rightRoleTag.hidden = false
+    playerMeter.panel.dataset.hasRole = 'true'
+    opponentMeter.panel.dataset.hasRole = 'true'
     leftRoleTag.textContent = isLeftLocal ? 'YOU' : 'RIVAL'
     rightRoleTag.textContent = isLeftLocal ? 'RIVAL' : 'YOU'
     leftRoleTag.dataset.local = String(isLeftLocal)
@@ -1872,6 +1881,8 @@ function showRoundHud() {
   } else if (localVersus) {
     leftRoleTag.hidden = false
     rightRoleTag.hidden = false
+    playerMeter.panel.dataset.hasRole = 'true'
+    opponentMeter.panel.dataset.hasRole = 'true'
     leftRoleTag.textContent = 'P1'
     rightRoleTag.textContent = 'P2'
     leftRoleTag.dataset.local = 'true'
@@ -1879,6 +1890,8 @@ function showRoundHud() {
   } else {
     leftRoleTag.hidden = true
     rightRoleTag.hidden = true
+    delete playerMeter.panel.dataset.hasRole
+    delete opponentMeter.panel.dataset.hasRole
   }
   for (const [fighter, meter] of [[round.player, playerMeter], [round.opponent, opponentMeter]] as const) {
     const { name } = fighter
@@ -1977,7 +1990,7 @@ function showScreen(next: Screen, focus = true) {
     dummyRec = stopDummyRecord(dummyRec)
     syncPracticeQuickbar()
   }
-  drillText.hidden = screen !== 'playing' || !round.practice || trainingMode() !== 'guided'
+  setDrillVisible(screen === 'playing' && round.practice && trainingMode() === 'guided')
   if (!drillText.hidden) drillText.textContent = drillPromptFor(drill.phase)
   controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden
   if (screen !== 'playing' && !inReplay) {

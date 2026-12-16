@@ -222,16 +222,16 @@
                 </nav>
                 <section id="practice-controls" class="settings-group" aria-labelledby="practice-heading" hidden>
                   <h3 id="practice-heading">Practice</h3>
-                  <div class="settings-row">
+                  <div class="settings-row settings-row--select">
                     <label for="practice-fighter">Rival fighter</label>
                     <select id="practice-fighter"></select>
                   </div>
-                  <div class="settings-row">
+                  <div class="settings-row settings-row--select">
                     <label for="practice-stage">Arena</label>
                     <select id="practice-stage"></select>
                   </div>
                   <p id="practice-stage-status" role="status"></p>
-                  <div class="settings-row">
+                  <div class="settings-row settings-row--select">
                     <label for="practice-mode">Opponent</label>
                     <select id="practice-mode">
                       <option value="guided">Guided drill</option>
@@ -244,7 +244,7 @@
                       <option value="repeat">Repeat attack</option>
                     </select>
                   </div>
-                  <div id="practice-move-label" class="settings-row" hidden>
+                  <div id="practice-move-label" class="settings-row settings-row--select" hidden>
                     <label for="practice-move">Attack</label>
                     <select id="practice-move"></select>
                   </div>
@@ -256,7 +256,7 @@
                 </section>
                 <section id="display-controls" class="settings-group" aria-labelledby="display-heading" hidden>
                   <h3 id="display-heading">Display</h3>
-                  <div class="settings-row">
+                  <div class="settings-row settings-row--select">
                     <label for="cpu-difficulty">CPU difficulty</label>
                     <select id="cpu-difficulty">
                       <option value="easy">Easy</option>
@@ -269,13 +269,13 @@
                   <label class="settings-row">Show controls hint <input id="controls-hint-toggle" type="checkbox" checked /></label>
                   <label class="settings-row">Show touch controls <input id="touch-controls-toggle" type="checkbox" /></label>
                   <div id="touch-layout">
-                    <label class="settings-row">Button size
+                    <label class="settings-row settings-row--select">Button size
                       <select id="pad-size"><option value="compact">Compact</option><option value="auto" selected>Auto</option><option value="large">Large</option></select>
                     </label>
-                    <label class="settings-row">Button background
+                    <label class="settings-row settings-row--select">Button background
                       <select id="pad-fill"><option value="light">Subtle</option><option value="normal" selected>Standard</option><option value="solid">Solid</option></select>
                     </label>
-                    <label class="settings-row">Thumb position
+                    <label class="settings-row settings-row--select">Thumb position
                       <select id="pad-position"><option value="low">Low</option><option value="raised">Raised</option></select>
                     </label>
                   </div>
