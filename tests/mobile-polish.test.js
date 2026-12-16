@@ -68,7 +68,7 @@ describe('mobile polish and performance guards', () => {
     expect(css).toMatch(/\[data-screen="paused"\] \.round-actions\s*\{[^}]*grid-template-columns:\s*repeat\(2,/)
     expect(css).toMatch(/\[data-screen="paused"\]\[data-practice="true"\]\[data-touch-ui="true"\] #touch-trials\s*\{[^}]*grid-column:\s*2/)
     expect(css).toMatch(/\[data-screen="matchResult"\] \.round-card\s*\{[^}]*width:\s*min\(58vw,\s*440px\)/)
-    expect(css).toMatch(/@media \(display-mode:\s*standalone\),\s*\(display-mode:\s*fullscreen\)/)
+    expect(css).not.toMatch(/height:\s*100lvh/)
     expect(css).toMatch(/\[data-touch-ui="true"\] \.scoreboard\s*\{[^}]*calc\(var\(--cutout\) \+ 64px\)/)
   })
 

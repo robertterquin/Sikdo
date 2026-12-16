@@ -88,13 +88,6 @@ kbd {
 
 #game-view:fullscreen { width: 100%; height: 100%; }
 #game-view::backdrop { background: var(--ink-deep); }
-@media (display-mode: standalone), (display-mode: fullscreen) {
-  html, body, #game-view {
-    height: 100vh;
-    height: 100lvh;
-    min-height: calc(100% + env(safe-area-inset-bottom, 0px));
-  }
-}
 .duel, .stage, .stage canvas { position: absolute; inset: 0; }
 .stage { overflow: clip; touch-action: manipulation; }
 .stage canvas {
@@ -123,18 +116,21 @@ kbd {
     opacity: .42;
   }
 }
-/* Extend wide mobile landscape screens true edge-to-edge without dark side bars. */
-@media (min-aspect-ratio: 16 / 9) and (max-width: 1024px), (min-aspect-ratio: 16 / 9) and (pointer: coarse) {
+/* Extend standard wide phones (19.5:9..20:9) edge-to-edge without over-cropping extreme short bars. */
+@media (min-aspect-ratio: 16 / 9) and (max-aspect-ratio: 2.3 / 1) and (max-width: 1024px),
+       (min-aspect-ratio: 16 / 9) and (max-aspect-ratio: 2.3 / 1) and (pointer: coarse) {
   #game-view {
     --frame: 100vw;
     --frame-top: 0px;
   }
-  .stage canvas {
+  :is([data-screen="playing"], [data-screen="countdown"], [data-screen="paused"],
+      [data-screen="practice"], [data-screen="roundResult"], [data-screen="replay"]) .stage canvas {
     object-fit: cover;
-    object-position: center bottom;
+    object-position: center 78%;
   }
-  [data-screen="faceoff"] .stage canvas {
-    object-position: center 72%;
+  :is([data-screen="faceoff"], [data-screen="select"], [data-screen="matchResult"]) .stage canvas {
+    object-fit: cover;
+    object-position: center 68%;
   }
 }
 .stage::after {
