@@ -88,6 +88,13 @@ kbd {
 
 #game-view:fullscreen { width: 100%; height: 100%; }
 #game-view::backdrop { background: var(--ink-deep); }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body, #game-view {
+    height: 100vh;
+    height: 100lvh;
+    min-height: calc(100% + env(safe-area-inset-bottom, 0px));
+  }
+}
 .duel, .stage, .stage canvas { position: absolute; inset: 0; }
 .stage { overflow: clip; touch-action: manipulation; }
 .stage canvas {
