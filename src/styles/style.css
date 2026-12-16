@@ -1779,6 +1779,7 @@ kbd {
     color: var(--muted);
     font-size: .84rem;
   }
+  [data-screen="faceoff"] #rotate-tip { grid-row: 5; }
   #rotate-tip span { color: var(--gold); font-size: 1.25rem; }
 }
 .faceoff-lines { display: contents; }
