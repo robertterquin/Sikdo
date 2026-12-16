@@ -148,6 +148,12 @@ const settingsPanel = get('settings-panel')
 const settingsNav = get('settings-nav')
 const categories = Array.from(settingsNav.querySelectorAll('button'))
 const [practiceCategory, displayCategory] = categories
+const rotateTip = get('rotate-tip')
+try { rotateTip.hidden = sessionStorage.getItem('sikdo:rotateDismissed') === '1' } catch { /* Storage is optional. */ }
+rotateTip.addEventListener('click', () => {
+  rotateTip.hidden = true
+  try { sessionStorage.setItem('sikdo:rotateDismissed', '1') } catch { /* Still hidden for this visit. */ }
+})
 const faceoffLines = get('faceoff-lines')
 const faceoffControls = get('faceoff-controls')
 const arena = get<HTMLCanvasElement>('arena')
@@ -2835,6 +2841,11 @@ window.addEventListener('keydown', (event) => {
   held.add(event.code)
 })
 window.addEventListener('keyup', (event) => held.delete(event.code))
+window.matchMedia('(orientation: portrait)').addEventListener('change', () => {
+  needsResize = true
+  clearTouchPadState(touchPad)
+  syncTouchVisuals()
+})
 window.addEventListener('blur', () => {
   if (online) {
     held.clear()
