@@ -2991,7 +2991,8 @@ function step() {
       }
     : idleInput
   const frozen = round.hitstop > 0
-  const touchInput = localInteractive ? consumeTouchInput(touchPad, frozen) : idleInput
+  const localFacing = (online?.room.slot === 1 ? round.opponent : round.player).facing
+  const touchInput = localInteractive ? consumeTouchInput(touchPad, frozen, localFacing) : idleInput
   const input = localInteractive ? mergeInputs(mergeInputs(kbInput, pad1.input), touchInput) : idleInput
   const p2KbInput = localInteractive && localVersus ? readP2KeyboardInput(held, pressed, p2DashRequest) : idleInput
   if (frozen && !activeOnline) {
@@ -3600,7 +3601,8 @@ function trackDirection(event: PointerEvent) {
   const previous = touchPad.pointers.get(event.pointerId)
   slideTouchDirection(touchPad, event.pointerId,
     2 * (event.clientX - pad.left) / pad.width - 1,
-    2 * (event.clientY - pad.top) / pad.height - 1)
+    2 * (event.clientY - pad.top) / pad.height - 1,
+    event.timeStamp)
   if (touchPad.pointers.get(event.pointerId) !== previous) syncTouchVisuals()
 }
 
@@ -3610,7 +3612,7 @@ touchControlsEl.addEventListener('pointerdown', event => {
   if (!control && target !== directionPad) return
   event.preventDefault()
   try { target.setPointerCapture(event.pointerId) } catch { /* The pointer may already be up. */ }
-  if (control) pressTouchControl(touchPad, event.pointerId, control)
+  if (control) pressTouchControl(touchPad, event.pointerId, control, event.timeStamp)
   else {
     touchPad.pointers.set(event.pointerId, null)
     trackDirection(event)

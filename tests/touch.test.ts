@@ -64,10 +64,41 @@ it('tracks a sliding thumb through neutral while a second finger attacks indepen
   slideTouchDirection(pad, 2, -.8, 0)
   expect(consumeTouchInput(pad, false)).toMatchObject({ move: 0, crouch: true, attack: 'ability' })
   slideTouchDirection(pad, 1, 1.6, .5)
-  expect(consumeTouchInput(pad, false).crouch).toBe(false)
+  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 1, crouch: false })
+  slideTouchDirection(pad, 1, 2.4, .5)
+  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 0, crouch: false })
   clearTouchPadState(pad)
   slideTouchDirection(pad, 1, .8, 0)
   expect(consumeTouchInput(pad, false).move).toBe(0)
+})
+
+it('supports single-thumb dash (recent direction or facing) and double-tap dash', () => {
+  const pad = createTouchPadState()
+
+  // Tapping Dash alone lunges in the fighter's facing direction
+  pressTouchControl(pad, 1, 'dash', 1000)
+  expect(consumeTouchInput(pad, false, 1).dash).toBe(1)
+  releaseTouchControl(pad, 1)
+
+  pressTouchControl(pad, 2, 'dash', 1400)
+  expect(consumeTouchInput(pad, false, -1).dash).toBe(-1)
+  releaseTouchControl(pad, 2)
+
+  // Tapping left then Dash shortly after with one thumb backdashes cleanly
+  pressTouchControl(pad, 3, 'left', 2000)
+  releaseTouchControl(pad, 3)
+  consumeTouchInput(pad, false, 1)
+  pressTouchControl(pad, 4, 'dash', 2150)
+  expect(consumeTouchInput(pad, false, 1).dash).toBe(-1)
+  releaseTouchControl(pad, 4)
+
+  // Double-tapping right dashes forward; sliding does not accidentally trigger double-tap
+  pressTouchControl(pad, 5, 'right', 3000)
+  releaseTouchControl(pad, 5)
+  expect(consumeTouchInput(pad, false, 1).dash).toBe(0)
+  pressTouchControl(pad, 6, 'right', 3180)
+  expect(consumeTouchInput(pad, false, 1).dash).toBe(1)
+  releaseTouchControl(pad, 6)
 })
 
 it('ignores diagonal jitter and fires jump only once on entry', () => {
