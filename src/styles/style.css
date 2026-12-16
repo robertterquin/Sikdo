@@ -177,7 +177,7 @@ kbd {
     top: calc(var(--frame-top) + var(--edge-y));
   }
   [data-touch-ui="true"] .scoreboard {
-    inset-inline: max(var(--gutter), calc(var(--cutout) + 58px));
+    inset-inline: max(var(--gutter), calc(var(--cutout) + 64px));
   }
 }
 @media (max-width: 1024px), (pointer: coarse) {
@@ -2252,7 +2252,14 @@ kbd {
   [data-touch-ui="true"] .combat-feed--left { left: max(10px, var(--cutout)); }
   [data-touch-ui="true"] .combat-feed--right { right: max(10px, var(--cutout)); }
   #game-view[data-touch-ui="true"] .drill { max-width: 49vw; }
-  #game-view[data-touch-ui="true"] .frame-data-bar { top: calc(var(--frame-top) + var(--edge-y) + 58px); width: 50vw; }
+  #game-view[data-touch-ui="true"] .frame-data-bar {
+    top: calc(var(--frame-top) + var(--edge-y) + 54px);
+    width: min(320px, 46vw);
+    padding: 3px 8px;
+    background: #0f1f26b8;
+  }
+  #game-view[data-touch-ui="true"] .frame-data-head { font-size: .68rem; gap: 6px; }
+  #game-view[data-touch-ui="true"] .frame-segments { height: 5px; margin-top: 3px; }
   .touch-controls:not([data-pad-fill="solid"])[data-left-edge] .touch-dpad,
   .touch-controls:not([data-pad-fill="solid"])[data-right-edge] .touch-actions {
     --button-fill: #07182026;
