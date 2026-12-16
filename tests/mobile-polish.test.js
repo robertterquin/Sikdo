@@ -14,6 +14,7 @@ vi.mock('../src/render/motion-helpers', async (importOriginal) => {
 
 const css = readFileSync('src/styles/style.css', 'utf8')
 const html = readFileSync('index.html', 'utf8')
+const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
 
 function countingContext() {
   let ops = 0
@@ -69,10 +70,19 @@ describe('mobile polish and performance guards', () => {
     expect(css).toMatch(/\[data-touch-ui="true"\] \.scoreboard\s*\{[^}]*calc\(var\(--cutout\) \+ 64px\)/)
   })
 
-  it('uses viewport-fit=cover and roster-agnostic share metadata in index.html', () => {
+  it('uses viewport-fit=cover, disables mobile dead-space zoom, and enables iOS PWA fullscreen', () => {
     expect(html.length).toBeGreaterThan(1000)
     expect(html).toContain('viewport-fit=cover')
+    expect(html).toContain('maximum-scale=1.0')
+    expect(html).toContain('user-scalable=no')
+    expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"')
+    expect(html).toContain('name="apple-mobile-web-app-status-bar-style" content="black-translucent"')
     expect(html).not.toMatch(/Pick one of 10 fighters/i)
+    expect(manifest.display).toBe('fullscreen')
+    expect(manifest.orientation).toBe('landscape')
+    expect(css).toMatch(/html,\s*body\s*\{[^}]*touch-action:\s*manipulation/)
+    expect(css).toMatch(/#game-view\s*\{[^}]*position:\s*fixed/)
+    expect(css).toMatch(/@media \(orientation:\s*landscape\) and \(max-height:\s*360px\)/)
   })
 
   it('reduces foreground weather draw operations in compact mobile mode across animated weather stages', () => {
