@@ -2527,10 +2527,11 @@ kbd {
   .fighter-select { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
   .arena-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #preview-quote, .select-keys-hint { display: none; }
-  [data-screen="home"] .round-actions { grid-template-columns: 1fr; }
+  [data-screen="home"] .round-actions { grid-template-columns: 1fr; align-items: stretch; }
   [data-screen="home"] .round-actions button:nth-child(odd) { border-right: 0; }
   [data-screen="home"] .round-actions button:nth-last-child(2) { border-bottom: 1px solid #8e806785; }
-  [data-screen="home"] .round-actions button { min-block-size: 3.1rem; border-right: 0; }
+  [data-screen="home"] .round-actions button,
+  [data-screen="home"] .round-actions button:nth-last-child(-n+2) { min-block-size: 3.5rem; border-right: 0; }
 }
 
 @media (max-height: 480px) and (min-aspect-ratio: 6 / 5) {
@@ -2853,10 +2854,12 @@ kbd {
   [data-screen="home"] .round-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 1fr;
+    align-items: stretch;
     margin-top: 6px;
     background: #06171e66;
   }
-  [data-screen="home"] .round-actions button {
+  [data-screen="home"] .round-actions button,
+  [data-screen="home"] .round-actions button:nth-last-child(-n+2) {
     padding: 6px 8px;
     min-block-size: 45px;
     font-size: clamp(.88rem, 2.3vw, 1.05rem);
