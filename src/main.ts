@@ -1847,11 +1847,20 @@ function renderFaceoffControls() {
 function showRoundHud() {
   const twist = round.twistStage ? stageTwists[round.twistStage] : STANDARD_TWIST
   const twistTag = twist !== STANDARD_TWIST ? ` · ${twist.title}` : ''
-  get('round-number').textContent = round.practice
-    ? 'Practice' + twistTag
-    : survival
-      ? `Survival · Bout ${match?.roundNumber ?? survival.bout}${twistTag}`
-      : match ? 'Round ' + match.roundNumber + twistTag : ''
+  const roundLabel = get('round-number')
+  const bout = match?.roundNumber ?? survival?.bout
+  const label = round.practice ? 'Practice' : survival ? 'Bout ' + bout : match ? 'Round ' + bout : ''
+  roundLabel.textContent = label
+  const prefix = survival && !round.practice ? 'Survival · ' : ''
+  if (prefix || twistTag) {
+    const extra = (text: string) => {
+      const span = document.createElement('span')
+      span.textContent = text
+      return span
+    }
+    roundLabel.prepend(extra(prefix))
+    roundLabel.append(extra(twistTag))
+  }
   if (online) {
     const isLeftLocal = online.room.slot === 0
     leftRoleTag.hidden = false

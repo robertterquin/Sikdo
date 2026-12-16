@@ -153,15 +153,46 @@ kbd {
   justify-content: center;
 }
 #game-view[data-touch-ui="true"]:is([data-screen="playing"], [data-screen="countdown"]) #game-menu {
-  top: calc(var(--frame-top) + var(--edge-y) + clamp(54px, 7.5vw, 76px));
+  top: calc(var(--frame-top) + var(--edge-y) + 58px);
   bottom: auto;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  width: auto;
-  min-block-size: 2.1rem;
-  padding: 4px 14px;
-  font-size: .78rem;
+  right: max(8px, env(safe-area-inset-right));
+  width: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border-color: #f8e7c88a;
+}
+[data-touch-ui="true"]:is([data-screen="playing"], [data-screen="countdown"]) #game-menu-label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+[data-touch-ui="true"]:is([data-screen="playing"], [data-screen="countdown"]) #game-menu::before {
+  content: "";
+  width: 13px;
+  height: 16px;
+  border-inline: 4px solid var(--paper);
+}
+@media (orientation: landscape) {
+  #game-view[data-touch-ui="true"]:is([data-screen="playing"], [data-screen="countdown"]) #game-menu {
+    top: calc(var(--frame-top) + var(--edge-y));
+  }
+  [data-touch-ui="true"] .scoreboard {
+    inset-inline: max(var(--gutter), calc(var(--cutout) + 58px));
+  }
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  .clock { min-width: 0; }
+  #round-number span { display: none; }
+  .health .score-detail { gap: 4px; flex-wrap: nowrap; }
+  .charge { padding-inline: 4px; gap: 4px; white-space: nowrap; letter-spacing: 0; }
+  .health-label, .health-name-wrap { gap: 3px; }
+  .role-tag { padding-inline: 2px; }
+}
+@media (max-width: 374px) {
+  .scoreboard { inset-inline: 8px; gap: 4px; }
+  .charge { font-size: .6rem; }
+  .health:has(.role-tag:not([hidden])) .portrait { display: none; }
+  .health:has(.role-tag:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
 }
 #game-view[data-touch-ui="true"] #pause-key { display: none; }
 #game-view[data-touch-ui="true"] .input-tape { display: none; }
@@ -171,7 +202,8 @@ kbd {
 #game-view[data-touch-ui="true"] .match-ping {
   bottom: auto;
   top: calc(var(--frame-top) + var(--edge-y) + clamp(54px, 7.5vw, 76px));
-  right: var(--gutter);
+  right: auto;
+  left: var(--gutter);
   min-block-size: 2.1rem;
 }
 .match-ping {
@@ -2378,7 +2410,7 @@ kbd {
   #title-stage-mood, .controls-hint, .faceoff-controls, #online-matchup-tag { display: none; }
   .health, .health--right { column-gap: 4px; }
   .health-label { font-size: .8rem; }
-  .health .score-detail { grid-column: 1 / -1; flex-wrap: wrap; }
+  .health .score-detail { grid-column: 1 / -1; }
   .health--right .score-detail { justify-content: space-between; }
   .round-score { gap: 4px; }
   .charge::before, .round-score::before, .round-score::after { width: 5px; height: 5px; }
