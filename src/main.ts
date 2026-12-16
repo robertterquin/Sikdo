@@ -76,8 +76,9 @@ import {
 import { FightAudio, isDecisiveRound } from './audio/audio'
 import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
+import { setLitSpriteBudget } from './render/komiks'
 import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, homeArt, menuArt, type HomeModeKey } from './render/exchange'
-import { camera, createAdaptiveQuality, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
+import { camera, createAdaptiveQuality, isCompactTouchViewport, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import {
   buildFighterTrials,
@@ -165,6 +166,7 @@ let needsResize = true
 let pixelRatio = 0
 let menuWidth = 1
 let portraitHeight: number | undefined
+let compactMobile = false
 const adaptiveQuality = createAdaptiveQuality()
 new ResizeObserver(() => { needsResize = true }).observe(arena)
 
@@ -181,12 +183,15 @@ function resizeArena() {
   view.style.setProperty('--arena-top', ((cssHeight - camera.height * fit) / 2) + 'px')
 
   const cover = getComputedStyle(arena).objectFit === 'cover'
+  const touchCapable = view.dataset.touchUi === 'true' || window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+  compactMobile = isCompactTouchViewport(cssWidth, cssHeight, touchCapable)
+  setLitSpriteBudget(compactMobile)
   // Don't carry a combat resolution drop into the full-screen paintings.
   const scene = screen === 'settings' ? settingsFrom : screen
   const quality = scene === 'home' || scene === 'title' ? 1 : adaptiveQuality.scale
   const duel = ['practice', 'countdown', 'playing', 'replay', 'paused', 'roundResult'].includes(scene)
   portraitHeight = duel ? portraitDuelHeight(cssWidth, cssHeight) : undefined
-  const { width, height: wideHeight } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, quality, cover)
+  const { width, height: wideHeight } = realtimeBackingSize(cssWidth, cssHeight, pixelRatio, quality, cover, compactMobile)
   const height = portraitHeight ? Math.round(width * portraitHeight / camera.width) : wideHeight
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
@@ -3472,6 +3477,7 @@ function frame(now: number) {
     homeMode: scene === 'home' ? activeHomeMode : undefined,
     menuWidth,
     portraitHeight,
+    compact: compactMobile,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)

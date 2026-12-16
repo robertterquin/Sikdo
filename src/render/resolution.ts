@@ -5,6 +5,13 @@ export const camera = { width: arena.width, height: arena.width * 9 / 16 }
 export const MAX_RENDER_SCALE = 5.25
 /** True QHD (2560x1440) real-time render ceiling — exceeds native stage & 2x sprite density without 4K/5K fill-rate bloat. */
 export const REALTIME_MAX_SCALE = 2.56
+/** Mobile GPU fill-rate ceiling — crisp ~1080p-class density without 3x phone overdraw bloat. */
+export const MOBILE_MAX_SCALE = 1.85
+export const MOBILE_MAX_DPR = 1.75
+
+export function isCompactTouchViewport(cssWidth: number, cssHeight: number, coarsePointer: boolean) {
+  return coarsePointer && Math.min(cssWidth, cssHeight) <= 920
+}
 
 export function duelCamera(
   playerX: number, opponentX: number,
@@ -65,11 +72,15 @@ export function backingSize(cssWidth: number, cssHeight: number, deviceScale: nu
  * keeps full crisp Retina detail up to 2560x1440 (QHD) and applies optional adaptive qualityScale (0.75..1.0)
  * so high-graphics rendering stays locked at 60fps even on high-DPI laptop or integrated GPUs.
  */
-export function realtimeBackingSize(cssWidth: number, cssHeight: number, deviceScale: number, qualityScale = 1, cover = false) {
+export function realtimeBackingSize(
+  cssWidth: number, cssHeight: number, deviceScale: number, qualityScale = 1, cover = false, mobile = false,
+) {
   // The menu crops the longer axis. Size from the same dimension CSS uses to avoid upscaling.
   const fit = (cover ? Math.max : Math.min)(cssWidth / camera.width, cssHeight / camera.height)
   const clampedScale = Math.max(.75, Math.min(1, qualityScale))
-  const density = Math.min(REALTIME_MAX_SCALE, fit * Math.min(deviceScale, 2)) * clampedScale
+  const maxScale = mobile ? MOBILE_MAX_SCALE : REALTIME_MAX_SCALE
+  const maxDpr = mobile ? MOBILE_MAX_DPR : 2
+  const density = Math.min(maxScale, fit * Math.min(deviceScale, maxDpr)) * clampedScale
   return {
     width: Math.max(1, Math.round(camera.width * density)),
     height: Math.max(1, Math.round(camera.height * density)),

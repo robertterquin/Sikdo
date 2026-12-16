@@ -310,8 +310,23 @@ let fxScratch: HTMLCanvasElement | null = null
 let flashScratch: HTMLCanvasElement | null = null
 // Preserve the full crop through lighting, including wide strikes. Budget by RGBA pixels
 // so a handful of large portraits can't crowd memory or trigger a full cache flush.
-const LIT_PIXEL_BUDGET = 32 * 1024 * 1024
+export const DESKTOP_LIT_PIXEL_BUDGET = 32 * 1024 * 1024
+export const MOBILE_LIT_PIXEL_BUDGET = 14 * 1024 * 1024
+let litPixelBudget = DESKTOP_LIT_PIXEL_BUDGET
 let litPixels = 0
+
+export function litSpriteBudget() {
+  return litPixelBudget
+}
+
+export function setLitSpriteBudget(mobile: boolean) {
+  litPixelBudget = mobile ? MOBILE_LIT_PIXEL_BUDGET : DESKTOP_LIT_PIXEL_BUDGET
+  while (litPixels > litPixelBudget && litFrames.size > 0) {
+    const [oldest, frame] = litFrames.entries().next().value!
+    litFrames.delete(oldest)
+    litPixels -= frame.width * frame.height
+  }
+}
 
 function litKey(sheet: HTMLImageElement, facing: 1 | -1, alternate: boolean, x: number, y: number, w: number, h: number) {
   return `${alternate ? '2' : '1'}:${facing}:${x},${y},${w},${h}:${sheet.src}`
@@ -766,8 +781,8 @@ function shadeStageSprite(
   outCtx.restore()
 
   const pixels = outW * outH
-  if (pixels > LIT_PIXEL_BUDGET) return out
-  while (litPixels + pixels > LIT_PIXEL_BUDGET) {
+  if (pixels > litPixelBudget) return out
+  while (litPixels + pixels > litPixelBudget) {
     const [oldest, frame] = litFrames.entries().next().value!
     litFrames.delete(oldest)
     litPixels -= frame.width * frame.height

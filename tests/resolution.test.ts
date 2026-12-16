@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest'
-import { artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from '../src/render/resolution'
+import {
+  artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, isCompactTouchViewport,
+  MOBILE_MAX_SCALE, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality,
+} from '../src/render/resolution'
+import { DESKTOP_LIT_PIXEL_BUDGET, litSpriteBudget, MOBILE_LIT_PIXEL_BUDGET, setLitSpriteBudget } from '../src/render/komiks'
 
 it('uses cover resolution for portrait menus while keeping battles fitted and capped', () => {
   expect(realtimeBackingSize(390, 844, 1, 1, true).height).toBe(844)
@@ -109,4 +113,22 @@ it('immediately includes distant projectiles and Echoes, then eases inward', () 
   const step = portraitCamera([440, 560], 1280, wide, .016)
   expect(step.zoom).toBeGreaterThan(wide.zoom)
   expect(step.zoom).toBeLessThan(close.zoom)
+})
+
+it('caps mobile touch backing density and lit-sprite pixel budget without shrinking desktop', () => {
+  expect(isCompactTouchViewport(390, 844, true)).toBe(true)
+  expect(isCompactTouchViewport(844, 390, true)).toBe(true)
+  expect(isCompactTouchViewport(1440, 900, false)).toBe(false)
+  expect(isCompactTouchViewport(1366, 1024, true)).toBe(false)
+
+  const mobileCover = realtimeBackingSize(390, 844, 3, 1, true, true)
+  expect(mobileCover.width).toBe(Math.round(camera.width * MOBILE_MAX_SCALE))
+  const mobileLandscape = realtimeBackingSize(844, 390, 3, 1, false, true)
+  const desktopLandscape = realtimeBackingSize(844, 390, 3, 1, false, false)
+  expect(mobileLandscape.width).toBeLessThan(desktopLandscape.width)
+
+  setLitSpriteBudget(true)
+  expect(litSpriteBudget()).toBe(MOBILE_LIT_PIXEL_BUDGET)
+  setLitSpriteBudget(false)
+  expect(litSpriteBudget()).toBe(DESKTOP_LIT_PIXEL_BUDGET)
 })

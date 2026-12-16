@@ -1006,11 +1006,13 @@ export function drawStageForeground(
   stage: StageId,
   time: number,
   climax = false,
+  compact = false,
 ) {
+  const scaleCount = (base: number) => compact ? Math.max(2, Math.round(base * .6)) : base
   const gust = windGust(time, WIND_STRENGTH * (climax ? 1.35 : 1))
   ctx.save()
   if (stage === 'harbor' || stage === 'market') {
-    const count = stage === 'harbor' ? (climax ? 16 : 12) : (climax ? 12 : 8)
+    const count = scaleCount(stage === 'harbor' ? (climax ? 16 : 12) : (climax ? 12 : 8))
     const slant = (stage === 'harbor' ? .27 : .21) * (.85 + gust * .4)
     ctx.strokeStyle = stage === 'harbor' ? 'rgba(218, 236, 242, 0.34)' : 'rgba(222, 212, 200, 0.24)'
     ctx.lineWidth = stage === 'harbor' ? 1.15 : .95
@@ -1026,13 +1028,15 @@ export function drawStageForeground(
 
     if (stage === 'harbor') {
       const mist = mistLight()
-      for (let i = 0; i < 2; i++) {
+      const mistCount = compact ? 1 : 2
+      for (let i = 0; i < mistCount; i++) {
         const mx = wrap(i * 540 - time * (16 + i * 7), width + 420) - 260
         ctx.globalAlpha = climax ? .12 : .08
         ctx.drawImage(mist, mx, height - 150 + i * 24, 480, 96)
       }
     } else {
-      for (let i = 0; i < 6; i++) {
+      const motes = scaleCount(6)
+      for (let i = 0; i < motes; i++) {
         const m = fgMotes[i]
         const cycle = (time * (m.speed / 280) + m.phase / TAU) % 1
         const px = wrap(m.x0 + Math.sin(time * 1.9 + m.phase) * 18, width)
@@ -1046,12 +1050,14 @@ export function drawStageForeground(
     }
   } else if (stage === 'terraces') {
     const mist = mistDawn()
-    for (let i = 0; i < 2; i++) {
+    const mistCount = compact ? 1 : 2
+    for (let i = 0; i < mistCount; i++) {
       const mx = wrap(i * 560 + time * (12 + i * 6), width + 440) - 260
       ctx.globalAlpha = climax ? .14 : .10
       ctx.drawImage(mist, mx, height - 165 + i * 28, 520, 108)
     }
-    for (let i = 0; i < 6; i++) {
+    const motes = scaleCount(6)
+    for (let i = 0; i < motes; i++) {
       const m = fgMotes[i]
       const px = wrap(m.x0 + time * (m.speed * 1.4), width + 40) - 20
       const py = wrap(m.y0 + Math.sin(time * 2.2 + m.phase) * 18, height - 40)
@@ -1062,7 +1068,7 @@ export function drawStageForeground(
       ctx.fill()
     }
   } else if (stage === 'mill') {
-    const count = climax ? 10 : 7
+    const count = scaleCount(climax ? 10 : 7)
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]
       const cycle = (time * (m.speed / 230) + m.phase / TAU) % 1
@@ -1075,7 +1081,7 @@ export function drawStageForeground(
       ctx.fill()
     }
   } else if (stage === 'plaza') {
-    const count = climax ? 10 : 5
+    const count = scaleCount(climax ? 10 : 5)
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]
       const cycle = (time * (m.speed / 310) + m.phase / TAU) % 1
@@ -1088,7 +1094,7 @@ export function drawStageForeground(
       ctx.fill()
     }
   } else if (stage === 'saltpans') {
-    const count = climax ? 9 : 5
+    const count = scaleCount(climax ? 9 : 5)
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]
       const cycle = (time * (m.speed / 260) + m.phase / TAU) % 1

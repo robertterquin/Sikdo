@@ -110,6 +110,7 @@ type RenderOptions = {
   homeMode?: HomeModeKey
   menuWidth?: number
   portraitHeight?: number
+  compact?: boolean
   exchangeTime?: number
   motion?: { previous: [MovementSample, MovementSample]; progress: number }
 }
@@ -755,7 +756,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
     if (image) {
       const zoom = galleryZoom(options.exchangeTime ?? 0, options.reduced)
       drawExchangePanel(ctx, image, art, zoom, title, options.menuWidth ?? 1)
-      if (!options.reduced) drawStageForeground(ctx, art.stage, animTime)
+      if (!options.reduced) drawStageForeground(ctx, art.stage, animTime, false, Boolean(options.compact))
     } else {
       ctx.save()
       ctx.fillStyle = '#061b22'
@@ -852,7 +853,7 @@ function drawWideScene(
     if (!options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
-      drawStageForeground(ctx, options.stage, options.weatherTime, false)
+      drawStageForeground(ctx, options.stage, options.weatherTime, false, Boolean(options.compact))
       ctx.restore()
     }
   } else if (options.scene === 'select' || options.scene === 'matchResult') {
@@ -869,7 +870,7 @@ function drawWideScene(
     if (!options.randomArenaPreview && !options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
-      drawStageForeground(ctx, options.stage, options.weatherTime, false)
+      drawStageForeground(ctx, options.stage, options.weatherTime, false, Boolean(options.compact))
       ctx.restore()
     }
   } else if (roster) {
@@ -881,7 +882,7 @@ function drawWideScene(
     if (!options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
-      drawStageForeground(ctx, options.stage, options.weatherTime, Boolean(options.climax))
+      drawStageForeground(ctx, options.stage, options.weatherTime, Boolean(options.climax), Boolean(options.compact))
       ctx.restore()
     }
     if (options.portraitHeight) {
