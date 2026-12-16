@@ -34,6 +34,12 @@
       <span class="match-ping" id="match-ping" aria-live="off" hidden></span>
       <button id="game-menu" type="button" aria-controls="round-overlay" hidden><span id="game-menu-label">Menu</span><kbd id="pause-key" aria-hidden="true">P</kbd></button>
 
+      <dialog id="local-setup" class="menu-sheet" aria-labelledby="local-title">
+        <header><h3 id="local-title">Local 2P Versus</h3><form method="dialog"><button>Back</button></form></header>
+        <p>Touch controls move Player 1. Player 2 needs a keyboard or a second controller.</p>
+        <p>Player 2, press an arrow key or a button on Controller 2 to start picking fighters.</p>
+        <button type="button" id="local-online">Two phones? Try Online Duel</button>
+      </dialog>
       <section class="duel" aria-label="Sikdo duel">
         <div class="scoreboard" id="scoreboard" hidden>
           <div class="health" id="left-hud" data-fighter="Lira">

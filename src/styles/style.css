@@ -2865,3 +2865,7 @@ kbd {
   #preview-role { font-size: .76rem; }
   .fighter-preview-head { column-gap: 6px; }
 }
+#local-setup { max-width: 420px; }
+#local-setup p { margin: 0 0 14px; color: var(--muted); }
+#local-setup p + p { color: var(--paper); }
+#local-online { width: 100%; border-color: var(--gold); color: var(--gold); }

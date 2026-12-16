@@ -1025,6 +1025,17 @@ function refreshOnlineSelectTiles() {
   showMessage(selectHeading, selectDetail, onlineActions)
 }
 
+const localSetup = get<HTMLDialogElement>('local-setup')
+get('local-online').addEventListener('click', () => {
+  localSetup.close()
+  openOnlineLobby()
+})
+
+function startLocalVersus() {
+  localSetup.close()
+  chooseFighter('versus')
+}
+
 function chooseFighter(mode = selection) {
   selection = mode
   localVersus = mode === 'versus'
@@ -2175,7 +2186,10 @@ function showScreen(next: Screen, focus = true) {
       ['arcade', ['Arcade Ladder', () => chooseFighter('arcade'), arcadeHint]],
       ['survival', ['Survival', () => chooseFighter('survival'), survivalHint]],
       ['match', ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`]],
-      ['versus', ['Local 2P Versus', () => chooseFighter('versus'), '2 players · Shared keyboard or 2 controllers']],
+      ['versus', ['Local 2P Versus', () => {
+        if (navigator.maxTouchPoints > 0 || preferences.touchControls.checked) localSetup.showModal()
+        else chooseFighter('versus')
+      }, 'Shared keyboard or 2 controllers']],
       ['online', ['Online Duel', () => openOnlineLobby(), 'Private room code · direct P2P rollback']],
       ['practice', ['Practice', () => chooseFighter('practice'), 'Train moves, combos, and Alingawngaw']],
       ['dossier', ['Fighter Records', () => showScreen('dossier'), dossierHint]],
@@ -2767,6 +2781,11 @@ fullscreenButton.addEventListener('click', async () => {
 })
 
 window.addEventListener('keydown', (event) => {
+  if (localSetup.open && !event.repeat && event.code.startsWith('Arrow')) {
+    event.preventDefault()
+    startLocalVersus()
+    return
+  }
   if (view.querySelector('dialog[open]')) return
   if (rebindingAction) {
     event.preventDefault()
@@ -3343,7 +3362,8 @@ function frame(now: number) {
     const pads = activeGamepads()
     const navPad = screen === 'select' && localVersus && choosingOpponent && pads[1] ? pads[1] : pads[0]
     const menuEvt = sampleGamepadMenu(navPad, gamepadMenuState, rawDt * 1000)
-    if (menuEvt) {
+    if (localSetup.open && pads[1]?.buttons.some(button => button.pressed)) startLocalVersus()
+    else if (menuEvt) {
       if (screen === 'paused' && menuEvt === 'back') togglePause()
       else handleMenuNav(menuEvt)
     }
