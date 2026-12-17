@@ -2204,10 +2204,11 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: end;
-  --pad: clamp(50px, min(12.5vw, 14dvh), 60px);
-  --stick: clamp(114px, min(26vw, 30dvh), 138px);
-  --gap: clamp(6px, 1.5vw, 10px);
-  --inset: clamp(10px, 2.2vw, 20px);
+  --size-mult: 1;
+  --u-base: clamp(.86px, min(.13vw, .265dvh), 1.08px);
+  --u: calc(var(--u-base) * var(--size-mult));
+  --stick: max(106px, calc(134 * var(--u)));
+  --inset: clamp(14px, 2.2vw, 24px);
   --button-fill: #091d25cc;
   --stick-fill: #07171fb8;
   padding: 0 max(var(--inset), env(safe-area-inset-right, 0px))
@@ -2220,22 +2221,14 @@ kbd {
 }
 .touch-controls[data-standby="true"] { opacity: .48; }
 #game-view[data-touch-ui="false"] #touch-layout, .touch-controls[hidden] { display: none; }
-.touch-controls[data-pad-size="compact"] { --pad: 46px; --stick: 106px; }
-.touch-controls[data-pad-size="large"] { --pad: clamp(54px, min(14vw, 16dvh), 66px); --stick: clamp(128px, min(30vw, 35dvh), 152px); }
-.touch-controls[data-pad-position="raised"] { bottom: min(5dvh, 32px); }
+.touch-controls[data-pad-size="compact"] { --size-mult: .88; }
+.touch-controls[data-pad-size="large"] { --size-mult: 1.1; }
+.touch-controls[data-pad-position="raised"] { bottom: min(4.5dvh, 24px); }
 .touch-controls[data-pad-fill="light"] { --button-fill: #07182066; --stick-fill: #07182055; }
 .touch-controls[data-pad-fill="solid"] { --button-fill: #07171ff5; --stick-fill: #07171ff0; }
 @media (orientation: landscape) and (max-height: 540px) {
   .touch-controls {
-    --pad: clamp(48px, min(10.5vw, 13.8dvh), 56px);
-    --stick: clamp(114px, min(19vw, 31dvh), 130px);
-    --gap: 6px;
-    --inset: clamp(10px, 1.6vw, 16px);
-  }
-  .touch-controls[data-pad-size="compact"] { --pad: 45px; --stick: 104px; }
-  .touch-controls[data-pad-size="large"] {
-    --pad: clamp(52px, min(12vw, 15.2dvh), 62px);
-    --stick: clamp(126px, min(21vw, 34.5dvh), 144px);
+    --inset: clamp(12px, 1.8vw, 20px);
   }
   .touch-controls[data-pad-position="raised"] { bottom: min(3.5dvh, 18px); }
 }
@@ -2328,19 +2321,16 @@ kbd {
     0 6px 16px #020a0ed4;
 }
 .touch-actions {
-  display: grid;
-  grid-template-columns: repeat(3, var(--pad));
-  grid-template-rows: repeat(2, var(--pad));
-  gap: var(--gap);
-  align-items: center;
-  justify-items: center;
-  pointer-events: auto;
+  position: relative;
+  width: calc(214 * var(--u));
+  height: calc(152 * var(--u));
+  flex: none;
+  pointer-events: none;
 }
 .touch-btn {
   --btn-rim: #e6c68acc;
   --btn-hi: #213e48d4;
-  width: var(--pad);
-  height: var(--pad);
+  position: absolute;
   min-width: 0;
   min-block-size: 0;
   padding: 2px;
@@ -2361,14 +2351,22 @@ kbd {
   -webkit-tap-highlight-color: transparent;
   color: var(--paper);
   font-weight: 800;
-  font-size: clamp(.54rem, 1.35vw, .64rem);
+  font-size: clamp(.58rem, 1.3vw, .68rem);
   letter-spacing: .04em;
   line-height: 1;
   text-transform: uppercase;
+  pointer-events: auto;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   transition: transform 70ms ease, border-color 80ms ease, box-shadow 80ms ease, background 80ms ease;
+}
+/* Invisible expanded touch hitbox so slightly off-center thumb taps register cleanly. */
+.touch-btn::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
 }
 #game-view[data-touch-ui="true"] .drill {
   top: calc(var(--frame-top) + var(--edge-y) + 58px);
@@ -2427,18 +2425,63 @@ kbd {
   cursor: pointer;
 }
 .touch-icon {
-  width: clamp(15px, 34%, 20px);
-  height: clamp(15px, 34%, 20px);
+  width: clamp(17px, 34%, 22px);
+  height: clamp(17px, 34%, 22px);
   pointer-events: none;
   filter: drop-shadow(0 1px 2px #000000b3);
 }
-.touch-label { pointer-events: none; opacity: .94; }
-.touch-light { --btn-rim: #e8c98e; --btn-hi: #343c32d8; }
-.touch-heavy { --btn-rim: #e48e5d; --btn-hi: #47271ed8; }
-.touch-skill { --btn-rim: #f0b05c; --btn-hi: #4a331cd8; }
-.touch-guard { --btn-rim: #78c4bed8; --btn-hi: #1b3f43d8; }
-.touch-dash { --btn-rim: #c0d1ccd4; --btn-hi: #22383fd4; }
-.touch-echo { --btn-rim: #bc92f7cc; --btn-hi: #31214ad8; }
+.touch-label { pointer-events: none; opacity: .96; }
+/* Option A — Thumb-Arc Hero: giant Light anchor ringed by 1-thumb Guard/Heavy/Skill/Echo/Dash arc. */
+.touch-light {
+  --btn-rim: #e8c98e;
+  --btn-hi: #343c32d8;
+  width: max(56px, calc(76 * var(--u)));
+  height: max(56px, calc(76 * var(--u)));
+  right: 0;
+  bottom: 0;
+  border-width: 2.5px;
+  font-size: clamp(.66rem, 1.45vw, .76rem);
+}
+.touch-guard {
+  --btn-rim: #78c4bed8;
+  --btn-hi: #1b3f43d8;
+  width: max(48px, calc(60 * var(--u)));
+  height: max(48px, calc(60 * var(--u)));
+  right: calc(86 * var(--u));
+  bottom: calc(2 * var(--u));
+}
+.touch-heavy {
+  --btn-rim: #e48e5d;
+  --btn-hi: #47271ed8;
+  width: max(50px, calc(62 * var(--u)));
+  height: max(50px, calc(62 * var(--u)));
+  right: calc(76 * var(--u));
+  bottom: calc(72 * var(--u));
+}
+.touch-skill {
+  --btn-rim: #f0b05c;
+  --btn-hi: #4a331cd8;
+  width: max(48px, calc(60 * var(--u)));
+  height: max(48px, calc(60 * var(--u)));
+  right: calc(6 * var(--u));
+  bottom: calc(88 * var(--u));
+}
+.touch-dash {
+  --btn-rim: #c0d1ccd4;
+  --btn-hi: #22383fd4;
+  width: max(44px, calc(54 * var(--u)));
+  height: max(44px, calc(54 * var(--u)));
+  right: calc(158 * var(--u));
+  bottom: calc(16 * var(--u));
+}
+.touch-echo {
+  --btn-rim: #bc92f7cc;
+  --btn-hi: #31214ad8;
+  width: max(46px, calc(58 * var(--u)));
+  height: max(46px, calc(58 * var(--u)));
+  right: calc(148 * var(--u));
+  bottom: calc(88 * var(--u));
+}
 .touch-echo[data-ready="true"] {
   --btn-rim: #f0dbff;
   --btn-hi: #6d47a6ee;
@@ -3268,14 +3311,9 @@ kbd {
   [data-screen="matchResult"] .result-score { margin-top: 6px; padding-block: 3px; }
   [data-screen="matchResult"] .result-stats { margin-top: 4px; padding-bottom: 4px; font-size: .72rem; }
   .touch-controls {
-    --stick: clamp(98px, 31dvh, 114px);
-    --pad: clamp(44px, 14dvh, 48px);
-    --gap: 5px;
-    --inset: max(6px, 1vw);
+    --u-base: clamp(.82px, min(.125vw, .26dvh), .92px);
+    --inset: max(8px, 1.2vw);
   }
-  .touch-controls[data-pad-size="large"] {
-    --stick: clamp(110px, 34dvh, 126px);
-    --pad: clamp(46px, 15dvh, 52px);
-  }
+  .touch-stick-zone { width: clamp(170px, 32vw, 230px); height: clamp(150px, 52dvh, 185px); }
   #game-view[data-touch-ui="true"] .frame-data-bar { top: calc(var(--frame-top) + var(--edge-y) + 48px); }
 }

@@ -63,8 +63,10 @@ describe('mobile polish and performance guards', () => {
 
   it('keeps landscape pause menu, trials, countdown pads, and HUD clearance compact', () => {
     expect(css).toMatch(/\.touch-controls\[data-standby="true"\]\s*\{[^}]*opacity:/)
+    expect(css).toMatch(/\.touch-stick-zone\s*\{[^}]*pointer-events:\s*auto/)
     expect(css).toMatch(/\.touch-stick\s*\{[^}]*border-radius:\s*50%/)
     expect(css).toMatch(/\.touch-btn\s*\{[^}]*border-radius:\s*50%/)
+    expect(css).toMatch(/\.touch-btn::after\s*\{[^}]*inset:\s*-7px/)
     expect(css).toMatch(/\[data-screen="paused"\] \.round-actions\s*\{[^}]*grid-template-columns:\s*repeat\(2,/)
     expect(css).toMatch(/\[data-screen="paused"\]\[data-practice="true"\]\[data-touch-ui="true"\] #touch-trials\s*\{[^}]*grid-column:\s*2/)
     expect(css).toMatch(/\[data-screen="matchResult"\] \.round-card\s*\{[^}]*width:\s*min\(58vw,\s*440px\)/)
