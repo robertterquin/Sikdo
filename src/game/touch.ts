@@ -14,7 +14,6 @@ export type TouchControl =
 
 export const TOUCH_DOUBLE_TAP_MS = 260
 export const TOUCH_DASH_MEMORY_MS = 280
-export const TOUCH_SLIDE_MAX_REACH = 2.2
 export const TOUCH_STICK_DEADZONE = .24
 export const TOUCH_STICK_MOVE_X = .28
 export const TOUCH_STICK_JUMP_Y = -.54
@@ -30,7 +29,7 @@ export type TouchStickState = {
 }
 
 export type TouchPadState = {
-  pointers: Map<number, TouchControl | null>
+  pointers: Map<number, TouchControl>
   pressed: Set<TouchControl>
   stick: TouchStickState
   dashRequest: Direction | 0
@@ -134,7 +133,6 @@ export function pressTouchControl(
   pointerId: number,
   control: TouchControl,
   now = 0,
-  fromSlide = false,
 ) {
   const alreadyHeld = isTouchHeld(state, control)
   state.pointers.set(pointerId, control)
@@ -157,11 +155,11 @@ export function pressTouchControl(
       if (isTouchHeld(state, 'dash')) {
         state.dashRequest = dir
         state.dashFallback = false
-      } else if (!fromSlide && now > 0 && state.lastTapDir === dir && now - state.lastTapAt <= TOUCH_DOUBLE_TAP_MS) {
+      } else if (now > 0 && state.lastTapDir === dir && now - state.lastTapAt <= TOUCH_DOUBLE_TAP_MS) {
         state.dashRequest = dir
         state.dashFallback = false
         state.lastTapDir = 0
-      } else if (!fromSlide && now > 0) {
+      } else if (now > 0) {
         state.lastTapDir = dir
         state.lastTapAt = now
       }
@@ -169,23 +167,6 @@ export function pressTouchControl(
       state.lastMoveAt = now
     }
   }
-}
-
-/** Relative coordinates use the middle of the pad as zero and its outer edges as ±1. */
-export function slideTouchDirection(state: TouchPadState, pointerId: number, x: number, y: number, now = 0) {
-  const held = state.pointers.get(pointerId)
-  if (held !== null && held !== 'up' && held !== 'down' && held !== 'left' && held !== 'right') return
-  const dx = Math.abs(x)
-  const dy = Math.abs(y)
-  const reach = Math.max(dx, dy)
-  if (reach < .27 || reach > TOUCH_SLIDE_MAX_REACH) {
-    state.pointers.set(pointerId, null)
-    return
-  }
-  // A little hysteresis at the center and diagonals prevents thumb jitter from firing jumps.
-  if (reach < .36 || Math.abs(dx - dy) / Math.max(1, reach) < .10) return
-  const next = dx > dy ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down')
-  if (held !== next) pressTouchControl(state, pointerId, next, now, true)
 }
 
 export function releaseTouchControl(state: TouchPadState, pointerId: number) {

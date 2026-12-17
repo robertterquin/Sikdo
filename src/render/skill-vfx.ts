@@ -12,7 +12,7 @@ export type SkillVfxPalette = {
 
 const INK = '#152530'
 
-/** Authentic Filipino komiks color palettes for all 10 fighter skillVfx signatures. */
+/** Authentic Filipino komiks color palettes for all fighter skillVfx signatures. */
 export const skillVfxPalettes: Record<SkillVfx, SkillVfxPalette> = {
   wind: { primary: '#8fdbe0', highlight: '#ecfcfd', ink: INK, accent: '#f1dfba' },
   wave: { primary: '#cc884e', highlight: '#f9dca8', ink: INK, accent: '#8e6b4a' },

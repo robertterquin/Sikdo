@@ -7,7 +7,6 @@ import {
   pressTouchControl,
   releaseTouchControl,
   releaseTouchStick,
-  slideTouchDirection,
   touchDrillPrompts,
 } from '../src/game/touch'
 
@@ -92,28 +91,6 @@ it('supports 360-degree virtual joystick movement, diagonal jumps, crouch, and s
   expect(pad.stick).toMatchObject({ pointerId: null, x: 0, y: 0, move: 0, crouch: false, jumpHeld: false })
 })
 
-it('tracks a sliding thumb through neutral while a second finger attacks independently', () => {
-  const pad = createTouchPadState()
-  pressTouchControl(pad, 1, 'left')
-  expect(consumeTouchInput(pad, false).move).toBe(-1)
-  slideTouchDirection(pad, 1, .02, .12)
-  slideTouchDirection(pad, 1, .29, 0)
-  expect(consumeTouchInput(pad, false).move).toBe(0)
-  slideTouchDirection(pad, 1, .7, 0)
-  expect(consumeTouchInput(pad, false).move).toBe(1)
-  pressTouchControl(pad, 2, 'skill')
-  slideTouchDirection(pad, 1, 0, .7)
-  slideTouchDirection(pad, 2, -.8, 0)
-  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 0, crouch: true, attack: 'ability' })
-  slideTouchDirection(pad, 1, 1.6, .5)
-  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 1, crouch: false })
-  slideTouchDirection(pad, 1, 2.4, .5)
-  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 0, crouch: false })
-  clearTouchPadState(pad)
-  slideTouchDirection(pad, 1, .8, 0)
-  expect(consumeTouchInput(pad, false).move).toBe(0)
-})
-
 it('supports single-thumb dash (recent direction or facing) and double-tap dash', () => {
   const pad = createTouchPadState()
 
@@ -134,22 +111,11 @@ it('supports single-thumb dash (recent direction or facing) and double-tap dash'
   expect(consumeTouchInput(pad, false, 1).dash).toBe(-1)
   releaseTouchControl(pad, 4)
 
-  // Double-tapping right dashes forward; sliding does not accidentally trigger double-tap
+  // Double-tapping right dashes forward
   pressTouchControl(pad, 5, 'right', 3000)
   releaseTouchControl(pad, 5)
   expect(consumeTouchInput(pad, false, 1).dash).toBe(0)
   pressTouchControl(pad, 6, 'right', 3180)
   expect(consumeTouchInput(pad, false, 1).dash).toBe(1)
   releaseTouchControl(pad, 6)
-})
-
-it('ignores diagonal jitter and fires jump only once on entry', () => {
-  const pad = createTouchPadState()
-  pressTouchControl(pad, 1, 'right')
-  slideTouchDirection(pad, 1, .55, -.59)
-  expect(consumeTouchInput(pad, false)).toMatchObject({ move: 1, jump: false })
-  slideTouchDirection(pad, 1, .1, -.72)
-  expect(consumeTouchInput(pad, false).jump).toBe(true)
-  slideTouchDirection(pad, 1, 0, -.82)
-  expect(consumeTouchInput(pad, false).jump).toBe(false)
 })
