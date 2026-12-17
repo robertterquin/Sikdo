@@ -2239,6 +2239,16 @@ kbd {
   }
   .touch-controls[data-pad-position="raised"] { bottom: min(3.5dvh, 18px); }
 }
+.touch-stick-zone {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  width: clamp(190px, 34vw, 270px);
+  height: clamp(165px, 54dvh, 220px);
+  pointer-events: auto;
+  touch-action: none;
+}
 .touch-stick {
   position: relative;
   width: var(--stick);
@@ -2246,7 +2256,7 @@ kbd {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  pointer-events: auto;
+  pointer-events: none;
   touch-action: none;
   background: radial-gradient(circle at 50% 48%, #102a3488 0%, var(--stick-fill) 62%, #030e13e0 100%);
   border: 2px solid #ddb3748c;
@@ -2254,7 +2264,8 @@ kbd {
     inset 0 0 0 3px #041016b8,
     inset 0 10px 22px #020a0e80,
     0 6px 18px #020a0e85;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  will-change: transform;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 95ms cubic-bezier(.22, 1, .36, 1);
 }
 .touch-stick[data-active="true"] {
   border-color: var(--gold);
@@ -2262,6 +2273,7 @@ kbd {
     inset 0 0 0 3px #041016b8,
     inset 0 0 18px #ddb3742e,
     0 6px 20px #020a0e9c;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 .touch-stick-gate {
   pointer-events: none;

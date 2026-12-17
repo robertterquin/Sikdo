@@ -3643,8 +3643,19 @@ function frame(now: number) {
 }
 
 const touchButtons = Array.from(touchControlsEl.querySelectorAll<HTMLButtonElement>('[data-touch]'))
+const touchStickZone = get('touch-stick-zone')
 const touchStickEl = get('touch-stick')
 const touchStickKnob = get('touch-stick-knob')
+let stickOffsetX = 0
+let stickOffsetY = 0
+
+function resetStickPosition() {
+  if (stickOffsetX !== 0 || stickOffsetY !== 0) {
+    stickOffsetX = 0
+    stickOffsetY = 0
+    touchStickEl.style.transform = ''
+  }
+}
 
 function syncTouchVisuals() {
   for (const button of touchButtons) {
@@ -3653,6 +3664,7 @@ function syncTouchVisuals() {
   }
   const { stick } = touchPad
   const active = stick.pointerId !== null
+  if (!active) resetStickPosition()
   touchStickEl.dataset.active = String(active)
   touchStickEl.dataset.move = stick.move === -1 ? 'left' : stick.move === 1 ? 'right' : ''
   touchStickEl.dataset.vert = stick.jumpHeld ? 'up' : stick.crouch ? 'down' : ''
@@ -3663,7 +3675,29 @@ function syncTouchVisuals() {
 }
 function releaseAllTouches() {
   clearTouchPadState(touchPad)
+  resetStickPosition()
   syncTouchVisuals()
+}
+
+function positionFloatingStick(event: PointerEvent) {
+  resetStickPosition()
+  const stickRect = touchStickEl.getBoundingClientRect()
+  const zoneRect = touchStickZone.getBoundingClientRect()
+  if (!stickRect.width || !zoneRect.width) return
+  const restCx = stickRect.left + stickRect.width * .5
+  const restCy = stickRect.top + stickRect.height * .5
+  const dx = event.clientX - restCx
+  const dy = event.clientY - restCy
+  // If touching inside the resting ring, keep the base anchored so edge taps respond on frame 1.
+  // If touching outside in the wider bottom-left zone, float the stick base right to the thumb.
+  if (Math.hypot(dx, dy) <= stickRect.width * .55) return
+  const minX = zoneRect.left - stickRect.left + 4
+  const maxX = zoneRect.right - stickRect.right - 4
+  const minY = zoneRect.top - stickRect.top + 4
+  const maxY = zoneRect.bottom - stickRect.bottom - 4
+  stickOffsetX = Math.max(minX, Math.min(maxX, dx))
+  stickOffsetY = Math.max(minY, Math.min(maxY, dy))
+  touchStickEl.style.transform = `translate3d(${stickOffsetX.toFixed(1)}px, ${stickOffsetY.toFixed(1)}px, 0)`
 }
 
 function trackStick(event: PointerEvent) {
@@ -3678,9 +3712,10 @@ function trackStick(event: PointerEvent) {
 
 touchControlsEl.addEventListener('pointerdown', event => {
   const target = event.target as HTMLElement
-  if (target.closest('#touch-stick')) {
+  if (target.closest('#touch-stick-zone')) {
     event.preventDefault()
-    try { touchStickEl.setPointerCapture(event.pointerId) } catch { /* The pointer may already be up. */ }
+    try { touchStickZone.setPointerCapture(event.pointerId) } catch { /* The pointer may already be up. */ }
+    if (touchPad.stick.pointerId === null) positionFloatingStick(event)
     trackStick(event)
     return
   }
@@ -3691,7 +3726,7 @@ touchControlsEl.addEventListener('pointerdown', event => {
   pressTouchControl(touchPad, event.pointerId, control, event.timeStamp)
   syncTouchVisuals()
 })
-touchStickEl.addEventListener('pointermove', event => {
+touchStickZone.addEventListener('pointermove', event => {
   if (touchPad.stick.pointerId !== event.pointerId) return
   trackStick(event)
 })
