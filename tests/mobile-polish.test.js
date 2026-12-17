@@ -15,6 +15,7 @@ vi.mock('../src/render/motion-helpers', async (importOriginal) => {
 const css = readFileSync('src/styles/style.css', 'utf8')
 const html = readFileSync('index.html', 'utf8')
 const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
+const sw = readFileSync('public/sw.js', 'utf8')
 
 function countingContext() {
   let ops = 0
@@ -87,6 +88,9 @@ describe('mobile polish and performance guards', () => {
     expect(html).not.toMatch(/Pick one of 10 fighters/i)
     expect(manifest.display).toBe('fullscreen')
     expect(manifest.orientation).toBe('landscape')
+    expect(sw).toContain("request.mode === 'navigate'")
+    expect(sw).toContain("'/assets/'")
+    expect(sw).toContain("'/arena-thumbs/'")
     expect(css).toMatch(/html,\s*body\s*\{[^}]*touch-action:\s*manipulation/)
     expect(css).toMatch(/#game-view\s*\{[^}]*position:\s*fixed/)
     expect(css).toMatch(/@media \(orientation:\s*landscape\) and \(max-height:\s*360px\)/)
