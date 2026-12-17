@@ -73,6 +73,8 @@ describe('mobile polish and performance guards', () => {
     expect(css).not.toMatch(/height:\s*100lvh/)
     expect(css).toMatch(/@media \(display-mode:\s*standalone\),\s*\(display-mode:\s*fullscreen\)\s*\{[\s\S]*?height:\s*100vh/)
     expect(css).toMatch(/\[data-touch-ui="true"\] \.scoreboard\s*\{[^}]*calc\(var\(--cutout\) \+ 64px\)/)
+    expect(css).toMatch(/\[data-touch-ui="true"\] \.practice-quickbar #pq-echo,\s*\[data-touch-ui="true"\] \.practice-quickbar #pq-reset\s*\{[^}]*min-block-size:\s*40px/)
+    expect(css).toMatch(/\[data-touch-ui="true"\]\[data-has-drill="true"\] \.practice-quickbar\s*\{\s*display:\s*none;\s*\}/)
   })
 
   it('uses viewport-fit=cover, disables mobile dead-space zoom, and enables iOS PWA fullscreen', () => {

@@ -2102,9 +2102,9 @@ function showScreen(next: Screen, focus = true) {
     const touch = preferences.touchControls.checked
     const l = touch ? 'Guard' : formatKeyCode(keybinds.guard)
     const echoKey = touch ? 'Echo' : formatKeyCode(keybinds.echo)
-    const dash = touch ? '← / → + Dash' : `${formatKeyCode(keybinds.left)} / ${formatKeyCode(keybinds.right)} + Shift (Dash)`
+    const dash = touch ? 'Stick + Dash · Double-flick' : `${formatKeyCode(keybinds.left)} / ${formatKeyCode(keybinds.right)} + Shift (Dash)`
     const cards: Array<[string, string, string]> = [
-      ['1. Footwork & Target Combos', `${dash} · ${moveKeys.light} → ${moveKeys.heavy} / ${moveKeys.forward}`, 'Weave around strikes with a quick dash, and cancel a Light hit straight into your fighter’s Target Combo.'],
+      ['1. Footwork & Target Combos', `${dash} · ${moveKeys.light} → ${moveKeys.heavy} / ${moveKeys.forward}`, touch ? 'Use the 360° stick to walk, crouch (↓), or jump. Tap Dash or double-flick to weave, and cancel Light into Target Combos.' : 'Weave around strikes with a quick dash, and cancel a Light hit straight into your fighter’s Target Combo.'],
       ['2. SALAG! (Perfect Parry)', `Tap ${l} right before impact`, 'Takes zero damage, freezes the opponent briefly, and instantly charges your Alingawngaw!'],
       ['3. Signature Skills', `${moveKeys.ability} (Ability) · ${moveKeys.special} (Special)`, 'Every fighter carries two signature techniques — throws, iron armor, counters, vaults, or guard breaks.'],
       ['4. Alingawngaw (Echo)', `Press ${echoKey} when ready`, 'Replays your last strike from where you stood for combo extensions or two-sided mixups!'],
@@ -3011,6 +3011,16 @@ window.addEventListener('pageshow', () => {
   if (!document.hidden) audio.resumeIfCreated()
 })
 
+function pulseHaptic(pattern: number | number[]) {
+  if (replayPlayback || !preferences.touchControls.checked || preferences.reduced.checked) return
+  if (typeof navigator.vibrate !== 'function') return
+  try {
+    navigator.vibrate(pattern)
+  } catch {
+    // Ignore platforms that disallow vibration outside active gestures.
+  }
+}
+
 function step() {
   // Online menus must follow the same countdown as the opponent.
   if (screen === 'countdown' || (online?.rollback && countdown > 0)) {
@@ -3157,6 +3167,7 @@ function step() {
       if (trait === 'clash') {
         if (i === 0) {
           audio.play('clash', fighter.name, true)
+          pulseHaptic(20)
           if (statMatch) {
             recordMatchEvent(statMatch.stats, 'player', 'clash')
             recordMatchEvent(statMatch.stats, 'opponent', 'clash')
@@ -3164,17 +3175,22 @@ function step() {
         }
         triggerCallout(defenderMeter.calloutState, 'clash')
       } else if (trait === 'throwTech') {
-        if (i === 0) audio.play('throwTech', fighter.name, true)
+        if (i === 0) {
+          audio.play('throwTech', fighter.name, true)
+          pulseHaptic(16)
+        }
         if (statMatch && i === 0) recordMatchEvent(statMatch.stats, 'player', 'throwTech')
         if (statMatch && i === 1) recordMatchEvent(statMatch.stats, 'opponent', 'throwTech')
         triggerCallout(defenderMeter.calloutState, 'throwTech')
       } else if (trait === 'wallBounce') {
         audio.play('wallBounce', fighter.name, true)
+        pulseHaptic(18)
         triggerCallout(attackerMeter.calloutState, 'wallBounce')
       } else {
         const cue = trait === 'guardBreak' ? 'guardBreak' : trait === 'armor' ? 'armor' : kind
         audio.play(cue, kind === 'parry' || trait === 'armor' ? fighter.name : attacker.name, heavy)
         if (kind === 'hit') {
+          pulseHaptic(heavy ? 18 : 10)
           const viaEcho = fighter.feedback.echo ?? false
           const delta = previous.health - fighter.health
           const dealt = delta > 0
@@ -3193,6 +3209,7 @@ function step() {
           } else if (trait === 'pull') triggerCallout(attackerMeter.calloutState, 'pull')
           else if (trait === 'echoGrant') triggerCallout(attackerMeter.calloutState, 'echoGrant')
         } else if (kind === 'parry') {
+          pulseHaptic(24)
           triggerCallout(defenderMeter.calloutState, trait === 'counterStance' ? 'counterStance' : 'parry')
           if (round.practice && fighter === round.player && trait === 'counterStance') {
             checkPracticeTrials(null, 'counterStance')
@@ -3200,6 +3217,7 @@ function step() {
           if (statMatch) recordMatchEvent(statMatch.stats, defenderSide, 'parry')
         } else if (kind === 'block') {
           if (trait === 'guardBreak') {
+            pulseHaptic(20)
             triggerCallout(attackerMeter.calloutState, 'guardBreak')
             if (round.practice && attacker === round.player) checkPracticeTrials(null, 'guardBreak')
           }
@@ -3213,6 +3231,7 @@ function step() {
     }
     if (fighter.echo && fighter.echo !== previous.echo) {
       audio.play('echo', fighter.name)
+      pulseHaptic(16)
       triggerCallout(defenderMeter.calloutState, 'echo')
       if (statMatch) recordMatchEvent(statMatch.stats, defenderSide, 'echo')
     }
@@ -3267,6 +3286,7 @@ function step() {
   }
   if (round.result && round.hitstop === 0 && match && !koFinish) {
     audio.play('finish')
+    pulseHaptic([25, 30, 35])
     if (round.result.reason === 'knockout' && !preferences.reduced.checked) {
       const winnerF = round.result.winner === round.player.name
         ? round.player
