@@ -179,6 +179,14 @@ let compactMobile = false
 const adaptiveQuality = createAdaptiveQuality()
 new ResizeObserver(() => { needsResize = true }).observe(arena)
 window.visualViewport?.addEventListener('resize', () => { needsResize = true })
+window.addEventListener('orientationchange', () => {
+  window.scrollTo(0, 0)
+  needsResize = true
+  requestAnimationFrame(() => {
+    window.scrollTo(0, 0)
+    needsResize = true
+  })
+})
 // Prevent iOS Safari/Chrome pinch-zoom and double-tap zoom on dead space during matches.
 for (const gesture of ['gesturestart', 'gesturechange', 'gestureend'] as const) {
   document.addEventListener(gesture, event => event.preventDefault(), { passive: false })

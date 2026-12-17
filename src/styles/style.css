@@ -88,6 +88,18 @@ kbd {
 
 #game-view:fullscreen { width: 100%; height: 100%; }
 #game-view::backdrop { background: var(--ink-deep); }
+/* iOS standalone PWAs with black-translucent + viewport-fit=cover leave a bottom chin when sized via 100%/100dvh; use plain 100vh (never 100lvh). */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body {
+    height: 100vh;
+  }
+  #game-view {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100vh;
+  }
+}
 .duel, .stage, .stage canvas { position: absolute; inset: 0; }
 .stage { overflow: clip; touch-action: manipulation; }
 .stage canvas {
