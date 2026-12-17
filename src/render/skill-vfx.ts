@@ -27,6 +27,7 @@ export const skillVfxPalettes: Record<SkillVfx, SkillVfxPalette> = {
   terrace: { primary: '#deb968', highlight: '#fff3ce', ink: INK, accent: '#93b679' },
   salt: { primary: '#e2eff5', highlight: '#ffffff', ink: INK, accent: '#d4b882' },
   rope: { primary: '#d9b578', highlight: '#fff3d4', ink: INK, accent: '#b85046' },
+  bell: { primary: '#e2bd68', highlight: '#fff5ce', ink: INK, accent: '#7c9cb8' },
 }
 
 function inkStroke(
@@ -411,6 +412,28 @@ export function drawSignatureSkillVfx(
       }
       break
     }
+
+    case 'bell': {
+      // Resonant cast-brass storm-bell acoustic shockwave rings radiating outward from the striker head
+      const cx = front + dir * 24
+      const cy = y - 8
+      drawSoftGlow(ctx, cx, cy, 28 + p * 34, pal.highlight, .48 * (1 - p * .45))
+      for (const [scaleR, w, col, alpha] of [
+        [24 + p * 74, 6.5 * (1 - p * .4), pal.primary, .84 * (1 - p * .55)],
+        [14 + p * 54, 3.2 * (1 - p * .35), pal.highlight, .92 * (1 - p * .5)],
+        [36 + p * 92, 2.4 * (1 - p * .45), pal.accent, .62 * (1 - p * .6)],
+      ] as const) {
+        ctx.save()
+        ctx.globalAlpha = Math.max(0, alpha)
+        ctx.strokeStyle = col
+        ctx.lineWidth = Math.max(1, w)
+        ctx.beginPath()
+        ctx.ellipse(cx, cy, scaleR, scaleR * .72, 0, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.restore()
+      }
+      break
+    }
   }
 
   ctx.restore()
@@ -752,6 +775,7 @@ export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
   watchtower: { arc: '#dbe7ee', primary: '#adb9c2', secondary: '#737c85', accent: '#f5d09c', shape: 'splinter' },
   saltpans: { arc: '#f2f8fc', primary: '#ffffff', secondary: '#c5e0ee', accent: '#e0c58e', shape: 'splinter' },
   canyon: { arc: '#f2dfb8', primary: '#d9b578', secondary: '#9a6842', accent: '#c95c4e', shape: 'splinter' },
+  beacon: { arc: '#ffe0a0', primary: '#e2bd68', secondary: '#7692ab', accent: '#fff4d4', shape: 'splinter' },
 }
 
 const WALL_SLAM_SHARDS: ReadonlyArray<readonly [number, number, number, number]> = [

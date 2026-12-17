@@ -978,6 +978,44 @@ function drawCanyon(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time:
   }
 }
 
+// ==================== STORM BEACON (TWILIGHT LIGHTHOUSE TERRACE) ====================
+function drawBeacon(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number, climax: boolean) {
+  // Warm sweeping lighthouse lantern beam angling down across the dusk clouds and surf
+  const sweep = Math.sin(time * .55)
+  const lampX = 720
+  const lampY = 82
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  const beamAlpha = (.20 + Math.max(0, Math.cos(time * .55)) * .16) * (climax ? 1.25 : 1)
+  ctx.globalAlpha = beamAlpha
+  const grad = ctx.createRadialGradient(lampX, lampY, 4, lampX, lampY, 420)
+  grad.addColorStop(0, 'rgba(255, 236, 178, 0.95)')
+  grad.addColorStop(.45, 'rgba(255, 206, 122, 0.38)')
+  grad.addColorStop(1, 'rgba(255, 190, 100, 0)')
+  ctx.fillStyle = grad
+  ctx.beginPath()
+  ctx.moveTo(lampX, lampY)
+  ctx.lineTo(lampX - 420 - sweep * 90, lampY + 38 + sweep * 26)
+  ctx.lineTo(lampX - 360 - sweep * 90, lampY + 185 + sweep * 26)
+  ctx.closePath()
+  ctx.fill()
+  // Soft lantern halo
+  ctx.globalAlpha = .35 + Math.sin(time * 2.1) * .08
+  ctx.beginPath()
+  ctx.arc(lampX, lampY, 22, 0, TAU)
+  ctx.fill()
+  ctx.restore()
+
+  // Crashing coastal sea-spray mist rising behind the low terrace wall
+  const mist = mistLight()
+  for (let i = 0; i < 2; i++) {
+    const mx = 230 + i * 140 + Math.sin(time * 1.1 + i * 2.1) * 18
+    const my = 278 + Math.cos(time * 1.5 + i) * 7
+    ctx.globalAlpha = .16 + Math.max(0, Math.sin(time * 1.7 + i * 1.8)) * .14
+    ctx.drawImage(mist, mx, my, 240, 84)
+  }
+}
+
 export function drawStageMotion(
   ctx: CanvasRenderingContext2D,
   stage: Exclude<StageId, 'harbor'>,
@@ -998,6 +1036,7 @@ export function drawStageMotion(
     case 'watchtower': drawWatchtower(ctx, art, time); break
     case 'saltpans': drawSaltpans(ctx, art, time); break
     case 'canyon': drawCanyon(ctx, art, time); break
+    case 'beacon': drawBeacon(ctx, art, time, climax); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
@@ -1147,6 +1186,27 @@ export function drawStageForeground(
       ctx.beginPath()
       ctx.ellipse(px, py, m.size * 1.35, m.size * .48, -.22, 0, TAU)
       ctx.fill()
+    }
+  } else if (stage === 'beacon') {
+    const count = scaleCount(climax ? 12 : 7)
+    const slant = .30 * (.88 + gust * .45)
+    ctx.strokeStyle = 'rgba(222, 234, 244, 0.28)'
+    ctx.lineWidth = 1.05
+    ctx.beginPath()
+    for (let i = 0; i < count; i++) {
+      const d = fgRain[i]
+      const x = wrap(d.x0 - time * d.speed * slant, width + 140) - 70
+      const y = wrap(d.y0 + time * d.speed * .85, height + 80) - 40
+      ctx.moveTo(x, y)
+      ctx.lineTo(x - d.len * slant, y + d.len * .85)
+    }
+    ctx.stroke()
+    const mist = mistLight()
+    const mistCount = compact ? 1 : 2
+    for (let i = 0; i < mistCount; i++) {
+      const mx = wrap(i * 520 - time * (22 + i * 8), width + 440) - 260
+      ctx.globalAlpha = climax ? .12 : .08
+      ctx.drawImage(mist, mx, height - 150 + i * 22, 480, 96)
     }
   }
   ctx.restore()

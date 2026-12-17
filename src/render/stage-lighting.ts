@@ -150,6 +150,13 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     ambientMode: 'soft-light', groundShade: 'rgba(54, 42, 30, 0.26)',
     hazeTint: 'rgba(218, 226, 224, 0.09)', rimColor: '#ffe9c2', rimAlpha: .42, inkPopAlpha: .48,
   },
+  beacon: {
+    lightDirX: -.44, rimOffsetY: -1.8, shadowRgb: [36, 38, 48],
+    castAlpha: .42, contactAlpha: .64, ambientTint: 'rgba(130, 114, 138, 0.20)',
+    ambientMode: 'multiply', groundShade: 'rgba(34, 34, 42, 0.30)',
+    hazeTint: 'rgba(240, 178, 118, 0.09)', rimColor: '#ffcf88', rimAlpha: .48, inkPopAlpha: .52,
+    wetSurface: true,
+  },
 }
 
 export type LocalRimVector = {
@@ -326,6 +333,7 @@ export const mirrorMatchPalettes: Record<FighterName, MirrorPaletteSpec> = {
   Tala: { washColor: '#385d90', washAlpha: .42, rimAccent: '#c4dcf5' },
   Tomas: { washColor: '#3a6c7a', washAlpha: .42, rimAccent: '#d6eff6' },
   Dalisay: { washColor: '#2e686c', washAlpha: .42, rimAccent: '#c4ece6' },
+  Nardo: { washColor: '#7a4236', washAlpha: .42, rimAccent: '#f8d3a8' },
 }
 
 export function mirrorMatchPaletteFor(name: FighterName): MirrorPaletteSpec {
@@ -352,4 +360,5 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   watchtower: { kind: 'chaff', colors: ['#b6bfc8', '#777f87', '#e6d4b3'], ripple: false, gravity: 52 },
   saltpans: { kind: 'droplet', colors: ['#f7f9fc', '#cbe3f2', '#e8d6b2'], ripple: true, gravity: 210 },
   canyon: { kind: 'chaff', colors: ['#d8bc8e', '#b58d5e', '#e7decb'], ripple: false, gravity: 58 },
+  beacon: { kind: 'droplet', colors: ['#d8e6f0', '#a6c4d8', '#f5d298'], ripple: true, gravity: 230 },
 }

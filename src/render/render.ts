@@ -47,6 +47,7 @@ const duelFigureScale: Record<StageId, number> = {
   watchtower: 1.53, // Watchhouse door
   saltpans: 1.48,   // Coastal nipa salt-shed doorway
   canyon: 1.48,     // Suspension bridge anchor posts & cable height
+  beacon: 1.48,     // Cliffside stone bell arch & terrace balustrade
 }
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined

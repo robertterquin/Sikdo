@@ -281,6 +281,28 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
     ],
   },
+  Nardo: {
+    fighter: 'Nardo',
+    issueNumber: '13',
+    title: 'Batingaw sa Dilim',
+    subtitle: 'Bell in the Squall',
+    homeStage: homeStageFor('Nardo'),
+    panels: [
+      {
+        heading: 'I · Sound Through the Gale',
+        caption: 'Challenger after challenger surged like high tide, only to break against the resonant brass ring of Nardo’s storm-bell pole.',
+      },
+      {
+        heading: 'II · Return to the Point',
+        caption: `As dusk deepens he climbs back to ${stageNames.beacon}, trimming the lantern wick before the first monsoon squall reaches the reef.`,
+      },
+      {
+        heading: 'III · Guiding Light',
+        caption: 'Nardo strikes the cliffside bell once—a clear bronze chord rolling out across dark water to guide distant fishing boats home.',
+        quote: '“Habang tumutunog ang batingaw at nagliliwanag ang parola, walang bangkang mawawala sa dilim.”',
+      },
+    ],
+  },
 }
 
 export function getFighterEpilogue(fighter: FighterName): FighterEpilogue {

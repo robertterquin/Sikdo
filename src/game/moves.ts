@@ -1,9 +1,9 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
-export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope'
+export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope' | 'bell'
 export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
   | 'courier-cast' | 'harbor-stamp' | 'boat-vault' | 'porter-rush' | 'drum-resonance' | 'forge-slam' | 'shuttle-rush'
-  | 'salt-snare' | 'rope-lash'
+  | 'salt-snare' | 'rope-lash' | 'bell-toll'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -48,7 +48,7 @@ export type Move = {
   summary?: string
 }
 
-export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay'] as const
+export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay', 'Nardo'] as const
 export type FighterName = typeof roster[number]
 
 export function defaultRival(fighter: FighterName): FighterName {
@@ -341,6 +341,29 @@ export const fighters: Record<FighterName, {
         name: 'Ligtas-Lubid', guard: 'mid', startup: 13, active: 4, recovery: 23, reach: 118, damage: 12,
         travel: 54, vault: { lift: 46 }, echoGrant: true,
         skillVfx: 'rope', signaturePose: 'rope-lash', summary: 'Vaulting canyon tether swing · hops lows & grants Echo',
+      },
+    },
+  },
+  Nardo: {
+    width: 60, height: 126, speed: 3.9, dashSpeed: 10.9, strideLength: 50, jumpSpeed: 16.2, airSpeed: 7.0, color: '#c8a35a',
+    role: 'Beacon keeper · Shockwave zoner', quote: 'Bago dumating ang bagyo, ako ang unang maririnig mo.',
+    moves: {
+      light: { name: 'Bell Tap', guard: 'mid', startup: 7, active: 3, recovery: 14, reach: 104, damage: 7, combo: 'heavy', hitStun: 18 },
+      low: { name: 'Reef Sweep', guard: 'low', startup: 12, active: 3, recovery: 16, reach: 116, damage: 10 },
+      heavy: { name: 'Clapper Thrust', guard: 'mid', startup: 14, active: 3, recovery: 21, reach: 126, damage: 15 },
+      forward: { name: 'Tide Drive', guard: 'mid', startup: 15, active: 4, recovery: 21, reach: 122, damage: 14, travel: 40 },
+      back: { name: 'Watch Step', guard: 'mid', startup: 16, active: 3, recovery: 20, reach: 116, damage: 13, travel: -32 },
+      air: { name: 'Gale Drop', guard: 'overhead', trajectory: 'air', startup: 7, active: 7, recovery: 11, reach: 86, damage: 13 },
+      antiAir: { name: 'Tower Toll', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 5, recovery: 18, reach: 98, damage: 15 },
+      ability: {
+        name: 'Batingaw ng Bagyo', guard: 'mid', startup: 15, active: 5, recovery: 26, reach: 144, damage: 13,
+        shockwave: { radius: 136 }, pushback: 88,
+        skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'Resonant brass bell shockwave · blasts rushdown back',
+      },
+      special: {
+        name: 'Tindig ng Parola', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 122, damage: 15,
+        armor: true, guardBreak: true,
+        skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'Sea-braced armored bell slam · shatters guard',
       },
     },
   },

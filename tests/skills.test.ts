@@ -329,4 +329,22 @@ describe('character-specific skills (I & S + I)', () => {
     expect(peakedLift).toBeGreaterThan(20)
     expect(vault.player.charge).toBe(true)
   })
+
+  it('blasts rivals back with Nardo’s Batingaw ng Bagyo shockwave and breaks guard with armored Tindig ng Parola', () => {
+    const wave = createRound('Nardo', false, 'Ines', 'beacon')
+    wave.player.x = 420
+    wave.opponent.x = 530
+    stepRound(wave, ability, idleInput)
+    advance(wave, 22)
+    expect(wave.opponent.health).toBeLessThan(100)
+    expect(wave.opponent.x).toBeGreaterThan(560)
+
+    const guardBreak = createRound('Nardo', false, 'Ines', 'beacon')
+    guardBreak.player.x = 420
+    guardBreak.opponent.x = 520
+    stepRound(guardBreak, special, guard)
+    advance(guardBreak, 20, idleInput, guard)
+    expect(guardBreak.opponent.health).toBeLessThan(100)
+    expect(guardBreak.opponent.stun).toBeGreaterThan(0)
+  })
 })

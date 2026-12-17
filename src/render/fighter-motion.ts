@@ -91,6 +91,8 @@ export const stanceProfiles: Record<FighterName, StanceProfile> = {
   Tomas: { tempo: 1.02, weightShift: 6.4, kneeFlex: 5.4, pitch: .024, feintPeriod: 4.8, breathRate: .28 },
   // Dalisay: poised suspension-bridge sway with alert springy footwork.
   Dalisay: { tempo: 1.32, weightShift: 7.2, kneeFlex: 6.1, pitch: .030, feintPeriod: 3.7, breathRate: .34 },
+  // Nardo: heavy lighthouse watch stance braced solidly against coastal gales.
+  Nardo: { tempo: .96, weightShift: 5.8, kneeFlex: 4.9, pitch: .021, feintPeriod: 5.0, breathRate: .26 },
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
@@ -873,6 +875,7 @@ const stageFloorPalettes: Record<StageId, StageFloorPalette> = {
   watchtower: { dustPrimary: '173,177,184', dustSecondary: '121,129,138', scuffRgb: '32,35,40' },
   saltpans: { dustPrimary: '240,234,218', dustSecondary: '198,184,158', scuffRgb: '82,66,46' },
   canyon: { dustPrimary: '214,194,162', dustSecondary: '162,138,108', scuffRgb: '64,49,35' },
+  beacon: { dustPrimary: '198,194,186', dustSecondary: '142,146,152', scuffRgb: '48,50,56' },
 }
 
 export function stageFloorPaletteFor(stage: StageId): StageFloorPalette {
@@ -1079,6 +1082,7 @@ const weaponArcStyles: Record<FighterName, WeaponArcStyle> = {
   Tala: { bodyColor: '#d8b86a', highlightColor: '#f8f1d4', weight: 1.05 },
   Tomas: { bodyColor: '#cfb584', highlightColor: '#f7fbff', weight: 1.12 },
   Dalisay: { bodyColor: '#c9a063', highlightColor: '#f5d2a4', weight: .96 },
+  Nardo: { bodyColor: '#d4ac5c', highlightColor: '#fff0bf', weight: 1.25 },
 }
 
 export function weaponArcStyleFor(name: FighterName): WeaponArcStyle {

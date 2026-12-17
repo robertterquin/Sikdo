@@ -13,6 +13,7 @@ export const stageNames = {
   watchtower: 'The Quiet Watch',
   saltpans: 'Salt Mirrors',
   canyon: 'Canyon Crossing',
+  beacon: 'Storm Beacon',
 } as const
 
 export const stageMoods: Record<StageId, string> = {
@@ -28,6 +29,7 @@ export const stageMoods: Record<StageId, string> = {
   watchtower: 'Moonlight at the watchhouse',
   saltpans: 'Midday coastal salt pans',
   canyon: 'Suspended rope bridge over misty gorge',
+  beacon: 'Twilight lighthouse terrace above crashing surf',
 }
 
 export type StageId = keyof typeof stageNames
@@ -47,6 +49,7 @@ export const stageOwners = {
   watchtower: 'Aris',
   saltpans: 'Tomas',
   canyon: 'Dalisay',
+  beacon: 'Nardo',
 } satisfies Record<StageId, FighterName>
 
 export const stageRivals = {
@@ -60,8 +63,9 @@ export const stageRivals = {
   forge: ['Belen', 'Sela'],
   weavery: ['Mina', 'Aris'],
   watchtower: ['Aris', 'Mina'],
-  saltpans: ['Tomas', 'Ines'],
+  saltpans: ['Tomas', 'Nardo'],
   canyon: ['Dalisay', 'Simo'],
+  beacon: ['Nardo', 'Ines'],
 } as const satisfies Record<StageId, readonly [FighterName, FighterName]>
 
 export function homeStageFor(fighter: FighterName): StageId {
@@ -161,6 +165,15 @@ export const stageTwists: Record<StageId, StageTwist> = {
     jumpScale: 1.06,
     heavyBlockChip: 0,
     parryHeal: 2,
+  },
+  beacon: {
+    title: 'Gale Surge',
+    summary: '+10% dash momentum & +2 blocked heavy chip',
+    dashScale: 1.10,
+    wallInset: 0,
+    jumpScale: 1,
+    heavyBlockChip: 2,
+    parryHeal: 0,
   },
 }
 

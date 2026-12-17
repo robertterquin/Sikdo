@@ -16,9 +16,10 @@ const ambienceProfiles = {
   watchtower: { cutoff: 420, volume: .046 },
   saltpans: { cutoff: 1240, volume: .058 },
   canyon: { cutoff: 980, volume: .054 },
+  beacon: { cutoff: 760, volume: .066 },
 } satisfies Record<StageId, { cutoff: number; volume: number }>
 
-export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake' | 'rope'
+export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake' | 'rope' | 'bell'
 
 export type HitLayer = {
   burstFreq: number
@@ -370,6 +371,30 @@ export const weaponAudioProfiles: Record<FighterName, WeaponAudioProfile> = {
     },
     parryTint: { from: 1740, to: 1490 },
   },
+  // Cast-brass storm-bell clapper clang with resonant metallic harmonic decay
+  Nardo: {
+    timbre: 'bell',
+    wind: { freq: 920, q: .75, duration: .14, volume: .17 },
+    lightHit: {
+      burstFreq: 1620, burstQ: 2.1, burstDuration: .068, burstVolume: .20,
+      toneFrom: 420, toneTo: 245, toneDuration: .10, toneVolume: .16, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 1240, burstQ: 1.9, burstDuration: .125, burstVolume: .24,
+      toneFrom: 310, toneTo: 138, toneDuration: .18, toneVolume: .20, toneShape: 'triangle',
+      secondaryBurstFreq: 2180, secondaryBurstQ: 2.8, secondaryBurstDuration: .09, secondaryBurstVolume: .14, secondaryBurstDelay: .012,
+    },
+    block: {
+      burstFreq: 1940, burstQ: 2.5, burstDuration: .075, burstVolume: .17,
+      toneFrom: 520, toneTo: 360, toneDuration: .09, toneVolume: .12, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 1480, burstQ: 1.6, burstDuration: .26, burstVolume: .22,
+      toneFrom: 360, toneTo: 195, toneDuration: .28, toneVolume: .17, toneShape: 'triangle',
+      overtoneFrom: 880, overtoneTo: 660, overtoneDuration: .26, overtoneVolume: .09,
+    },
+    parryTint: { from: 1540, to: 1320 },
+  },
 }
 
 export type TensionBeat =
@@ -399,6 +424,7 @@ const stageKulintangScales: Record<StageId, readonly [number, number, number, nu
   watchtower: [246.94, 293.66, 329.63, 369.99, 440.0],
   saltpans: [329.63, 369.99, 440.0, 493.88, 587.33],
   canyon: [293.66, 329.63, 392.0, 440.0, 523.25],
+  beacon: [220.0, 261.63, 293.66, 329.63, 392.0],
 }
 
 const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
@@ -414,6 +440,7 @@ const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
   watchtower: [0, null, null, 3, 1, null, 2, null, 0, null, 2, null, 4, null, 1, null],
   saltpans: [0, null, 2, 3, null, 4, 2, null,  0, 1, null, 3, 4, null, 2, 1],
   canyon:   [0, 2, null, 4, 3, null, 2, 1,     0, null, 3, 4, null, 2, 1, null],
+  beacon:   [0, null, 3, null, 2, 1, null, 4,  0, null, 2, 3, null, 1, 0, null],
 }
 
 const stageRhythmTempoMs: Record<StageId, number> = {
@@ -429,6 +456,7 @@ const stageRhythmTempoMs: Record<StageId, number> = {
   watchtower: 265,
   saltpans: 222,
   canyon: 212,
+  beacon: 232,
 }
 
 export function duelRhythmIntervalMs(stage: StageId, intense: boolean): number {
@@ -507,6 +535,7 @@ export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
   watchtower: { surface: 'cobble', freqScale: .98 },
   saltpans: { surface: 'earth', freqScale: .94 },
   canyon: { surface: 'earth', freqScale: 1.04 },
+  beacon: { surface: 'cobble', freqScale: .88 },
 }
 
 type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'

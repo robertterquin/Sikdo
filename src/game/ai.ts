@@ -204,6 +204,15 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .65,
     guardBreaker: 'low',
   },
+  // Nardo: sea-braced lighthouse zoner controlling mid-range with resonant bell shockwaves and armored guard breaks.
+  Nardo: {
+    idealMin: 94,
+    idealMax: 144,
+    neutralPool: ['light', 'heavy', 'low', 'ability', 'forward', 'back'],
+    punishMove: 'light',
+    aggression: .58,
+    guardBreaker: 'special',
+  },
 }
 
 /** Fast deterministic [0, 1) hash so AI decisions vary organically without hidden mutable RNG. */
