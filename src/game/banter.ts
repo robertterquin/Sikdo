@@ -95,6 +95,18 @@ const rivalPairs: Record<string, FaceoffExchange> = {
     'Ikaw ang bantay ng pantalan, ako ang ilaw ng bangin—magandang sukatan ito.',
     'Patunayan natin kung kaninong tindig ang mas matibay sa alon.',
   ],
+  'Pilar:Mina': [
+    'Nakikita mo ang bawat hibla, Mina—pero kaya mo bang basahin ang usok ng kamangyan?',
+    'Hawiin ko lang ang usok mo sa isang kisapmata, Pilar.',
+  ],
+  'Pilar:Nardo': [
+    'Malakas ang alingawngaw ng batingaw mo, Mang Nardo—pero mas mabilis ang hakbang sa lilim ng balete.',
+    'Walang anino na makakatakas sa liwanag ng parola.',
+  ],
+  'Pilar:Ines': [
+    'May dalang tambol ka sa looban, Ines? Huwag mong guluhin ang mga ibon sa balete.',
+    'Mas gising ang looban kapag may tugtog—tara sa gitna!',
+  ],
 }
 
 const mirrorLines: Record<FighterName, FaceoffExchange> = {
@@ -111,6 +123,7 @@ const mirrorLines: Record<FighterName, FaceoffExchange> = {
   Tomas: ['Dalawang salakot sa iisang asinan?', 'Isa lang ang mag-uuwi ng ani bago gumabi.'],
   Dalisay: ['Dalawang tali sa iisang tulay?', 'Isa lang ang makakatawid sa bangin nang buo.'],
   Nardo: ['Dalawang batingaw bago ang sigwa?', 'Isa lang ang magbabantay sa parola ngayong gabi.'],
+  Pilar: ['Dalawang albularyo sa iisang looban?', 'Tingnan natin kung kaninong kamangyan ang mas matapang.'],
 }
 
 export const victoryQuotes: Record<FighterName, string> = {
@@ -127,6 +140,7 @@ export const victoryQuotes: Record<FighterName, string> = {
   Tomas: 'Malinaw ang salamin ng asinan—kapag marunong kang maghintay, kusa itong bumubuo ng lakas.',
   Dalisay: 'Matibay ang buhol, malinaw ang tawid—walang nakakalusot sa tulay ng bangin.',
   Nardo: 'Nakatayo pa rin ang parola. Kahit malakas ang alon, hindi mamamatay ang ilaw.',
+  Pilar: 'Kumalma na ang usok sa ilalim ng balete—may gamot pa ako kung kailangan mo ng pahinga.',
 }
 
 /** Returns authentic rival pre-fight banter for any matchup, including iconic pairs and mirrors. */

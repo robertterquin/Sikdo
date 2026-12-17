@@ -48,6 +48,7 @@ const duelFigureScale: Record<StageId, number> = {
   saltpans: 1.48,   // Coastal nipa salt-shed doorway
   canyon: 1.48,     // Suspension bridge anchor posts & cable height
   beacon: 1.48,     // Cliffside stone bell arch & terrace balustrade
+  banyan: 1.48,     // Heritage courtyard altar wall & stone lanterns
 }
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined

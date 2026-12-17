@@ -157,6 +157,12 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
     hazeTint: 'rgba(240, 178, 118, 0.09)', rimColor: '#ffcf88', rimAlpha: .48, inkPopAlpha: .52,
     wetSurface: true,
   },
+  banyan: {
+    lightDirX: .28, rimOffsetY: -1.9, shadowRgb: [38, 44, 34],
+    castAlpha: .38, contactAlpha: .60, ambientTint: 'rgba(182, 198, 152, 0.16)',
+    ambientMode: 'soft-light', groundShade: 'rgba(42, 48, 36, 0.28)',
+    hazeTint: 'rgba(232, 236, 204, 0.08)', rimColor: '#f8ebbc', rimAlpha: .44, inkPopAlpha: .48,
+  },
 }
 
 export type LocalRimVector = {
@@ -334,6 +340,7 @@ export const mirrorMatchPalettes: Record<FighterName, MirrorPaletteSpec> = {
   Tomas: { washColor: '#3a6c7a', washAlpha: .42, rimAccent: '#d6eff6' },
   Dalisay: { washColor: '#2e686c', washAlpha: .42, rimAccent: '#c4ece6' },
   Nardo: { washColor: '#7a4236', washAlpha: .42, rimAccent: '#f8d3a8' },
+  Pilar: { washColor: '#6c4b78', washAlpha: .40, rimAccent: '#e4d0f2' },
 }
 
 export function mirrorMatchPaletteFor(name: FighterName): MirrorPaletteSpec {
@@ -361,4 +368,5 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   saltpans: { kind: 'droplet', colors: ['#f7f9fc', '#cbe3f2', '#e8d6b2'], ripple: true, gravity: 210 },
   canyon: { kind: 'chaff', colors: ['#d8bc8e', '#b58d5e', '#e7decb'], ripple: false, gravity: 58 },
   beacon: { kind: 'droplet', colors: ['#d8e6f0', '#a6c4d8', '#f5d298'], ripple: true, gravity: 230 },
+  banyan: { kind: 'petal', colors: ['#b8cf8e', '#7fa162', '#ebe0b8'], ripple: false, gravity: 42 },
 }

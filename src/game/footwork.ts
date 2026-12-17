@@ -40,6 +40,8 @@ export const footworkProfiles: Record<FighterName, FootworkProfile> = {
   Dalisay: { push: 3, brake: 4, pivot: 4, plant: .63, firstBeat: .91, lean: .096, load: .070, brace: .028, landing: { ticks: 6, compression: .105 } },
   // Nardo plants heavy sea-weathered lighthouse steps with rock-steady braking.
   Nardo: { push: 5, brake: 6, pivot: 6, plant: .72, firstBeat: .98, lean: .074, load: .088, brace: .048, landing: { ticks: 8, compression: .155 } },
+  // Pilar glides on nimble weightless herbalist steps with rapid deceptive pivots.
+  Pilar: { push: 3, brake: 4, pivot: 4, plant: .61, firstBeat: .89, lean: .108, load: .064, brace: .024, landing: { ticks: 5, compression: .098 } },
 }
 
 export type Footwork = {

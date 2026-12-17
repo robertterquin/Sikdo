@@ -1016,6 +1016,36 @@ function drawBeacon(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time:
   }
 }
 
+// ==================== BANYAN COURTYARD (ANCESTRAL BALETE) ====================
+function drawBanyan(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number, climax: boolean) {
+  // Soft curling kamangyan incense smoke rising from both altar braziers on the left
+  const mist = mistDawn()
+  for (const [bx, phase] of [[192, 0], [362, 2.1]] as const) {
+    for (let i = 0; i < 2; i++) {
+      const cycle = (time * .24 + i * .5 + phase * .2) % 1
+      const sx = bx + Math.sin(time * 1.4 + i * 2 + phase) * 8
+      const sy = 360 - cycle * 110
+      ctx.globalAlpha = Math.sin(cycle * Math.PI) * (climax ? .28 : .20)
+      ctx.drawImage(mist, sx - 28, sy - 18, 64, 42)
+    }
+  }
+  // Warm golden candle/lantern flicker at the altar niche
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  const glow = .20 + Math.sin(time * 4.3) * .05
+  for (const [lx, ly] of [[126, 308], [398, 314]] as const) {
+    ctx.globalAlpha = glow
+    const grad = ctx.createRadialGradient(lx, ly, 2, lx, ly, 36)
+    grad.addColorStop(0, 'rgba(255, 226, 148, 0.9)')
+    grad.addColorStop(1, 'rgba(255, 198, 102, 0)')
+    ctx.fillStyle = grad
+    ctx.beginPath()
+    ctx.arc(lx, ly, 36, 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 export function drawStageMotion(
   ctx: CanvasRenderingContext2D,
   stage: Exclude<StageId, 'harbor'>,
@@ -1037,6 +1067,7 @@ export function drawStageMotion(
     case 'saltpans': drawSaltpans(ctx, art, time); break
     case 'canyon': drawCanyon(ctx, art, time); break
     case 'beacon': drawBeacon(ctx, art, time, climax); break
+    case 'banyan': drawBanyan(ctx, art, time, climax); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
@@ -1207,6 +1238,19 @@ export function drawStageForeground(
       const mx = wrap(i * 520 - time * (22 + i * 8), width + 440) - 260
       ctx.globalAlpha = climax ? .12 : .08
       ctx.drawImage(mist, mx, height - 150 + i * 22, 480, 96)
+    }
+  } else if (stage === 'banyan') {
+    const count = scaleCount(climax ? 10 : 6)
+    for (let i = 0; i < count; i++) {
+      const m = fgMotes[i]
+      const cycle = (time * (m.speed / 320) + m.phase / TAU) % 1
+      const px = wrap(m.x0 + Math.sin(time * 1.5 + m.phase) * 28 + time * 12, width + 30) - 15
+      const py = 18 + cycle * (height - 44)
+      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .64
+      ctx.fillStyle = i % 2 === 0 ? '#c4d894' : '#8cab64'
+      ctx.beginPath()
+      ctx.ellipse(px, py, m.size * 1.45, m.size * .55, time * .9 + m.phase, 0, TAU)
+      ctx.fill()
     }
   }
   ctx.restore()

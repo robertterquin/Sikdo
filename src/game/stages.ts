@@ -14,6 +14,7 @@ export const stageNames = {
   saltpans: 'Salt Mirrors',
   canyon: 'Canyon Crossing',
   beacon: 'Storm Beacon',
+  banyan: 'Banyan Courtyard',
 } as const
 
 export const stageMoods: Record<StageId, string> = {
@@ -30,6 +31,7 @@ export const stageMoods: Record<StageId, string> = {
   saltpans: 'Midday coastal salt pans',
   canyon: 'Suspended rope bridge over misty gorge',
   beacon: 'Twilight lighthouse terrace above crashing surf',
+  banyan: 'Sun-dappled ancestral balete courtyard',
 }
 
 export type StageId = keyof typeof stageNames
@@ -50,6 +52,7 @@ export const stageOwners = {
   saltpans: 'Tomas',
   canyon: 'Dalisay',
   beacon: 'Nardo',
+  banyan: 'Pilar',
 } satisfies Record<StageId, FighterName>
 
 export const stageRivals = {
@@ -65,7 +68,8 @@ export const stageRivals = {
   watchtower: ['Aris', 'Mina'],
   saltpans: ['Tomas', 'Nardo'],
   canyon: ['Dalisay', 'Simo'],
-  beacon: ['Nardo', 'Ines'],
+  beacon: ['Nardo', 'Pilar'],
+  banyan: ['Pilar', 'Ines'],
 } as const satisfies Record<StageId, readonly [FighterName, FighterName]>
 
 export function homeStageFor(fighter: FighterName): StageId {
@@ -174,6 +178,15 @@ export const stageTwists: Record<StageId, StageTwist> = {
     jumpScale: 1,
     heavyBlockChip: 2,
     parryHeal: 0,
+  },
+  banyan: {
+    title: 'Balete Shade',
+    summary: '+10% dash speed & +3 HP on SALAG! parry',
+    dashScale: 1.10,
+    wallInset: 0,
+    jumpScale: 1,
+    heavyBlockChip: 0,
+    parryHeal: 3,
   },
 }
 

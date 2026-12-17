@@ -213,6 +213,15 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .58,
     guardBreaker: 'special',
   },
+  // Pilar: agile herbalist trickster darting through lows with Usok ng Balete and punishing whiffs with brass pestle cracks.
+  Pilar: {
+    idealMin: 74,
+    idealMax: 122,
+    neutralPool: ['light', 'forward', 'low', 'heavy', 'ability', 'special', 'back'],
+    punishMove: 'light',
+    aggression: .68,
+    guardBreaker: 'low',
+  },
 }
 
 /** Fast deterministic [0, 1) hash so AI decisions vary organically without hidden mutable RNG. */

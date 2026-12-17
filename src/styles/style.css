@@ -297,6 +297,7 @@ kbd {
 .health[data-fighter="Tomas"] { --meter-color: #d8c08a; --portrait-ground: #5c513e; }
 .health[data-fighter="Dalisay"] { --meter-color: #c75c50; --portrait-ground: #4e3434; }
 .health[data-fighter="Nardo"] { --meter-color: #d4ad62; --portrait-ground: #374454; }
+.health[data-fighter="Pilar"] { --meter-color: #8cb88e; --portrait-ground: #3d4d42; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
 /* Five fighters per sheet, three painted rows: focus, effort and recoil. */
@@ -327,6 +328,12 @@ kbd {
 }
 [data-fighter="Nardo"] {
   --face-sheet: url("../assets/fighters/nardo-portrait.webp");
+  --face-x: 50%;
+  --face-y: 0%;
+  --face-size: cover;
+}
+[data-fighter="Pilar"] {
+  --face-sheet: url("../assets/fighters/pilar-portrait.webp");
   --face-x: 50%;
   --face-y: 0%;
   --face-size: cover;
@@ -1590,6 +1597,7 @@ kbd {
 .fighter-select button[data-fighter="Tomas"] { --portrait-ground: #5c513e; }
 .fighter-select button[data-fighter="Dalisay"] { --portrait-ground: #4e3434; }
 .fighter-select button[data-fighter="Nardo"] { --portrait-ground: #374454; }
+.fighter-select button[data-fighter="Pilar"] { --portrait-ground: #3d4d42; }
 .fighter-tile-art {
   position: absolute;
   inset: 0;

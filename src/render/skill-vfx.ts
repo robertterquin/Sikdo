@@ -28,6 +28,7 @@ export const skillVfxPalettes: Record<SkillVfx, SkillVfxPalette> = {
   salt: { primary: '#e2eff5', highlight: '#ffffff', ink: INK, accent: '#d4b882' },
   rope: { primary: '#d9b578', highlight: '#fff3d4', ink: INK, accent: '#b85046' },
   bell: { primary: '#e2bd68', highlight: '#fff5ce', ink: INK, accent: '#7c9cb8' },
+  incense: { primary: '#b8d6b2', highlight: '#f4f7e4', ink: INK, accent: '#d8ad62' },
 }
 
 function inkStroke(
@@ -434,6 +435,23 @@ export function drawSignatureSkillVfx(
       }
       break
     }
+
+    case 'incense': {
+      // Swirling kamangyan incense smoke ribbons + brass pestle glint needles
+      drawSoftGlow(ctx, fighter.x - dir * 10, y - 4, 34 + p * 22, pal.primary, .36 * (1 - p * .35))
+      drawBrushArc(ctx, fighter.x - dir * 48, y + 12, fighter.x - dir * 6, y - 28, tipX + dir * 8, y - 10, 9.0, pal.primary, .66)
+      drawBrushArc(ctx, fighter.x - dir * 32, y + 22, fighter.x + dir * 10, y + 4, tipX + dir * 12, y - 2, 5.2, pal.highlight, .78)
+      drawBrushArc(ctx, front - dir * 12, y - 4, front + dir * 14, y - 16, tipX + dir * 10, y - 4, 3.4, pal.accent, .82)
+      for (const [ox, oy, dx2, dy2] of [[-12, -16, 16, -6], [4, 2, 14, -4], [14, -8, 12, 5]] as const) {
+        drawTaperedNeedle(
+          ctx,
+          front + dir * ox, y + oy,
+          front + dir * (ox + dx2), y + oy + dy2,
+          1.7, pal.highlight, .84,
+        )
+      }
+      break
+    }
   }
 
   ctx.restore()
@@ -776,6 +794,7 @@ export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
   saltpans: { arc: '#f2f8fc', primary: '#ffffff', secondary: '#c5e0ee', accent: '#e0c58e', shape: 'splinter' },
   canyon: { arc: '#f2dfb8', primary: '#d9b578', secondary: '#9a6842', accent: '#c95c4e', shape: 'splinter' },
   beacon: { arc: '#ffe0a0', primary: '#e2bd68', secondary: '#7692ab', accent: '#fff4d4', shape: 'splinter' },
+  banyan: { arc: '#d7e6b8', primary: '#95b878', secondary: '#c9a66b', accent: '#f4edd2', shape: 'leaf' },
 }
 
 const WALL_SLAM_SHARDS: ReadonlyArray<readonly [number, number, number, number]> = [

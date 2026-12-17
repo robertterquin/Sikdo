@@ -347,4 +347,26 @@ describe('character-specific skills (I & S + I)', () => {
     expect(guardBreak.opponent.health).toBeLessThan(100)
     expect(guardBreak.opponent.stun).toBeGreaterThan(0)
   })
+
+  it('hops lows with Echo via Pilar’s Usok ng Balete and deals bonus counter damage on Bayo ng Tanso', () => {
+    const dash = createRound('Pilar', false, 'Ines', 'banyan')
+    dash.player.x = 380
+    dash.opponent.x = 530
+    dash.player.charge = false
+    stepRound(dash, ability, idleInput)
+    let peakedLift = 0
+    for (let i = 0; i < 20; i++) {
+      stepRound(dash, idleInput, idleInput)
+      if (dash.player.lift > peakedLift) peakedLift = dash.player.lift
+    }
+    expect(peakedLift).toBeGreaterThan(16)
+    expect(dash.player.charge).toBe(true)
+
+    const counter = createRound('Pilar', false, 'Ines', 'banyan')
+    counter.player.x = 420
+    counter.opponent.x = 515
+    stepRound(counter, special, { ...idleInput, attack: 'heavy' })
+    advance(counter, 18)
+    expect(counter.opponent.health).toBeLessThanOrEqual(100 - fighters.Pilar.moves.special.damage - (fighters.Pilar.moves.special.counterBonus ?? 0))
+  })
 })

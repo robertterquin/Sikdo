@@ -303,6 +303,28 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
     ],
   },
+  Pilar: {
+    fighter: 'Pilar',
+    issueNumber: '14',
+    title: 'Usok ng Balete',
+    subtitle: 'Smoke of the Banyan',
+    homeStage: homeStageFor('Pilar'),
+    panels: [
+      {
+        heading: 'I · Sleight of Shade',
+        caption: 'Opponents swung at trailing wisps of kamangyan while Pilar’s brass pestle landed cleanly from the blind side.',
+      },
+      {
+        heading: 'II · Quiet Courtyard',
+        caption: `By morning she returns to ${stageNames.banyan}, grinding fresh lagundi and resin beside the mossy altar lanterns as sunlight pierces the canopy.`,
+      },
+      {
+        heading: 'III · Remedy and Balance',
+        caption: 'Pilar sets a small wrapped poultice on the stone ledge for whoever seeks healing—reminding the islands that swift hands can both strike and mend.',
+        quote: '“Ang halamang marunong magpagaling, marunong ding magturo ng leksyon.”',
+      },
+    ],
+  },
 }
 
 export function getFighterEpilogue(fighter: FighterName): FighterEpilogue {

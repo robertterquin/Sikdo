@@ -1,9 +1,9 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
-export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope' | 'bell'
+export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope' | 'bell' | 'incense'
 export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
   | 'courier-cast' | 'harbor-stamp' | 'boat-vault' | 'porter-rush' | 'drum-resonance' | 'forge-slam' | 'shuttle-rush'
-  | 'salt-snare' | 'rope-lash' | 'bell-toll'
+  | 'salt-snare' | 'rope-lash' | 'bell-toll' | 'incense-dash'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -48,7 +48,7 @@ export type Move = {
   summary?: string
 }
 
-export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay', 'Nardo'] as const
+export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay', 'Nardo', 'Pilar'] as const
 export type FighterName = typeof roster[number]
 
 export function defaultRival(fighter: FighterName): FighterName {
@@ -364,6 +364,29 @@ export const fighters: Record<FighterName, {
         name: 'Tindig ng Parola', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 122, damage: 15,
         armor: true, guardBreak: true,
         skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'Sea-braced armored bell slam · shatters guard',
+      },
+    },
+  },
+  Pilar: {
+    width: 50, height: 116, speed: 4.7, dashSpeed: 13.0, strideLength: 48, jumpSpeed: 17.5, airSpeed: 8.2, color: '#7ea882',
+    role: 'Herbalist · Cross-up trickster', quote: 'Usok ng kamangyan muna—bago mo maramdaman ang bayo.',
+    moves: {
+      light: { name: 'Pestle Tap', guard: 'mid', startup: 6, active: 2, recovery: 13, reach: 88, damage: 6, combo: 'heavy', hitStun: 16 },
+      low: { name: 'Root Trip', guard: 'low', startup: 10, active: 3, recovery: 15, reach: 98, damage: 9 },
+      heavy: { name: 'Mortar Crack', guard: 'mid', startup: 13, active: 3, recovery: 20, reach: 106, damage: 13 },
+      forward: { name: 'Kamangyan Step', guard: 'mid', startup: 15, active: 4, recovery: 22, reach: 104, damage: 12, travel: 58 },
+      back: { name: 'Herb Slip', guard: 'mid', startup: 15, active: 3, recovery: 19, reach: 98, damage: 11, travel: -40 },
+      air: { name: 'Canopy Drop', guard: 'overhead', trajectory: 'air', startup: 5, active: 7, recovery: 10, reach: 78, damage: 11 },
+      antiAir: { name: 'Bough Lift', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 16, reach: 86, damage: 13 },
+      ability: {
+        name: 'Usok ng Balete', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 112, damage: 10,
+        travel: 80, vault: { lift: 36 }, echoGrant: true,
+        skillVfx: 'incense', signaturePose: 'incense-dash', summary: 'Kamangyan smoke cross-up dash · hops lows & grants Echo',
+      },
+      special: {
+        name: 'Bayo ng Tanso', guard: 'mid', startup: 14, active: 4, recovery: 25, reach: 110, damage: 12,
+        counterBonus: 4, pushback: 62,
+        skillVfx: 'incense', signaturePose: 'incense-dash', summary: 'Heavy brass pestle counter-crack · bonus counter damage',
       },
     },
   },
