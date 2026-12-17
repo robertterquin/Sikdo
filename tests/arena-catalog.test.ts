@@ -7,7 +7,7 @@ describe('live arena catalog', () => {
     expect(Object.values(stageNames)).toEqual([
       'Last Landing', 'River Lights', 'Cloud Terraces', 'Harvest’s Weight', 'Festival Rhythm',
       'First Light', 'Waves and Wood', 'Iron Aflame', 'Threads of Light', 'The Quiet Watch',
-      'Salt Mirrors',
+      'Salt Mirrors', 'Canyon Crossing',
     ])
     expect(new Set(roster.map(homeStageFor))).toEqual(new Set(stageIds))
     for (const stage of stageIds) {

@@ -44,6 +44,10 @@ import tomasUrl from '../assets/fighters/tomas-combat-v2.webp'
 import tomasShowcaseUrl from '../assets/fighters/tomas-showcase.webp'
 import tomasWalkUrl from '../assets/fighters/tomas-walk.webp'
 import tomasSignatureUrl from '../assets/fighters/tomas-signature.webp'
+import dalisayUrl from '../assets/fighters/dalisay-combat-v2.webp'
+import dalisayShowcaseUrl from '../assets/fighters/dalisay-showcase.webp'
+import dalisayWalkUrl from '../assets/fighters/dalisay-walk.webp'
+import dalisaySignatureUrl from '../assets/fighters/dalisay-signature.webp'
 
 import liraRevisedSignatureUrl from '../assets/fighters/lira-signature-v2.webp'
 import dangalRevisedSignatureUrl from '../assets/fighters/dangal-signature-v2.webp'
@@ -126,6 +130,11 @@ const signatureClips: Record<SignaturePose, SignatureClip> = {
     url: tomasSignatureUrl, scaleHeight: 680,
     windup: [28, 28, 909, 708, 560],
     contact: [937, 33, 1819, 708, 1247],
+  },
+  'rope-lash': {
+    url: dalisaySignatureUrl, scaleHeight: 591,
+    windup: [24, 24, 516, 704, 295],
+    contact: [540, 113, 1275, 704, 785],
   },
 }
 
@@ -235,6 +244,20 @@ const frames: Record<FighterName, Record<Sprite, Frame>> = {
     'windup-overhead': [1543, 1438, 2173, 2123, 1897],
     'strike-overhead': [2289, 1524, 2964, 2123, 2568],
   },
+  Dalisay: {
+    ready: [107, 24, 468, 674, 252],
+    step: [682, 116, 1255, 674, 1084],
+    crouch: [1477, 219, 1813, 674, 1652],
+    jump: [2111, 148, 2521, 674, 2312],
+    guard: [81, 717, 494, 1329, 278],
+    hurt: [724, 698, 1212, 1329, 914],
+    'windup-mid': [1385, 750, 1905, 1329, 1684],
+    'strike-mid': [1929, 758, 2703, 1329, 2151],
+    'windup-low': [24, 1542, 552, 1999, 343],
+    'strike-low': [576, 1527, 1361, 1999, 826],
+    'windup-overhead': [1391, 1353, 1898, 1999, 1695],
+    'strike-overhead': [1998, 1445, 2633, 1999, 2212],
+  },
 }
 
 const images = new Map<string, HTMLImageElement>()
@@ -272,6 +295,7 @@ const sheets: Record<FighterName, string> = {
   Aris: arisUrl,
   Tala: talaUrl,
   Tomas: tomasUrl,
+  Dalisay: dalisayUrl,
 }
 
 const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number; anchorY: number }> = {
@@ -286,6 +310,7 @@ const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number
   Aris: { url: arisShowcaseUrl, frame: frames.Aris.ready, anchorX: 0.5, anchorY: 0.9962 },
   Tala: { url: talaShowcaseUrl, frame: frames.Tala.ready, anchorX: 0.4951, anchorY: 0.9962 },
   Tomas: { url: tomasShowcaseUrl, frame: frames.Tomas.ready, anchorX: 0.4985, anchorY: 0.996 },
+  Dalisay: { url: dalisayShowcaseUrl, frame: frames.Dalisay.ready, anchorX: 0.48, anchorY: 0.994 },
 }
 const showcaseEcho = { url: echoShowcaseUrl, frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 
@@ -500,6 +525,22 @@ const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, Mult
       ],
       mode: 'stride',
       rate: 98,
+      scaleHeight: 775,
+    },
+  },
+  Dalisay: {
+    walk: {
+      url: dalisayWalkUrl,
+      frames: [
+        [16, 23, 369, 798, 199],
+        [385, 18, 594, 798, 490],
+        [610, 18, 839, 798, 726],
+        [855, 23, 1225, 798, 1052],
+        [1241, 16, 1463, 798, 1348],
+        [1479, 18, 1709, 798, 1594],
+      ],
+      mode: 'stride',
+      rate: 94,
       scaleHeight: 775,
     },
   },

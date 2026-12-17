@@ -26,6 +26,7 @@ export const skillVfxPalettes: Record<SkillVfx, SkillVfxPalette> = {
   iron: { primary: '#d8b474', highlight: '#fff0cc', ink: INK, accent: '#998977' },
   terrace: { primary: '#deb968', highlight: '#fff3ce', ink: INK, accent: '#93b679' },
   salt: { primary: '#e2eff5', highlight: '#ffffff', ink: INK, accent: '#d4b882' },
+  rope: { primary: '#d9b578', highlight: '#fff3d4', ink: INK, accent: '#b85046' },
 }
 
 function inkStroke(
@@ -393,6 +394,23 @@ export function drawSignatureSkillVfx(
       }
       break
     }
+
+    case 'rope': {
+      // Snapping canyon-bridge hemp whip arc + crimson tether crackle at the weighted tip
+      drawSoftGlow(ctx, tipX, y - 4, 24 + p * 16, pal.highlight, .42)
+      drawBrushArc(ctx, fighter.x - dir * 18, y + 8, front + dir * 22, y - 22, tipX + dir * 10, y - 4, 7.5, pal.primary, .82)
+      drawBrushArc(ctx, fighter.x - dir * 6, y + 4, front + dir * 24, y - 14, tipX + dir * 4, y - 4, 3.4, pal.highlight, .90)
+      drawBrushArc(ctx, front + dir * 4, y + 10, front + dir * 28, y + 2, tipX + dir * 8, y - 2, 3.0, pal.accent, .68)
+      for (const [ox, oy, dx2, dy2] of [[-4, -12, 16, -6], [6, 4, 14, 4], [2, -4, 18, -1]] as const) {
+        drawTaperedNeedle(
+          ctx,
+          tipX + dir * ox, y + oy,
+          tipX + dir * (ox + dx2), y + oy + dy2,
+          1.8, pal.highlight, .86,
+        )
+      }
+      break
+    }
   }
 
   ctx.restore()
@@ -733,6 +751,7 @@ export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
   weavery: { arc: '#efe5d0', primary: '#b98473', secondary: '#798b9f', accent: '#ecce94', shape: 'confetti' },
   watchtower: { arc: '#dbe7ee', primary: '#adb9c2', secondary: '#737c85', accent: '#f5d09c', shape: 'splinter' },
   saltpans: { arc: '#f2f8fc', primary: '#ffffff', secondary: '#c5e0ee', accent: '#e0c58e', shape: 'splinter' },
+  canyon: { arc: '#f2dfb8', primary: '#d9b578', secondary: '#9a6842', accent: '#c95c4e', shape: 'splinter' },
 }
 
 const WALL_SLAM_SHARDS: ReadonlyArray<readonly [number, number, number, number]> = [

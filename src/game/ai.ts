@@ -195,6 +195,15 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .60,
     guardBreaker: 'low',
   },
+  // Dalisay: nimble canyon-bridge tether fighter weaving mid-range whip lashes and vaulting Ligtas-Lubid swings.
+  Dalisay: {
+    idealMin: 86,
+    idealMax: 136,
+    neutralPool: ['light', 'forward', 'heavy', 'low', 'ability', 'special', 'back'],
+    punishMove: 'light',
+    aggression: .65,
+    guardBreaker: 'low',
+  },
 }
 
 /** Fast deterministic [0, 1) hash so AI decisions vary organically without hidden mutable RNG. */

@@ -46,6 +46,7 @@ const duelFigureScale: Record<StageId, number> = {
   weavery: 1.85,    // Loom work surface and stool
   watchtower: 1.53, // Watchhouse door
   saltpans: 1.48,   // Coastal nipa salt-shed doorway
+  canyon: 1.48,     // Suspension bridge anchor posts & cable height
 }
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined

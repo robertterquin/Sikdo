@@ -9,13 +9,14 @@ import forge from '../assets/stages/iron-aflame-komiks.webp'
 import weavery from '../assets/stages/threads-of-light-komiks.webp'
 import watchtower from '../assets/stages/the-quiet-watch-komiks.webp'
 import saltpans from '../assets/stages/salt-mirrors-komiks.webp'
+import canyon from '../assets/stages/canyon-crossing-komiks.webp'
 import { drawHarborMotion } from './harbor-motion'
 import { camera } from './resolution'
 import { drawStageMotion } from './stage-motion'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
 export const stageSources: Record<StageId, string> = {
-  harbor, market, terraces, mill, plaza, courier, boatyard, forge, weavery, watchtower, saltpans,
+  harbor, market, terraces, mill, plaza, courier, boatyard, forge, weavery, watchtower, saltpans, canyon,
 }
 const cache = new Map<StageId, { image: HTMLImageElement; ready: Promise<boolean> }>()
 

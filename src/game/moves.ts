@@ -1,9 +1,9 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
-export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt'
+export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope'
 export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
   | 'courier-cast' | 'harbor-stamp' | 'boat-vault' | 'porter-rush' | 'drum-resonance' | 'forge-slam' | 'shuttle-rush'
-  | 'salt-snare'
+  | 'salt-snare' | 'rope-lash'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -48,7 +48,7 @@ export type Move = {
   summary?: string
 }
 
-export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas'] as const
+export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay'] as const
 export type FighterName = typeof roster[number]
 
 export function defaultRival(fighter: FighterName): FighterName {
@@ -318,6 +318,29 @@ export const fighters: Record<FighterName, {
         name: 'Kalaykay-Salo', guard: 'low', startup: 14, active: 4, recovery: 24, reach: 134, damage: 12,
         pushback: 72, echoGrant: true,
         skillVfx: 'salt', signaturePose: 'salt-snare', summary: 'Wide bamboo-rake ground sweep · grants Echo & space',
+      },
+    },
+  },
+  Dalisay: {
+    width: 52, height: 118, speed: 4.5, dashSpeed: 12.2, strideLength: 50, jumpSpeed: 17.4, airSpeed: 8.2, color: '#b85046',
+    role: 'Bridge tether · Whip control', quote: 'Hawak ko ang lubid—hindi ka makakalayo sa bangin.',
+    moves: {
+      light: { name: 'Rope Snap', guard: 'mid', startup: 6, active: 3, recovery: 13, reach: 96, damage: 6, combo: 'forward', hitStun: 16 },
+      low: { name: 'Ankle Coil', guard: 'low', startup: 10, active: 3, recovery: 15, reach: 112, damage: 9 },
+      heavy: { name: 'Pendulum Lash', guard: 'mid', startup: 13, active: 3, recovery: 19, reach: 122, damage: 14 },
+      forward: { name: 'Bridge Whip', guard: 'mid', startup: 13, active: 4, recovery: 20, reach: 120, damage: 13, travel: 36 },
+      back: { name: 'Slip Knot', guard: 'mid', startup: 15, active: 3, recovery: 18, reach: 112, damage: 11, travel: -36 },
+      air: { name: 'Gorge Swing', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 11, reach: 88, damage: 12 },
+      antiAir: { name: 'High Lasso', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 5, recovery: 17, reach: 98, damage: 14 },
+      ability: {
+        name: 'Hila ng Bangin', guard: 'mid', startup: 14, active: 4, recovery: 25, reach: 142, damage: 12,
+        pullDistance: 62,
+        skillVfx: 'rope', signaturePose: 'rope-lash', summary: 'Long weighted-rope crack · reels rival into whip range',
+      },
+      special: {
+        name: 'Ligtas-Lubid', guard: 'mid', startup: 13, active: 4, recovery: 23, reach: 118, damage: 12,
+        travel: 54, vault: { lift: 46 }, echoGrant: true,
+        skillVfx: 'rope', signaturePose: 'rope-lash', summary: 'Vaulting canyon tether swing · hops lows & grants Echo',
       },
     },
   },

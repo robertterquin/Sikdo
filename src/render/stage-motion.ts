@@ -956,6 +956,28 @@ function drawSaltpans(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, tim
   }
 }
 
+// ==================== CANYON CROSSING (HIGHLAND ROPE BRIDGE) ====================
+function drawCanyon(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number) {
+  // Drifting highland gorge clouds gliding below the suspension bridge
+  const mist = mistDawn()
+  for (let i = 0; i < 3; i++) {
+    const mx = wrap(i * 420 + time * (10 + i * 3.5), width + 520) - 280
+    ctx.globalAlpha = .16 + (i % 2) * .05
+    ctx.drawImage(mist, mx, 250 + i * 26, 520, 112)
+  }
+
+  // Soaring mountain swifts riding the gorge updraft
+  ctx.globalAlpha = 1
+  ctx.strokeStyle = 'rgba(48,58,64,0.48)'
+  ctx.lineWidth = 1.15
+  for (let b = 0; b < 3; b++) {
+    const bx = wrap(b * 320 + time * (24 + b * 5), 1140) - 70
+    const by = 96 + b * 24 + Math.sin(time * 1.4 + b * 1.3) * 8
+    const flap = Math.sin(time * 6.2 + b * 2.1) * 2.8
+    drawDistantBird(ctx, bx, by, 4.6, flap)
+  }
+}
+
 export function drawStageMotion(
   ctx: CanvasRenderingContext2D,
   stage: Exclude<StageId, 'harbor'>,
@@ -975,6 +997,7 @@ export function drawStageMotion(
     case 'weavery': drawWeavery(ctx, art, time); break
     case 'watchtower': drawWatchtower(ctx, art, time); break
     case 'saltpans': drawSaltpans(ctx, art, time); break
+    case 'canyon': drawCanyon(ctx, art, time); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()
@@ -1104,6 +1127,25 @@ export function drawStageForeground(
       ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#dceef8'
       ctx.beginPath()
       ctx.arc(px, py, m.size * .6, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'canyon') {
+    const mist = mistDawn()
+    const mistCount = compact ? 1 : 2
+    for (let i = 0; i < mistCount; i++) {
+      const mx = wrap(i * 540 + time * (15 + i * 5), width + 440) - 260
+      ctx.globalAlpha = climax ? .12 : .08
+      ctx.drawImage(mist, mx, height - 155 + i * 24, 500, 102)
+    }
+    const motes = scaleCount(climax ? 8 : 5)
+    for (let i = 0; i < motes; i++) {
+      const m = fgMotes[i]
+      const px = wrap(m.x0 + time * (m.speed * 1.35 * (1 + gust * .35)), width + 40) - 20
+      const py = wrap(m.y0 - time * 10 + Math.sin(time * 2.1 + m.phase) * 16, height - 40)
+      ctx.globalAlpha = .56
+      ctx.fillStyle = i % 2 === 0 ? '#e6d3ad' : '#c69a68'
+      ctx.beginPath()
+      ctx.ellipse(px, py, m.size * 1.35, m.size * .48, -.22, 0, TAU)
       ctx.fill()
     }
   }

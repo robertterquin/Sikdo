@@ -259,6 +259,28 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
     ],
   },
+  Dalisay: {
+    fighter: 'Dalisay',
+    issueNumber: '12',
+    title: 'Lubid ng Bangin',
+    subtitle: 'Tether of the Gorge',
+    homeStage: homeStageFor('Dalisay'),
+    panels: [
+      {
+        heading: 'I · Steady Crossing',
+        caption: 'No rival could outrun the crack of Dalisay’s weighted hemp tether; every lunge met a coiled pull and an airborne counter.',
+      },
+      {
+        heading: 'II · Above the Mist',
+        caption: `By sunrise she returns to ${stageNames.canyon}, tightening each weathered suspension knot as highland clouds curl beneath the planks.`,
+      },
+      {
+        heading: 'III · Unbroken Line',
+        caption: 'Dalisay coils her rope across her forearm and watches travelers cross safely from ridge to ridge—her line holding firm against the gorge wind.',
+        quote: '“Kapag matibay ang kapit sa lubid, kahit pinakamalalim na bangin ay tatawirin.”',
+      },
+    ],
+  },
 }
 
 export function getFighterEpilogue(fighter: FighterName): FighterEpilogue {

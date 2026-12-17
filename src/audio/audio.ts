@@ -15,9 +15,10 @@ const ambienceProfiles = {
   weavery: { cutoff: 1130, volume: .035 },
   watchtower: { cutoff: 420, volume: .046 },
   saltpans: { cutoff: 1240, volume: .058 },
+  canyon: { cutoff: 980, volume: .054 },
 } satisfies Record<StageId, { cutoff: number; volume: number }>
 
-export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake'
+export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake' | 'rope'
 
 export type HitLayer = {
   burstFreq: number
@@ -345,6 +346,30 @@ export const weaponAudioProfiles: Record<FighterName, WeaponAudioProfile> = {
     },
     parryTint: { from: 1620, to: 1380 },
   },
+  // Braided hemp whip crack & weighted wooden tether pendulum thump
+  Dalisay: {
+    timbre: 'rope',
+    wind: { freq: 1480, q: 1.05, duration: .12, volume: .17 },
+    lightHit: {
+      burstFreq: 2480, burstQ: 2.3, burstDuration: .052, burstVolume: .21,
+      toneFrom: 390, toneTo: 185, toneDuration: .074, toneVolume: .14, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 1880, burstQ: 1.8, burstDuration: .095, burstVolume: .23,
+      toneFrom: 295, toneTo: 108, toneDuration: .14, toneVolume: .19, toneShape: 'triangle',
+      secondaryBurstFreq: 3120, secondaryBurstQ: 2.6, secondaryBurstDuration: .045, secondaryBurstVolume: .14, secondaryBurstDelay: .015,
+    },
+    block: {
+      burstFreq: 2240, burstQ: 2.0, burstDuration: .058, burstVolume: .16,
+      toneFrom: 460, toneTo: 290, toneDuration: .068, toneVolume: .11, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 2150, burstQ: 1.2, burstDuration: .22, burstVolume: .21,
+      toneFrom: 360, toneTo: 150, toneDuration: .20, toneVolume: .14, toneShape: 'triangle',
+      overtoneFrom: 760, overtoneTo: 480, overtoneDuration: .16, overtoneVolume: .06,
+    },
+    parryTint: { from: 1740, to: 1490 },
+  },
 }
 
 export type TensionBeat =
@@ -373,6 +398,7 @@ const stageKulintangScales: Record<StageId, readonly [number, number, number, nu
   weavery: [349.23, 392.0, 440.0, 523.25, 587.33],
   watchtower: [246.94, 293.66, 329.63, 369.99, 440.0],
   saltpans: [329.63, 369.99, 440.0, 493.88, 587.33],
+  canyon: [293.66, 329.63, 392.0, 440.0, 523.25],
 }
 
 const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
@@ -387,6 +413,7 @@ const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
   weavery:  [0, 2, 1, null, 3, 2, 4, null,     2, 3, 2, null, 4, 3, 1, null],
   watchtower: [0, null, null, 3, 1, null, 2, null, 0, null, 2, null, 4, null, 1, null],
   saltpans: [0, null, 2, 3, null, 4, 2, null,  0, 1, null, 3, 4, null, 2, 1],
+  canyon:   [0, 2, null, 4, 3, null, 2, 1,     0, null, 3, 4, null, 2, 1, null],
 }
 
 const stageRhythmTempoMs: Record<StageId, number> = {
@@ -401,6 +428,7 @@ const stageRhythmTempoMs: Record<StageId, number> = {
   weavery: 218,
   watchtower: 265,
   saltpans: 222,
+  canyon: 212,
 }
 
 export function duelRhythmIntervalMs(stage: StageId, intense: boolean): number {
@@ -478,6 +506,7 @@ export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
   weavery: { surface: 'cobble', freqScale: 1.14 },
   watchtower: { surface: 'cobble', freqScale: .98 },
   saltpans: { surface: 'earth', freqScale: .94 },
+  canyon: { surface: 'earth', freqScale: 1.04 },
 }
 
 type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'

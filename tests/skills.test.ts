@@ -306,4 +306,27 @@ describe('character-specific skills (I & S + I)', () => {
     expect(sweep.player.charge).toBe(true)
     expect(sweep.opponent.x).toBeGreaterThan(530)
   })
+
+  it('reels rivals in with Dalisay’s Hila ng Bangin and vaults with Echo on Ligtas-Lubid', () => {
+    const pull = createRound('Dalisay', false, 'Tala', 'canyon')
+    pull.player.x = 400
+    pull.opponent.x = 528
+    stepRound(pull, ability, idleInput)
+    advance(pull, 20)
+    expect(pull.opponent.health).toBeLessThan(100)
+    expect(pull.opponent.x).toBeLessThan(528)
+
+    const vault = createRound('Dalisay', false, 'Tala', 'canyon')
+    vault.player.x = 400
+    vault.opponent.x = 532
+    vault.player.charge = false
+    stepRound(vault, special, idleInput)
+    let peakedLift = 0
+    for (let i = 0; i < 22; i++) {
+      stepRound(vault, idleInput, idleInput)
+      if (vault.player.lift > peakedLift) peakedLift = vault.player.lift
+    }
+    expect(peakedLift).toBeGreaterThan(20)
+    expect(vault.player.charge).toBe(true)
+  })
 })

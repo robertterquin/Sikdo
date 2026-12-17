@@ -12,6 +12,7 @@ export const stageNames = {
   weavery: 'Threads of Light',
   watchtower: 'The Quiet Watch',
   saltpans: 'Salt Mirrors',
+  canyon: 'Canyon Crossing',
 } as const
 
 export const stageMoods: Record<StageId, string> = {
@@ -26,6 +27,7 @@ export const stageMoods: Record<StageId, string> = {
   weavery: 'Filtered daylight in the weaving yard',
   watchtower: 'Moonlight at the watchhouse',
   saltpans: 'Midday coastal salt pans',
+  canyon: 'Suspended rope bridge over misty gorge',
 }
 
 export type StageId = keyof typeof stageNames
@@ -44,12 +46,13 @@ export const stageOwners = {
   weavery: 'Mina',
   watchtower: 'Aris',
   saltpans: 'Tomas',
+  canyon: 'Dalisay',
 } satisfies Record<StageId, FighterName>
 
 export const stageRivals = {
   harbor: ['Dangal', 'Lira'],
   market: ['Kiko', 'Tomas'],
-  terraces: ['Tala', 'Simo'],
+  terraces: ['Tala', 'Dalisay'],
   mill: ['Simo', 'Belen'],
   plaza: ['Ines', 'Kiko'],
   courier: ['Lira', 'Dangal'],
@@ -58,6 +61,7 @@ export const stageRivals = {
   weavery: ['Mina', 'Aris'],
   watchtower: ['Aris', 'Mina'],
   saltpans: ['Tomas', 'Ines'],
+  canyon: ['Dalisay', 'Simo'],
 } as const satisfies Record<StageId, readonly [FighterName, FighterName]>
 
 export function homeStageFor(fighter: FighterName): StageId {
@@ -146,6 +150,15 @@ export const stageTwists: Record<StageId, StageTwist> = {
     dashScale: 1.08,
     wallInset: 0,
     jumpScale: 1,
+    heavyBlockChip: 0,
+    parryHeal: 2,
+  },
+  canyon: {
+    title: 'Gorge Updraft',
+    summary: '+6% jump lift & +2 HP on SALAG! parry',
+    dashScale: 1,
+    wallInset: 0,
+    jumpScale: 1.06,
     heavyBlockChip: 0,
     parryHeal: 2,
   },
