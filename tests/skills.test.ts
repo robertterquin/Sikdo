@@ -369,4 +369,23 @@ describe('character-specific skills (I & S + I)', () => {
     advance(counter, 18)
     expect(counter.opponent.health).toBeLessThanOrEqual(100 - fighters.Pilar.moves.special.damage - (fighters.Pilar.moves.special.counterBonus ?? 0))
   })
+
+  it('opens low guard with Echo via Ramon’s Sinawali-Sigla and ripostes strikes with Salubong-Bahi', () => {
+    const slash = createRound('Ramon', false, 'Lira', 'canefield')
+    slash.player.x = 400
+    slash.opponent.x = 515
+    slash.player.charge = false
+    stepRound(slash, ability, { ...idleInput, crouch: true, guard: true })
+    advance(slash, 22, idleInput, { ...idleInput, crouch: true, guard: true })
+    expect(slash.opponent.health).toBeLessThan(100)
+    expect(slash.player.charge).toBe(true)
+
+    const counter = createRound('Ramon', false, 'Lira', 'canefield')
+    counter.player.x = 420
+    counter.opponent.x = 495
+    stepRound(counter, special, light)
+    advance(counter, 12)
+    expect(counter.opponent.health).toBeLessThan(100)
+    expect(counter.player.health).toBe(100)
+  })
 })

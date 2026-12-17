@@ -49,6 +49,7 @@ const duelFigureScale: Record<StageId, number> = {
   canyon: 1.48,     // Suspension bridge anchor posts & cable height
   beacon: 1.48,     // Cliffside stone bell arch & terrace balustrade
   banyan: 1.48,     // Heritage courtyard altar wall & stone lanterns
+  canefield: 1.48,  // Split-bamboo fence & wooden cane harvest cart
 }
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined

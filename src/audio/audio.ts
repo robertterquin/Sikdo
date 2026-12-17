@@ -18,9 +18,10 @@ const ambienceProfiles = {
   canyon: { cutoff: 980, volume: .054 },
   beacon: { cutoff: 760, volume: .066 },
   banyan: { cutoff: 1080, volume: .044 },
+  canefield: { cutoff: 940, volume: .052 },
 } satisfies Record<StageId, { cutoff: number; volume: number }>
 
-export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake' | 'rope' | 'bell' | 'pestle'
+export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake' | 'rope' | 'bell' | 'pestle' | 'bahi'
 
 export type HitLayer = {
   burstFreq: number
@@ -420,6 +421,30 @@ export const weaponAudioProfiles: Record<FighterName, WeaponAudioProfile> = {
     },
     parryTint: { from: 1790, to: 1510 },
   },
+  // Dense dark bahi hardwood twin-stick clack (doble baston) with crisp double transient
+  Ramon: {
+    timbre: 'bahi',
+    wind: { freq: 1840, q: 1.25, duration: .095, volume: .16 },
+    lightHit: {
+      burstFreq: 2640, burstQ: 2.6, burstDuration: .046, burstVolume: .21,
+      toneFrom: 510, toneTo: 280, toneDuration: .072, toneVolume: .15, toneShape: 'triangle',
+    },
+    heavyHit: {
+      burstFreq: 2040, burstQ: 2.2, burstDuration: .088, burstVolume: .23,
+      toneFrom: 380, toneTo: 165, toneDuration: .132, toneVolume: .19, toneShape: 'triangle',
+      secondaryBurstFreq: 2920, secondaryBurstQ: 2.9, secondaryBurstDuration: .042, secondaryBurstVolume: .15, secondaryBurstDelay: .018,
+    },
+    block: {
+      burstFreq: 2780, burstQ: 2.8, burstDuration: .052, burstVolume: .18,
+      toneFrom: 610, toneTo: 420, toneDuration: .064, toneVolume: .12, toneShape: 'triangle',
+    },
+    ability: {
+      burstFreq: 2280, burstQ: 1.5, burstDuration: .18, burstVolume: .21,
+      toneFrom: 440, toneTo: 215, toneDuration: .17, toneVolume: .15, toneShape: 'triangle',
+      overtoneFrom: 920, overtoneTo: 610, overtoneDuration: .14, overtoneVolume: .07,
+    },
+    parryTint: { from: 1860, to: 1580 },
+  },
 }
 
 export type TensionBeat =
@@ -451,6 +476,7 @@ const stageKulintangScales: Record<StageId, readonly [number, number, number, nu
   canyon: [293.66, 329.63, 392.0, 440.0, 523.25],
   beacon: [220.0, 261.63, 293.66, 329.63, 392.0],
   banyan: [261.63, 293.66, 349.23, 392.0, 466.16],
+  canefield: [293.66, 349.23, 392.0, 440.0, 523.25],
 }
 
 const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
@@ -468,6 +494,7 @@ const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
   canyon:   [0, 2, null, 4, 3, null, 2, 1,     0, null, 3, 4, null, 2, 1, null],
   beacon:   [0, null, 3, null, 2, 1, null, 4,  0, null, 2, 3, null, 1, 0, null],
   banyan:   [0, 1, null, 3, 2, null, 4, 3,     1, null, 2, 0, null, 3, 2, null],
+  canefield:[0, 2, 3, null, 4, 2, null, 1,     0, 3, null, 4, 2, null, 1, 0],
 }
 
 const stageRhythmTempoMs: Record<StageId, number> = {
@@ -485,6 +512,7 @@ const stageRhythmTempoMs: Record<StageId, number> = {
   canyon: 212,
   beacon: 232,
   banyan: 208,
+  canefield: 196,
 }
 
 export function duelRhythmIntervalMs(stage: StageId, intense: boolean): number {
@@ -565,6 +593,7 @@ export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
   canyon: { surface: 'earth', freqScale: 1.04 },
   beacon: { surface: 'cobble', freqScale: .88 },
   banyan: { surface: 'cobble', freqScale: 1.08 },
+  canefield: { surface: 'earth', freqScale: 1.02 },
 }
 
 type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'

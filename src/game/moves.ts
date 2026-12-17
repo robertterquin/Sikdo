@@ -1,9 +1,9 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
-export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope' | 'bell' | 'incense'
+export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope' | 'bell' | 'incense' | 'bahi'
 export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
   | 'courier-cast' | 'harbor-stamp' | 'boat-vault' | 'porter-rush' | 'drum-resonance' | 'forge-slam' | 'shuttle-rush'
-  | 'salt-snare' | 'rope-lash' | 'bell-toll' | 'incense-dash'
+  | 'salt-snare' | 'rope-lash' | 'bell-toll' | 'incense-dash' | 'sinawali-slash'
 
 export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
 
@@ -48,7 +48,7 @@ export type Move = {
   summary?: string
 }
 
-export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay', 'Nardo', 'Pilar'] as const
+export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay', 'Nardo', 'Pilar', 'Ramon'] as const
 export type FighterName = typeof roster[number]
 
 export function defaultRival(fighter: FighterName): FighterName {
@@ -387,6 +387,29 @@ export const fighters: Record<FighterName, {
         name: 'Bayo ng Tanso', guard: 'mid', startup: 14, active: 4, recovery: 25, reach: 110, damage: 12,
         counterBonus: 4, pushback: 62,
         skillVfx: 'incense', signaturePose: 'incense-dash', summary: 'Heavy brass pestle counter-crack · bonus counter damage',
+      },
+    },
+  },
+  Ramon: {
+    width: 52, height: 118, speed: 4.8, dashSpeed: 13.2, strideLength: 49, jumpSpeed: 17.5, airSpeed: 8.1, color: '#d4a66a',
+    role: 'Arnisador · Twin-stick rushdown', quote: 'Dalawang bahi, walang puwang—sabayan mo ang sinawali.',
+    moves: {
+      light: { name: 'Sinawali Tap', guard: 'mid', startup: 6, active: 2, recovery: 13, reach: 90, damage: 6, combo: 'heavy', hitStun: 16 },
+      low: { name: 'Ankle Cut', guard: 'low', startup: 10, active: 3, recovery: 15, reach: 96, damage: 9 },
+      heavy: { name: 'Cross Bahi', guard: 'mid', startup: 13, active: 3, recovery: 20, reach: 106, damage: 13 },
+      forward: { name: 'Double Snap', guard: 'mid', startup: 14, active: 4, recovery: 21, reach: 108, damage: 13, travel: 54 },
+      back: { name: 'Weave Step', guard: 'mid', startup: 15, active: 3, recovery: 19, reach: 102, damage: 11, travel: -38 },
+      air: { name: 'Twin Dive', guard: 'overhead', trajectory: 'air', startup: 5, active: 7, recovery: 10, reach: 80, damage: 11 },
+      antiAir: { name: 'High X-Cut', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 16, reach: 88, damage: 13 },
+      ability: {
+        name: 'Sinawali-Sigla', guard: 'overhead', startup: 15, active: 4, recovery: 25, reach: 114, damage: 12,
+        travel: 48, echoGrant: true,
+        skillVfx: 'bahi', signaturePose: 'sinawali-slash', summary: 'Twin-stick overhead X-slash · breaks low guard & grants Echo',
+      },
+      special: {
+        name: 'Salubong-Bahi', guard: 'mid', startup: 14, active: 4, recovery: 24, reach: 108, damage: 11,
+        counterStance: { window: 11, damage: 15, reach: 114 },
+        skillVfx: 'bahi', summary: 'Crossed doble-baston parry stance · deflects & ripostes',
       },
     },
   },

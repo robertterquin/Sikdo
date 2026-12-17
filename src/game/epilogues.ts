@@ -325,6 +325,28 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
     ],
   },
+  Ramon: {
+    fighter: 'Ramon',
+    issueNumber: '15',
+    title: 'Dalawang Bahi',
+    subtitle: 'Twin Hardwood Rhythm',
+    homeStage: homeStageFor('Ramon'),
+    panels: [
+      {
+        heading: 'I · Unbroken Sinawali',
+        caption: 'Every heavy blow and clever feint across the archipelago met the crossed snap of Ramon’s twin bahi sticks, turned back in a heartbeat.',
+      },
+      {
+        heading: 'II · Dusk Over the Cane',
+        caption: `As twilight cools the fields he returns to ${stageNames.canefield}, drilling crisp double-stick arcs along the packed-earth clearing beside the harvest cart.`,
+      },
+      {
+        heading: 'III · The Sharpest Edge',
+        caption: 'Ramon salutes the darkening ridge with crossed bahi, embers drifting past his shoulders—ready for any master who steps into the clearing next.',
+        quote: '“Hindi sa lakas nasusukat ang doble-baston—kundi sa linaw ng mata at kumpas ng kamay.”',
+      },
+    ],
+  },
 }
 
 export function getFighterEpilogue(fighter: FighterName): FighterEpilogue {

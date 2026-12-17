@@ -42,6 +42,8 @@ export const footworkProfiles: Record<FighterName, FootworkProfile> = {
   Nardo: { push: 5, brake: 6, pivot: 6, plant: .72, firstBeat: .98, lean: .074, load: .088, brace: .048, landing: { ticks: 8, compression: .155 } },
   // Pilar glides on nimble weightless herbalist steps with rapid deceptive pivots.
   Pilar: { push: 3, brake: 4, pivot: 4, plant: .61, firstBeat: .89, lean: .108, load: .064, brace: .024, landing: { ticks: 5, compression: .098 } },
+  // Ramon snaps through tight triangle arnis footwork with razor-fast stops.
+  Ramon: { push: 3, brake: 4, pivot: 3, plant: .62, firstBeat: .90, lean: .104, load: .066, brace: .026, landing: { ticks: 5, compression: .10 } },
 }
 
 export type Footwork = {

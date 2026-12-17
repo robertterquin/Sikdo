@@ -222,6 +222,15 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .68,
     guardBreaker: 'low',
   },
+  // Ramon: technical doble-baston duelist chaining crisp sinawali overheads and crossed-stick parry ripostes.
+  Ramon: {
+    idealMin: 76,
+    idealMax: 120,
+    neutralPool: ['light', 'heavy', 'forward', 'low', 'ability', 'back'],
+    punishMove: 'light',
+    aggression: .64,
+    guardBreaker: 'ability',
+  },
 }
 
 /** Fast deterministic [0, 1) hash so AI decisions vary organically without hidden mutable RNG. */

@@ -12,13 +12,14 @@ import saltpans from '../assets/stages/salt-mirrors-komiks.webp'
 import canyon from '../assets/stages/canyon-crossing-komiks.webp'
 import beacon from '../assets/stages/storm-beacon-komiks.webp'
 import banyan from '../assets/stages/banyan-courtyard-komiks.webp'
+import canefield from '../assets/stages/cane-clearing-komiks.webp'
 import { drawHarborMotion } from './harbor-motion'
 import { camera } from './resolution'
 import { drawStageMotion } from './stage-motion'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
 export const stageSources: Record<StageId, string> = {
-  harbor, market, terraces, mill, plaza, courier, boatyard, forge, weavery, watchtower, saltpans, canyon, beacon, banyan,
+  harbor, market, terraces, mill, plaza, courier, boatyard, forge, weavery, watchtower, saltpans, canyon, beacon, banyan, canefield,
 }
 const cache = new Map<StageId, { image: HTMLImageElement; ready: Promise<boolean> }>()
 
