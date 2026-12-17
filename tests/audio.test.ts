@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DUEL_RHYTHM_STEPS,
   duelRhythmIntervalMs,
   duelRhythmStep,
+  FightAudio,
   isDecisiveRound,
   stageFootstepAcoustics,
   TENSION_PATTERN_STEPS,
@@ -112,5 +113,100 @@ describe('decisive final-round tension percussion', () => {
     expect(stageFootstepAcoustics.market.surface).toBe('wetStone')
     expect(stageFootstepAcoustics.terraces.surface).toBe('earth')
     expect(stageFootstepAcoustics.terraces.splashFreq).toBeUndefined()
+  })
+})
+
+describe('FightAudio iOS WebKit resume lifecycle', () => {
+  const originalWindow = globalThis.window
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    if (originalWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window
+    } else {
+      Object.defineProperty(globalThis, 'window', { value: originalWindow, configurable: true, writable: true })
+    }
+  })
+
+  function installMockAudioContext(initialState = 'suspended') {
+    const instances: Array<{ state: string; resume: ReturnType<typeof vi.fn> }> = []
+    class MockAudioContext {
+      state = initialState
+      sampleRate = 48000
+      currentTime = 0
+      destination = {}
+      resume = vi.fn(async () => {
+        this.state = 'running'
+      })
+      constructor() {
+        instances.push(this)
+      }
+      createBuffer(_channels: number, length: number) {
+        const data = new Float32Array(length)
+        return { getChannelData: () => data }
+      }
+      createBufferSource() {
+        const node = {
+          buffer: null as unknown,
+          loop: false,
+          connect: (target: unknown) => target,
+          start: () => {},
+        }
+        return node
+      }
+      createBiquadFilter() {
+        return {
+          type: 'lowpass',
+          frequency: { value: 0, setTargetAtTime: () => {} },
+          connect: (target: unknown) => target,
+        }
+      }
+      createGain() {
+        return {
+          gain: { value: 0, setTargetAtTime: () => {} },
+          connect: (target: unknown) => target,
+        }
+      }
+    }
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        AudioContext: MockAudioContext,
+        setInterval: globalThis.setInterval.bind(globalThis),
+        clearInterval: globalThis.clearInterval.bind(globalThis),
+      },
+      configurable: true,
+      writable: true,
+    })
+    return instances
+  }
+
+  it('recovers from suspended, iOS interrupted, and closed states without redundant resumes', () => {
+    const instances = installMockAudioContext('suspended')
+    const fightAudio = new FightAudio()
+
+    // Before the first user gesture, foreground recovery does not construct a context.
+    fightAudio.resumeIfCreated()
+    expect(instances).toHaveLength(0)
+
+    // First gesture unlocks and resumes suspended context.
+    fightAudio.ensureRunning()
+    expect(instances).toHaveLength(1)
+    expect(instances[0].resume).toHaveBeenCalledTimes(1)
+
+    // Already running: ensureRunning is a fast no-op.
+    instances[0].state = 'running'
+    fightAudio.ensureRunning()
+    expect(instances[0].resume).toHaveBeenCalledTimes(1)
+
+    // iOS Safari puts AudioContext into "interrupted" after screen lock or app switch.
+    instances[0].state = 'interrupted'
+    fightAudio.resumeIfCreated()
+    expect(instances[0].resume).toHaveBeenCalledTimes(2)
+
+    // Closed context is recreated on the next gesture.
+    instances[0].state = 'closed'
+    fightAudio.ensureRunning()
+    expect(instances).toHaveLength(2)
+    expect(instances[1].resume).toHaveBeenCalledTimes(1)
   })
 })

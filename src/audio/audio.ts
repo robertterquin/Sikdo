@@ -504,9 +504,10 @@ export class FightAudio {
 
   unlock() {
     if (!this.effects && !this.ambience && !this.music) return
-    if (!this.context) {
-      if (!window.AudioContext) return
-      const context = new AudioContext()
+    if (!this.context || this.context.state === 'closed') {
+      const AudioCtor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!AudioCtor) return
+      const context = new AudioCtor()
       this.context = context
       this.noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate)
       const samples = this.noise.getChannelData(0)
@@ -536,8 +537,20 @@ export class FightAudio {
       this.musicGain.gain.value = 0
       this.musicGain.connect(context.destination)
     }
-    if (this.context.state === 'suspended') void this.context.resume().catch(() => {})
+    if (this.context.state !== 'running') {
+      void this.context.resume().then(() => this.levels()).catch(() => {})
+    }
     this.levels()
+  }
+
+  ensureRunning() {
+    if (this.context?.state === 'running') return
+    this.unlock()
+  }
+
+  resumeIfCreated() {
+    if (!this.context || this.context.state === 'running') return
+    this.unlock()
   }
 
   setActive(active: boolean, stage: StageId = DEFAULT_STAGE, duelMusic = false) {

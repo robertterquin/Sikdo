@@ -2992,7 +2992,11 @@ window.addEventListener('blur', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause(false)
 })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) releaseAllTouches()
+  if (document.hidden) {
+    releaseAllTouches()
+  } else {
+    audio.resumeIfCreated()
+  }
   if (online) {
     if (document.hidden) {
       held.clear()
@@ -3002,6 +3006,9 @@ document.addEventListener('visibilitychange', () => {
     return
   }
   if (document.hidden && (screen === 'playing' || screen === 'countdown')) togglePause(false)
+})
+window.addEventListener('pageshow', () => {
+  if (!document.hidden) audio.resumeIfCreated()
 })
 
 function step() {
@@ -3783,8 +3790,9 @@ view.dataset.reduced = String(preferences.reduced.checked)
 audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 audio.music = preferences.duelMusic.checked
-window.addEventListener('pointerdown', () => audio.unlock(), { once: true })
-window.addEventListener('keydown', () => audio.unlock(), { once: true })
+window.addEventListener('pointerdown', () => audio.ensureRunning(), { passive: true })
+window.addEventListener('touchend', () => audio.ensureRunning(), { passive: true })
+window.addEventListener('keydown', () => audio.ensureRunning(), { passive: true })
 const titleStageButtons = TITLE_SHOWCASE_STAGES.map(id => {
   const button = document.createElement('button')
   button.type = 'button'
