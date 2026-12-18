@@ -729,23 +729,39 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     flash(ctx, front, height, castColor, .38)
   }
   if (contact?.kind === 'parry' && contact.ticks > 5) {
+    const point = contactPoint(fighter, source, figureScale)
     const isCounter = contact.trait === 'counterStance'
-    const p = 1 - (contact.ticks - 5) / 9
-    drawKomiksParryBurst(ctx, guardFront, y, fighter.facing, p, isCounter, reduced)
+    const p = 1 - (contact.ticks - 5) / (isCounter ? 9 : 7)
+    drawKomiksParryBurst(ctx, point.x, point.y, fighter.facing, p, isCounter, reduced)
   } else if (contact?.kind === 'block' && contact.ticks > 5) {
+    const point = contactPoint(fighter, source, figureScale)
     const direction = fighter.facing
     if (contact.trait === 'guardBreak') {
       const p = 1 - (contact.ticks - 5) / 9
-      drawKomiksGuardBreakBurst(ctx, guardFront, y, direction, p, reduced)
+      drawKomiksGuardBreakBurst(ctx, point.x, point.y, direction, p, reduced)
     } else if (contact.trait === 'armor') {
       flash(ctx, fighter.x, y, '#e7bd74', reduced ? .5 : 1.0)
       if (!reduced) {
         const s = 22
         line(ctx, [[fighter.x, y - s], [fighter.x + s, y], [fighter.x, y + s], [fighter.x - s, y], [fighter.x, y - s]], '#f4deb6', 2.6)
       }
-    } else {
-      const span = reduced ? 10 : 18
-      line(ctx, [[guardFront, y - span], [guardFront + span * direction, y], [guardFront, y + span]], '#bce7ef', reduced ? 2 : 3)
+    } else if (contact.trait !== 'clash' && contact.trait !== 'throwTech') {
+      // A block sheds two cool glints back toward the weapon. Keep the
+      // existing gold radial burst exclusive to the tighter parry window.
+      const p = reduced ? 0 : 1 - (contact.ticks - 5) / 7
+      const span = reduced ? 10 : 14 + 7 * p
+      const { x, y: center } = point
+      ctx.save()
+      ctx.globalAlpha *= 1 - p * p
+      line(ctx, [[x, center - span], [x + span * direction, center], [x, center + span]], '#bce7ef', reduced ? 2 : 3)
+      if (!reduced) {
+        for (const side of [-1, 1]) {
+          const dx = direction * (12 + 24 * p)
+          const dy = side * (8 + 25 * p)
+          line(ctx, [[x + dx, center + dy], [x + dx * 1.45, center + dy * 1.6]], '#e3fbff', 2.1 - p)
+        }
+      }
+      ctx.restore()
     }
   } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 6) {
     const point = contactPoint(fighter, source, figureScale)

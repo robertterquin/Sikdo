@@ -625,7 +625,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   round.hitstop = Math.max(round.hitstop, pause)
   defender.parry = 0
   if (contact.kind === 'parry') {
-    defender.feedback = { kind: 'parry', ticks: 12, heavy, ...(contact.echo ? { echo: true } : {}) }
+    defender.feedback = { kind: 'parry', ticks: 12, heavy, moveName: move.name, ...(contact.echo ? { echo: true } : {}) }
     defender.stun = 0
     defender.guardStun = false
     if (!contact.echo) {
@@ -649,7 +649,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     defender.guardStun = false
     defender.guarding = false
     defender.stun = 18
-    defender.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak' }
+    defender.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak', moveName: move.name }
     return
   }
 
@@ -657,7 +657,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   defender.guardStun = contact.kind === 'block'
   defender.stun = defender.guardStun ? 6 : contact.echo ? 10 : move.hitStun ?? 14
   if (defender.guardStun) {
-    defender.feedback = { kind: 'block', ticks: 12, heavy }
+    defender.feedback = { kind: 'block', ticks: 12, heavy, moveName: move.name }
     if (heavy && twist.heavyBlockChip > 0 && defender.health > 1) {
       defender.health = Math.max(1, defender.health - twist.heavyBlockChip)
     }

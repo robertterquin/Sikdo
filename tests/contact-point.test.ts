@@ -28,3 +28,17 @@ it('uses the recorded projectile altitude even after the attacker resets', () =>
   opponent.lift = 10
   expect(contactPoint(opponent, player, 1.6).y).toBe(before.y)
 })
+
+it('places the guard cue in front of the body at the height of the incoming swing', () => {
+  const { player, opponent } = createRound('Lira')
+  const move = fighters.Lira.moves.low
+  player.attack = { move, age: move.startup, facing: 1, x: player.x, contact: null, comboQueued: false }
+  opponent.feedback = { kind: 'block', ticks: 12, heavy: false }
+  const block = contactPoint(opponent, player, 1.6)
+  opponent.feedback.kind = 'parry'
+  expect(contactPoint(opponent, player, 1.6)).toEqual(block)
+  opponent.feedback.kind = 'hit'
+  const hit = contactPoint(opponent, player, 1.6)
+  expect(block.x).toBeLessThan(hit.x)
+  expect(block.y).toBe(hit.y)
+})
