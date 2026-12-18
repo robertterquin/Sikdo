@@ -90,6 +90,17 @@ export function realtimeBackingSize(
   }
 }
 
+// Draw only the visible center of a portrait menu. Preserve the 16:9 artwork
+// coordinates and keep the buffer within the same mobile pixel budget.
+export function mobileMenuCrop(cssWidth: number, cssHeight: number, deviceScale: number) {
+  const budget = camera.width * camera.height * MOBILE_MAX_SCALE ** 2
+  const density = Math.min(deviceScale, MOBILE_MAX_DPR, Math.sqrt(budget / (cssWidth * cssHeight)))
+  const width = Math.max(1, Math.round(cssWidth * density))
+  const height = Math.max(1, Math.round(cssHeight * density))
+  const scale = height / camera.height
+  return { width, height, scale, offset: (width - camera.width * scale) / 2 }
+}
+
 export type AdaptiveQualityState = {
   scale: number
   slowFrames: number

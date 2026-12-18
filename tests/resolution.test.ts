@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import {
   artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, isCompactTouchViewport,
-  MOBILE_MAX_SCALE, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality,
+  MOBILE_MAX_SCALE, mobileMenuCrop, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality,
 } from '../src/render/resolution'
 import { DESKTOP_LIT_PIXEL_BUDGET, litSpriteBudget, MOBILE_LIT_PIXEL_BUDGET, setLitSpriteBudget } from '../src/render/komiks'
 
@@ -157,4 +157,16 @@ it('holds resolution on unstable frame pacing and ignores background gaps', () =
   for (const gap of [0, NaN, 800]) expect(stepAdaptiveQuality(state, gap)).toBe(false)
   for (let i = 0; i < 1200; i++) stepAdaptiveQuality(state, i % 6 === 0 ? 33 : 16.6)
   expect(state.scale).toBe(.85)
+})
+
+it('spends the portrait menu buffer on visible pixels while keeping the painting centered', () => {
+  const phone = mobileMenuCrop(390, 844, 3)
+  const wide = realtimeBackingSize(390, 844, 3, 1, true, true)
+  expect(phone.width * phone.height).toBeLessThan(wide.width * wide.height)
+  expect(phone.height).toBeGreaterThan(wide.height)
+  for (const view of [phone, mobileMenuCrop(820, 1180, 2), mobileMenuCrop(320, 568, 1)]) {
+    expect(view.offset + camera.width * view.scale / 2).toBeCloseTo(view.width / 2)
+    expect(view.scale * camera.height).toBeCloseTo(view.height)
+    expect(view.width * view.height).toBeLessThanOrEqual((wide.width + 1) * (wide.height + 1))
+  }
 })
