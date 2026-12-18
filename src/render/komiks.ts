@@ -401,7 +401,23 @@ export async function preloadFighter(name: FighterName) {
     if (!ready && images.get(url) === image) images.delete(url)
     return ready
   }))
-  return ready.every(Boolean)
+  if (!ready.every(Boolean)) return false
+  // Start optional art during the loading screen, before the first step or skill.
+  // A failed strip can fall back to the base sheet and retry on the next match.
+  const { ability, special } = fighters[name].moves
+  const urls = new Set([multiFrameClips[name]?.walk?.url])
+  for (const move of [ability, special]) {
+    if (move.signaturePose) urls.add(signatureClips[move.signaturePose].url)
+  }
+  for (const url of urls) {
+    if (!url) continue
+    const image = loadArt(url)
+    if (!image) continue
+    void decoding.get(image)?.then(ok => {
+      if (!ok && images.get(url) === image) images.delete(url)
+    })
+  }
+  return true
 }
 
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()

@@ -38,13 +38,13 @@ it('waits for both fighters and retries a failed sheet without reloading other a
   const progress = vi.fn()
   expect(await loadFightArt('market', 'Lira', 'Dangal', progress)).toBe(false)
   expect(progress.mock.calls.flat()).toEqual([1, 2])
-  expect(requests).toHaveLength(5)
+  expect(requests).toHaveLength(7)
   fail = false
   progress.mockClear()
   expect(await loadFightArt('market', 'Lira', 'Dangal', progress)).toBe(true)
   expect(progress.mock.calls.flat()).toEqual([1, 2, 3])
-  expect(requests).toHaveLength(6)
-  expect(requests[5]).toContain('lira-komiks')
+  expect(requests).toHaveLength(10)
+  expect(requests[7]).toContain('lira-komiks')
 })
 
 it('does not cache a blank sprite after download while decoding is pending', async () => {
@@ -59,4 +59,25 @@ it('does not cache a blank sprite after download while decoding is pending', asy
   expect(drawKomiksShowcase(ctx, player, 1, false)).toBe(true)
   expect(ctx.save).not.toHaveBeenCalled()
   finish()
+})
+
+it('starts the selected walk and shared skill art without blocking a mirror match', async () => {
+  const { preloadFighter } = await import('../src/render/komiks')
+  const requests: string[] = []
+  vi.stubGlobal('Image', class {
+    src = ''
+    complete = false
+    naturalWidth = 0
+    decode() {
+      requests.push(this.src)
+      if (/walk|signature/.test(this.src)) return new Promise<void>(() => {})
+      this.complete = true
+      this.naturalWidth = 100
+      return Promise.resolve()
+    }
+  })
+  await expect(Promise.all([preloadFighter('Tala'), preloadFighter('Tala')])).resolves.toEqual([true, true])
+  expect(requests.filter(url => url.includes('tala-signature'))).toHaveLength(1)
+  expect(requests.filter(url => url.includes('tala-walk'))).toHaveLength(1)
+  expect(requests).toHaveLength(4)
 })
