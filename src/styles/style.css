@@ -313,38 +313,16 @@ kbd {
 [data-fighter="Mina"] { --face-x: 50%; }
 [data-fighter="Aris"] { --face-x: 75%; }
 [data-fighter="Tala"] { --face-x: 100%; }
+[data-fighter="Tomas"] { --face-x: 0%; }
+[data-fighter="Dalisay"] { --face-x: 25%; }
+[data-fighter="Nardo"] { --face-x: 50%; }
+[data-fighter="Pilar"] { --face-x: 75%; }
+[data-fighter="Ramon"] { --face-x: 100%; }
 :is([data-fighter="Belen"], [data-fighter="Kiko"], [data-fighter="Mina"], [data-fighter="Aris"], [data-fighter="Tala"]) {
   --face-sheet: url("../assets/cinematics/expressions-b.webp");
 }
-[data-fighter="Tomas"] {
-  --face-sheet: url("../assets/fighters/tomas-portrait.webp");
-  --face-x: 50%;
-  --face-y: 0%;
-  --face-size: cover;
-}
-[data-fighter="Dalisay"] {
-  --face-sheet: url("../assets/fighters/dalisay-portrait.webp");
-  --face-x: 50%;
-  --face-y: 0%;
-  --face-size: cover;
-}
-[data-fighter="Nardo"] {
-  --face-sheet: url("../assets/fighters/nardo-portrait.webp");
-  --face-x: 50%;
-  --face-y: 0%;
-  --face-size: cover;
-}
-[data-fighter="Pilar"] {
-  --face-sheet: url("../assets/fighters/pilar-portrait.webp");
-  --face-x: 50%;
-  --face-y: 0%;
-  --face-size: cover;
-}
-[data-fighter="Ramon"] {
-  --face-sheet: url("../assets/fighters/ramon-portrait.webp");
-  --face-x: 50%;
-  --face-y: 0%;
-  --face-size: cover;
+:is([data-fighter="Tomas"], [data-fighter="Dalisay"], [data-fighter="Nardo"], [data-fighter="Pilar"], [data-fighter="Ramon"]) {
+  --face-sheet: url("../assets/cinematics/expressions-c.webp");
 }
 .health[data-expression="effort"],
 [data-reduced="false"] .fighter-select button.previewing { --face-y: 50%; }
@@ -365,7 +343,7 @@ kbd {
   content: "";
   background-image: var(--face-sheet, url("../assets/cinematics/expressions-a.webp"));
   background-position: var(--face-x) var(--face-y, 0%);
-  background-size: var(--face-size, 500% 300%);
+  background-size: 500% 300%;
   background-repeat: no-repeat;
 }
 .health--right .portrait {
