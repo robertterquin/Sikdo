@@ -3699,7 +3699,7 @@ function frame(now: number) {
     menuWidth,
     portraitHeight,
     visibleHeight: visibleDuelHeight,
-    onDuelView: preferences.touchControls.checked && !touchControlsEl.hidden ? fadeCoveredControls : undefined,
+    onDuelView: autoFade && !touchControlsEl.hidden ? fadeCoveredControls : undefined,
     ...arenaDetailFor(arenaDetail.value, compactMobile, adaptiveQuality.scale),
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
@@ -3788,9 +3788,8 @@ function frame(now: number) {
     touchControlsEl.hidden = hideTouch
     touchLayout = undefined
   }
-  if (!hideTouch) {
-    touchControlsEl.dataset.standby = String(screen === 'countdown')
-  }
+  const standby = String(screen === 'countdown')
+  if (!hideTouch && touchControlsEl.dataset.standby !== standby) touchControlsEl.dataset.standby = standby
   const localCombatant = online?.room.slot === 1 ? round.opponent : round.player
   const echoReadyText = String(localCombatant.charge)
   if (controlsHintEcho.dataset.ready !== echoReadyText) controlsHintEcho.dataset.ready = echoReadyText
@@ -3813,6 +3812,7 @@ function measureTouchLayout() {
     controls: [touchStickEl, ...touchButtons].map(element => ({ element, box: element.getBoundingClientRect() })),
   }
 }
+let autoFade = false
 let touchLayout: ReturnType<typeof measureTouchLayout> | undefined
 function fadeCoveredControls(matrix: DOMMatrix, scale: number) {
   touchLayout ??= measureTouchLayout()
@@ -3929,6 +3929,7 @@ for (const setting of [arenaDetail, ...Array.from(get('touch-layout').querySelec
       return
     }
     touchControlsEl.setAttribute('data-' + setting.id, setting.value)
+    autoFade = touchControlsEl.dataset.padOpacity === 'auto' && touchControlsEl.dataset.padFill !== 'solid'
     touchLayout = undefined
   }
   apply()
