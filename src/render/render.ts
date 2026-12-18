@@ -1,4 +1,5 @@
-import { cameraPan } from './stage-depth'
+import { arenaLights, type ArenaLight } from './arena-light'
+import { backdropShift, cameraPan } from './stage-depth'
 import { createArt, type Pose } from './art'
 import { activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
 import { footworkProfiles } from '../game/footwork'
@@ -982,7 +983,8 @@ function drawWideScene(
     ctx.save()
     if (floorShift) ctx.translate(0, floorShift)
     drawFightAtmosphere(ctx, options.stage, arena.width, arena.floor)
-    drawCombatants(ctx, round, roster, options, animTime, dt)
+    const lights = arenaLights(options.stage, options.reduced ? undefined : options.weatherTime, backdropShift(options.stage, pan))
+    drawCombatants(ctx, round, roster, options, animTime, dt, lights)
     ctx.restore()
     if (!options.reduced && options.weatherTime !== undefined) {
       ctx.save()
@@ -1208,8 +1210,22 @@ function drawCombatants(
   options: RenderOptions,
   timeSeconds: number,
   dtSeconds: number,
+  lights: ArenaLight[],
 ) {
   const figureScale = duelFigureScale[options.stage]
+  if (lights.length) {
+    const tint = stageLightingProfiles[options.stage].rimColor
+    const glow = softShadowSprite('light:' + tint, ...hexToRgb(tint))
+    if (glow) {
+      ctx.save()
+      ctx.globalCompositeOperation = 'screen'
+      for (const { x, radius, intensity } of lights) {
+        ctx.globalAlpha = intensity
+        ctx.drawImage(glow, x - radius, arena.floor - 57, radius * 2, 110)
+      }
+      ctx.restore()
+    }
+  }
   const mirrorMatch = round.player.name === round.opponent.name
   const twist = activeTwist(round)
   const { wallInset } = twist

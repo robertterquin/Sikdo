@@ -1,3 +1,4 @@
+import { forgeHeat, lanternGlow } from './arena-light'
 import { drawSaltpans } from './saltpans-motion'
 import { drawCanefield } from './canefield-motion'
 import { drawBanyan } from './banyan-motion'
@@ -121,7 +122,7 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
 
     const cx = l.x + l.w * .5 - Math.sin(ang) * l.h * .65
     const cy = l.y + l.h * .62
-    const flicker = .18 + .05 * Math.sin(time * 4.5 + l.phase) + .03 * Math.sin(time * 9.3 + l.phase)
+    const flicker = lanternGlow(time, l.phase)
     const r = l.big ? 92 : 46
     ctx.save()
     ctx.globalCompositeOperation = 'screen'
@@ -747,7 +748,7 @@ const forgePlume: Region = [747, 5, 182, 76]
 function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
-  const breath = .5 + .27 * Math.sin(time * 2.7) + .15 * Math.sin(time * 5.3 + .8) + .08 * Math.sin(time * 9.4)
+  const breath = forgeHeat(time)
   drawMaterialSway(ctx, art, forgePlume, time, 9 * gust, 1.45, 2, 'bottom')
   drawMaterialSway(ctx, art, forgeFlame, time, 6.2 + breath * 3.2, 5.5, .7, 'bottom')
 
