@@ -18,6 +18,8 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     expect(dossier.trialsCompleted).toBe(0)
     expect(dossier.trialsTotal).toBe(roster.length * 4)
     expect(dossier.favoriteFighter).toBeNull()
+    expect(dossier.milestones).toHaveLength(8)
+    expect(dossier.unlockedMilestones).toBe(0)
     expect(dossier.rows).toHaveLength(roster.length)
   })
 
@@ -57,6 +59,14 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     expect(dossier.bestSurvivalFighter).toBe('Lira')
     expect(dossier.favoriteFighter).toBe('Lira')
     expect(dossier.rankTitle).toBe('Bantay ng Kapuluan')
+    expect(dossier.milestones).toHaveLength(8)
+    expect(dossier.milestones.filter(m => m.unlocked).map(m => m.id)).toEqual([
+      'first-win',
+      'chain-weaver',
+      'arcade-champ',
+      'survival-grit',
+    ])
+    expect(dossier.unlockedMilestones).toBe(4)
 
     const liraRow = dossier.rows.find(r => r.name === 'Lira')!
     expect(liraRow.matches).toBe(3)

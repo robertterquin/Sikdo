@@ -19,6 +19,14 @@ export type FighterDossierRow = {
   mastered: boolean
 }
 
+export type DossierMilestone = {
+  id: string
+  title: string
+  detail: string
+  progress: string
+  unlocked: boolean
+}
+
 export type CareerDossier = {
   rankTitle: string
   totalMatches: number
@@ -36,6 +44,8 @@ export type CareerDossier = {
   bestSurvivalStreak: number
   bestSurvivalFighter: FighterName | null
   favoriteFighter: FighterName | null
+  milestones: DossierMilestone[]
+  unlockedMilestones: number
   rows: FighterDossierRow[]
 }
 
@@ -102,8 +112,70 @@ export function buildCareerDossier(
   })
 
   const arcadeCrowns = arcade.clearedFighters.length
+  const rankTitle = resolveCareerRank(totalWins, arcadeCrowns, trialsCompleted, career.bestSurvivalStreak)
+  const masteredCount = rows.filter(row => row.mastered).length
+  const milestones: DossierMilestone[] = [
+    {
+      id: 'first-win',
+      title: 'First Blood',
+      detail: 'Win your first duel',
+      progress: `${Math.min(totalWins, 1)}/1`,
+      unlocked: totalWins >= 1,
+    },
+    {
+      id: 'salag-virtuoso',
+      title: 'SALAG! Virtuoso',
+      detail: 'Land 15 perfect parries',
+      progress: `${Math.min(totalParries, 15)}/15`,
+      unlocked: totalParries >= 15,
+    },
+    {
+      id: 'chain-weaver',
+      title: 'Chain Weaver',
+      detail: 'Land a 4+ hit combo',
+      progress: `${Math.min(bestCombo, 4)}/4`,
+      unlocked: bestCombo >= 4,
+    },
+    {
+      id: 'arcade-champ',
+      title: 'Island Challenger',
+      detail: 'Clear Arcade Circuit',
+      progress: `${Math.min(arcadeCrowns, 1)}/1`,
+      unlocked: arcadeCrowns >= 1,
+    },
+    {
+      id: 'survival-grit',
+      title: 'Endless Grit',
+      detail: 'Reach a 5-win Survival streak',
+      progress: `${Math.min(career.bestSurvivalStreak, 5)}/5`,
+      unlocked: career.bestSurvivalStreak >= 5,
+    },
+    {
+      id: 'trial-scholar',
+      title: 'Craft Scholar',
+      detail: 'Complete 12 Combo Trials',
+      progress: `${Math.min(trialsCompleted, 12)}/12`,
+      unlocked: trialsCompleted >= 12,
+    },
+    {
+      id: 'triple-master',
+      title: 'Master of Arms',
+      detail: 'Master all 4 trials on 3 fighters',
+      progress: `${Math.min(masteredCount, 3)}/3`,
+      unlocked: masteredCount >= 3,
+    },
+    {
+      id: 'island-legend',
+      title: 'Alamat ng Kapuluan',
+      detail: 'Reach the highest mastery rank',
+      progress: rankTitle === 'Alamat ng Kapuluan' ? 'Earned' : rankTitle,
+      unlocked: rankTitle === 'Alamat ng Kapuluan',
+    },
+  ]
+  const unlockedMilestones = milestones.filter(m => m.unlocked).length
+
   return {
-    rankTitle: resolveCareerRank(totalWins, arcadeCrowns, trialsCompleted, career.bestSurvivalStreak),
+    rankTitle,
     totalMatches,
     totalWins,
     winRate: totalMatches > 0 ? Math.round((totalWins / totalMatches) * 100) : null,
@@ -119,6 +191,8 @@ export function buildCareerDossier(
     bestSurvivalStreak: career.bestSurvivalStreak,
     bestSurvivalFighter: career.bestSurvivalFighter,
     favoriteFighter,
+    milestones,
+    unlockedMilestones,
     rows,
   }
 }

@@ -1144,14 +1144,17 @@ function previewFighter(fighter: FighterName) {
   )
   if (!previewMoveList.hidden) renderCommandList(previewMoveList, fighter)
   const career = getFighterCareer(careerRecord, fighter)
-  const hasCareer = career.wins > 0 || career.parries > 0 || career.bestSurvival > 0
+  const hasCareer = career.matches > 0 || career.parries > 0 || career.bestCombo > 0 || career.bestSurvival > 0
   previewCareer.hidden = !hasCareer
   if (hasCareer) {
-    const parts = [
-      `${career.wins} ${career.wins === 1 ? 'win' : 'wins'}`,
-      `${career.kos} KO`,
-      `${career.parries} ${career.parries === 1 ? 'parry' : 'parries'}`,
-    ]
+    const parts: string[] = []
+    if (career.matches > 0) {
+      const rate = Math.round((career.wins / career.matches) * 100)
+      parts.push(`${career.wins}W–${career.matches - career.wins}L (${rate}%)`)
+    }
+    if (career.kos > 0) parts.push(`${career.kos} KO`)
+    if (career.parries > 0) parts.push(`${career.parries} ${career.parries === 1 ? 'parry' : 'parries'}`)
+    if (career.bestCombo > 0) parts.push(`Max combo ${career.bestCombo}`)
     if (career.bestSurvival > 0) parts.push(`Survival best ${career.bestSurvival}`)
     previewCareer.textContent = 'Career · ' + parts.join(' · ')
   }
@@ -2191,6 +2194,33 @@ function showScreen(next: Screen, focus = true) {
     }
     summary.append(rankChip, statsList)
 
+    const stampShelf = document.createElement('section')
+    stampShelf.className = 'dossier-milestones'
+    stampShelf.setAttribute('aria-label', 'Komiks milestones')
+    const shelfHead = document.createElement('div')
+    shelfHead.className = 'dossier-milestones-head'
+    const shelfTitle = document.createElement('strong')
+    shelfTitle.textContent = 'Komiks Stamps'
+    const shelfCount = document.createElement('span')
+    shelfCount.textContent = `${dossier.unlockedMilestones}/${dossier.milestones.length} earned`
+    shelfHead.append(shelfTitle, shelfCount)
+    const stampGrid = document.createElement('div')
+    stampGrid.className = 'dossier-milestone-grid'
+    for (const stamp of dossier.milestones) {
+      const chip = document.createElement('article')
+      chip.className = 'dossier-milestone'
+      chip.dataset.unlocked = String(stamp.unlocked)
+      const label = document.createElement('strong')
+      label.textContent = (stamp.unlocked ? '★ ' : '○ ') + stamp.title
+      const prog = document.createElement('span')
+      prog.textContent = stamp.unlocked ? 'Earned' : stamp.progress
+      const desc = document.createElement('small')
+      desc.textContent = stamp.detail
+      chip.append(label, prog, desc)
+      stampGrid.append(chip)
+    }
+    stampShelf.append(shelfHead, stampGrid)
+
     const grid = document.createElement('div')
     grid.className = 'dossier-grid'
     for (const row of dossier.rows) {
@@ -2243,7 +2273,7 @@ function showScreen(next: Screen, focus = true) {
       card.append(portrait, body)
       grid.append(card)
     }
-    dossierPanel.replaceChildren(summary, grid)
+    dossierPanel.replaceChildren(summary, stampShelf, grid)
     const favNote = dossier.favoriteFighter ? `Most played: ${dossier.favoriteFighter} · ` : ''
     showMessage('Fighter Records', `${favNote}${dossier.arcadeClears} total Arcade ${dossier.arcadeClears === 1 ? 'clear' : 'clears'}`, [
       ['Back to Menu', openMenu],
