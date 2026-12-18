@@ -159,9 +159,9 @@ const signatureClips: Record<SignaturePose, SignatureClip> = {
     contact: [629, 24, 1245, 704, 923],
   },
   'sinawali-slash': {
-    url: ramonSignatureUrl, scaleHeight: 692,
-    windup: [24, 24, 472, 724, 246],
-    contact: [496, 32, 1142, 724, 726],
+    url: ramonSignatureUrl, scaleHeight: 617,
+    windup: [24, 24, 487, 704, 273],
+    contact: [511, 87, 1095, 704, 752],
   },
 }
 
