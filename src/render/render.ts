@@ -10,6 +10,7 @@ import {
   computeMenuStance,
   computeNaturalStance,
   drawStrikeArc,
+  finishPose,
   impactCameraEmphasis,
   impactCameraShake,
   updateAndDrawFighterDust,
@@ -1210,6 +1211,9 @@ type SlottedFighter = { fighter: Fighter; slot: 'p' | 'o' }
 function renderFighters(round: Round, options: RenderOptions): SlottedFighter[] {
   return ([round.player, round.opponent] as const).map((fighter, index): SlottedFighter => {
     const slot: 'p' | 'o' = index === 0 ? 'p' : 'o'
+    if (!options.reduced && options.koProgress !== undefined && !options.hitboxes) {
+      return { fighter: finishPose(fighter, options.koProgress), slot }
+    }
     if (!options.motion || options.hitboxes) return { fighter, slot }
     const { previous, progress } = options.motion
     const sample = previous[index]

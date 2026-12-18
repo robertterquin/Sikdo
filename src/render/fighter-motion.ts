@@ -338,6 +338,10 @@ function computeTargetMotion(
     const heavy = Boolean(fighter.feedback?.heavy || fighter.thrown)
     const decay = clamp(ticks / 12, 0, 1)
     const whip = easeOutCubic(decay)
+    // The shoulder recoils first. The weighted waist catches up as the
+    // knees absorb the hit, then releases before the standing pose returns.
+    const recoil = heavy ? Math.sin((1 - decay) * Math.PI) ** 2 * attackKeys[fighter.name].carry : 0
+    const settle = fighter.health <= 0 ? easeInOut(1 - decay) : 0
     const throwSpin = fighter.thrown ? -facing * .14 * strength : 0
     return {
       pose: 'hurt',
@@ -350,9 +354,9 @@ function computeTargetMotion(
       hitShakeX,
       hitShakeY,
       rig: {
-        hipShiftX: -(heavy ? 9.5 : 5.2) * whip * strength,
-        kneeDrop: (heavy ? 7.5 : 4.2) * whip * strength,
-        upperPitch: -(heavy ? .125 : .068) * whip * strength,
+        hipShiftX: -((heavy ? 9.5 : 5.2) * whip + 3 * recoil + 6 * settle) * strength,
+        kneeDrop: ((heavy ? 7.5 : 4.2) * whip + 6 * recoil + 29 * settle) * strength,
+        upperPitch: (-(heavy ? .125 : .068) * whip + .034 * recoil + .12 * settle) * strength,
         legSwing: 0,
         breathY: 0,
         turnScaleX,
@@ -763,6 +767,19 @@ export function computeFighterMotion(
       breathY: target.rig.breathY ?? 0,
       turnScaleX: target.rig.turnScaleX ?? 1,
     },
+  }
+}
+
+// The simulation stops on the final contact. Advance only the presentation
+// so hit flashes dissipate and airborne losers come down during slow motion.
+export function finishPose(fighter: Fighter, progress?: number): Fighter {
+  if (progress === undefined || fighter.health > 0 || fighter.feedback?.kind !== 'hit') return fighter
+  const p = clamp(progress, 0, 1)
+  const fall = Math.min(1, p / .82)
+  return {
+    ...fighter,
+    lift: fighter.lift * (1 - fall * fall),
+    feedback: { ...fighter.feedback, ticks: fighter.feedback.ticks * (1 - easeInOut(Math.min(1, p / .76))) },
   }
 }
 

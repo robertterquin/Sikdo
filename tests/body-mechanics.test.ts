@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { createRound } from '../src/game/combat'
 import { footworkProfiles } from '../src/game/footwork'
 import { fighters, roster } from '../src/game/moves'
-import { computeFighterMotion } from '../src/render/fighter-motion'
+import { computeFighterMotion, finishPose } from '../src/render/fighter-motion'
 import { walkingRig } from '../src/render/komiks'
 
 it.each(roster)('compresses %s on both authored footfalls without double-stepping', name => {
@@ -40,4 +40,23 @@ it('lets a light shuttle follow a pivot more quickly than a heavy staff', () => 
     return (next - start) / (target - start)
   }
   expect(response('Mina')).toBeGreaterThan(response('Dangal') * 1.5)
+})
+
+it('releases the final hit flash and settles a defeated fighter without advancing the round', () => {
+  const round = createRound('Dangal')
+  const target = round.opponent
+  target.health = 0
+  target.lift = 70
+  target.feedback = { kind: 'hit', heavy: true, ticks: 12 }
+  const original = structuredClone(round)
+  expect(finishPose(target, 0)).toEqual(target)
+  expect(finishPose(target, .45).feedback!.ticks).toBeLessThan(6)
+  const end = finishPose(target, 1)
+  expect(end.lift).toBe(0)
+  expect(end.feedback!.ticks).toBe(0)
+  const rig = computeFighterMotion(end, 1, 0, false, 0).rig
+  expect(rig.kneeDrop).toBeGreaterThan(20)
+  expect(rig.upperPitch).toBeGreaterThan(0)
+  expect(finishPose(round.player, 1)).toBe(round.player)
+  expect(round).toEqual(original)
 })
