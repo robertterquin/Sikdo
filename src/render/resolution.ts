@@ -106,17 +106,20 @@ export function createAdaptiveQuality(): AdaptiveQualityState {
  */
 export function stepAdaptiveQuality(state: AdaptiveQualityState, frameMs: number): boolean {
   // Ignore tab-switch spikes or paused frames
-  if (frameMs <= 0 || frameMs > 120) return false
+  if (!Number.isFinite(frameMs) || frameMs <= 0 || frameMs > 120) return false
   if (frameMs > 23) {
     state.slowFrames += 1
-    state.fastFrames = 0
+    state.fastFrames = Math.max(0, state.fastFrames - 12)
     if (state.slowFrames >= 24 && state.scale > .75) {
       state.scale = state.scale > .88 ? .85 : .75
       state.slowFrames = 0
+      state.fastFrames = 0
       return true
     }
-  } else if (frameMs < 15.5) {
-    state.fastFrames += 1
+  } else if (frameMs <= 18) {
+    // A 60 Hz display delivers 16.67 ms frames. Allow normal scheduling jitter,
+    // but require sustained headroom before allocating a larger buffer.
+    state.fastFrames = state.scale < 1 ? state.fastFrames + 1 : 0
     state.slowFrames = 0
     if (state.fastFrames >= 120 && state.scale < 1) {
       state.scale = state.scale < .82 ? .85 : 1
@@ -125,7 +128,7 @@ export function stepAdaptiveQuality(state: AdaptiveQualityState, frameMs: number
     }
   } else {
     state.slowFrames = Math.max(0, state.slowFrames - 1)
-    state.fastFrames = 0
+    state.fastFrames = Math.max(0, state.fastFrames - 2)
   }
   return false
 }

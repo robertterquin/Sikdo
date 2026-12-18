@@ -3578,7 +3578,8 @@ function frame(now: number) {
     requestAnimationFrame(frame)
     return
   }
-  if (lastWeatherFrame !== null && stepAdaptiveQuality(adaptiveQuality, now - lastWeatherFrame)) {
+  const liveGraphics = screen === 'playing' || (screen === 'replay' && !replayPlayback?.paused)
+  if (liveGraphics && !needsResize && lastWeatherFrame !== null && stepAdaptiveQuality(adaptiveQuality, now - lastWeatherFrame)) {
     needsResize = true
   }
   if (needsResize || pixelRatio !== (window.devicePixelRatio || 1)) resizeArena()

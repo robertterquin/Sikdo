@@ -138,3 +138,23 @@ it('caps mobile touch backing density and lit-sprite pixel budget without shrink
   expect(wideJump.zoom).toBeLessThanOrEqual(desktopJump.zoom)
   expect(wideJump.zoom).toBeGreaterThanOrEqual(1)
 })
+
+it('restores both quality steps on a 60 Hz phone without reacting to a single hitch', () => {
+  const state = createAdaptiveQuality()
+  for (let i = 0; i < 48; i++) stepAdaptiveQuality(state, 33)
+  expect(state.scale).toBe(.75)
+  for (let i = 0; i < 119; i++) stepAdaptiveQuality(state, 1000 / 60)
+  expect(state.scale).toBe(.75)
+  expect(stepAdaptiveQuality(state, 1000 / 60)).toBe(true)
+  expect(state.scale).toBe(.85)
+  for (let i = 0; i < 150; i++) stepAdaptiveQuality(state, i === 94 ? 34 : 16.7)
+  expect(state.scale).toBe(1)
+})
+
+it('holds resolution on unstable frame pacing and ignores background gaps', () => {
+  const state = createAdaptiveQuality()
+  for (let i = 0; i < 24; i++) stepAdaptiveQuality(state, 30)
+  for (const gap of [0, NaN, 800]) expect(stepAdaptiveQuality(state, gap)).toBe(false)
+  for (let i = 0; i < 1200; i++) stepAdaptiveQuality(state, i % 6 === 0 ? 33 : 16.6)
+  expect(state.scale).toBe(.85)
+})
