@@ -95,7 +95,7 @@ afterEach(() => {
 })
 
 describe('revised arena motion', () => {
-  it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower', 'canyon', 'banyan', 'canefield'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
+  it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower', 'canyon', 'banyan', 'canefield', 'saltpans'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
     recordMaterialLayers()
     const frames = []
     for (const time of [0, 1.25, 32.9]) {
@@ -193,6 +193,18 @@ describe('revised arena motion', () => {
     expect(crowns.length).toBeGreaterThan(4)
     for (const { coords: [x, y, w, h] } of crowns) {
       expect(y + h).toBeLessThanOrEqual(x + w > 700 ? 273 : 303)
+    }
+  })
+
+  it('keeps salt pan ripples clear of the boards, rake and foreground salt', () => {
+    for (const time of [0, 1.25, 4.8, 6.49, 6.51, 1800]) {
+      const { ctx, draws } = recordCanvas()
+      drawStageMotion(ctx, 'saltpans', art, time)
+      for (const { coords: [x, y, w, h] } of draws) {
+        expect(y + h).toBeLessThan(398)
+        if (y > 310) expect(x + w <= 529 || (y >= 384 && x >= 636 && x + w <= 811)).toBe(true)
+        else expect(y + h).toBeLessThan(302)
+      }
     }
   })
 

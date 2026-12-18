@@ -1,3 +1,4 @@
+import { drawSaltpans } from './saltpans-motion'
 import { drawCanefield } from './canefield-motion'
 import { drawBanyan } from './banyan-motion'
 import { drawCanyon } from './canyon-motion'
@@ -931,35 +932,6 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
   ctx.restore()
 }
 
-// ==================== SALT MIRRORS (COASTAL SALT PANS) ====================
-function drawSaltpans(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number) {
-  // Sunlit specular glints shimmering across the mirror evaporation pools
-  ctx.save()
-  ctx.globalCompositeOperation = 'screen'
-  for (let i = 0; i < 12; i++) {
-    const px = 215 + ((i * 57) % 560) + Math.sin(time * .8 + i * 1.7) * 8
-    const py = 308 + (i % 4) * 26 + Math.cos(time * .6 + i) * 2
-    const sparkle = Math.max(0, Math.sin(time * 2.1 + i * 2.4))
-    if (sparkle < .25) continue
-    ctx.globalAlpha = (sparkle - .25) * .55
-    ctx.fillStyle = '#fffef2'
-    ctx.beginPath()
-    ctx.ellipse(px, py, 12 + sparkle * 14, 1.4, 0, 0, TAU)
-    ctx.fill()
-  }
-  ctx.restore()
-
-  // Distant coastal seabirds gliding across the midday clouds
-  ctx.strokeStyle = 'rgba(58,76,92,0.46)'
-  ctx.lineWidth = 1.15
-  for (let b = 0; b < 3; b++) {
-    const bx = wrap(b * 340 + time * (20 + b * 4), 1120) - 60
-    const by = 112 + b * 20 + Math.sin(time * 1.3 + b) * 7
-    const flap = Math.sin(time * 5.6 + b * 1.9) * 2.6
-    drawDistantBird(ctx, bx, by, 4.4, flap)
-  }
-}
-
 export function drawStageMotion(
   ctx: CanvasRenderingContext2D,
   stage: Exclude<StageId, 'harbor'>,
@@ -1103,15 +1075,17 @@ export function drawStageForeground(
     }
   } else if (stage === 'saltpans') {
     const count = scaleCount(climax ? 9 : 5)
+    const alpha = ctx.globalAlpha
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]
-      const cycle = (time * (m.speed / 260) + m.phase / TAU) % 1
-      const px = wrap(m.x0 + time * 42 * (1 + gust * .35), width)
-      const py = height - 44 - cycle * 210 + Math.sin(time * 2.2 + m.phase) * 8
-      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .58
-      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#dceef8'
+      const age = wrap(time * m.speed / 260 + m.phase / TAU, 1)
+      const x = wrap(m.x0 + time * 42 - 9 * Math.cos(time + m.phase), width)
+      if (x < 5 || x > width - 5) continue
+      const y = 476 - age * 61 + Math.sin(time * 2.2 + m.phase) * 7
+      ctx.globalAlpha = alpha * .36 * Math.sin(Math.PI * age) * Math.min(1, (x - 5) / 30, (width - 5 - x) / 30)
+      ctx.fillStyle = '#fff1ce'
       ctx.beginPath()
-      ctx.arc(px, py, m.size * .6, 0, TAU)
+      ctx.arc(x, y, m.size * .6, 0, TAU)
       ctx.fill()
     }
   } else if (stage === 'canyon') {
