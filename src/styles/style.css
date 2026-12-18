@@ -2362,7 +2362,7 @@ kbd {
     inset 0 10px 22px #020a0e80,
     0 6px 18px #020a0e85;
   will-change: transform;
-  transition: border-color 120ms ease, box-shadow 120ms ease, transform 95ms cubic-bezier(.22, 1, .36, 1);
+  transition: opacity 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 95ms cubic-bezier(.22, 1, .36, 1);
 }
 .touch-stick[data-active="true"] {
   border-color: var(--gold);
@@ -2463,8 +2463,19 @@ kbd {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform 70ms ease, border-color 80ms ease, box-shadow 80ms ease, background 80ms ease;
+  transition: opacity 120ms ease, transform 70ms ease, border-color 80ms ease, box-shadow 80ms ease, background 80ms ease;
 }
+/* Only fade resting controls. Keep a charged Echo and active fingers clear. */
+.touch-controls[data-pad-opacity="auto"]:not([data-pad-fill="solid"]) :is(.touch-btn, .touch-stick):not([data-active="true"], [data-ready="true"]) {
+  opacity: .82;
+}
+.touch-controls[data-pad-opacity="auto"]:not([data-pad-fill="solid"]) [data-covered]:not([data-active="true"], [data-ready="true"]) {
+  opacity: .33;
+}
+.touch-controls[data-pad-opacity="light"] :is(.touch-btn, .touch-stick):not([data-active="true"], [data-ready="true"]) {
+  opacity: .5;
+}
+#game-view[data-reduced="true"] :is(.touch-btn, .touch-stick) { transition: none; }
 /* Invisible expanded touch hitbox so slightly off-center thumb taps register cleanly. */
 .touch-btn::after {
   content: "";
@@ -2505,11 +2516,7 @@ kbd {
   }
   #game-view[data-touch-ui="true"] .frame-data-head { font-size: .68rem; gap: 6px; }
   #game-view[data-touch-ui="true"] .frame-segments { height: 5px; margin-top: 3px; }
-  .touch-controls:not([data-pad-fill="solid"])[data-left-edge] .touch-stick,
-  .touch-controls:not([data-pad-fill="solid"])[data-right-edge] .touch-actions {
-    --button-fill: #07182038;
-    --stick-fill: #07182030;
-  }
+
 }
 @media (orientation: landscape) and (min-width: 760px) {
   [data-touch-ui="true"][data-practice="true"][data-has-drill="true"] .scoreboard {

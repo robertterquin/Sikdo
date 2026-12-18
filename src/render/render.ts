@@ -118,6 +118,7 @@ type RenderOptions = {
   featured?: FighterName | null
   homeMode?: HomeModeKey
   menuWidth?: number
+  onDuelView?: (matrix: DOMMatrix, figureScale: number) => void
   portraitHeight?: number
   visibleHeight?: number
   compact?: boolean
@@ -1016,6 +1017,7 @@ function drawWideScene(
     const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
     ctx.save()
     if (floorShift) ctx.translate(0, floorShift)
+    options.onDuelView?.(ctx.getTransform(), duelFigureScale[options.stage])
     drawFightAtmosphere(ctx, options.stage, arena.width, arena.floor)
     const lights = arenaLights(options.stage, options.reduced ? undefined : options.weatherTime, backdropShift(options.stage, pan))
     drawCombatants(ctx, round, roster, options, animTime, dt, lights)

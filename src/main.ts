@@ -1,3 +1,4 @@
+import { canvasPlacement, coversBody, projectedBody } from './render/touch-visibility'
 import './styles/style.css'
 import { launchFullscreen } from './fullscreen'
 import { attackPhase, createRound, idleInput, MAX_HEALTH, secondsLeft, sparringInput, stepRound, TICKS_PER_SECOND, type Direction, type Fighter, type Input, type Round } from './game/combat'
@@ -206,6 +207,7 @@ function resizeArena() {
   const { width: cssWidth, height: cssHeight } = arena.getBoundingClientRect()
   pixelRatio = window.devicePixelRatio || 1
   needsResize = false
+  touchLayout = undefined
   if (cssWidth === 0 || cssHeight === 0) return
   // Menu canvases use object-fit: cover, which crops both sides on narrower displays.
   menuWidth = Math.min(1, cssWidth * camera.height / (cssHeight * camera.width))
@@ -3693,6 +3695,7 @@ function frame(now: number) {
     menuWidth,
     portraitHeight,
     visibleHeight: visibleDuelHeight,
+    onDuelView: preferences.touchControls.checked && !touchControlsEl.hidden ? fadeCoveredControls : undefined,
     compact: compactMobile,
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
@@ -3777,14 +3780,12 @@ function frame(now: number) {
     if (!hideTrials) renderTrialHud()
   }
   const hideTouch = (screen !== 'playing' && screen !== 'countdown') || !preferences.touchControls.checked || Boolean(koFinish)
-  if (touchControlsEl.hidden !== hideTouch) touchControlsEl.hidden = hideTouch
+  if (touchControlsEl.hidden !== hideTouch) {
+    touchControlsEl.hidden = hideTouch
+    touchLayout = undefined
+  }
   if (!hideTouch) {
     touchControlsEl.dataset.standby = String(screen === 'countdown')
-    // Leave an unobstructed silhouette at either wall, even after a side swap.
-    const left = Math.min(round.player.x, round.opponent.x)
-    const right = Math.max(round.player.x, round.opponent.x)
-    touchControlsEl.toggleAttribute('data-left-edge', left < camera.width * .28)
-    touchControlsEl.toggleAttribute('data-right-edge', right > camera.width * .72)
   }
   const localCombatant = online?.room.slot === 1 ? round.opponent : round.player
   const echoReadyText = String(localCombatant.charge)
@@ -3799,6 +3800,26 @@ const touchButtons = Array.from(touchControlsEl.querySelectorAll<HTMLButtonEleme
 const touchStickZone = get('touch-stick-zone')
 const touchStickEl = get('touch-stick')
 const touchStickKnob = get('touch-stick-knob')
+
+function measureTouchLayout() {
+  const style = getComputedStyle(arena)
+  const anchor = parseFloat(style.objectPosition.split(' ')[1]) / 100
+  return {
+    placement: canvasPlacement(arena.getBoundingClientRect(), arena.width, arena.height, style.objectFit === 'cover', anchor),
+    controls: [touchStickEl, ...touchButtons].map(element => ({ element, box: element.getBoundingClientRect() })),
+  }
+}
+let touchLayout: ReturnType<typeof measureTouchLayout> | undefined
+function fadeCoveredControls(matrix: DOMMatrix, scale: number) {
+  touchLayout ??= measureTouchLayout()
+  const { placement, controls } = touchLayout
+  const player = projectedBody(round.player, scale, matrix, placement)
+  const opponent = projectedBody(round.opponent, scale, matrix, placement)
+  for (const { element, box } of controls) {
+    const covered = coversBody(box, player) || coversBody(box, opponent)
+    if (element.hasAttribute('data-covered') !== covered) element.toggleAttribute('data-covered', covered)
+  }
+}
 let stickOffsetX = 0
 let stickOffsetY = 0
 
@@ -3898,7 +3919,10 @@ for (const setting of get('touch-layout').querySelectorAll('select')) {
     const saved = localStorage.getItem(key)
     if (saved && Array.from(setting.options).some(option => option.value === saved)) setting.value = saved
   } catch { /* Use defaults when storage is unavailable. */ }
-  const apply = () => touchControlsEl.setAttribute('data-' + setting.id, setting.value)
+  const apply = () => {
+    touchControlsEl.setAttribute('data-' + setting.id, setting.value)
+    touchLayout = undefined
+  }
   apply()
   setting.addEventListener('change', () => {
     apply()
