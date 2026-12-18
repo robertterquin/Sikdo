@@ -624,8 +624,11 @@ export class FightAudio {
       const AudioCtor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       if (!AudioCtor) return
       const context = new AudioCtor()
+      // An unavailable output device can leave the reported rate at zero.
+      // Give the two-second noise buffer its own valid rate during startup.
+      const rate = context.sampleRate || 48000
+      this.noise = context.createBuffer(1, rate * 2, rate)
       this.context = context
-      this.noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate)
       const samples = this.noise.getChannelData(0)
       let seed = 0x31d92b
       for (let i = 0; i < samples.length; i++) {

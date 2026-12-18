@@ -128,11 +128,11 @@ describe('FightAudio iOS WebKit resume lifecycle', () => {
     }
   })
 
-  function installMockAudioContext(initialState = 'suspended') {
+  function installMockAudioContext(initialState = 'suspended', rate = 48000) {
     const instances: Array<{ state: string; resume: ReturnType<typeof vi.fn> }> = []
     class MockAudioContext {
       state = initialState
-      sampleRate = 48000
+      sampleRate = rate
       currentTime = 0
       destination = {}
       resume = vi.fn(async () => {
@@ -141,7 +141,8 @@ describe('FightAudio iOS WebKit resume lifecycle', () => {
       constructor() {
         instances.push(this)
       }
-      createBuffer(_channels: number, length: number) {
+      createBuffer(_channels: number, length: number, sampleRate: number) {
+        if (length < 1 || sampleRate <= 0) throw new RangeError('Invalid audio buffer')
         const data = new Float32Array(length)
         return { getChannelData: () => data }
       }
@@ -179,6 +180,13 @@ describe('FightAudio iOS WebKit resume lifecycle', () => {
     })
     return instances
   }
+
+  it('can unlock effects even if the output sample rate is initially zero', () => {
+    const instances = installMockAudioContext('suspended', 0)
+    const audio = new FightAudio()
+    audio.ensureRunning()
+    expect(instances[0].resume).toHaveBeenCalledOnce()
+  })
 
   it('recovers from suspended, iOS interrupted, and closed states without redundant resumes', () => {
     const instances = installMockAudioContext('suspended')
