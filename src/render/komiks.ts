@@ -1,3 +1,4 @@
+import { transitionDrawing } from './attack-frames'
 import { inkSource } from './ink-detail'
 import { refreshedSprites } from './fighter-sprite-data'
 import { arena, type Fighter } from '../game/combat'
@@ -999,7 +1000,6 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
   if (!sheet || !sheet.complete || decoding.has(sheet) || !sheet.naturalWidth) return
   const fighterFrames = frames[name]
   for (const pose of PREWARM_POSES) {
-    if (pose === 'ready' && readyShowcase.frame === fighterFrames.ready) continue
     const [x, y, endX, bottom] = fighterFrames[pose]
     const sx = Math.max(0, x - spritePadding)
     const sy = Math.max(0, y - spritePadding)
@@ -1297,10 +1297,11 @@ export function drawKomiksFighter(
     const scale = fighters[fighter.name].height / signature.clip.scaleHeight * figureScale
     drawSingleFrame(signatureSheet, signature.frame, scale, { ...ZERO_RIG, turnScaleX: rig.turnScaleX })
   } else {
-    const sprite = spriteFor(fighter, pose)
+    const transition = reduced ? undefined : transitionDrawing(fighter, pose)
+    const sprite = transition ?? spriteFor(fighter, pose)
     const risingThrust = sprite === 'strike-mid' && fighter.attack?.move.trajectory === 'antiAir'
     const frameRig = risingThrust ? { ...rig, upperPitch: rig.upperPitch - .27 } : rig
-    const readyShowcase = !ghost && sprite === 'ready' ? showcase[fighter.name] : null
+    const readyShowcase = !ghost && !transition && sprite === 'ready' ? showcase[fighter.name] : null
     const readyImg = readyShowcase && readyShowcase.frame === fighterFrames.ready ? loadArt(readyShowcase.url) : null
     if (readyShowcase && readyImg?.complete && !decoding.has(readyImg) && readyImg.naturalWidth) {
       const rw = readyImg.naturalWidth

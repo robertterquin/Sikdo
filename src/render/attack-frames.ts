@@ -1,0 +1,59 @@
+import type { Fighter } from '../game/combat'
+import type { FighterName } from '../game/moves'
+import type { Pose } from './art'
+
+// These names address drawings in the combat sheet. 'ready' here is the
+// planted combat drawing, distinct from the large idle showcase.
+type Drawing = 'ready' | 'step' | 'guard' | 'crouch' | 'windup-mid' | 'windup-low'
+type AttackKeys = {
+  prepare: Drawing
+  retract: Drawing
+  /** Point in startup at which the fighter starts driving out of the windup. */
+  release: number
+  /** Weight carried past contact, relative to a short baton strike. */
+  carry: number
+}
+
+export const attackKeys: Record<FighterName, AttackKeys> = {
+  Lira:    { prepare: 'ready', retract: 'ready', release: .67, carry: .82 },
+  Dangal:  { prepare: 'guard', retract: 'windup-mid', release: .78, carry: 1.16 },
+  Sela:    { prepare: 'guard', retract: 'windup-low', release: .71, carry: 1.05 },
+  Simo:    { prepare: 'step',  retract: 'step', release: .8, carry: 1.25 },
+  Ines:    { prepare: 'guard', retract: 'ready', release: .69, carry: .86 },
+  Belen:   { prepare: 'guard', retract: 'windup-low', release: .79, carry: 1.22 },
+  Kiko:    { prepare: 'ready', retract: 'ready', release: .73, carry: 1.05 },
+  Mina:    { prepare: 'guard', retract: 'ready', release: .62, carry: .75 },
+  Aris:    { prepare: 'guard', retract: 'ready', release: .74, carry: .9 },
+  Tala:    { prepare: 'guard', retract: 'windup-low', release: .65, carry: .9 },
+  Tomas:   { prepare: 'guard', retract: 'ready', release: .75, carry: 1.12 },
+  Dalisay: { prepare: 'guard', retract: 'ready', release: .64, carry: .94 },
+  Nardo:   { prepare: 'guard', retract: 'windup-mid', release: .77, carry: 1.15 },
+  Pilar:   { prepare: 'ready', retract: 'ready', release: .66, carry: .8 },
+  Ramon:   { prepare: 'ready', retract: 'ready', release: .63, carry: .85 },
+}
+
+/** Extra illustrated holds use strike age, so replay, rollback and hitstop
+ * sample the same drawing. Never replace an active attack or its initial hold. */
+export function transitionDrawing(fighter: Fighter, pose: Pose): Drawing | undefined {
+  const attack = fighter.attack
+  if (!attack || attack.age < 0 || attack.airborne || fighter.lift > 0) return
+  const { age, move } = attack
+  if (move.counterStance || move.trajectory || move.vault || move.throwDistance) return
+  const keys = attackKeys[fighter.name]
+  if (pose === 'windup') {
+    // Short checks start directly on their tell. For a run-in, spend the
+    // opening part of travel on the leading foot before planting to strike.
+    if (move.signaturePose || move.startup < 10 || age >= Math.round(move.startup * .26)) return
+    if (move.guard === 'low') return 'crouch'
+    if ((move.travel ?? 0) >= 30) return 'step'
+    return keys.prepare
+  }
+  if (pose !== 'recover') return
+  const progress = (age - move.startup - move.active) / move.recovery
+  if (progress < .57 || progress >= .82) return
+  // Rise out of a low sweep with the weapon down. Never swing a hammer
+  // downward after a straight jab, or replay the tell of a special.
+  if (move.guard === 'low') return 'windup-low'
+  if (keys.retract === 'windup-low' && move.guard !== 'overhead') return 'ready'
+  return keys.retract
+}
