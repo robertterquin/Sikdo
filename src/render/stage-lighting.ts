@@ -11,6 +11,8 @@ export type StageLightingProfile = {
   shadowRgb: readonly [number, number, number]
   /** Base opacity of the directional cast shadow on the floor. */
   castAlpha: number
+  /** Horizontal spread of low-angle sunlight relative to the overhead cast. */
+  castReach?: number
   /** Base opacity of the tight contact shadow right beneath the feet. */
   contactAlpha: number
   /** Subtle ambient color grading tint composited onto fighter art (rgba). */
@@ -140,33 +142,33 @@ export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
   // The playing strip is dry earth in front of the reflective salt pans.
   saltpans: {
     lightDirX: -.56, rimOffsetY: -1.6, shadowRgb: [55, 42, 33],
-    castAlpha: .43, contactAlpha: .66, ambientTint: 'rgba(237, 211, 165, 0.13)',
+    castReach: 1.65, castAlpha: .43, contactAlpha: .66, ambientTint: 'rgba(237, 211, 165, 0.13)',
     ambientMode: 'soft-light', groundShade: 'rgba(68, 49, 33, 0.28)',
     hazeTint: 'rgba(171, 195, 206, 0.035)', rimColor: '#ffe6ac', rimAlpha: .38, inkPopAlpha: .57,
   },
   canyon: {
     lightDirX: -.32, rimOffsetY: -2.1, shadowRgb: [43, 35, 27],
-    castAlpha: .41, contactAlpha: .67, ambientTint: 'rgba(209, 218, 188, 0.13)',
+    castReach: 1.2, castAlpha: .41, contactAlpha: .67, ambientTint: 'rgba(209, 218, 188, 0.13)',
     ambientMode: 'soft-light', groundShade: 'rgba(62, 42, 26, 0.31)',
     hazeTint: 'rgba(181, 210, 212, 0.045)', rimColor: '#ffe8b7', rimAlpha: .39, inkPopAlpha: .55,
   },
   // The sunset stays the key light as the much smaller lantern turns.
   beacon: {
     lightDirX: -.61, rimOffsetY: -1.1, shadowRgb: [20, 29, 40],
-    castAlpha: .38, contactAlpha: .68, ambientTint: 'rgba(91, 118, 147, 0.20)',
+    castReach: 1.85, castAlpha: .38, contactAlpha: .68, ambientTint: 'rgba(91, 118, 147, 0.20)',
     ambientMode: 'multiply', groundShade: 'rgba(25, 36, 49, 0.34)',
     hazeTint: 'rgba(157, 185, 200, 0.055)', rimColor: '#ffcb8c', rimAlpha: .49, inkPopAlpha: .54,
     wetSurface: true,
   },
   banyan: {
     lightDirX: -.40, rimOffsetY: -2, shadowRgb: [35, 37, 26],
-    castAlpha: .34, contactAlpha: .65, ambientTint: 'rgba(163, 181, 126, 0.12)',
+    castReach: 1.15, castAlpha: .34, contactAlpha: .65, ambientTint: 'rgba(163, 181, 126, 0.12)',
     ambientMode: 'soft-light', groundShade: 'rgba(44, 42, 30, 0.31)',
     hazeTint: 'rgba(224, 212, 168, 0.035)', rimColor: '#ffe0a3', rimAlpha: .40, inkPopAlpha: .56,
   },
   canefield: {
     lightDirX: -.78, rimOffsetY: -1.05, shadowRgb: [53, 32, 29],
-    castAlpha: .47, contactAlpha: .68, ambientTint: 'rgba(241, 165, 98, 0.19)',
+    castReach: 2.25, castAlpha: .47, contactAlpha: .68, ambientTint: 'rgba(241, 165, 98, 0.19)',
     ambientMode: 'soft-light', groundShade: 'rgba(65, 37, 24, 0.33)',
     hazeTint: 'rgba(208, 161, 138, 0.04)', rimColor: '#ffc379', rimAlpha: .51, inkPopAlpha: .53,
   },
@@ -225,19 +227,22 @@ export function computeFighterShadow(
   crouching: boolean,
   landing: number,
   figureScale: number,
+  landingTicks = 1,
 ): FighterShadowSpec {
   const profile = stageLightingProfiles[stage]
   const clampedLift = Math.max(0, lift)
   const airCast = Math.max(.34, 1 - clampedLift / 270)
   // Contact shadow tightens and fades quickly as feet leave the ground so jumps read crisply.
   const airContact = Math.max(0, 1 - clampedLift / 95)
-  const stanceWide = crouching || landing > 0 ? 1.14 : 1
+  const reach = profile.castReach ?? 1
+  const load = Math.min(1, Math.max(0, landing / Math.max(1, landingTicks)))
+  const stanceWide = crouching ? 1.14 : 1 + .14 * load
 
   // Cast shadow spans the full martial-arts stance width and leans gently away from the stage light.
   const shadowDir = -profile.lightDirX
   const baseHalfW = fighterWidth * figureScale
-  const castOffset = shadowDir * (10 + clampedLift * .14) * figureScale
-  const castStretch = 1 + Math.abs(profile.lightDirX) * .22
+  const castOffset = shadowDir * (10 * reach + clampedLift * .14) * figureScale
+  const castStretch = 1 + Math.abs(profile.lightDirX) * .22 * reach
 
   return {
     castX: x + castOffset,
@@ -248,7 +253,7 @@ export function computeFighterShadow(
     contactRadiusX: baseHalfW * .96 * stanceWide * (.65 + .35 * airContact),
     contactRadiusY: 4.8 * figureScale * (.55 + .45 * airContact),
     contactAlpha: profile.contactAlpha * airContact * airContact,
-    footSpan: baseHalfW * .56 * stanceWide,
+    footSpan: baseHalfW * .69 * stanceWide,
     footRadiusX: baseHalfW * .34 * (.75 + .25 * airContact),
     footRadiusY: 3.4 * figureScale * (.6 + .4 * airContact),
     wetReflectionAlpha: profile.wetSurface ? .16 * airContact * airContact : 0,

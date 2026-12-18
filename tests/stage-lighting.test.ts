@@ -74,6 +74,21 @@ describe('stage lighting & grounded fighter shadows', () => {
     expect(air.castRadiusX).toBeLessThan(ground.castRadiusX)
   })
 
+  it('spreads the sunset cast farther than the shaded canopy without displacing the feet', () => {
+    const dusk = computeFighterShadow('canefield', 500, 52, 0, false, 0, 1.48)
+    const shade = computeFighterShadow('banyan', 500, 52, 0, false, 0, 1.48)
+    expect(dusk.castX).toBeGreaterThan(shade.castX)
+    expect(dusk.castRadiusX).toBeGreaterThan(shade.castRadiusX)
+    expect(dusk.contactX).toBe(500)
+    expect(dusk.footSpan).toBe(shade.footSpan)
+  })
+
+  it('relaxes the contact footprint over the landing recovery', () => {
+    const span = (ticks: number) => computeFighterShadow('canyon', 300, 52, 0, false, ticks, 1.48, 8).footSpan
+    expect(span(8)).toBeGreaterThan(span(4))
+    expect(span(4)).toBeGreaterThan(span(0))
+  })
+
   it('produces crisp silhouette hit-flash, guard/parry rim sheen, and respects reduced-effects mode', () => {
     expect(computeCombatFlash(null, 0, false)).toBeNull()
 

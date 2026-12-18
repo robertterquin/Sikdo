@@ -1,5 +1,6 @@
 import { createArt, type Pose } from './art'
 import { activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
+import { footworkProfiles } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
 import {
   computeFighterMotion,
@@ -1119,6 +1120,7 @@ function drawGroundedShadow(
     fighter.crouching,
     fighter.landing,
     figureScale,
+    footworkProfiles[fighter.name].landing.ticks,
   )
   const [sr, sg, sb] = shadow.rgb
   const castSprite = softShadowSprite(`s:${sr},${sg},${sb}`, sr, sg, sb)
@@ -1249,14 +1251,14 @@ function drawCombatants(
     }
   }
 
+  // Both shadows belong on the ground, including during a jump across a rival.
+  for (const { fighter } of roster) drawGroundedShadow(ctx, fighter, options.stage, figureScale)
   updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced, options.stage)
 
   for (const { fighter, slot } of roster) {
     const isPlayer = slot === 'p'
     const phaseOffset = isPlayer ? 0 : 2.15
     const alternatePalette = mirrorMatch && !isPlayer
-    // Soft feathered stance shadow + twin-foot sandal contact occlusion + wet-stone bounce.
-    drawGroundedShadow(ctx, fighter, options.stage, figureScale)
 
     drawCharacter(
       ctx, fighter, false, figureScale,
