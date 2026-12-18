@@ -4,7 +4,7 @@ import { roster } from '../src/game/moves'
 import { homeStageFor } from '../src/game/stages'
 
 describe('fighter arcade epilogues', () => {
-  it('provides a unique 3-panel komiks epilogue for all 10 fighters', () => {
+  it('provides a unique 3-panel komiks epilogue for all fighters', () => {
     const titles = new Set<string>()
     const issues = new Set<string>()
     for (const fighter of roster) {

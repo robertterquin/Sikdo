@@ -237,7 +237,7 @@ describe('CPU reads repeated player attacks', () => {
     expect(computeCpuInput(round, 'normal')).toMatchObject({ move: 1, attack: null })
   })
 
-  it('keeps all 10 fighters competitive in a full AI-vs-AI round-robin with no undefeated outliers', () => {
+  it('keeps all fighters competitive in a full AI-vs-AI round-robin with no undefeated outliers', () => {
     const wins: Record<string, number> = Object.fromEntries(roster.map(n => [n, 0]))
     const games: Record<string, number> = Object.fromEntries(roster.map(n => [n, 0]))
     for (const a of roster) {

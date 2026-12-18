@@ -103,7 +103,7 @@ describe('decisive final-round tension percussion', () => {
     }
   })
 
-  it('defines stage-matched footstep acoustics across all ten arenas', () => {
+  it('defines stage-matched footstep acoustics across all arenas', () => {
     for (const id of stageIds) {
       const ac = stageFootstepAcoustics[id]
       expect(ac.freqScale).toBeGreaterThan(0.5)

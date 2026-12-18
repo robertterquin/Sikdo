@@ -378,8 +378,88 @@ export function createArt(density: number) {
     thread('M12 -183l10 1 M16 -169h8', ink, 2)
   }
 
+  function tomasBody() {
+    // Coastal salt harvester: conical salakot resting behind shoulders, cream tunic, knotted headscarf.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#b57b56'
+    const hair = '#26292e'
+    q('M-70 -164 Q-32 -208 2 -166 Q-26 -138 -70 -164Z', '#b99562')
+    q('M-28 -144 Q-44 -128 -48 -106 L-72 -92 -92 -98 -94 -88 -70 -76 -42 -84 -24 -106Z', skin)
+    q('M-18 -160 L18 -160 38 -138 32 -76 -36 -74 -40 -138Z', '#ded0b4')
+    q('M-34 -94 L32 -96 34 -82 -36 -80Z', '#5a4a3c')
+    q('M-9 -172 L-10 -148 3 -140 18 -148 14 -172Z', skin)
+    q('M-22 -196 Q-12 -215 10 -208 Q25 -202 26 -186 L34 -179 27 -174 25 -162 Q20 -153 7 -156 L-6 -164 -20 -168Z', skin)
+    q('M-24 -188 Q-12 -216 14 -212 Q26 -208 28 -194 L-20 -186Z', hair)
+    q('M-26 -194 L27 -198 28 -188 -25 -184Z', '#e8dcc2')
+    thread('M11 -183l10 1 M15 -168h9', ink, 2.1)
+  }
+
+  function dalisayBody() {
+    // Canyon bridge tether fighter: cream tunic under crimson woven vest, low ponytail.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#be845d'
+    const hair = '#24262b'
+    q('M-26 -140 Q-40 -126 -44 -106 L-66 -94 -86 -100 -88 -90 -66 -78 -40 -84 -22 -106Z', skin)
+    q('M-16 -158 L16 -158 34 -138 28 -78 -32 -74 -36 -138Z', '#e4d8c0')
+    q('M-28 -156 L-6 -156 -8 -86 -32 -84Z M8 -156 L28 -148 26 -86 6 -86Z', '#9a433d')
+    q('M-30 -92 L28 -94 30 -82 -32 -80Z', '#78322e')
+    q('M-9 -170 L-10 -148 3 -140 18 -148 13 -170Z', skin)
+    q('M-22 -194 Q-13 -214 9 -207 Q24 -202 25 -186 L34 -179 27 -174 25 -163 Q21 -154 8 -156 L-5 -164 -20 -168Z', skin)
+    q('M-25 -180 Q-36 -206 -12 -214 Q14 -223 30 -196 L18 -198 10 -191 -1 -196 -12 -184 -18 -170Z', hair)
+    q('M-24 -182 Q-52 -186 -66 -166 Q-50 -158 -36 -166 Q-26 -170 -20 -174Z', hair)
+    thread('M12 -183l10 1 M16 -169h8', ink, 2)
+  }
+
+  function nardoBody() {
+    // Broad-shouldered lighthouse keeper: cream work shirt under slate-navy vest, salt-and-pepper beard.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 4.1)
+    const skin = '#b47a56'
+    const hair = '#7d858c'
+    q('M-34 -146 Q-52 -130 -56 -106 L-82 -90 -104 -98 -106 -86 -80 -72 -48 -80 -28 -106Z', skin)
+    q('M-22 -164 L22 -164 44 -140 38 -74 -42 -72 -46 -140Z', '#dfd4bc')
+    q('M-36 -162 L-8 -162 -10 -84 -40 -82Z M10 -162 L36 -152 34 -84 8 -84Z', '#3b4f64')
+    q('M-38 -94 L36 -96 38 -82 -40 -80Z', '#383432')
+    q('M-11 -174 L-12 -150 4 -140 20 -150 16 -174Z', skin)
+    q('M-24 -198 Q-14 -218 11 -211 Q27 -205 28 -188 L37 -180 29 -174 26 -162 Q20 -152 6 -156 L-8 -164 -22 -168Z', skin)
+    q('M-26 -184 Q-28 -216 0 -220 Q24 -222 32 -198 L20 -198 10 -194 -4 -196 -16 -186Z', hair)
+    q('M-14 -176 Q-10 -156 12 -154 Q26 -154 28 -168 L14 -170 2 -168 -8 -174Z', '#b8bec2')
+    thread('M12 -185l11 0 M16 -169h9', ink, 2.2)
+  }
+
+  function pilarBody() {
+    // Herbalist trickster: sage-green wrapped kimona blouse, terracotta sash, neat low bun.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#c18760'
+    const hair = '#23262b'
+    q('M-26 -140 Q-40 -126 -44 -106 L-64 -94 -84 -100 -88 -90 -64 -78 -40 -84 -22 -106Z', skin)
+    q('M-18 -158 L18 -158 34 -138 30 -74 -34 -72 -38 -138Z', '#7d987e')
+    q('M-32 -94 L30 -96 32 -84 -34 -80Z', '#b55c42')
+    q('M-24 -84 L-44 -58 -32 -54 -14 -80Z', '#b55c42')
+    thread('M-16 -156 L22 -94', '#8f724d', 4.5)
+    q('M-9 -170 L-10 -148 3 -140 18 -148 13 -170Z', skin)
+    q('M-22 -194 Q-13 -214 9 -207 Q24 -202 25 -186 L34 -179 27 -174 25 -163 Q21 -154 8 -156 L-5 -164 -20 -168Z', skin)
+    q('M-25 -182 Q-34 -208 -10 -216 Q16 -222 30 -196 L18 -198 10 -191 -1 -196 -12 -184 -18 -172Z', hair)
+    q('M-34 -180 Q-44 -172 -34 -162 Q-22 -160 -20 -174Z', hair)
+    thread('M12 -183l10 0 M16 -169h8', ink, 2)
+  }
+
+  function ramonBody() {
+    // Technical doble-baston arnisador: crisp cream open-collar tunic, black waist sash, brushed-back hair.
+    const q = (d: string, fill: string) => draw(d, fill, ink, 3.8)
+    const skin = '#be845d'
+    const hair = '#20242a'
+    q('M-28 -142 Q-42 -128 -46 -106 L-68 -92 -88 -98 -90 -88 -66 -76 -40 -84 -24 -106Z', skin)
+    q('M-18 -160 L18 -160 36 -138 30 -74 -34 -72 -38 -138Z', '#ece2cc')
+    q('M-34 -94 L32 -96 34 -82 -36 -80Z', '#26292e')
+    q('M8 -84 L18 -54 28 -58 18 -84Z', '#26292e')
+    q('M-9 -172 L-10 -148 3 -140 18 -148 13 -172Z', skin)
+    q('M-22 -196 Q-12 -215 10 -208 Q25 -202 26 -186 L34 -179 27 -174 25 -162 Q20 -154 8 -156 L-6 -164 -20 -168Z', skin)
+    q('M-25 -184 Q-32 -214 -6 -218 Q18 -222 32 -198 L20 -198 11 -192 0 -196 -12 -186 -18 -174Z', hair)
+    thread('M11 -183l10 0 M15 -168h9', ink, 2.1)
+  }
+
   function legs(name: FighterName, pose: Pose) {
-    const wide = name === 'Dangal' || name === 'Simo' || name === 'Belen' ? 1.15 : 1
+    const wide = name === 'Dangal' || name === 'Simo' || name === 'Belen' || name === 'Nardo' ? 1.15 : 1
     const legColors: Partial<Record<FighterName, string>> = {
       Lira: '#33576c',
       Belen: '#32363b',
@@ -387,6 +467,11 @@ export function createArt(density: number) {
       Mina: '#3c4536',
       Aris: '#3a3438',
       Tala: '#425247',
+      Tomas: '#4d463e',
+      Dalisay: '#33363b',
+      Nardo: '#3d3935',
+      Pilar: '#46413c',
+      Ramon: '#34363a',
     }
     const blue = legColors[name] ?? '#514542'
     const skin = name === 'Lira' || name === 'Mina' ? '#c1865e' : '#ad7656'
@@ -444,6 +529,11 @@ export function createArt(density: number) {
     else if (name === 'Mina') minaBody()
     else if (name === 'Aris') arisBody()
     else if (name === 'Tala') talaBody()
+    else if (name === 'Tomas') tomasBody()
+    else if (name === 'Dalisay') dalisayBody()
+    else if (name === 'Nardo') nardoBody()
+    else if (name === 'Pilar') pilarBody()
+    else if (name === 'Ramon') ramonBody()
     else if (name === 'Dangal' || name === 'Simo') dangalBody()
     else liraBody()
   }

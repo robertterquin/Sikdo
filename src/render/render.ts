@@ -224,6 +224,11 @@ function drawCharacter(
     Mina: [64, 16],
     Aris: [88, 18],
     Tala: [112, 42],
+    Tomas: [128, 72],
+    Dalisay: [108, 16],
+    Nardo: [124, 68],
+    Pilar: [62, 18],
+    Ramon: [84, 16],
   }
   const [front, rear] = weaponReach[fighter.name] ?? [75, 14]
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)]
@@ -234,9 +239,10 @@ function drawCharacter(
   ]
   if (front > 0) {
     const shaftColor = ghost ? '#d4bbef'
-      : fighter.name === 'Aris' ? '#4a3531'
-      : fighter.name === 'Belen' ? '#7a5840'
-      : fighter.name === 'Tala' ? '#bfa265'
+      : fighter.name === 'Aris' || fighter.name === 'Ramon' ? '#4a3531'
+      : fighter.name === 'Belen' || fighter.name === 'Nardo' ? '#7a5840'
+      : fighter.name === 'Tala' || fighter.name === 'Tomas' ? '#bfa265'
+      : fighter.name === 'Pilar' ? '#c9a458'
       : '#c7a170'
     line(ctx, weapon, inkColor, heavyBuild ? 13 : 10.5)
     line(ctx, weapon, shaftColor, heavyBuild ? 6.5 : 5)
@@ -282,6 +288,36 @@ function drawCharacter(
       const hookTipY = tipY - dy * 10 + py
       line(ctx, [[tipX - dx * 4, tipY - dy * 4], [tipX + dx * 8 + px * .55, tipY + dy * 8 + py * .55], [hookTipX, hookTipY]], inkColor, 10)
       line(ctx, [[tipX - dx * 4, tipY - dy * 4], [tipX + dx * 8 + px * .55, tipY + dy * 8 + py * .55], [hookTipX, hookTipY]], ghost ? '#e6d7fa' : '#d6b66f', 4.5)
+    } else if (fighter.name === 'Tomas') {
+      // Bamboo salt-harvesting rake crossbar & tines
+      const px = -dy * 20
+      const py = dx * 20
+      line(ctx, [[tipX - px, tipY - py], [tipX + px, tipY + py]], inkColor, 11)
+      line(ctx, [[tipX - px, tipY - py], [tipX + px, tipY + py]], ghost ? '#e6d7fa' : '#ccb072', 5)
+    } else if (fighter.name === 'Dalisay') {
+      // Weighted woven tether pendulum at the rope tip
+      ctx.beginPath()
+      ctx.arc(tipX, tipY, 9, 0, Math.PI * 2)
+      ctx.fillStyle = ghost ? '#e6d7fa' : '#a8875a'
+      ctx.strokeStyle = inkColor
+      ctx.lineWidth = 3.2
+      ctx.fill()
+      ctx.stroke()
+    } else if (fighter.name === 'Nardo') {
+      // Cylindrical cast-brass storm-bell striker head
+      line(ctx, [[tipX - dx * 20, tipY - dy * 20], [tipX + dx * 4, tipY + dy * 4]], inkColor, 19)
+      line(ctx, [[tipX - dx * 18, tipY - dy * 18], [tipX + dx * 2, tipY + dy * 2]], ghost ? '#e6d7fa' : '#d4ae58', 11)
+    } else if (fighter.name === 'Pilar') {
+      // Flared brass mortar pestle end-caps
+      line(ctx, [[tipX - dx * 10, tipY - dy * 10], [tipX, tipY]], inkColor, 15)
+      line(ctx, [[tipX - dx * 9, tipY - dy * 9], [tipX - dx * 1, tipY - dy * 1]], ghost ? '#e6d7fa' : '#dfc074', 8)
+    } else if (fighter.name === 'Ramon') {
+      // Off-hand twin bahi stick crossed in arnis guard
+      const ox = hand[0] - 18
+      const oy = hand[1] + 10
+      const a2 = angle - .78
+      line(ctx, [[ox - Math.cos(a2) * 14, oy - Math.sin(a2) * 14], [ox + Math.cos(a2) * 66, oy + Math.sin(a2) * 66]], inkColor, 10)
+      line(ctx, [[ox - Math.cos(a2) * 14, oy - Math.sin(a2) * 14], [ox + Math.cos(a2) * 66, oy + Math.sin(a2) * 66]], ghost ? '#d4bbef' : '#4a3531', 4.8)
     }
   }
   const sleeveColors: Partial<Record<FighterName, string>> = {
@@ -292,6 +328,11 @@ function drawCharacter(
     Mina: '#93a96e',
     Aris: '#dfd2b8',
     Tala: '#cfa85f',
+    Tomas: '#ded0b4',
+    Dalisay: '#e4d8c0',
+    Nardo: '#dfd4bc',
+    Pilar: '#7d987e',
+    Ramon: '#ece2cc',
   }
   const sleeveColor = ghost ? '#9e82bc' : sleeveColors[fighter.name] ?? '#608498'
   const elbow: [number, number] = [hand[0] * .57 + shoulder[0] * .43 - 6, hand[1] * .45 + shoulder[1] * .55 + 18]

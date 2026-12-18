@@ -6,7 +6,7 @@ import { emptyCareerRecord, recordCareerMatch, recordSurvivalStreak } from '../s
 import { markTrialComplete, type TrialProgress } from '../src/game/trials'
 
 describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
-  it('builds a zeroed starter dossier across all 10 fighters with Baguhan rank', () => {
+  it('builds a zeroed starter dossier across all fighters with Baguhan rank', () => {
     const dossier = buildCareerDossier(emptyCareerRecord(), emptyArcadeRecord(), {})
     expect(dossier.rankTitle).toBe('Baguhan')
     expect(dossier.totalWins).toBe(0)

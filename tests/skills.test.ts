@@ -198,7 +198,7 @@ describe('character-specific skills (I & S + I)', () => {
     expect(minaList.find(e => e.id === 'ability')?.tags).toContain('Counter')
   })
 
-  it('keeps all 10 fighters balanced across target-combo damage, skill burst, and projectile hierarchy', () => {
+  it('keeps all fighters balanced across target-combo damage, skill burst, and projectile hierarchy', () => {
     for (const name of roster) {
       const { moves } = fighters[name]
       const followup = moves[moves.light.combo!]

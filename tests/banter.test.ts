@@ -3,7 +3,7 @@ import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from '../src/ga
 import { roster } from '../src/game/moves'
 
 describe('rival banter, victory quotes, and komiks round callouts', () => {
-  it('provides distinct rival exchanges, mirror-match dialogue, and fallback lines across all 10 fighters', () => {
+  it('provides distinct rival exchanges, mirror-match dialogue, and fallback lines across all fighters', () => {
     const rival = getFaceoffBanter('Lira', 'Dangal')
     expect(rival[0]).toContain('Dangal')
     expect(rival[1]).toContain('pantalan')
