@@ -1353,7 +1353,11 @@ export function updateAndDrawKomiksImpacts(
   }
   if (round.result && round.result !== lastImpactResult && round.result.reason === 'knockout') {
     const midX = (round.player.x + round.opponent.x) * .5
-    pushKomiksImpact('BAGSAK!', midX, arena.floor - 190, '#ffe49e', 34, 1)
+    // Let the finish own the panel. Move lettering into open space
+    // when both fighters are pressed against the same wall.
+    komiksImpacts.length = 0
+    const x = midX + (arena.width / 2 - midX) * .42
+    pushKomiksImpact('BAGSAK!', x, arena.floor - 222, '#ffe49e', 34, 1)
   }
 
   const pairs: Array<[Fighter, Fighter, Fighter['feedback']]> = [
@@ -1363,7 +1367,7 @@ export function updateAndDrawKomiksImpacts(
   let sawThrowTech = false
   for (const [defender, attacker, prevFb] of pairs) {
     const fb = defender.feedback
-    if (!fb || fb === prevFb) continue
+    if (!fb || fb === prevFb || round.result?.reason === 'knockout') continue
     if (fb.trait === 'clash' || fb.trait === 'wallBounce') continue
     if (fb.trait === 'throwTech') {
       if (sawThrowTech) continue

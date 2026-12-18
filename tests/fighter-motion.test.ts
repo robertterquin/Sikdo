@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
-import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, weaponArcStyleFor } from '../src/render/fighter-motion'
+import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, updateAndDrawKomiksImpacts, weaponArcStyleFor } from '../src/render/fighter-motion'
 import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, spriteFor } from '../src/render/komiks'
 import { computeMenuStance, ZERO_RIG } from '../src/render/fighter-motion'
 import { refreshedSprites } from '../src/render/fighter-sprite-data'
@@ -471,4 +471,22 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
     expect(echoEm?.kind).toBe('echo')
     expect(echoEm!.zoomBoost).toBeGreaterThan(0)
   })
+})
+
+it('keeps knockout lettering clear of the final hit and cornered faces', () => {
+  const round = createRound('Lira')
+  round.player.x = 810
+  round.opponent.x = 925
+  round.opponent.health = 0
+  round.opponent.feedback = { kind: 'hit', heavy: true, ticks: 12 }
+  round.result = { winner: 'Lira', reason: 'knockout' }
+  const strokeText = vi.fn()
+  const translate = vi.fn()
+  const ctx = {
+    save() {}, restore() {}, scale() {}, rotate() {}, fillText() {}, strokeText, translate,
+  } as unknown as CanvasRenderingContext2D
+  updateAndDrawKomiksImpacts(ctx, round, .016, false)
+  expect(strokeText.mock.calls.map(call => call[0])).toEqual(['BAGSAK!'])
+  expect(translate.mock.calls[0][0]).toBeLessThan(round.player.x - 70)
+  updateAndDrawKomiksImpacts(ctx, round, .016, true)
 })
