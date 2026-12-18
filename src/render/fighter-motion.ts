@@ -904,6 +904,8 @@ const dustPool: DustPuff[] = []
 const scuffPool: ScuffMark[] = []
 const lastSnapshots = new Map<string, FighterSnapshot>()
 let lastRoundElapsed = -1
+let dustRound: Round | undefined
+let dustStage: StageId | undefined
 
 function emitDust(x: number, direction: Direction, count: number, power: number, heavy: boolean, palette: StageFloorPalette) {
   for (let i = 0; i < count; i++) {
@@ -952,7 +954,9 @@ export function updateAndDrawFighterDust(
   reduced: boolean,
   stage: StageId = DEFAULT_STAGE,
 ) {
-  if (round.elapsed < lastRoundElapsed) {
+  if (round !== dustRound || stage !== dustStage || round.elapsed < lastRoundElapsed) {
+    dustRound = round
+    dustStage = stage
     dustPool.length = 0
     scuffPool.length = 0
     lastSnapshots.clear()
@@ -962,15 +966,18 @@ export function updateAndDrawFighterDust(
   if (reduced) {
     dustPool.length = 0
     scuffPool.length = 0
+    lastSnapshots.clear()
     return
   }
 
+  // Rainwater displaces the dry dust and scuff layer on the beacon terrace.
+  if (stage === 'beacon') return
   const palette = stageFloorPalettes[stage]
   for (const [slot, f] of [['p', round.player], ['o', round.opponent]] as const) {
     const prev = lastSnapshots.get(slot)
     const heavyBody = f.name === 'Simo' || f.name === 'Dangal' || f.name === 'Belen'
     if (prev) {
-      if (prev.lift > 6 && f.lift === 0) {
+      if (prev.lift > 0 && f.lift === 0) {
         emitDust(f.x, f.facing, heavyBody ? 8 : 5, heavyBody ? 1.25 : .9, heavyBody, palette)
         emitScuff(f.x, f.facing, 'impact', heavyBody || prev.lift > 68, palette)
       }

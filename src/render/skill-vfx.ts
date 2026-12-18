@@ -815,7 +815,7 @@ export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
   canyon: { arc: '#f2dfb8', primary: '#d9b578', secondary: '#9a6842', accent: '#c95c4e', shape: 'splinter' },
   beacon: { arc: '#ffe0a0', primary: '#e2bd68', secondary: '#7692ab', accent: '#fff4d4', shape: 'splinter' },
   banyan: { arc: '#d7e6b8', primary: '#95b878', secondary: '#c9a66b', accent: '#f4edd2', shape: 'leaf' },
-  canefield: { arc: '#ffe0a6', primary: '#e6a04e', secondary: '#9a7846', accent: '#fff0c8', shape: 'ember' },
+  canefield: { arc: '#ffe0a6', primary: '#e6a04e', secondary: '#9a7846', accent: '#fff0c8', shape: 'leaf' },
 }
 
 const WALL_SLAM_SHARDS: ReadonlyArray<readonly [number, number, number, number]> = [

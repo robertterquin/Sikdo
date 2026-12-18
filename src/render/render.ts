@@ -54,7 +54,7 @@ const duelFigureScale: Record<StageId, number> = {
 }
 let sourceDensity = 0
 let fallback: ReturnType<typeof createArt> | undefined
-let lastRenderTime = 0
+let lastRenderTime: number | undefined
 let portraitView: PortraitView | undefined
 const softShadowCache = new Map<string, HTMLCanvasElement>()
 
@@ -818,7 +818,7 @@ let fadeDuration = 0
 
 export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions) {
   const animTime = options.weatherTime ?? round.elapsed / 60
-  const dt = Math.max(0, Math.min(.05, animTime - lastRenderTime || 1 / 60))
+  const dt = lastRenderTime === undefined ? 1 / 60 : Math.max(0, Math.min(.05, animTime - lastRenderTime))
   lastRenderTime = animTime
   if (!options.portraitHeight || options.scene !== 'duel' || options.reduced) portraitView = undefined
 

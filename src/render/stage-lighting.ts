@@ -361,7 +361,8 @@ export function mirrorMatchPaletteFor(name: FighterName): MirrorPaletteSpec {
 }
 
 export type StageReactionStyle = {
-  kind: 'droplet' | 'ember' | 'chaff' | 'petal'
+  kind: 'droplet' | 'ember' | 'chaff' | 'petal' | 'grain'
+  groundOnly?: boolean
   colors: readonly [string, string, string]
   ripple: boolean
   gravity: number
@@ -378,9 +379,9 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   forge: { kind: 'ember', colors: ['#ffbf77', '#f16b37', '#ffe5af'], ripple: false, gravity: -60 },
   weavery: { kind: 'petal', colors: ['#a2806c', '#dbc49b', '#758494'], ripple: false, gravity: 46 },
   watchtower: { kind: 'chaff', colors: ['#b6bfc8', '#777f87', '#e6d4b3'], ripple: false, gravity: 52 },
-  saltpans: { kind: 'droplet', colors: ['#f7f9fc', '#cbe3f2', '#e8d6b2'], ripple: true, gravity: 210 },
-  canyon: { kind: 'chaff', colors: ['#d8bc8e', '#b58d5e', '#e7decb'], ripple: false, gravity: 58 },
-  beacon: { kind: 'droplet', colors: ['#d8e6f0', '#a6c4d8', '#f5d298'], ripple: true, gravity: 230 },
-  banyan: { kind: 'petal', colors: ['#b8cf8e', '#7fa162', '#ebe0b8'], ripple: false, gravity: 42 },
-  canefield: { kind: 'ember', colors: ['#ffcf78', '#e68c44', '#f7e5b4'], ripple: false, gravity: -45 },
+  saltpans: { kind: 'grain', groundOnly: true, colors: ['#ffefcf', '#edcea0', '#ceb18c'], ripple: false, gravity: 510 },
+  canyon: { kind: 'chaff', groundOnly: true, colors: ['#d8bc8e', '#ae7849', '#e7c98d'], ripple: false, gravity: 390 },
+  beacon: { kind: 'droplet', groundOnly: true, colors: ['#d8e6f0', '#a6c4d8', '#f5d298'], ripple: true, gravity: 480 },
+  banyan: { kind: 'petal', groundOnly: true, colors: ['#b8c46d', '#8f9f48', '#d5af65'], ripple: false, gravity: 290 },
+  canefield: { kind: 'chaff', groundOnly: true, colors: ['#e0b571', '#b98650', '#f7d492'], ripple: false, gravity: 345 },
 }

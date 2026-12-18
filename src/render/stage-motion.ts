@@ -1142,7 +1142,7 @@ export function drawStageForeground(
 
 // ==================== REACTIVE STAGE PROPS (HEAVY IMPACTS & WALL SLAMS) ====================
 type ReactiveMote = {
-  kind: 'ripple' | 'droplet' | 'ember' | 'chaff' | 'petal'
+  kind: 'ripple' | typeof stageReactionStyles[StageId]['kind']
   x: number
   y: number
   vx: number
@@ -1157,14 +1157,18 @@ type ReactiveMote = {
 
 const reactiveMotes: ReactiveMote[] = []
 const MAX_REACTIVE_MOTES = 36
+let reactiveRound: Round | undefined
+let reactiveStage: StageId | undefined
 let lastReactiveElapsed = -1
+let playerLift = 0
+let opponentLift = 0
 let lastReactiveWall: Round['wallBounce'] = null
 let lastReactiveP1Fb: Round['player']['feedback'] = null
 let lastReactiveP2Fb: Round['opponent']['feedback'] = null
 
 function spawnReactiveBurst(stage: StageId, x: number, y: number, inward: number, strong: boolean) {
   const style = stageReactionStyles[stage]
-  const count = strong ? 14 : 8
+  const count = style.groundOnly ? (strong ? 10 : 6) : (strong ? 14 : 8)
   const floorY = arena.floor + 2
   if (style.ripple) {
     reactiveMotes.push({
@@ -1173,7 +1177,7 @@ function spawnReactiveBurst(stage: StageId, x: number, y: number, inward: number
       y: floorY,
       vx: 0,
       vy: 0,
-      size: strong ? 26 : 18,
+      size: style.groundOnly ? 12 : strong ? 26 : 18,
       rot: 0,
       vrot: 0,
       age: 0,
@@ -1187,16 +1191,16 @@ function spawnReactiveBurst(stage: StageId, x: number, y: number, inward: number
     const vx = inward !== 0
       ? inward * (52 + (i % 4) * 36) + spread * 28
       : spread * speed
-    const vy = style.gravity < 0
+    const vy = style.groundOnly ? -(42 + (i % 4) * 13) * (strong ? 1.35 : 1) : style.gravity < 0
       ? -(52 + (i % 4) * 28)
       : -(74 + (i % 4) * 34)
     reactiveMotes.push({
       kind: style.kind,
       x: x + spread * 16,
-      y: Math.min(floorY - 4, y + (i % 3 - 1) * 14),
+      y: style.groundOnly ? floorY - 3 : Math.min(floorY - 4, y + (i % 3 - 1) * 14),
       vx,
       vy,
-      size: (strong ? 3.8 : 2.9) + (i % 3) * .8,
+      size: style.groundOnly ? 1.1 + (i % 3) * .55 : (strong ? 3.8 : 2.9) + (i % 3) * .8,
       rot: i * 1.1,
       vrot: (i % 2 === 0 ? 1 : -1) * (2.5 + (i % 3)),
       age: 0,
@@ -1220,26 +1224,38 @@ export function updateAndDrawReactiveStageProps(
   dtSeconds: number,
   reduced: boolean,
 ) {
-  if (reduced) {
+  const reset = round !== reactiveRound || stage !== reactiveStage || round.elapsed < lastReactiveElapsed
+  if (reduced || reset) {
     reactiveMotes.length = 0
-    return
-  }
-  if (round.elapsed < lastReactiveElapsed) {
-    reactiveMotes.length = 0
-    lastReactiveWall = null
-    lastReactiveP1Fb = null
-    lastReactiveP2Fb = null
+    reactiveRound = round
+    reactiveStage = stage
+    playerLift = round.player.lift
+    opponentLift = round.opponent.lift
+    lastReactiveWall = reduced ? round.wallBounce : null
+    lastReactiveP1Fb = reduced ? round.player.feedback : null
+    lastReactiveP2Fb = reduced ? round.opponent.feedback : null
   }
   lastReactiveElapsed = round.elapsed
+  if (reduced) return
 
+  const style = stageReactionStyles[stage]
   const twist = activeTwist(round)
-  if (round.wallBounce && round.wallBounce !== lastReactiveWall) {
-    lastReactiveWall = round.wallBounce
-    spawnReactiveBurst(stage, round.wallBounce.x, round.wallBounce.y, -round.wallBounce.side, true)
+  const wall = round.wallBounce
+  // The wall burst already marks airborne contact. Ground material waits for touchdown.
+  if (wall && wall !== lastReactiveWall && !style.groundOnly) {
+    spawnReactiveBurst(stage, wall.x, wall.y, -wall.side, true)
   }
-  const handleFeedback = (fighter: Round['player']) => {
+  lastReactiveWall = wall
+  const react = (fighter: Round['player'], previous: Round['player']['feedback'], lift: number) => {
+    if (style.groundOnly) {
+      if (fighter.lift > 0) return
+      if (lift > 0) {
+        spawnReactiveBurst(stage, fighter.x, arena.floor, 0, true)
+        return
+      }
+    }
     const fb = fighter.feedback
-    if (!fb) return
+    if (!fb || fb === previous) return
     if (fb.kind === 'hit' && fb.heavy) {
       spawnReactiveBurst(stage, fighter.x, arena.floor - fighter.lift - 48, 0, false)
     } else if (fb.kind === 'parry' && !fb.echo && twist.parryHeal > 0) {
@@ -1248,18 +1264,14 @@ export function updateAndDrawReactiveStageProps(
       spawnReactiveBurst(stage, fighter.x + fighter.facing * 24, arena.floor - fighter.lift - 60, -fighter.facing, false)
     }
   }
-  if (round.player.feedback && round.player.feedback !== lastReactiveP1Fb) {
-    lastReactiveP1Fb = round.player.feedback
-    handleFeedback(round.player)
-  }
-  if (round.opponent.feedback && round.opponent.feedback !== lastReactiveP2Fb) {
-    lastReactiveP2Fb = round.opponent.feedback
-    handleFeedback(round.opponent)
-  }
+  react(round.player, lastReactiveP1Fb, playerLift)
+  react(round.opponent, lastReactiveP2Fb, opponentLift)
+  playerLift = round.player.lift
+  opponentLift = round.opponent.lift
+  lastReactiveP1Fb = round.player.feedback
+  lastReactiveP2Fb = round.opponent.feedback
 
   if (reactiveMotes.length === 0) return
-
-  const style = stageReactionStyles[stage]
   const dt = Math.min(.05, Math.max(0, dtSeconds))
   ctx.save()
   for (let i = reactiveMotes.length - 1; i >= 0; i--) {
@@ -1272,8 +1284,8 @@ export function updateAndDrawReactiveStageProps(
     const p = m.age / m.life
     const alpha = Math.sin((1 - p) * Math.PI * .5)
     if (m.kind === 'ripple') {
-      const rx = m.size + p * 64
-      const ry = rx * .24
+      const rx = m.size + p * (style.groundOnly ? 43 : 64)
+      const ry = rx * (style.groundOnly ? .15 : .24)
       ctx.globalAlpha = alpha * .78
       ctx.strokeStyle = m.color
       ctx.lineWidth = Math.max(1.0, 2.6 * (1 - p))
@@ -1283,14 +1295,18 @@ export function updateAndDrawReactiveStageProps(
       continue
     }
     m.x += m.vx * dt
-    m.y += m.vy * dt
+    m.y += m.vy * dt + (style.groundOnly ? .5 * style.gravity * dt * dt : 0)
+    if (style.groundOnly && m.y >= arena.floor + 2) {
+      reactiveMotes.splice(i, 1)
+      continue
+    }
     m.vy += style.gravity * dt
     m.vx *= 1 - Math.min(.2, dt * 2.2)
     m.rot += m.vrot * dt
 
     ctx.globalAlpha = alpha * .82
     ctx.fillStyle = m.color
-    if (m.kind === 'ember' || m.kind === 'droplet') {
+    if (m.kind === 'ember' || m.kind === 'droplet' || m.kind === 'grain') {
       ctx.beginPath()
       ctx.arc(m.x, m.y, Math.max(1, m.size * (1 - p * .35)), 0, TAU)
       ctx.fill()
