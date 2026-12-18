@@ -50,7 +50,19 @@ export function transitionDrawing(fighter: Fighter, pose: Pose): Drawing | undef
   }
   if (pose !== 'recover') return
   const progress = (age - move.startup - move.active) / move.recovery
-  if (progress < .57 || progress >= .82) return
+  if (progress < .25 || progress >= .82) return
+  // Descending weapons must finish below the waist before the fighter rises.
+  // Going through high guard first makes the hammer or hook swing twice.
+  if (move.guard === 'overhead' && keys.retract === 'windup-low') {
+    return progress < .57 ? 'windup-low' : 'ready'
+  }
+  // Draw the staff back along its thrust line before lifting it. The twin
+  // sticks close into Ramon's crossed stance only once, at the very end.
+  if (fighter.name === 'Nardo' && move.guard === 'mid' && !move.signaturePose) {
+    return progress < .57 ? 'windup-mid' : 'guard'
+  }
+  if (fighter.name === 'Ramon' && move.guard === 'mid') return 'ready'
+  if (progress < .57) return
   // Rise out of a low sweep with the weapon down. Never swing a hammer
   // downward after a straight jab, or replay the tell of a special.
   if (move.guard === 'low') return 'windup-low'

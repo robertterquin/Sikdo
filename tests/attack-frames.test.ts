@@ -76,3 +76,21 @@ it.each(roster)('carries %s through contact and returns to the same idle rhythm 
     expect(frame.liftOffset).toBe(0)
   }
 })
+
+it.each([
+  ['Sela', 'windup-low', 'ready'],
+  ['Tala', 'windup-low', 'ready'],
+  ['Nardo', 'windup-mid', 'guard'],
+  ['Ramon', 'ready', 'ready'],
+] as const)('retracts %s along the strike path before raising the weapon', (name, retract, settle) => {
+  const f = attacking(name, 'heavy')
+  const { startup, active, recovery } = f.attack.move
+  const at = (p: number) => {
+    f.attack.age = startup + active + Math.floor(recovery * p)
+    return transitionDrawing(f, 'recover')
+  }
+  expect(at(.15)).toBeUndefined()
+  expect(at(.4)).toBe(retract)
+  expect(at(.72)).toBe(settle)
+  expect(at(.96)).toBeUndefined()
+})
