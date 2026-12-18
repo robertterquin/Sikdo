@@ -6,15 +6,22 @@ import { STANDARD_TWIST, stageIds, stageTwists } from '../src/game/stages'
 import { cloneRound } from '../src/net/rollback'
 
 describe('symmetric arena twists', () => {
-  it('defines a distinct twist rule for every stage and keeps standard mode neutral', () => {
+  it('defines a distinct non-standard twist rule for every stage and keeps standard mode neutral', () => {
     const standard = createRound('Lira', false, 'Dangal')
     expect(activeTwist(standard)).toEqual(STANDARD_TWIST)
 
+    const titles = new Set<string>()
     for (const id of stageIds) {
       const t = stageTwists[id]
+      expect(t).not.toEqual(STANDARD_TWIST)
       expect(t.title.length).toBeGreaterThan(3)
       expect(t.summary.length).toBeGreaterThan(8)
+      expect(
+        t.dashScale !== 1 || t.wallInset !== 0 || t.jumpScale !== 1 || t.heavyBlockChip !== 0 || t.parryHeal !== 0,
+      ).toBe(true)
+      titles.add(t.title)
     }
+    expect(titles.size).toBe(stageIds.length)
   })
 
   it('harbor Slick Pier increases dash travel symmetrically', () => {
@@ -123,6 +130,18 @@ describe('symmetric arena twists', () => {
     stepRound(plaza, idleInput, idleInput)
     expect(plaza.opponent.charge).toBe(true)
     expect(plaza.opponent.health).toBe(70 + stageTwists.plaza.parryHeal)
+  })
+
+  it('forge Furnace Pressure deals +3 non-lethal heavy chip and narrows the hearth walls', () => {
+    const forge = createRound('Belen', false, 'Sela', 'forge')
+    forge.player.x = 450
+    forge.opponent.x = 530
+    const heavy: Input = { ...idleInput, attack: 'heavy' }
+    const guard: Input = { ...idleInput, guard: true }
+    stepRound(forge, heavy, guard)
+    for (let i = 0; i < 24; i++) stepRound(forge, idleInput, guard)
+    expect(forge.opponent.health).toBe(MAX_HEALTH - stageTwists.forge.heavyBlockChip)
+    expect(stageTwists.forge.wallInset).toBeGreaterThan(0)
   })
 
   it('persists twistStage through createMatch, nextRound, and rollback cloneRound', () => {
