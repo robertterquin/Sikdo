@@ -725,7 +725,9 @@ export function drawAlingawngawAnchor(
   active: boolean,
   cuePhase: boolean,
   reduced: boolean,
+  craft?: SkillVfx,
 ) {
+  const palette = craft && skillVfxPalettes[craft]
   const pulse = reduced ? 1 : 1 + Math.sin(timeSeconds * (active ? 9 : 4.2)) * (active ? .09 : .06)
   const rx = width * (active ? .92 : .72) * scale * pulse
   const ry = (active ? 9 : 6.5) * scale * pulse
@@ -765,7 +767,7 @@ export function drawAlingawngawAnchor(
   // Inner concentric golden-violet ring
   ctx.beginPath()
   ctx.ellipse(anchorX, floorY, rx * .62, ry * .58, 0, 0, Math.PI * 2)
-  ctx.strokeStyle = active ? '#f6dfb3' : '#efd8ff'
+  ctx.strokeStyle = palette?.primary ?? (active ? '#f6dfb3' : '#efd8ff')
   ctx.lineWidth = active ? 1.6 : 1.1
   ctx.stroke()
 
@@ -778,7 +780,7 @@ export function drawAlingawngawAnchor(
     ctx.lineTo(anchorX + dx, floorY + dy + d)
     ctx.lineTo(anchorX + dx - d, floorY + dy)
     ctx.closePath()
-    ctx.fillStyle = active ? '#fff2d2' : '#efd8ff'
+    ctx.fillStyle = palette?.highlight ?? (active ? '#fff2d2' : '#efd8ff')
     ctx.strokeStyle = INK
     ctx.lineWidth = 1.2
     ctx.fill()
@@ -790,7 +792,23 @@ export function drawAlingawngawAnchor(
     for (let i = -1; i <= 1; i++) {
       const tx = anchorX + i * (rx * .45)
       const lift = ((timeSeconds * 70 + (i + 1) * 14) % 44)
-      inkStroke(ctx, [[tx, floorY - lift - 8], [tx, floorY - lift - 22]], '#f2dcff', 2.0, false)
+      const y = floorY - lift - 14
+      const color = palette?.highlight ?? '#f2dcff'
+      ctx.globalAlpha = .86 * Math.sin(lift / 44 * Math.PI)
+      if (craft === 'bell' || craft === 'drum' || craft === 'lantern') {
+        ctx.beginPath()
+        ctx.ellipse(tx, y, 4 + lift * .1, 2.5, 0, 0, Math.PI * 2)
+        ctx.strokeStyle = color
+        ctx.stroke()
+      } else if (craft === 'bahi' || craft === 'net' || craft === 'loom') {
+        inkStroke(ctx, [[tx - 4, y + 5], [tx + 4, y - 5]], color, 1.7, false)
+        inkStroke(ctx, [[tx + 4, y + 5], [tx - 4, y - 5]], color, 1.7, false)
+      } else if (craft === 'rope' || craft === 'wave' || craft === 'wind' || craft === 'incense') {
+        const sway = Math.sin(lift * .16 + i) * 5
+        inkStroke(ctx, [[tx - sway, y + 6], [tx + sway, y], [tx, y - 7]], color, 1.8, false)
+      } else {
+        inkStroke(ctx, [[tx, y + 6], [tx + i * 4, y - 8]], color, 2, false)
+      }
     }
   }
 

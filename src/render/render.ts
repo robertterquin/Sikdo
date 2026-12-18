@@ -1277,7 +1277,7 @@ function drawCombatants(
       drawAlingawngawAnchor(
         ctx, fighter.x, fighter.lift, x, echoLift(fighter),
         fighters[fighter.name].width, figureScale, timeSeconds,
-        true, echo.age < 0, options.reduced,
+        true, echo.age < 0, options.reduced, fighters[fighter.name].moves.special.skillVfx,
       )
       ctx.save()
       ctx.globalAlpha = options.reduced ? .71 : echo.age < 0 ? .49 : .79
@@ -1290,7 +1290,7 @@ function drawCombatants(
       drawAlingawngawAnchor(
         ctx, fighter.x, fighter.lift, fighter.latestStrike.x, fighter.latestStrike.airborne?.lift ?? 0,
         fighters[fighter.name].width, figureScale, timeSeconds,
-        false, false, options.reduced,
+        false, false, options.reduced, fighters[fighter.name].moves.special.skillVfx,
       )
     }
   }

@@ -149,3 +149,14 @@ describe('signature skill VFX and komiks impact starbursts', () => {
     }
   })
 })
+
+it.each(roster)('keeps the violet Echo signal with a %s accent and a still reduced cue', name => {
+  const craft = fighters[name].moves.special.skillVfx!
+  const { ctx, calls } = createMockCtx()
+  drawAlingawngawAnchor(ctx, 500, 0, 500, 0, 55, 1.3, 1, true, true, true, craft)
+  expect(ctx.fillStyle).toBe(skillVfxPalettes[craft].highlight)
+  const still = calls.strokes
+  const animated = createMockCtx()
+  drawAlingawngawAnchor(animated.ctx, 500, 0, 500, 0, 55, 1.3, 1, true, true, false, craft)
+  expect(animated.calls.strokes).toBeGreaterThan(still)
+})
