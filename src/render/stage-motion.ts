@@ -19,7 +19,7 @@ import {
   type Region,
 } from './motion-helpers'
 import { camera } from './resolution'
-import { arena, type Round } from '../game/combat'
+import { activeTwist, arena, type Round } from '../game/combat'
 import type { StageId } from '../game/stages'
 import { stageReactionStyles } from './stage-lighting'
 
@@ -1385,21 +1385,29 @@ export function updateAndDrawReactiveStageProps(
   }
   lastReactiveElapsed = round.elapsed
 
+  const twist = activeTwist(round)
   if (round.wallBounce && round.wallBounce !== lastReactiveWall) {
     lastReactiveWall = round.wallBounce
     spawnReactiveBurst(stage, round.wallBounce.x, round.wallBounce.y, -round.wallBounce.side, true)
   }
+  const handleFeedback = (fighter: Round['player']) => {
+    const fb = fighter.feedback
+    if (!fb) return
+    if (fb.kind === 'hit' && fb.heavy) {
+      spawnReactiveBurst(stage, fighter.x, arena.floor - fighter.lift - 48, 0, false)
+    } else if (fb.kind === 'parry' && !fb.echo && twist.parryHeal > 0) {
+      spawnReactiveBurst(stage, fighter.x, arena.floor - fighter.lift - 68, 0, true)
+    } else if (fb.kind === 'block' && fb.heavy && fb.trait !== 'armor' && twist.heavyBlockChip > 0) {
+      spawnReactiveBurst(stage, fighter.x + fighter.facing * 24, arena.floor - fighter.lift - 60, -fighter.facing, false)
+    }
+  }
   if (round.player.feedback && round.player.feedback !== lastReactiveP1Fb) {
     lastReactiveP1Fb = round.player.feedback
-    if (round.player.feedback.kind === 'hit' && round.player.feedback.heavy) {
-      spawnReactiveBurst(stage, round.player.x, arena.floor - round.player.lift - 48, 0, false)
-    }
+    handleFeedback(round.player)
   }
   if (round.opponent.feedback && round.opponent.feedback !== lastReactiveP2Fb) {
     lastReactiveP2Fb = round.opponent.feedback
-    if (round.opponent.feedback.kind === 'hit' && round.opponent.feedback.heavy) {
-      spawnReactiveBurst(stage, round.opponent.x, arena.floor - round.opponent.lift - 48, 0, false)
-    }
+    handleFeedback(round.opponent)
   }
 
   if (reactiveMotes.length === 0) return

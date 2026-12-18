@@ -625,7 +625,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   round.hitstop = Math.max(round.hitstop, pause)
   defender.parry = 0
   if (contact.kind === 'parry') {
-    defender.feedback = { kind: 'parry', ticks: 12, heavy }
+    defender.feedback = { kind: 'parry', ticks: 12, heavy, ...(contact.echo ? { echo: true } : {}) }
     defender.stun = 0
     defender.guardStun = false
     if (!contact.echo) {

@@ -28,7 +28,7 @@ import {
 import { drawStage } from './stage-art'
 import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
-import type { StageId } from '../game/stages'
+import type { StageId, StageTwist } from '../game/stages'
 import { transitionOpacity, exchangeImage, drawExchangePanel, galleryZoom, menuArt, type HomeModeKey } from './exchange'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
@@ -593,7 +593,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
   ctx.restore()
 }
 
-function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boolean, figureScale: number) {
+function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boolean, figureScale: number, twist: StageTwist) {
   const contact = fighter.feedback
   const frontOffset = fighter.facing * (fighters[fighter.name].width / 2 + 12)
   const front = fighter.x + frontOffset
@@ -761,6 +761,50 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       ctx.stroke()
       ctx.restore()
     }
+  }
+  // Diegetic arena-twist trigger cues (parry heal shimmer & heavy-block chip embers)
+  if (contact && twist.parryHeal > 0 && contact.kind === 'parry' && !contact.echo && contact.ticks > 1) {
+    const p = 1 - contact.ticks / 12
+    const alpha = Math.sin(Math.min(1, p * 1.15) * Math.PI)
+    const rise = reduced ? 8 : p * 30
+    ctx.save()
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha * .95))
+    if (!reduced) {
+      ctx.strokeStyle = '#9fe2bf'
+      ctx.lineWidth = 2.1
+      ctx.beginPath()
+      ctx.ellipse(fighter.x, arena.floor - fighter.lift - 18 - rise * .4, 24 + p * 22, 8 + p * 7, 0, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.font = '800 13px "Avenir Next", system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    const labelY = y - 62 * figureScale - rise
+    ctx.lineWidth = 3.5
+    ctx.strokeStyle = ink
+    ctx.strokeText(`+${twist.parryHeal} HP`, fighter.x, labelY)
+    ctx.fillStyle = '#9ff0c4'
+    ctx.fillText(`+${twist.parryHeal} HP`, fighter.x, labelY)
+    ctx.restore()
+  } else if (contact && twist.heavyBlockChip > 0 && contact.kind === 'block' && contact.heavy && contact.trait !== 'armor' && contact.ticks > 2) {
+    const p = 1 - contact.ticks / 12
+    const alpha = Math.max(0, 1 - p * .95)
+    const rise = reduced ? 6 : p * 22
+    ctx.save()
+    ctx.globalAlpha = alpha
+    if (!reduced) {
+      const dir = -fighter.facing
+      line(ctx, [[guardFront, y - 12], [guardFront + dir * (16 + p * 18), y - 22 - p * 8]], '#ffad66', 2.4)
+      line(ctx, [[guardFront, y + 10], [guardFront + dir * (14 + p * 16), y + 18 + p * 6]], '#ffd38a', 2.0)
+    }
+    ctx.font = '800 12px "Avenir Next", system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    const labelY = y - 48 * figureScale - rise
+    ctx.lineWidth = 3.2
+    ctx.strokeStyle = ink
+    ctx.strokeText(`-${twist.heavyBlockChip} CHIP`, guardFront, labelY)
+    ctx.fillStyle = '#ffb873'
+    ctx.fillText(`-${twist.heavyBlockChip} CHIP`, guardFront, labelY)
+    ctx.restore()
   }
 }
 
@@ -1153,9 +1197,24 @@ function drawCombatants(
 ) {
   const figureScale = duelFigureScale[options.stage]
   const mirrorMatch = round.player.name === round.opponent.name
-  const { wallInset } = activeTwist(round)
+  const twist = activeTwist(round)
+  const { wallInset } = twist
   for (const edge of [arena.left + wallInset, arena.right - wallInset]) {
     line(ctx, [[edge - 9, arena.floor + 3], [edge + 9, arena.floor + 3]], '#e2cfaa', 3)
+    if (wallInset > 0) {
+      ctx.save()
+      const pillar = ctx.createLinearGradient(0, arena.floor - 128, 0, arena.floor + 4)
+      pillar.addColorStop(0, 'rgba(226, 207, 170, 0)')
+      pillar.addColorStop(.7, 'rgba(226, 207, 170, 0.24)')
+      pillar.addColorStop(1, 'rgba(245, 224, 178, 0.52)')
+      ctx.strokeStyle = pillar
+      ctx.lineWidth = 2.2
+      ctx.beginPath()
+      ctx.moveTo(edge, arena.floor - 128)
+      ctx.lineTo(edge, arena.floor + 3)
+      ctx.stroke()
+      ctx.restore()
+    }
   }
 
   for (const { fighter } of roster) {
@@ -1201,7 +1260,7 @@ function drawCombatants(
   // Render weapon slashes and painted skill/impact VFX cleanly above both combatants
   for (const { fighter } of roster) {
     drawStrikeArc(ctx, fighter, figureScale, options.motion?.progress ?? 1, options.reduced)
-    effects(ctx, fighter, options.reduced, figureScale)
+    effects(ctx, fighter, options.reduced, figureScale, twist)
   }
   for (const { fighter } of roster) {
     if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.stage, options.reduced)

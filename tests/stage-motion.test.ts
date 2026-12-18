@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { drawStageForeground, drawStageMotion } from '../src/render/stage-motion'
+import { drawStageForeground, drawStageMotion, updateAndDrawReactiveStageProps } from '../src/render/stage-motion'
+import { createRound } from '../src/game/combat'
 import { drawMaterialSway, type Region } from '../src/render/motion-helpers'
 import { camera } from '../src/render/resolution'
 
@@ -141,5 +142,43 @@ describe('revised arena motion', () => {
     }
     expect(bands[1]).not.toEqual(bands[4])
     assertRestored()
+  })
+
+  it('spawns reactive stage motes on arena twist parry heals and heavy block chip', () => {
+    const mockCtx = {
+      save() {},
+      restore() {},
+      translate() {},
+      rotate() {},
+      beginPath() {},
+      ellipse() {},
+      arc() {},
+      fillRect() {},
+      moveTo() {},
+      lineTo() {},
+      closePath() {},
+      stroke() {},
+      fill() {},
+      globalAlpha: 1,
+      strokeStyle: '#000',
+      fillStyle: '#000',
+      lineWidth: 1,
+    }
+    const drawSpy = vi.spyOn(mockCtx, 'fill')
+
+    // Parry heal twist on weavery
+    const parryRound = createRound('Mina', false, 'Aris', 'weavery')
+    parryRound.elapsed = 10
+    parryRound.player.feedback = { kind: 'parry', ticks: 12, heavy: false }
+    updateAndDrawReactiveStageProps(mockCtx as unknown as CanvasRenderingContext2D, parryRound, 'weavery', 1 / 60, false)
+    expect(drawSpy).toHaveBeenCalled()
+
+    // Heavy block chip twist on forge
+    drawSpy.mockClear()
+    const chipRound = createRound('Belen', false, 'Sela', 'forge')
+    chipRound.elapsed = 1
+    chipRound.opponent.feedback = { kind: 'block', ticks: 12, heavy: true }
+    updateAndDrawReactiveStageProps(mockCtx as unknown as CanvasRenderingContext2D, chipRound, 'forge', 1 / 60, false)
+    expect(drawSpy).toHaveBeenCalled()
   })
 })
