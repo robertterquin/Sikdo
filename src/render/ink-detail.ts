@@ -38,3 +38,23 @@ export function inkSource(sheet: HTMLImageElement, x: number, y: number, width: 
   ctx.putImageData(crop, 0, 0)
   return canvas
 }
+
+// A single mip level for fine portrait hatching. Keep the full lit canvas as
+// the cache key so zooming in always uses the original, never a resized copy.
+const halfSize = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>()
+
+export function sampleStance(source: HTMLCanvasElement, outputHeight: number) {
+  if (outputHeight <= 0 || source.height < outputHeight * 3.5) return source
+  const cached = halfSize.get(source)
+  if (cached) return cached
+  const mip = document.createElement('canvas')
+  mip.width = Math.ceil(source.width / 2)
+  mip.height = Math.ceil(source.height / 2)
+  const ctx = mip.getContext('2d')
+  if (!ctx) return source
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'medium'
+  ctx.drawImage(source, 0, 0, mip.width, mip.height)
+  halfSize.set(source, mip)
+  return mip
+}

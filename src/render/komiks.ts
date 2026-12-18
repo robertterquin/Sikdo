@@ -1,5 +1,5 @@
 import { transitionDrawing } from './attack-frames'
-import { inkSource } from './ink-detail'
+import { inkSource, sampleStance } from './ink-detail'
 import { refreshedSprites } from './fighter-sprite-data'
 import { arena, type Fighter } from '../game/combat'
 import { footworkProfiles } from '../game/footwork'
@@ -1055,8 +1055,8 @@ function drawRiggedSprite(
   rig: StanceRig,
   scale: number,
 ) {
-  ctx.imageSmoothingEnabled = true
-  ctx.imageSmoothingQuality = 'high'
+  // Keep the arena's minification filter here. Forcing bicubic on large
+  // showcase crops aliases fine hatching as they shrink to match size.
   const turnScale = rig.turnScaleX ?? 1
   if (!hasBodyRigMotion(rig)) {
     if (Math.abs(turnScale - 1) > .002) {
@@ -1253,8 +1253,10 @@ export function drawKomiksFighter(
     } else if (stage) {
       const lit = shadeStageSprite(sourceSheet, fighter.name, stage, fighter.facing, sx, sy, w, h, alternatePalette)
       if (lit) {
+        const transform = sourceSheet === images.get(showcase[fighter.name].url) ? ctx.getTransform?.() : undefined
+        const sampled = transform ? sampleStance(lit, h * scale * Math.hypot(transform.c, transform.d)) : lit
         drawRiggedSprite(
-          ctx, lit, 0, 0, lit.width, lit.height,
+          ctx, sampled, 0, 0, sampled.width, sampled.height,
           left, top, w * scale, h * scale,
           activeRig, motionScale,
         )

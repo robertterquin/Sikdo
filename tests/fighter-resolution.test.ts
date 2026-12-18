@@ -1,4 +1,4 @@
-import { resolveInk } from '../src/render/ink-detail'
+import { resolveInk, sampleStance } from '../src/render/ink-detail'
 import { refreshedSprites } from '../src/render/fighter-sprite-data'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRound } from '../src/game/combat'
@@ -25,7 +25,7 @@ it.each(roster)('keeps native %s detail through showcase, footwork, defense and 
   }))
   vi.stubGlobal('document', { createElement })
   const drawImage = vi.fn()
-  const ctx = { drawImage, save() {}, restore() {}, translate() {}, scale() {}, transform() {} } as unknown as CanvasRenderingContext2D
+  const ctx = { imageSmoothingQuality: 'medium', drawImage, save() {}, restore() {}, translate() {}, scale() {}, transform() {} } as unknown as CanvasRenderingContext2D
   const fighter = createRound(name).player
   const draw = (pose: Pose = fighter.walking ? 'step' : 'ready') => {
     drawKomiksFighter(ctx, fighter, pose, false, 1, 0, 1, 1, 0, 0, 0, 0, 0, false, ZERO_RIG, 'courier')
@@ -72,6 +72,7 @@ it.each(roster)('keeps native %s detail through showcase, footwork, defense and 
   }
   fighter.attack = null
   expect(draw()).toBe(showcase)
+  expect(ctx.imageSmoothingQuality).toBe('medium')
 })
 
 it('resolves ink without touching paper tone, transparent edges, or the alpha mask', () => {
@@ -130,3 +131,15 @@ it.each(['Belen', 'Kiko', 'Mina', 'Aris', 'Tala'] as const)(
     expect(drawImage.mock.lastCall![0].src).toContain(name.toLowerCase() + '-showcase.webp')
   },
 )
+
+it('filters fine portrait ink at small sizes and returns to the original at closer zoom', () => {
+  const portrait = { width: 681, height: 1320 } as HTMLCanvasElement
+  const drawImage = vi.fn()
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ drawImage }) }) })
+  expect(sampleStance(portrait, 600)).toBe(portrait)
+  const sample = sampleStance(portrait, 260)
+  expect([sample.width, sample.height]).toEqual([341, 660])
+  expect(sampleStance(portrait, 300)).toBe(sample)
+  expect(drawImage).toHaveBeenCalledOnce()
+  expect(sampleStance(portrait, 800)).toBe(portrait)
+})
