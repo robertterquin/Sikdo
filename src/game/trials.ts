@@ -1,6 +1,6 @@
 import { fighters, roster, type FighterName, type MoveId } from './moves'
 
-export type TrialId = 'target' | 'skill' | 'echo'
+export type TrialId = 'target' | 'skill' | 'echo' | 'trait'
 
 export type FighterTrial = {
   id: TrialId
@@ -21,13 +21,131 @@ export type TrialCheckContext = {
 export type TrialProgress = Partial<Record<FighterName, TrialId[]>>
 
 const STORAGE_KEY = 'sikdo:trials'
-export const TRIALS_PER_FIGHTER = 3
+export const TRIALS_PER_FIGHTER = 4
 
-/** Builds the 3 progressive mastery combo trials for a given fighter using live keybind labels. */
+type TraitTrialSpec = {
+  title: string
+  recipe: (keys: Record<MoveId, string>, moves: (typeof fighters)[FighterName]['moves']) => string
+  hint: string
+  check: (ctx: TrialCheckContext, moves: (typeof fighters)[FighterName]['moves']) => boolean
+}
+
+const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
+  Lira: {
+    title: '4. Courier’s Vault',
+    recipe: (k, m) => `${m.special.name} (${k.special}) · clean leaping strike`,
+    hint: 'Vault over low pokes with Huni ng Hangin to strike from above.',
+    check: (ctx, m) => ctx.lastHitMove === m.special.name,
+  },
+  Dangal: {
+    title: '4. Unyielding Guard',
+    recipe: (k, m) => `${m.special.name} (${k.special}) · armor absorb or tremor hit`,
+    hint: 'Set dummy to Reversal to armor through an attack, or land Tindig ng Bantay clean.',
+    check: (ctx, m) => ctx.lastFeedbackTrait === 'armor' || ctx.lastHitMove === m.special.name,
+  },
+  Sela: {
+    title: '4. Keel Counter',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) counter · or ${m.special.name} (${k.special})`,
+    hint: 'Interrupt a Reversal dummy with Tabas-Kilya, or vault in with Laktaw-Bangka.',
+    check: (ctx, m) => ctx.lastFeedbackTrait === 'counterHit' || ctx.lastHitMove === m.special.name,
+  },
+  Simo: {
+    title: '4. Heavy Throw',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) throw · or ${m.special.name} (${k.special}) armor`,
+    hint: 'Hurl the dummy across the pier with Karga up close, or trigger a Wall Slam.',
+    check: (ctx, m) =>
+      ctx.lastHitMove === m.ability.name ||
+      ctx.lastFeedbackTrait === 'armor' ||
+      ctx.lastFeedbackTrait === 'wallBounce',
+  },
+  Ines: {
+    title: '4. Drum Resonance',
+    recipe: (k, m) => `${m.special.name} (${k.special}) · instant Echo charge`,
+    hint: 'Land Tugtog ng Alingawngaw to charge your Echo straight off the drumbeat.',
+    check: (ctx, m) => ctx.lastHitMove === m.special.name || ctx.lastFeedbackTrait === 'echoGrant',
+  },
+  Belen: {
+    title: '4. Shatter the Guard',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) vs Guard · or ${m.special.name} (${k.special})`,
+    hint: 'Set dummy to Guard all and shatter their block with Pukpok sa Palihan, or land Bagang Bakal.',
+    check: (ctx, m) =>
+      ctx.lastFeedbackTrait === 'guardBreak' ||
+      ctx.lastFeedbackTrait === 'armor' ||
+      ctx.lastHitMove === m.special.name,
+  },
+  Kiko: {
+    title: '4. Reel & Broadside',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) net pull · or ${m.special.name} (${k.special})`,
+    hint: 'Snare the dummy with your river net to reel them in, or punish with Hampas-Sagwan.',
+    check: (ctx, m) => ctx.lastFeedbackTrait === 'pull' || ctx.lastHitMove === m.special.name,
+  },
+  Mina: {
+    title: '4. Counter Weave',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) counter · or ${m.special.name} (${k.special}) → ${m.heavy.name}`,
+    hint: 'Catch a Reversal strike inside Balik-Sikdo stance, or chain Habi ng Sinulid into Cross Weave.',
+    check: (ctx, m) =>
+      ctx.lastFeedbackTrait === 'counterStance' ||
+      (ctx.comboCount >= 2 && ctx.lastHitMove === m.heavy.name),
+  },
+  Aris: {
+    title: '4. Lantern Break',
+    recipe: (k, m) => `${m.special.name} (${k.special}) vs Guard · or ${m.ability.name} (${k.ability}) counter`,
+    hint: 'Crack a guarding dummy with Ilaw ng Sereno, or interrupt a strike with Ronda.',
+    check: (ctx, m) =>
+      ctx.lastFeedbackTrait === 'guardBreak' ||
+      ctx.lastFeedbackTrait === 'counterHit' ||
+      ctx.lastHitMove === m.special.name,
+  },
+  Tala: {
+    title: '4. Terrace Leap',
+    recipe: (k, m) => `${m.special.name} (${k.special}) dive · or ${m.antiAir.name} (${k.antiAir})`,
+    hint: 'Plunge from above with Talon sa Palayan, or intercept jumpers with High Harvest.',
+    check: (ctx, m) => ctx.lastHitMove === m.special.name || ctx.lastHitMove === m.antiAir.name,
+  },
+  Tomas: {
+    title: '4. Salt-Crust Snare',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) snare · or ${m.special.name} (${k.special})`,
+    hint: 'Drag the dummy off balance with Hila ng Asinan, or cleave through with Kalaykay-Salo.',
+    check: (ctx, m) => ctx.lastFeedbackTrait === 'pull' || ctx.lastHitMove === m.special.name,
+  },
+  Dalisay: {
+    title: '4. Canyon Whip',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) whip pull · or ${m.special.name} (${k.special})`,
+    hint: 'Reel the dummy from midrange with Hila ng Bangin, or zip overhead with Ligtas-Lubid.',
+    check: (ctx, m) => ctx.lastFeedbackTrait === 'pull' || ctx.lastHitMove === m.special.name,
+  },
+  Nardo: {
+    title: '4. Iron Beacon',
+    recipe: (k, m) => `${m.special.name} (${k.special}) · armor or guard break`,
+    hint: 'Crack a Guard dummy or power through an incoming hit with Tindig ng Parola.',
+    check: (ctx, m) =>
+      ctx.lastFeedbackTrait === 'guardBreak' ||
+      ctx.lastFeedbackTrait === 'armor' ||
+      ctx.lastHitMove === m.special.name,
+  },
+  Pilar: {
+    title: '4. Balete Ambush',
+    recipe: (k, m) => `${m.special.name} (${k.special}) punish · or counter-hit strike`,
+    hint: 'Weave through smoke with Usok ng Balete and punish cleanly with Bayo ng Tanso.',
+    check: (ctx, m) => ctx.lastFeedbackTrait === 'counterHit' || ctx.lastHitMove === m.special.name,
+  },
+  Ramon: {
+    title: '4. Twin-Stick Counter',
+    recipe: (k, m) => `${m.special.name} (${k.special}) counter · or 2-hit ${m.forward.name} (${k.forward})`,
+    hint: 'Deflect a Reversal strike with Salubong-Bahi, or finish a 2-hit chain with Double Snap.',
+    check: (ctx, m) =>
+      ctx.lastFeedbackTrait === 'counterStance' ||
+      ctx.lastHitMove === m.special.name ||
+      (ctx.comboCount >= 2 && ctx.lastHitMove === m.forward.name),
+  },
+}
+
+/** Builds the 4 progressive mastery combo trials for a given fighter using live keybind labels. */
 export function buildFighterTrials(name: FighterName, moveKeys: Record<MoveId, string>): FighterTrial[] {
   const { moves } = fighters[name]
   const followupId = moves.light.combo ?? 'heavy'
   const followupMove = moves[followupId]
+  const trait = fighterTraitTrials[name]
   return [
     {
       id: 'target',
@@ -47,10 +165,16 @@ export function buildFighterTrials(name: FighterName, moveKeys: Record<MoveId, s
       recipe: '2+ hit Echo combo · or 22+ dmg chain',
       hint: 'Use +Echo in Free Practice, leave an Echo, or chain a heavy combo.',
     },
+    {
+      id: 'trait',
+      title: trait.title,
+      recipe: trait.recipe(moveKeys, moves),
+      hint: trait.hint,
+    },
   ]
 }
 
-/** Evaluates which of the fighter's 3 trials are satisfied by the latest combat exchange. */
+/** Evaluates which of the fighter's 4 trials are satisfied by the latest combat exchange. */
 export function evaluateCompletedTrials(ctx: TrialCheckContext): TrialId[] {
   const { moves } = fighters[ctx.fighter]
   const completed: TrialId[] = []
@@ -67,6 +191,9 @@ export function evaluateCompletedTrials(ctx: TrialCheckContext): TrialId[] {
   }
   if (ctx.comboCount >= 2 && (ctx.comboEcho || ctx.comboDamage >= 22)) {
     completed.push('echo')
+  }
+  if (fighterTraitTrials[ctx.fighter].check(ctx, moves)) {
+    completed.push('trait')
   }
   return completed
 }
@@ -95,7 +222,7 @@ export function loadTrialProgress(storage?: Pick<Storage, 'getItem'> | null): Tr
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Record<string, unknown>
     const result: TrialProgress = {}
-    const validIds = new Set<string>(['target', 'skill', 'echo'])
+    const validIds = new Set<string>(['target', 'skill', 'echo', 'trait'])
     for (const name of roster) {
       const list = parsed[name]
       if (Array.isArray(list)) {

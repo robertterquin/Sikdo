@@ -12,7 +12,7 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     expect(dossier.totalWins).toBe(0)
     expect(dossier.arcadeCrowns).toBe(0)
     expect(dossier.trialsCompleted).toBe(0)
-    expect(dossier.trialsTotal).toBe(roster.length * 3)
+    expect(dossier.trialsTotal).toBe(roster.length * 4)
     expect(dossier.favoriteFighter).toBeNull()
     expect(dossier.rows).toHaveLength(roster.length)
   })
@@ -34,6 +34,7 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     trials = markTrialComplete(trials, 'Lira', 'target').progress
     trials = markTrialComplete(trials, 'Lira', 'skill').progress
     trials = markTrialComplete(trials, 'Lira', 'echo').progress
+    trials = markTrialComplete(trials, 'Lira', 'trait').progress
     trials = markTrialComplete(trials, 'Simo', 'target').progress
 
     const dossier = buildCareerDossier(career, arcade, trials)
@@ -42,7 +43,7 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     expect(dossier.totalParries).toBe(8)
     expect(dossier.arcadeClears).toBe(2)
     expect(dossier.arcadeCrowns).toBe(2)
-    expect(dossier.trialsCompleted).toBe(4)
+    expect(dossier.trialsCompleted).toBe(5)
     expect(dossier.bestSurvivalStreak).toBe(6)
     expect(dossier.bestSurvivalFighter).toBe('Lira')
     expect(dossier.favoriteFighter).toBe('Lira')
@@ -50,7 +51,7 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
 
     const liraRow = dossier.rows.find(r => r.name === 'Lira')!
     expect(liraRow.arcadeCleared).toBe(true)
-    expect(liraRow.trialCount).toBe(3)
+    expect(liraRow.trialCount).toBe(4)
     expect(liraRow.mastered).toBe(true)
     expect(liraRow.bestSurvival).toBe(6)
 

@@ -1532,7 +1532,7 @@ function renderTrialHud(list: HTMLElement = trialHudListEl) {
     recipe.textContent = trial.recipe
     const hint = document.createElement('small')
     hint.textContent = preferences.touchControls.checked && trial.id === 'echo'
-      ? 'In Free Practice, open Settings to give yourself Echo charge.' : trial.hint
+      ? 'Tap +Echo above to charge Alingawngaw, then land an Echo combo.' : trial.hint
     li.append(strong, recipe, hint)
     return li
   }))
@@ -2175,7 +2175,9 @@ function showScreen(next: Screen, focus = true) {
       }
       const trialEl = document.createElement('em')
       trialEl.className = row.mastered ? 'dossier-badge-master' : 'dossier-badge-trials'
-      trialEl.textContent = row.mastered ? '✦ 3/3 Master' : `${row.trialCount}/3 Trials`
+      trialEl.textContent = row.mastered
+        ? `✦ ${TRIALS_PER_FIGHTER}/${TRIALS_PER_FIGHTER} Master`
+        : `${row.trialCount}/${TRIALS_PER_FIGHTER} Trials`
       badges.append(trialEl)
       head.append(nameEl, badges)
 
@@ -3200,7 +3202,8 @@ function step() {
               : attacker.attack?.move.damage ?? 0
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
           if (round.practice && attacker === round.player) {
-            checkPracticeTrials(fighter.feedback.moveName ?? null, trait ?? null)
+            const effectiveTrait = trait ?? (previous.phase === 'windup' ? 'counterHit' : null)
+            checkPracticeTrials(fighter.feedback.moveName ?? null, effectiveTrait)
           }
           if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, attackerMeter.comboState.count)
           if (trait === 'counterHit' || previous.phase === 'windup') {
@@ -3221,7 +3224,10 @@ function step() {
             triggerCallout(attackerMeter.calloutState, 'guardBreak')
             if (round.practice && attacker === round.player) checkPracticeTrials(null, 'guardBreak')
           }
-          else if (trait === 'armor') triggerCallout(defenderMeter.calloutState, 'armor')
+          else if (trait === 'armor') {
+            triggerCallout(defenderMeter.calloutState, 'armor')
+            if (round.practice && fighter === round.player) checkPracticeTrials(null, 'armor')
+          }
           else triggerCallout(defenderMeter.calloutState, 'block')
         }
       }

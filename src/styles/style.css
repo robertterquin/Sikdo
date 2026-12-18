@@ -3013,6 +3013,8 @@ kbd {
   bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-3));
   z-index: 6;
   width: min(310px, calc(100vw - 2 * var(--gutter)));
+  max-height: calc(100dvh - 210px);
+  overflow-y: auto;
   padding: 10px 12px;
   border: 1px solid rgba(241, 223, 186, .52);
   background: rgba(16, 35, 41, .92);

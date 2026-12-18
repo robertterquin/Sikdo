@@ -17,17 +17,22 @@ const sampleKeys: Record<MoveId, string> = {
 }
 
 describe('fighter combo trials & mastery tracking', () => {
-  it('builds 3 distinct progressive trials for every fighter on the roster', () => {
+  it('builds 4 distinct progressive trials including a bespoke trait trial for every fighter', () => {
+    const traitTitles = new Set<string>()
     for (const name of roster) {
       const trials = buildFighterTrials(name, sampleKeys)
-      expect(trials).toHaveLength(3)
-      expect(trials.map(t => t.id)).toEqual(['target', 'skill', 'echo'])
+      expect(trials).toHaveLength(4)
+      expect(trials.map(t => t.id)).toEqual(['target', 'skill', 'echo', 'trait'])
       expect(trials[0].recipe).toContain(fighters[name].moves.light.name)
       expect(trials[1].recipe).toContain(fighters[name].moves.ability.name)
+      expect(trials[3].title).toMatch(/^4\./)
+      expect(trials[3].recipe.length).toBeGreaterThan(6)
+      traitTitles.add(trials[3].title)
     }
+    expect(traitTitles.size).toBe(roster.length)
   })
 
-  it('detects target combos, signature skill hits, and Echo/heavy finishers accurately', () => {
+  it('detects target combos, signature skill hits, Echo finishers, and fighter trait trials accurately', () => {
     expect(evaluateCompletedTrials({
       fighter: 'Lira', comboCount: 1, comboDamage: 7, comboEcho: false,
       lastHitMove: fighters.Lira.moves.light.name, lastFeedbackTrait: null,
@@ -41,12 +46,26 @@ describe('fighter combo trials & mastery tracking', () => {
     expect(evaluateCompletedTrials({
       fighter: 'Lira', comboCount: 1, comboDamage: 13, comboEcho: false,
       lastHitMove: fighters.Lira.moves.special.name, lastFeedbackTrait: null,
-    })).toEqual(['skill'])
+    })).toEqual(['skill', 'trait'])
 
     expect(evaluateCompletedTrials({
       fighter: 'Lira', comboCount: 2, comboDamage: 24, comboEcho: true,
       lastHitMove: fighters.Lira.moves.ability.name, lastFeedbackTrait: null,
     })).toEqual(['target', 'skill', 'echo'])
+
+    // Trait-specific triggers across different archetypes
+    expect(evaluateCompletedTrials({
+      fighter: 'Dangal', comboCount: 0, comboDamage: 0, comboEcho: false,
+      lastHitMove: null, lastFeedbackTrait: 'armor',
+    })).toEqual(['trait'])
+    expect(evaluateCompletedTrials({
+      fighter: 'Belen', comboCount: 0, comboDamage: 0, comboEcho: false,
+      lastHitMove: null, lastFeedbackTrait: 'guardBreak',
+    })).toEqual(['skill', 'trait'])
+    expect(evaluateCompletedTrials({
+      fighter: 'Ramon', comboCount: 0, comboDamage: 0, comboEcho: false,
+      lastHitMove: null, lastFeedbackTrait: 'counterStance',
+    })).toEqual(['skill', 'trait'])
   })
 
   it.each(['near', 'far'])('credits the skill that landed at %s range', range => {
@@ -83,8 +102,10 @@ describe('fighter combo trials & mastery tracking', () => {
     expect(dup.added).toBe(false)
     ;({ progress } = markTrialComplete(progress, 'Dangal', 'skill'))
     ;({ progress } = markTrialComplete(progress, 'Dangal', 'echo'))
+    expect(isFighterMastered(progress, 'Dangal')).toBe(false)
+    ;({ progress } = markTrialComplete(progress, 'Dangal', 'trait'))
 
-    expect(fighterTrialCount(progress, 'Dangal')).toBe(3)
+    expect(fighterTrialCount(progress, 'Dangal')).toBe(4)
     expect(isFighterMastered(progress, 'Dangal')).toBe(true)
 
     saveTrialProgress(progress, mockStorage)
