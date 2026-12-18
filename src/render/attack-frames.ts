@@ -2,8 +2,7 @@ import type { Fighter } from '../game/combat'
 import type { FighterName } from '../game/moves'
 import type { Pose } from './art'
 
-// These names address drawings in the combat sheet. 'ready' here is the
-// planted combat drawing, distinct from the large idle showcase.
+// A ready hold uses the full showcase unless the fighter has a distinct planted pose.
 type Drawing = 'ready' | 'step' | 'guard' | 'crouch' | 'windup-mid' | 'windup-low'
 type AttackKeys = {
   prepare: Drawing

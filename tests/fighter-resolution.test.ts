@@ -111,3 +111,22 @@ it.each(roster)('keeps %s hip travel in body units when the drawing changes', na
     expect(translate.mock.lastCall![0]).toBeCloseTo(fighters[name].height * 1.48 * 8 / 640)
   }
 })
+
+it.each(['Belen', 'Kiko', 'Mina', 'Aris', 'Tala'] as const)(
+  'returns %s directly to the high-resolution stance during a jab reset', name => {
+    vi.stubGlobal('Image', class {
+      src = ''
+      complete = true
+      naturalWidth = 1400
+      naturalHeight = 1400
+    })
+    const fighter = createRound(name).player
+    const move = fighters[name].moves.light
+    const age = move.startup + move.active + Math.floor(move.recovery * .68)
+    fighter.attack = { age, move, x: fighter.x, facing: fighter.facing, contact: null, comboQueued: false }
+    const drawImage = vi.fn()
+    const ctx = { drawImage, save() {}, restore() {}, scale() {}, translate() {}, transform() {} } as unknown as CanvasRenderingContext2D
+    drawKomiksFighter(ctx, fighter, 'recover', false, 1, 0, 1, 1, 0)
+    expect(drawImage.mock.lastCall![0].src).toContain(name.toLowerCase() + '-showcase.webp')
+  },
+)

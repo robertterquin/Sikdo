@@ -979,6 +979,12 @@ function shadeStageSprite(
   return out
 }
 
+// Only these two combat stances have a distinct weapon arrangement (split
+// sticks or an open lead hand). Don't flash a smaller copy of the same pose.
+function hasAlternatePlant(name: FighterName) {
+  return name === 'Ramon' || name === 'Pilar'
+}
+
 const PREWARM_POSES: readonly Sprite[] = ['ready', 'guard', 'step', 'windup-mid', 'strike-mid', 'hurt', 'crouch']
 
 /** Incrementally pre-warms at most 1 uncached stage-lit fighter pose per call (used during faceoff to eliminate combat hitches). */
@@ -1000,6 +1006,7 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
   if (!sheet || !sheet.complete || decoding.has(sheet) || !sheet.naturalWidth) return
   const fighterFrames = frames[name]
   for (const pose of PREWARM_POSES) {
+    if (pose === 'ready' && !hasAlternatePlant(name)) continue
     const [x, y, endX, bottom] = fighterFrames[pose]
     const sx = Math.max(0, x - spritePadding)
     const sy = Math.max(0, y - spritePadding)
@@ -1301,7 +1308,8 @@ export function drawKomiksFighter(
     const sprite = transition ?? spriteFor(fighter, pose)
     const risingThrust = sprite === 'strike-mid' && fighter.attack?.move.trajectory === 'antiAir'
     const frameRig = risingThrust ? { ...rig, upperPitch: rig.upperPitch - .27 } : rig
-    const readyShowcase = !ghost && !transition && sprite === 'ready' ? showcase[fighter.name] : null
+    const alternatePlant = transition === 'ready' && hasAlternatePlant(fighter.name)
+    const readyShowcase = !ghost && !alternatePlant && sprite === 'ready' ? showcase[fighter.name] : null
     const readyImg = readyShowcase && readyShowcase.frame === fighterFrames.ready ? loadArt(readyShowcase.url) : null
     if (readyShowcase && readyImg?.complete && !decoding.has(readyImg) && readyImg.naturalWidth) {
       const rw = readyImg.naturalWidth
