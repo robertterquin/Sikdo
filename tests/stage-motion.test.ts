@@ -93,7 +93,7 @@ afterEach(() => {
 })
 
 describe('revised arena motion', () => {
-  it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
+  it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower', 'canyon'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
     recordMaterialLayers()
     const frames = []
     for (const time of [0, 1.25, 32.9]) {
@@ -160,6 +160,15 @@ describe('revised arena motion', () => {
       expect(velocity).toBeCloseTo(slope, 6)
       expect(velocity).toBeGreaterThan(.15)
       expect(velocity).toBeLessThan(.41)
+    }
+  })
+
+  it('keeps canyon spray and foliage behind the bridge deck', () => {
+    recordMaterialLayers()
+    for (const time of [0, .5, 3.8, 300]) {
+      const { ctx, draws } = recordCanvas()
+      drawStageMotion(ctx, 'canyon', art, time)
+      expect(draws.every(({ coords: [, y, , h] }) => y + h < 390)).toBe(true)
     }
   })
 

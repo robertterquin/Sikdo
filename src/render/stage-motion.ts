@@ -1,3 +1,4 @@
+import { drawCanyon } from './canyon-motion'
 import { drawBeacon, drawBeaconRain } from './beacon-motion'
 import { rainLayers } from './harbor-motion'
 import {
@@ -957,28 +958,6 @@ function drawSaltpans(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, tim
   }
 }
 
-// ==================== CANYON CROSSING (HIGHLAND ROPE BRIDGE) ====================
-function drawCanyon(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number) {
-  // Drifting highland gorge clouds gliding below the suspension bridge
-  const mist = mistDawn()
-  for (let i = 0; i < 3; i++) {
-    const mx = wrap(i * 420 + time * (10 + i * 3.5), width + 520) - 280
-    ctx.globalAlpha = .16 + (i % 2) * .05
-    ctx.drawImage(mist, mx, 250 + i * 26, 520, 112)
-  }
-
-  // Soaring mountain swifts riding the gorge updraft
-  ctx.globalAlpha = 1
-  ctx.strokeStyle = 'rgba(48,58,64,0.48)'
-  ctx.lineWidth = 1.15
-  for (let b = 0; b < 3; b++) {
-    const bx = wrap(b * 320 + time * (24 + b * 5), 1140) - 70
-    const by = 96 + b * 24 + Math.sin(time * 1.4 + b * 1.3) * 8
-    const flap = Math.sin(time * 6.2 + b * 2.1) * 2.8
-    drawDistantBird(ctx, bx, by, 4.6, flap)
-  }
-}
-
 // ==================== BANYAN COURTYARD (ANCESTRAL BALETE) ====================
 function drawBanyan(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number, climax: boolean) {
   // Soft curling kamangyan incense smoke rising from both altar braziers on the left
@@ -1187,22 +1166,19 @@ export function drawStageForeground(
       ctx.fill()
     }
   } else if (stage === 'canyon') {
-    const mist = mistDawn()
-    const mistCount = compact ? 1 : 2
-    for (let i = 0; i < mistCount; i++) {
-      const mx = wrap(i * 540 + time * (15 + i * 5), width + 440) - 260
-      ctx.globalAlpha = climax ? .12 : .08
-      ctx.drawImage(mist, mx, height - 155 + i * 24, 500, 102)
-    }
-    const motes = scaleCount(climax ? 8 : 5)
-    for (let i = 0; i < motes; i++) {
+    const count = scaleCount(climax ? 8 : 5)
+    const drift = time * 1.35 - .28 * Math.cos(time * .9)
+    const alpha = ctx.globalAlpha
+    for (let i = 0; i < count; i++) {
       const m = fgMotes[i]
-      const px = wrap(m.x0 + time * (m.speed * 1.35 * (1 + gust * .35)), width + 40) - 20
-      const py = wrap(m.y0 - time * 10 + Math.sin(time * 2.1 + m.phase) * 16, height - 40)
-      ctx.globalAlpha = .56
+      const x = wrap(m.x0 + m.speed * drift, width + 40) - 20
+      if (x < 5 || x > width - 5) continue
+      const age = wrap((m.y0 - time * 10) / (height - 40), 1)
+      const y = 14 + age * (height - 40) + Math.sin(time * 2.1 + m.phase) * 8
+      ctx.globalAlpha = alpha * .56 * Math.sin(Math.PI * age) * Math.min(1, (x - 5) / 30, (width - 5 - x) / 30)
       ctx.fillStyle = i % 2 === 0 ? '#e6d3ad' : '#c69a68'
       ctx.beginPath()
-      ctx.ellipse(px, py, m.size * 1.35, m.size * .48, -.22, 0, TAU)
+      ctx.ellipse(x, y, m.size * 1.35, m.size * .48, time + m.phase, 0, TAU)
       ctx.fill()
     }
   } else if (stage === 'beacon') {
