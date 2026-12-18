@@ -25,3 +25,19 @@ it.each(roster)('compresses %s on both authored footfalls without double-steppin
   fighter.footwork.direction = -1
   expect(sample(firstBeat * plant).hipShiftX).toBeLessThan(0)
 })
+
+it('lets a light shuttle follow a pivot more quickly than a heavy staff', () => {
+  const response = (name: 'Mina' | 'Dangal') => {
+    const fighter = createRound(name).player
+    fighter.footwork = { phase: 'gait', direction: 1, age: 12, origin: 0 }
+    fighter.walking = true
+    const sample = (time: number, slot: string) =>
+      computeFighterMotion(fighter, time, 0, false, 0, 0, slot).rig.upperPitch
+    const start = sample(1, name)
+    fighter.footwork.direction = -1
+    const next = sample(1 + 1 / 60, name)
+    const target = sample(1 + 1 / 60, name + '-target')
+    return (next - start) / (target - start)
+  }
+  expect(response('Mina')).toBeGreaterThan(response('Dangal') * 1.5)
+})

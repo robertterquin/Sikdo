@@ -745,6 +745,11 @@ export function computeFighterMotion(
   }
 
   const omega = springOmegaFor(target.pose, fighter)
+  // The hands and weapon follow the shoulder line. Let heavy grips trail
+  // the hips through changes of direction without delaying contact poses.
+  const transferring = target.pose === 'recover' ||
+    (target.pose === 'ready' && (fighter.footwork || fighter.dash))
+  const shoulderOmega = transferring ? omega / attackKeys[fighter.name].carry : omega
   return {
     ...target,
     offset: stepSpring(state.offset, target.offset, omega, dtSeconds),
@@ -753,7 +758,7 @@ export function computeFighterMotion(
     rig: {
       hipShiftX: stepSpring(state.hipShiftX, target.rig.hipShiftX, omega, dtSeconds),
       kneeDrop: stepSpring(state.kneeDrop, target.rig.kneeDrop, omega, dtSeconds),
-      upperPitch: stepSpring(state.upperPitch, target.rig.upperPitch, omega, dtSeconds),
+      upperPitch: stepSpring(state.upperPitch, target.rig.upperPitch, shoulderOmega, dtSeconds),
       legSwing: stepSpring(state.legSwing, target.rig.legSwing ?? 0, omega, dtSeconds),
       breathY: target.rig.breathY ?? 0,
       turnScaleX: target.rig.turnScaleX ?? 1,
