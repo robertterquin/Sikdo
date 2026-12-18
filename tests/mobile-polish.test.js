@@ -43,6 +43,7 @@ describe('mobile polish and performance guards', () => {
   it('avoids :has() selectors in style.css so live mobile HUD updates skip ancestor invalidation', () => {
     expect(css.length).toBeGreaterThan(1000)
     expect(css).not.toMatch(/:has\s*\(/)
+    expect(css).toMatch(/--body:\s*[^;]+;/)
   })
 
   it('marks every select-bearing settings-row explicitly without relying on :has()', () => {
