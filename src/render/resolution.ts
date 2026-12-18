@@ -148,3 +148,24 @@ export function stepAdaptiveQuality(state: AdaptiveQualityState, frameMs: number
 export function artDensity(minimum: number) {
   return Math.min(MAX_RENDER_SCALE, Math.max(1, Math.ceil(minimum * 2) / 2))
 }
+
+// Magnify around the contact while keeping a safety margin for both
+// silhouettes. A wide shot has no spare pixels for shake at its edges.
+export function impactView(
+  base: ReturnType<typeof duelCamera>, boost: number, focusX: number, focusY: number,
+  shake: { x: number; y: number }, backdropOffset = 0,
+) {
+  const zoom = base.zoom * (1 + boost)
+  const axis = (start: number, extent: number, point: number, kick: number) => {
+    const span = extent / base.zoom
+    const anchor = Math.max(.28, Math.min(.72, (point - start) / span))
+    const origin = start + (span - extent / zoom) * anchor - kick
+    return Math.max(0, Math.min(extent - extent / zoom, origin))
+  }
+  return {
+    zoom,
+    left: Math.max(backdropOffset, Math.min(camera.width - camera.width / zoom + backdropOffset,
+      axis(base.left, camera.width, focusX, shake.x))),
+    top: axis(base.top, camera.height, focusY, shake.y),
+  }
+}

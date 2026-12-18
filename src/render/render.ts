@@ -17,7 +17,7 @@ import {
   updateAndDrawKomiksImpacts,
   ZERO_RIG,
 } from './fighter-motion'
-import { artDensity, camera, duelCamera, portraitCamera, type PortraitView } from './resolution'
+import { artDensity, camera, duelCamera, impactView, portraitCamera, type PortraitView } from './resolution'
 import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter, signatureEffectPosition } from './komiks'
 import {
   drawAlingawngawAnchor,
@@ -903,6 +903,15 @@ function drawWideScene(
   ctx.save()
   const height = options.portraitHeight ?? camera.height
   let pan = 0
+  const struck = roster?.find(({ fighter }) => fighter.health <= 0) ?? roster?.find(({ fighter }) => fighter.feedback)
+  const contact = struck && roster && (emphasis || options.koProgress !== undefined)
+    ? contactPoint(struck.fighter, roster[0] === struck ? roster[1].fighter : roster[0].fighter, duelFigureScale[options.stage])
+    : undefined
+  const focusX = round.clash?.x ?? contact?.x ?? (round.player.x + round.opponent.x) / 2
+  const focusY = cameraOffset + (stageLightingProfiles[options.stage].floorOffset ?? 0) +
+    (round.clash?.y ?? contact?.y ?? arena.floor - 105)
+  let screenX = focusX
+  let screenY = focusY
   if (roster && options.portraitHeight) {
     ctx.clearRect(0, 0, camera.width, height)
     const inset = activeTwist(round).wallInset
@@ -913,6 +922,8 @@ function drawWideScene(
     portraitView = options.reduced ? { zoom: 1, left: 0 } : portraitCamera(subjects, height, portraitView, dt)
     const { zoom, left } = portraitView
     pan = cameraPan(left, zoom)
+    screenX = (focusX - left) * zoom
+    screenY = (height - camera.height * zoom) / 2 + focusY * zoom
     ctx.translate(0, (height - camera.height * zoom) / 2)
     ctx.scale(zoom, zoom)
     ctx.translate(-left, 0)
@@ -925,19 +936,20 @@ function drawWideScene(
     const highestPoint = Math.min(...roster.map(({ fighter }) =>
       floor - fighter.lift - (fighters[fighter.name].height + 18) * duelFigureScale[options.stage],
     ))
-    const { zoom: baseZoom, left, top } = duelCamera(
+    const base = duelCamera(
       roster[0].fighter.x, roster[1].fighter.x, highestPoint, floor, options.visibleHeight ?? camera.height,
     )
-    const koEase = options.koProgress ? 1 - (1 - Math.min(1, options.koProgress)) ** 3 : 0
-    const zoom = baseZoom * (1 + Math.max(koEase * .065, emphasis?.zoomBoost ?? 0))
-    pan = cameraPan(left, baseZoom)
-    const cx = left + camera.width / (2 * baseZoom)
-    const cy = top + camera.height / (2 * baseZoom)
-    const adjustedLeft = cx - camera.width / (2 * zoom)
-    const adjustedTop = cy - camera.height / (2 * zoom)
-    const shake = impactCameraShake(round, options.reduced)
+    const finish = options.koProgress
+    const p = Math.max(0, Math.min(1, (finish ?? 0) / .78))
+    const boost = finish === undefined ? emphasis?.zoomBoost ?? 0 : .065 * p * p * (3 - 2 * p)
+    const shake = impactCameraShake(round, finish !== undefined)
+    pan = cameraPan(base.left, base.zoom)
+    const shift = backdropShift(options.stage, pan)
+    const { zoom, left, top } = impactView(base, boost, focusX, focusY, shake, shift)
+    screenX = (focusX - left) * zoom
+    screenY = (focusY - top) * zoom
     ctx.scale(zoom, zoom)
-    ctx.translate(-adjustedLeft + shake.x, -adjustedTop + shake.y)
+    ctx.translate(-left, -top)
   } else if (options.scene === 'home' && !options.reduced) {
     // Gentle atmospheric panorama drift across the living Philippine world.
     const drift = .5 - .5 * Math.cos(animTime * .24)
@@ -1029,10 +1041,13 @@ function drawWideScene(
   }
   ctx.restore()
 
+  // Keep the vignette clear of faces and project its vanishing point into
+  // the visible portion of the stage, including portrait letterboxing.
+  const cx = Math.max(camera.width * .24, Math.min(camera.width * .76, screenX))
+  const cy = Math.max(height * .33, Math.min(height * .66, screenY))
+  const corner = Math.hypot(Math.max(cx, camera.width - cx), Math.max(cy, height - cy))
   // Crisp mid-fight komiks emphasis flash & peripheral ink lines on SALAG!, PINGKIAN!, GUARD BREAK!, & ALINGAWNGAW!
   if (options.koProgress === undefined && emphasis && !options.reduced) {
-    const cx = camera.width * .5
-    const cy = height * .5
     ctx.save()
     if (emphasis.flashAlpha > .01) {
       ctx.fillStyle = `rgba(${emphasis.tintRgb},${emphasis.flashAlpha})`
@@ -1049,7 +1064,7 @@ function drawWideScene(
       ctx.fillRect(0, 0, camera.width, height)
     }
     if (emphasis.focusLinesAlpha > .03) {
-      const outerR = Math.hypot(cx, cy) + 20
+      const outerR = corner + 20
       for (let i = 0; i < 16; i++) {
         const ang = (i / 16) * Math.PI * 2 + .18
         const innerR = 320 + (i % 3) * 34
@@ -1074,11 +1089,9 @@ function drawWideScene(
   // Crisp komiks dramatic finish lighting + radial ink speed-lines during slow-mo K.O.
   if (options.koProgress !== undefined && !options.reduced) {
     const p = Math.max(0, Math.min(1, options.koProgress))
-    const cx = camera.width * .5
-    const cy = height * .48
     ctx.save()
     if (p < .24) {
-      const flashAlpha = Math.sin((p / .24) * Math.PI) * .36
+      const flashAlpha = Math.sin((p / .24) * Math.PI) * .18
       ctx.fillStyle = `rgba(241,223,186,${flashAlpha})`
       ctx.fillRect(0, 0, camera.width, height)
     }
@@ -1095,7 +1108,7 @@ function drawWideScene(
     // 28 radial hand-inked komiks speed-lines converging from screen corners toward the K.O. climax
     const lineFade = Math.sin(Math.min(1, p * 1.15) * Math.PI) * .72
     if (lineFade > .02) {
-      const outerR = Math.hypot(cx, cy) + 24
+      const outerR = corner + 24
       for (let i = 0; i < 28; i++) {
         const ang = (i / 28) * Math.PI * 2 + p * .08
         const innerR = (235 + (i % 4) * 38) * (1 - p * .12)
