@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { drawStageForeground, drawStageMotion, updateAndDrawReactiveStageProps } from '../src/render/stage-motion'
 import { createRound } from '../src/game/combat'
 import { drawMaterialSway, type Region } from '../src/render/motion-helpers'
+import { beaconWind } from '../src/render/beacon-motion'
 import { camera } from '../src/render/resolution'
 
 vi.hoisted(() => {
@@ -22,7 +23,14 @@ function recordCanvas() {
   function record(coords: number[]) {
     draws.push({ coords, alpha: recorder.globalAlpha })
   }
+  const beams: number[][] = []
   const recorder = {
+    createLinearGradient(...coords: number[]) {
+      beams.push(coords)
+      return { addColorStop() {} }
+    },
+    closePath() {},
+    lineTo() {},
     ...initial,
     save() {
       stack.push({
@@ -52,7 +60,7 @@ function recordCanvas() {
     expect(stack).toHaveLength(0)
     expect(recorder).toMatchObject(initial)
   }
-  return { ctx: recorder as unknown as CanvasRenderingContext2D, draws, assertRestored }
+  return { ctx: recorder as unknown as CanvasRenderingContext2D, draws, beams, assertRestored }
 }
 
 const art = { naturalWidth: 1672, naturalHeight: 941 } as HTMLImageElement
@@ -119,6 +127,40 @@ describe('revised arena motion', () => {
     }
     expect(frames[0]).not.toEqual(frames[1])
     expect(frames[1]).not.toEqual(frames[2])
+  })
+
+  it('keeps the rotating beam anchored in the glass and the spray off the terrace', () => {
+    const frame = (time: number) => {
+      const { ctx, draws, beams, assertRestored } = recordCanvas()
+      drawStageMotion(ctx, 'beacon', art, time, true)
+      assertRestored()
+      for (const { coords, alpha } of draws) {
+        expect(coords.every(Number.isFinite)).toBe(true)
+        expect(alpha).toBeGreaterThanOrEqual(0)
+        expect(alpha).toBeLessThanOrEqual(.5)
+        const [, y, , h] = coords
+        if (y > 310 && y < 450) expect(y + h).toBeLessThanOrEqual(435)
+      }
+      return { draws, beam: beams[0] }
+    }
+    const left = frame(0)
+    expect(left.beam.slice(0, 2)).toEqual([751, 224])
+    expect(left.beam[2]).toBeLessThan(751)
+    expect(frame(5).beam[2]).toBeGreaterThan(751)
+    expect(frame(10).beam[3]).toBeCloseTo(left.beam[3])
+    const breaking = frame(2.25)
+    expect(breaking.draws.length).toBeGreaterThan(frame(1).draws.length)
+    expect(frame(2.25)).toEqual(breaking)
+  })
+
+  it('keeps rain travel aligned with the wind even late in a session', () => {
+    for (const t of [0, 2.7, 60, 600, 3600]) {
+      const { slope } = beaconWind(t)
+      const velocity = (beaconWind(t + .001).drift - beaconWind(t - .001).drift) / .002
+      expect(velocity).toBeCloseTo(slope, 6)
+      expect(velocity).toBeGreaterThan(.15)
+      expect(velocity).toBeLessThan(.41)
+    }
   })
 
   it('reuses its feathered layer and keeps the moving bands joined at fractional offsets', () => {

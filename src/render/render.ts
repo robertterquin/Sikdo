@@ -919,6 +919,12 @@ function drawWideScene(
     ctx.scale(zoom, zoom)
     ctx.translate(-panX / zoom, -panY / zoom)
   }
+  // Landscape cover hides the top of the painting. Use part of that crop to
+  // clear the HUD with the lantern, keeping the surf above the fighters' feet.
+  const beaconInset = roster && options.stage === 'beacon' && !options.portraitHeight
+    ? Math.min(24, Math.max(0, camera.height - (options.visibleHeight ?? camera.height)) * .26)
+    : 0
+  if (beaconInset) ctx.translate(0, beaconInset)
   if (options.randomArenaPreview) {
     const glow = ctx.createRadialGradient(camera.width * .7, camera.height * .54, 0,
       camera.width * .7, camera.height * .54, camera.width * .65)
@@ -932,6 +938,7 @@ function drawWideScene(
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
   }
 
+  if (beaconInset) ctx.translate(0, -beaconInset)
   ctx.translate(0, cameraOffset)
   if (options.scene === 'faceoff') {
     const mirror = round.player.name === round.opponent.name
