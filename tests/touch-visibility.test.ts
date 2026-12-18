@@ -17,3 +17,12 @@ it('places the bottom edge of a covered painting at the phone edge', () => {
   const fit = canvasPlacement({ left: 0, top: 10, width: 844, height: 390 }, 1600, 900, true, 1)
   expect(fit.y + 900 * fit.scale).toBeCloseTo(400)
 })
+
+it('preserves portrait scale while reserving extra thumb space', () => {
+  const view = { left: 0, top: 0, width: 320, height: 568 }
+  const center = canvasPlacement(view, 560, 574, false, .5)
+  const raised = canvasPlacement(view, 560, 574, false, .42)
+  expect(raised.scale).toBe(center.scale)
+  expect(raised.y).toBeGreaterThan(96)
+  expect(center.y - raised.y).toBeGreaterThan(18)
+})

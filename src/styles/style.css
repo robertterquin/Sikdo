@@ -129,6 +129,14 @@ kbd {
     opacity: .42;
   }
 }
+/* Reserve more of the portrait letterbox for thumbs. Keep this anchor
+   through pause, countdown and the finish so the floor does not jump. */
+@media (orientation: portrait) {
+  #game-view[data-touch-ui="true"]:is([data-screen="playing"], [data-screen="countdown"],
+      [data-screen="practice"], [data-screen="paused"], [data-screen="roundResult"]) .stage canvas {
+    object-position: center 42%;
+  }
+}
 /* Extend standard wide phones (19.5:9..20:9) edge-to-edge without over-cropping extreme short bars. */
 @media (min-aspect-ratio: 16 / 9) and (max-aspect-ratio: 2.3 / 1) and (max-width: 1024px),
        (min-aspect-ratio: 16 / 9) and (max-aspect-ratio: 2.3 / 1) and (pointer: coarse) {
@@ -140,6 +148,12 @@ kbd {
       [data-screen="practice"], [data-screen="roundResult"], [data-screen="replay"]) .stage canvas {
     object-fit: cover;
     object-position: center 78%;
+  }
+  /* Spend the rest of the available crop above the HUD so the ground
+     clears more of the action buttons without reducing fighter size. */
+  #game-view[data-touch-ui="true"]:is([data-screen="playing"], [data-screen="countdown"],
+      [data-screen="practice"], [data-screen="paused"], [data-screen="roundResult"]) .stage canvas {
+    object-position: center 100%;
   }
   :is([data-screen="faceoff"], [data-screen="select"], [data-screen="matchResult"]) .stage canvas {
     object-fit: cover;
