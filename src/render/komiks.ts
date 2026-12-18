@@ -964,22 +964,26 @@ function shadeStageSprite(
   outCtx.fillRect(0, outH * .70, outW, outH * .30)
   outCtx.restore()
 
-  // 4. Hard-edged directional komiks cel-rim highlight along the lit silhouette edge.
+  // Opposed inner edges keep the ink legible on busy scenery without
+  // growing the silhouette or touching the interior cross-hatching.
   const rim = computeLocalRimVector(stage, facing)
-  fxCtx.globalCompositeOperation = 'source-over'
-  fxCtx.clearRect(0, 0, outW, outH)
-  fxCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
-  fxCtx.globalCompositeOperation = 'source-in'
-  fxCtx.fillStyle = mirror ? mirror.rimAccent : profile.rimColor
-  fxCtx.fillRect(0, 0, outW, outH)
-  fxCtx.globalCompositeOperation = 'destination-out'
-  fxCtx.drawImage(sheet, sx, sy, w, h, -rim.offsetX * resScale, -rim.offsetY * resScale, outW, outH)
-
-  outCtx.save()
-  outCtx.globalCompositeOperation = 'screen'
-  outCtx.globalAlpha = profile.rimAlpha
-  outCtx.drawImage(scratch, 0, 0, outW, outH, 0, 0, outW, outH)
-  outCtx.restore()
+  const edge = (color: string, offset: number, opacity: number) => {
+    fxCtx.globalCompositeOperation = 'source-over'
+    fxCtx.clearRect(0, 0, outW, outH)
+    fxCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
+    fxCtx.globalCompositeOperation = 'source-in'
+    fxCtx.fillStyle = color
+    fxCtx.fillRect(0, 0, outW, outH)
+    fxCtx.globalCompositeOperation = 'destination-out'
+    fxCtx.drawImage(sheet, sx, sy, w, h, -rim.offsetX * offset, -rim.offsetY * offset, outW, outH)
+    outCtx.save()
+    outCtx.globalCompositeOperation = 'source-atop'
+    outCtx.globalAlpha = opacity
+    outCtx.drawImage(scratch, 0, 0, outW, outH, 0, 0, outW, outH)
+    outCtx.restore()
+  }
+  edge('#101d24', -resScale * .8, profile.inkPopAlpha * .7)
+  edge(mirror?.rimAccent ?? profile.rimColor, resScale * 1.18, profile.rimAlpha)
 
   const pixels = outW * outH
   if (pixels > litPixelBudget) return out
