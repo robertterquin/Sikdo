@@ -3538,7 +3538,12 @@ function renderFighter(
       meta.className = 'combo-meta'
       const hits = document.createElement('span')
       hits.className = 'combo-hits'
-      hits.textContent = comboState.echo ? 'Hits · Alingawngaw' : 'Hits'
+      hits.textContent = 'Hits'
+      if (comboState.echo) {
+        const echo = document.createElement('span')
+        echo.textContent = ' · Alingawngaw'
+        hits.append(echo)
+      }
       const dmg = document.createElement('span')
       dmg.className = 'combo-dmg'
       dmg.textContent = comboState.damage + ' dmg'

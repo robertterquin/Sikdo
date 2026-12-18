@@ -2509,7 +2509,14 @@ kbd {
 [data-touch-ui="true"] .combat-callout { white-space: normal; font-size: .72rem; padding: 4px 6px; }
 [data-touch-ui="true"] .combo-count { font-size: 30px; }
 [data-touch-ui="true"] .combo-head { gap: 5px; }
-[data-touch-ui="true"] .combo-counter { min-width: 76px; }
+[data-touch-ui="true"] .combo-counter { min-width: 76px; gap: 3px; }
+[data-touch-ui="true"] .combo-hits > span { display: none; }
+[data-touch-ui="true"] .combo-counter[data-echo="true"] .combo-hits::after {
+  content: " · Echo";
+  color: var(--echo);
+}
+[data-touch-ui="true"] .combo-hits { white-space: nowrap; letter-spacing: .02em; }
+[data-touch-ui="true"] .combo-bar { height: 3px; }
 [data-touch-ui="true"][data-has-ping="true"] .combat-feed--left {
   top: calc(var(--frame-top) + var(--edge-y) + 112px);
 }
