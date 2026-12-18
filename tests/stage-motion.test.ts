@@ -288,3 +288,18 @@ describe('revised arena motion', () => {
     expect(drawSpy).toHaveBeenCalled()
   })
 })
+
+it('moves near particles in the opposite direction to distant scenery only while tracking', () => {
+  const { ctx, assertRestored } = recordCanvas()
+  ctx.translate = vi.fn()
+  drawStageForeground(ctx, 'forge', 2)
+  expect(ctx.translate).not.toHaveBeenCalled()
+  for (const pan of [-260, 103]) {
+    drawStageForeground(ctx, 'forge', 2, false, false, pan)
+    const [dx, dy] = vi.mocked(ctx.translate).mock.lastCall!
+    expect(dx * pan).toBeLessThan(0)
+    expect(Math.abs(dx)).toBeLessThan(20)
+    expect(dy).toBe(0)
+    assertRestored()
+  }
+})

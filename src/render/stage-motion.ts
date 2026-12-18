@@ -988,10 +988,14 @@ export function drawStageForeground(
   time: number,
   climax = false,
   compact = false,
+  pan = 0,
 ) {
   const scaleCount = (base: number) => compact ? Math.max(2, Math.round(base * .6)) : base
   const gust = windGust(time, WIND_STRENGTH * (climax ? 1.35 : 1))
   ctx.save()
+  // Near particles cross the screen faster than the feet. Only move this
+  // pass, leaving impact debris, shadows and splashes at their world anchors.
+  if (pan) ctx.translate(-20 * Math.tanh(pan / 140), 0)
   if (stage === 'harbor' || stage === 'market') {
     const count = scaleCount(stage === 'harbor' ? (climax ? 16 : 12) : (climax ? 12 : 8))
     const slant = (stage === 'harbor' ? .27 : .21) * (.85 + gust * .4)
@@ -1072,6 +1076,42 @@ export function drawStageForeground(
       ctx.fillStyle = climax ? fiestaColors[m.colorIdx] : '#f2d085'
       ctx.beginPath()
       ctx.ellipse(px, py, m.size * 1.25, m.size * .55, time + m.phase, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'courier' || stage === 'boatyard' || stage === 'forge' ||
+    stage === 'weavery' || stage === 'watchtower') {
+    const alpha = ctx.globalAlpha
+    const count = scaleCount(climax ? 8 : 5)
+    for (let i = 0; i < count; i++) {
+      const m = fgMotes[i]
+      const phase = time * 1.6 + m.phase
+      const drift = Math.sin(phase)
+      const age = wrap(time * m.speed / (stage === 'forge' ? 165 : 365) + m.phase / TAU, 1)
+      const fade = Math.sin(age * Math.PI)
+      const x = 62 + m.x0 * .87 + drift * 12
+      ctx.beginPath()
+      if (stage === 'watchtower') {
+        // Fireflies hover in the lee of the watchhouse wall.
+        ctx.fillStyle = '#ffdf88'
+        ctx.globalAlpha = alpha * fade * (.32 + .25 * Math.sin(phase * 1.3))
+        ctx.arc(x, 408 + Math.sin(m.phase) * 46 + Math.cos(phase * .72) * 10, m.size * .55, 0, TAU)
+      } else if (stage === 'forge') {
+        ctx.fillStyle = i % 2 ? '#ffae59' : '#ffe59a'
+        ctx.globalAlpha = alpha * fade * .62
+        ctx.ellipse(440 + x * .48 - 75 * age, 494 - age * 254, m.size * .4, m.size, -.25 + drift * .4, 0, TAU)
+      } else if (stage === 'courier') {
+        ctx.fillStyle = i % 2 ? '#d4ba7f' : '#a4ac72'
+        ctx.globalAlpha = alpha * fade * .52
+        ctx.ellipse(x - 39 * age, 158 + age * 316 + drift * 8, m.size * 1.5,
+          m.size * (.37 + .21 * Math.sin(phase * 2)), phase, 0, TAU)
+      } else {
+        // Shavings skip along the slipway. Lighter fibers hang in the sun.
+        const wood = stage === 'boatyard'
+        ctx.fillStyle = wood ? '#e9bf86' : '#ffe8bc'
+        ctx.globalAlpha = alpha * fade * (wood ? .55 : .42)
+        const y = wood ? 472 - fade * (22 + m.speed) : 295 + 116 * age
+        ctx.ellipse(x + age * 42, y + drift * 7, m.size * (wood ? 1.18 : .95), .62, phase * .78, 0, TAU)
+      }
       ctx.fill()
     }
   } else if (stage === 'saltpans') {

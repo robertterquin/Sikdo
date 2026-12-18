@@ -986,7 +986,7 @@ function drawWideScene(
     if (!options.reduced && options.weatherTime !== undefined) {
       ctx.save()
       ctx.translate(0, -cameraOffset)
-      drawStageForeground(ctx, options.stage, options.weatherTime, Boolean(options.climax), Boolean(options.compact))
+      drawStageForeground(ctx, options.stage, options.weatherTime, Boolean(options.climax), Boolean(options.compact), pan)
       ctx.restore()
     }
     if (options.portraitHeight) {

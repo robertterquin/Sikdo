@@ -98,16 +98,13 @@ describe('mobile polish and performance guards', () => {
   })
 
   it('reduces foreground weather draw operations in compact mobile mode across animated weather stages', () => {
-    const weatherStages = new Set(['harbor', 'market', 'terraces', 'mill', 'plaza', 'saltpans', 'canyon', 'beacon', 'banyan', 'canefield'])
     for (const stage of stageIds) {
       const desktop = countingContext()
       const mobile = countingContext()
       drawStageForeground(desktop.ctx, stage, 1.25, true, false)
       drawStageForeground(mobile.ctx, stage, 1.25, true, true)
-      if (weatherStages.has(stage)) {
-        expect(mobile.count()).toBeGreaterThan(0)
-        expect(mobile.count()).toBeLessThan(desktop.count())
-      }
+      expect(mobile.count()).toBeGreaterThan(0)
+      expect(mobile.count()).toBeLessThan(desktop.count())
     }
   })
 })
