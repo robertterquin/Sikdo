@@ -1,3 +1,4 @@
+import { drawCanefield } from './canefield-motion'
 import { drawBanyan } from './banyan-motion'
 import { drawCanyon } from './canyon-motion'
 import { drawBeacon, drawBeaconRain } from './beacon-motion'
@@ -959,29 +960,6 @@ function drawSaltpans(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, tim
   }
 }
 
-// ==================== CANE CLEARING (GOLDEN-DUSK SUGARCANE FIELD) ====================
-function drawCanefield(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number, climax: boolean) {
-  // Drifting field-clearing hearth smoke rising diagonally from behind the right bamboo fence
-  const mist = mistDawn()
-  for (let i = 0; i < 3; i++) {
-    const cycle = (time * .16 + i / 3) % 1
-    const sx = 590 + cycle * 110 + Math.sin(time * 1.1 + i * 2) * 14
-    const sy = 310 - cycle * 240
-    ctx.globalAlpha = Math.sin(cycle * Math.PI) * (climax ? .26 : .18)
-    ctx.drawImage(mist, sx - 60, sy - 34, 150 + cycle * 90, 74 + cycle * 36)
-  }
-  // Distant sunset birds gliding above the cane ridges
-  ctx.globalAlpha = 1
-  ctx.strokeStyle = 'rgba(72,54,58,0.46)'
-  ctx.lineWidth = 1.1
-  for (let b = 0; b < 3; b++) {
-    const bx = wrap(b * 330 + time * (19 + b * 4), 1120) - 60
-    const by = 104 + b * 18 + Math.sin(time * 1.2 + b) * 6
-    const flap = Math.sin(time * 5.8 + b * 1.7) * 2.5
-    drawDistantBird(ctx, bx, by, 4.2, flap)
-  }
-}
-
 export function drawStageMotion(
   ctx: CanvasRenderingContext2D,
   stage: Exclude<StageId, 'harbor'>,
@@ -1171,15 +1149,17 @@ export function drawStageForeground(
     }
   } else if (stage === 'canefield') {
     const count = scaleCount(climax ? 10 : 6)
+    const alpha = ctx.globalAlpha
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]
-      const cycle = (time * (m.speed / 250) + m.phase / TAU) % 1
-      const px = wrap(m.x0 + time * 26 * (1 + gust * .3) + Math.sin(time * 2.1 + m.phase) * 16, width)
-      const py = height - 28 - cycle * 360
-      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .76
-      ctx.fillStyle = i % 2 === 0 ? '#ffd882' : '#f09446'
+      const age = wrap(time * m.speed / 250 + m.phase / TAU, 1)
+      const x = wrap(m.x0 + time * 31 + 11 * Math.sin(time * .8 + m.phase), width)
+      if (x < 5 || x > width - 5) continue
+      const y = 448 - 122 * Math.sin(age * Math.PI) + Math.sin(time * 2.1 + m.phase) * 12
+      ctx.globalAlpha = alpha * .68 * Math.sin(age * Math.PI) * Math.min(1, (x - 5) / 30, (width - 5 - x) / 30)
+      ctx.fillStyle = i % 2 === 0 ? '#f2ce86' : '#dba05c'
       ctx.beginPath()
-      ctx.arc(px, py, m.size * .62, 0, TAU)
+      ctx.ellipse(x, y, m.size * 1.6, m.size * .48, time * 2 + m.phase, 0, TAU)
       ctx.fill()
     }
   }

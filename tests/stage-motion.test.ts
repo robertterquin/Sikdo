@@ -30,6 +30,8 @@ function recordCanvas() {
       return { addColorStop() {} }
     },
     closePath() {},
+    rect() {},
+    clip() {},
     lineTo() {},
     ...initial,
     save() {
@@ -93,7 +95,7 @@ afterEach(() => {
 })
 
 describe('revised arena motion', () => {
-  it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower', 'canyon', 'banyan'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
+  it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower', 'canyon', 'banyan', 'canefield'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
     recordMaterialLayers()
     const frames = []
     for (const time of [0, 1.25, 32.9]) {
@@ -180,6 +182,17 @@ describe('revised arena motion', () => {
       const sources = draws.map(({ coords: [x, y, w, h] }) => [x + w / 2, y + h])
       expect(sources).toContainEqual([212, 370])
       expect(sources).toContainEqual([387, 365])
+    }
+  })
+
+  it('keeps moving cane tips above the fence and the loaded cart', () => {
+    recordMaterialLayers()
+    const { ctx, draws } = recordCanvas()
+    drawStageMotion(ctx, 'canefield', art, 2.4)
+    const crowns = draws.filter(({ coords: [, , width] }) => width >= 100)
+    expect(crowns.length).toBeGreaterThan(4)
+    for (const { coords: [x, y, w, h] } of crowns) {
+      expect(y + h).toBeLessThanOrEqual(x + w > 700 ? 273 : 303)
     }
   })
 
