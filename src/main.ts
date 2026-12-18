@@ -2441,7 +2441,14 @@ function showScreen(next: Screen, focus = true) {
     const callout = formatRoundCallout(match!.roundNumber, isDecisiveRound(match, isFinalArcadeBout))
     showMessage(String(Math.ceil(countdown / TICKS_PER_SECOND)), `${callout.title} · ${callout.subtitle}`)
   } else if (screen === 'paused') {
-    showMessage(online ? 'Online Menu' : 'Paused', online ? 'Match remains live while connected.' : '', [
+    const pauseStage = round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
+    const pauseTwist = round.twistStage ? stageTwists[round.twistStage] : STANDARD_TWIST
+    const pauseDetail = online
+      ? 'Match remains live while connected.'
+      : pauseTwist !== STANDARD_TWIST
+        ? `${stageNames[pauseStage]} · ${pauseTwist.title} — ${pauseTwist.summary}`
+        : `${stageNames[pauseStage]} · Standard rules`
+    showMessage(online ? 'Online Menu' : 'Paused', pauseDetail, [
       ['Resume', () => showScreen(pausedFrom)], ['Move List', openMoveList], ['How to Play', () => openGuide('paused')], ['Settings', openSettings], goHome,
     ])
   } else {
