@@ -1,11 +1,25 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { DEFAULT_STAGE, stageIds as stages, type StageId } from '../src/game/stages'
+import { drawHarborMotion } from '../src/render/harbor-motion'
 import { drawStage, preloadStage, stageSources } from '../src/render/stage-art'
 import { drawStageMotion } from '../src/render/stage-motion'
 
 vi.mock('../src/render/harbor-motion', () => ({ drawHarborMotion: vi.fn() }))
 vi.mock('../src/render/stage-motion', () => ({ drawStageMotion: vi.fn() }))
 
-const stages = ['beacon', 'canyon', 'banyan', 'canefield', 'saltpans'] as const
+// The harbor has its own renderer. Verify both paths, including their order across fades.
+function motionOrder() {
+  const motion = vi.mocked(drawStageMotion).mock
+  const harbor = vi.mocked(drawHarborMotion).mock
+  return [
+    ...motion.calls.map(([, id, , time, climax, compact], i) => ({
+      order: motion.invocationCallOrder[i], id, time, climax, compact,
+    })),
+    ...harbor.calls.map(([, , time, climax], i) => ({
+      order: harbor.invocationCallOrder[i], id: DEFAULT_STAGE, time, climax, compact: undefined,
+    })),
+  ].sort((a, b) => a.order - b.order).map(({ id, time, climax, compact }) => [id, time, climax, compact])
+}
 
 beforeEach(() => {
   vi.stubGlobal('Image', class {
@@ -38,12 +52,11 @@ it.each(stages)('keeps both backgrounds synchronized when switching to %s on mob
   expect(drawStage(ctx, stage, 27.8, .4, prior, true, true)).toBe(true)
   expect(frames).toEqual([[stageSources[prior], 1], [stageSources[stage], .4]])
   expect(ctx.globalAlpha).toBe(1)
-  expect(vi.mocked(drawStageMotion).mock.calls.map(([, id, , t, climax, compact]) =>
-    [id, t, climax, compact])).toEqual([[prior, 27.8, true, true], [stage, 27.8, true, true]])
+  const expected = (id: StageId) => [id, 27.8, true, id === DEFAULT_STAGE ? undefined : true]
+  expect(motionOrder()).toEqual([expected(prior), expected(stage)])
   vi.clearAllMocks()
   drawStage(ctx, stage, 28, 1, prior, false, true)
-  expect(drawStageMotion).toHaveBeenCalledOnce()
-  expect(vi.mocked(drawStageMotion).mock.calls[0][1]).toBe(stage)
+  expect(motionOrder()).toEqual([[stage, 28, false, stage === DEFAULT_STAGE ? undefined : true]])
 })
 
 it.each(stages)('renders the full %s painting without weather in Reduced Effects', async stage => {
@@ -51,5 +64,5 @@ it.each(stages)('renders the full %s painting without weather in Reduced Effects
   const { ctx, frames } = surface()
   expect(drawStage(ctx, stage, undefined, 1, stage, false, true)).toBe(true)
   expect(frames).toEqual([[stageSources[stage], 1]])
-  expect(drawStageMotion).not.toHaveBeenCalled()
+  expect(motionOrder()).toEqual([])
 })
