@@ -15,9 +15,11 @@ export type SurvivalRun = {
 }
 
 export type FighterCareer = {
+  matches: number
   wins: number
   kos: number
   parries: number
+  bestCombo: number
   bestSurvival: number
 }
 
@@ -77,7 +79,16 @@ export function emptyCareerRecord(): CareerRecord {
 }
 
 export function getFighterCareer(record: CareerRecord, fighter: FighterName): FighterCareer {
-  return record.fighters[fighter] ?? { wins: 0, kos: 0, parries: 0, bestSurvival: 0 }
+  const saved = record.fighters[fighter] as Partial<FighterCareer> | undefined
+  const wins = saved?.wins ?? 0
+  return {
+    matches: Math.max(saved?.matches ?? 0, wins),
+    wins,
+    kos: saved?.kos ?? 0,
+    parries: saved?.parries ?? 0,
+    bestCombo: saved?.bestCombo ?? 0,
+    bestSurvival: saved?.bestSurvival ?? 0,
+  }
 }
 
 export function recordCareerMatch(
@@ -86,12 +97,15 @@ export function recordCareerMatch(
   won: boolean,
   koWin: boolean,
   parries: number,
+  maxCombo = 0,
 ): CareerRecord {
   const prev = getFighterCareer(record, fighter)
   const next: FighterCareer = {
+    matches: prev.matches + 1,
     wins: prev.wins + (won ? 1 : 0),
     kos: prev.kos + (won && koWin ? 1 : 0),
     parries: prev.parries + Math.max(0, parries),
+    bestCombo: Math.max(prev.bestCombo, Math.max(0, Math.round(maxCombo))),
     bestSurvival: prev.bestSurvival,
   }
   return {

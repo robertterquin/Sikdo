@@ -1305,10 +1305,29 @@ kbd {
   .dossier-grid { grid-template-columns: 1fr; }
 }
 .dossier-fighter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
   padding: 8px 11px;
   border: 1px solid #a0937766;
   border-left: 4px solid var(--fighter-color, var(--gold));
   background: #0f2128e0;
+}
+.dossier-portrait {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1.5px solid #e7d4ac88;
+  background-color: #10252d;
+  background-image: var(--face-sheet, url("../assets/cinematics/expressions-a.webp"));
+  background-position: var(--face-x, 0%) 0%;
+  background-size: 500% 300%;
+  background-repeat: no-repeat;
+  box-shadow: 2px 2px 0 var(--ink-deep);
+}
+.dossier-fighter-body {
+  min-width: 0;
 }
 .dossier-fighter-head {
   display: flex;

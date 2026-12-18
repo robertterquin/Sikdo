@@ -2138,6 +2138,8 @@ function showScreen(next: Screen, focus = true) {
     statsList.className = 'dossier-totals'
     const totalItems: Array<[string, string]> = [
       ['Wins', `${dossier.totalWins} (${dossier.totalKos} KO)`],
+      ['Win Rate', dossier.winRate !== null ? `${dossier.winRate}% (${dossier.totalWins}/${dossier.totalMatches})` : '—'],
+      ['Best Combo', dossier.bestCombo > 0 ? `${dossier.bestCombo} hits${dossier.bestComboFighter ? ' · ' + dossier.bestComboFighter : ''}` : '—'],
       ['Parries', String(dossier.totalParries)],
       ['Arcade Crowns', `${dossier.arcadeCrowns}/${dossier.totalFighters}`],
       ['Combo Trials', `${dossier.trialsCompleted}/${dossier.trialsTotal}`],
@@ -2160,7 +2162,13 @@ function showScreen(next: Screen, focus = true) {
     for (const row of dossier.rows) {
       const card = document.createElement('article')
       card.className = 'dossier-fighter'
+      card.dataset.fighter = row.name
       card.style.setProperty('--fighter-color', row.color)
+      const portrait = document.createElement('span')
+      portrait.className = 'dossier-portrait'
+      portrait.setAttribute('aria-hidden', 'true')
+      const body = document.createElement('div')
+      body.className = 'dossier-fighter-body'
       const head = document.createElement('div')
       head.className = 'dossier-fighter-head'
       const nameEl = document.createElement('strong')
@@ -2181,18 +2189,24 @@ function showScreen(next: Screen, focus = true) {
       badges.append(trialEl)
       head.append(nameEl, badges)
 
+      const recordTag = row.winRate !== null
+        ? `${row.wins}W–${row.matches - row.wins}L (${row.winRate}%)`
+        : '0 matches'
+      const comboTag = row.bestCombo > 0 ? ` · ${row.bestCombo} max combo` : ''
+      const survivalTag = row.bestSurvival > 0 ? ` · ${row.bestSurvival} survival` : ''
       const meta = document.createElement('p')
       meta.className = 'dossier-fighter-meta'
-      meta.textContent = `${row.wins} ${row.wins === 1 ? 'win' : 'wins'} · ${row.kos} KO · ${row.parries} ${row.parries === 1 ? 'parry' : 'parries'}${row.bestSurvival > 0 ? ` · ${row.bestSurvival} survival` : ''}`
-      card.append(head, meta)
+      meta.textContent = `${recordTag} · ${row.kos} KO · ${row.parries} ${row.parries === 1 ? 'parry' : 'parries'}${comboTag}${survivalTag}`
+      body.append(head, meta)
       if (row.arcadeCleared) {
         const epBtn = document.createElement('button')
         epBtn.type = 'button'
         epBtn.className = 'dossier-epilogue-btn'
         epBtn.textContent = 'Read Epilogue'
         epBtn.addEventListener('click', () => openEpilogue(row.name, 'dossier'))
-        card.append(epBtn)
+        body.append(epBtn)
       }
+      card.append(portrait, body)
       grid.append(card)
     }
     dossierPanel.replaceChildren(summary, grid)
@@ -3334,11 +3348,11 @@ function completeRound() {
     if (won) {
       match.wins[survival.player] = 1
       survival = advanceSurvivalRun(survival, round.player.health)
-      careerRecord = recordCareerMatch(careerRecord, survival.player, true, res?.reason === 'knockout', match.stats.player.parries)
+      careerRecord = recordCareerMatch(careerRecord, survival.player, true, res?.reason === 'knockout', match.stats.player.parries, match.stats.player.maxCombo)
       careerRecord = recordSurvivalStreak(careerRecord, survival.player, survival.wins)
     } else {
       if (res?.winner) match.wins[res.winner] = 1
-      careerRecord = recordCareerMatch(careerRecord, survival.player, false, false, match.stats.player.parries)
+      careerRecord = recordCareerMatch(careerRecord, survival.player, false, false, match.stats.player.parries, match.stats.player.maxCombo)
       careerRecord = recordSurvivalStreak(careerRecord, survival.player, survival.wins)
     }
     saveCareerRecord(careerRecord)
@@ -3350,7 +3364,7 @@ function completeRound() {
     const localPlayer = online?.room.slot === 1 ? round.opponent.name : round.player.name
     const localStats = online?.room.slot === 1 ? match.stats.opponent : match.stats.player
     const won = match.winner === localPlayer
-    careerRecord = recordCareerMatch(careerRecord, localPlayer, won, round.result?.reason === 'knockout', localStats.parries)
+    careerRecord = recordCareerMatch(careerRecord, localPlayer, won, round.result?.reason === 'knockout', localStats.parries, localStats.maxCombo)
     saveCareerRecord(careerRecord)
     if (arcade && match.winner === arcade.player) {
       arcade = advanceArcadeRun(arcade)

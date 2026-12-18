@@ -11,7 +11,7 @@ import {
 import { homeStageFor, stageIds } from '../src/game/stages'
 
 describe('Survival endless gauntlet & career mastery records', () => {
-  it('starts on the fighter’s home arena and visits all ten before repeating', () => {
+  it('starts on the fighter’s home arena and visits all arenas before repeating', () => {
     let run = createSurvivalRun('Mina')
     expect(run.stage).toBe(homeStageFor('Mina'))
     const firstArena = run.stage
@@ -51,15 +51,38 @@ describe('Survival endless gauntlet & career mastery records', () => {
     expect(seenRivals.size).toBe(2)
   })
 
-  it('tracks persistent per-fighter wins, KOs, parries, and best Survival streak', () => {
+  it('tracks persistent per-fighter matches, wins, KOs, parries, best combo, and Survival streak', () => {
     let record = emptyCareerRecord()
-    record = recordCareerMatch(record, 'Sela', true, true, 3)
-    record = recordCareerMatch(record, 'Sela', true, false, 1)
+    record = recordCareerMatch(record, 'Sela', true, true, 3, 5)
+    record = recordCareerMatch(record, 'Sela', true, false, 1, 3)
+    record = recordCareerMatch(record, 'Sela', false, false, 2, 7)
     record = recordSurvivalStreak(record, 'Sela', 4)
     record = recordSurvivalStreak(record, 'Dangal', 7)
 
-    expect(getFighterCareer(record, 'Sela')).toEqual({ wins: 2, kos: 1, parries: 4, bestSurvival: 4 })
+    expect(getFighterCareer(record, 'Sela')).toEqual({
+      matches: 3,
+      wins: 2,
+      kos: 1,
+      parries: 6,
+      bestCombo: 7,
+      bestSurvival: 4,
+    })
     expect(record.bestSurvivalStreak).toBe(7)
     expect(record.bestSurvivalFighter).toBe('Dangal')
+
+    // Hydrates legacy persisted records that lacked matches/bestCombo safely
+    const legacy = {
+      bestSurvivalStreak: 2,
+      bestSurvivalFighter: 'Lira',
+      fighters: { Lira: { wins: 3, kos: 2, parries: 5, bestSurvival: 2 } },
+    } as unknown as typeof record
+    expect(getFighterCareer(legacy, 'Lira')).toEqual({
+      matches: 3,
+      wins: 3,
+      kos: 2,
+      parries: 5,
+      bestCombo: 0,
+      bestSurvival: 2,
+    })
   })
 })

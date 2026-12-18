@@ -9,7 +9,11 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
   it('builds a zeroed starter dossier across all fighters with Baguhan rank', () => {
     const dossier = buildCareerDossier(emptyCareerRecord(), emptyArcadeRecord(), {})
     expect(dossier.rankTitle).toBe('Baguhan')
+    expect(dossier.totalMatches).toBe(0)
     expect(dossier.totalWins).toBe(0)
+    expect(dossier.winRate).toBeNull()
+    expect(dossier.bestCombo).toBe(0)
+    expect(dossier.bestComboFighter).toBeNull()
     expect(dossier.arcadeCrowns).toBe(0)
     expect(dossier.trialsCompleted).toBe(0)
     expect(dossier.trialsTotal).toBe(roster.length * 4)
@@ -17,11 +21,12 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     expect(dossier.rows).toHaveLength(roster.length)
   })
 
-  it('aggregates wins, KOs, parries, arcade crowns, survival records, and trial mastery accurately', () => {
+  it('aggregates matches, win rates, KOs, parries, best combos, crowns, survival, and trials accurately', () => {
     let career = emptyCareerRecord()
-    career = recordCareerMatch(career, 'Lira', true, true, 4)
-    career = recordCareerMatch(career, 'Lira', true, false, 3)
-    career = recordCareerMatch(career, 'Simo', true, true, 1)
+    career = recordCareerMatch(career, 'Lira', true, true, 4, 5)
+    career = recordCareerMatch(career, 'Lira', true, false, 3, 4)
+    career = recordCareerMatch(career, 'Lira', false, false, 1, 2)
+    career = recordCareerMatch(career, 'Simo', true, true, 1, 7)
     career = recordSurvivalStreak(career, 'Lira', 6)
 
     const arcade: ArcadeRecord = {
@@ -38,9 +43,13 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     trials = markTrialComplete(trials, 'Simo', 'target').progress
 
     const dossier = buildCareerDossier(career, arcade, trials)
+    expect(dossier.totalMatches).toBe(4)
     expect(dossier.totalWins).toBe(3)
+    expect(dossier.winRate).toBe(75)
     expect(dossier.totalKos).toBe(2)
-    expect(dossier.totalParries).toBe(8)
+    expect(dossier.totalParries).toBe(9)
+    expect(dossier.bestCombo).toBe(7)
+    expect(dossier.bestComboFighter).toBe('Simo')
     expect(dossier.arcadeClears).toBe(2)
     expect(dossier.arcadeCrowns).toBe(2)
     expect(dossier.trialsCompleted).toBe(5)
@@ -50,12 +59,19 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     expect(dossier.rankTitle).toBe('Bantay ng Kapuluan')
 
     const liraRow = dossier.rows.find(r => r.name === 'Lira')!
+    expect(liraRow.matches).toBe(3)
+    expect(liraRow.wins).toBe(2)
+    expect(liraRow.winRate).toBe(67)
+    expect(liraRow.bestCombo).toBe(5)
     expect(liraRow.arcadeCleared).toBe(true)
     expect(liraRow.trialCount).toBe(4)
     expect(liraRow.mastered).toBe(true)
     expect(liraRow.bestSurvival).toBe(6)
 
     const simoRow = dossier.rows.find(r => r.name === 'Simo')!
+    expect(simoRow.matches).toBe(1)
+    expect(simoRow.winRate).toBe(100)
+    expect(simoRow.bestCombo).toBe(7)
     expect(simoRow.arcadeCleared).toBe(false)
     expect(simoRow.trialCount).toBe(1)
     expect(simoRow.mastered).toBe(false)

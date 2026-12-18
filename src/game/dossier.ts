@@ -7,9 +7,12 @@ export type FighterDossierRow = {
   name: FighterName
   role: string
   color: string
+  matches: number
   wins: number
+  winRate: number | null
   kos: number
   parries: number
+  bestCombo: number
   bestSurvival: number
   arcadeCleared: boolean
   trialCount: number
@@ -18,9 +21,13 @@ export type FighterDossierRow = {
 
 export type CareerDossier = {
   rankTitle: string
+  totalMatches: number
   totalWins: number
+  winRate: number | null
   totalKos: number
   totalParries: number
+  bestCombo: number
+  bestComboFighter: FighterName | null
   arcadeClears: number
   arcadeCrowns: number
   totalFighters: number
@@ -48,22 +55,32 @@ export function buildCareerDossier(
   arcade: ArcadeRecord,
   trials: TrialProgress,
 ): CareerDossier {
+  let totalMatches = 0
   let totalWins = 0
   let totalKos = 0
   let totalParries = 0
   let trialsCompleted = 0
+  let bestCombo = 0
+  let bestComboFighter: FighterName | null = null
   let favoriteFighter: FighterName | null = null
+  let favoriteMatches = 0
   let favoriteWins = 0
 
   const rows: FighterDossierRow[] = roster.map((name) => {
     const c = getFighterCareer(career, name)
     const trialCount = fighterTrialCount(trials, name)
     const arcadeCleared = arcade.clearedFighters.includes(name)
+    totalMatches += c.matches
     totalWins += c.wins
     totalKos += c.kos
     totalParries += c.parries
     trialsCompleted += trialCount
-    if (c.wins > favoriteWins) {
+    if (c.bestCombo > bestCombo) {
+      bestCombo = c.bestCombo
+      bestComboFighter = name
+    }
+    if (c.matches > favoriteMatches || (c.matches === favoriteMatches && c.wins > favoriteWins)) {
+      favoriteMatches = c.matches
       favoriteWins = c.wins
       favoriteFighter = name
     }
@@ -71,9 +88,12 @@ export function buildCareerDossier(
       name,
       role: fighters[name].role,
       color: fighters[name].color,
+      matches: c.matches,
       wins: c.wins,
+      winRate: c.matches > 0 ? Math.round((c.wins / c.matches) * 100) : null,
       kos: c.kos,
       parries: c.parries,
+      bestCombo: c.bestCombo,
       bestSurvival: c.bestSurvival,
       arcadeCleared,
       trialCount,
@@ -84,9 +104,13 @@ export function buildCareerDossier(
   const arcadeCrowns = arcade.clearedFighters.length
   return {
     rankTitle: resolveCareerRank(totalWins, arcadeCrowns, trialsCompleted, career.bestSurvivalStreak),
+    totalMatches,
     totalWins,
+    winRate: totalMatches > 0 ? Math.round((totalWins / totalMatches) * 100) : null,
     totalKos,
     totalParries,
+    bestCombo,
+    bestComboFighter,
     arcadeClears: arcade.clears,
     arcadeCrowns,
     totalFighters: roster.length,
