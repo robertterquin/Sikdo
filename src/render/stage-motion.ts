@@ -1,3 +1,4 @@
+import { drawBanyan } from './banyan-motion'
 import { drawCanyon } from './canyon-motion'
 import { drawBeacon, drawBeaconRain } from './beacon-motion'
 import { rainLayers } from './harbor-motion'
@@ -958,36 +959,6 @@ function drawSaltpans(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, tim
   }
 }
 
-// ==================== BANYAN COURTYARD (ANCESTRAL BALETE) ====================
-function drawBanyan(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number, climax: boolean) {
-  // Soft curling kamangyan incense smoke rising from both altar braziers on the left
-  const mist = mistDawn()
-  for (const [bx, phase] of [[192, 0], [362, 2.1]] as const) {
-    for (let i = 0; i < 2; i++) {
-      const cycle = (time * .24 + i * .5 + phase * .2) % 1
-      const sx = bx + Math.sin(time * 1.4 + i * 2 + phase) * 8
-      const sy = 360 - cycle * 110
-      ctx.globalAlpha = Math.sin(cycle * Math.PI) * (climax ? .28 : .20)
-      ctx.drawImage(mist, sx - 28, sy - 18, 64, 42)
-    }
-  }
-  // Warm golden candle/lantern flicker at the altar niche
-  ctx.save()
-  ctx.globalCompositeOperation = 'screen'
-  const glow = .20 + Math.sin(time * 4.3) * .05
-  for (const [lx, ly] of [[126, 308], [398, 314]] as const) {
-    ctx.globalAlpha = glow
-    const grad = ctx.createRadialGradient(lx, ly, 2, lx, ly, 36)
-    grad.addColorStop(0, 'rgba(255, 226, 148, 0.9)')
-    grad.addColorStop(1, 'rgba(255, 198, 102, 0)')
-    ctx.fillStyle = grad
-    ctx.beginPath()
-    ctx.arc(lx, ly, 36, 0, TAU)
-    ctx.fill()
-  }
-  ctx.restore()
-}
-
 // ==================== CANE CLEARING (GOLDEN-DUSK SUGARCANE FIELD) ====================
 function drawCanefield(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number, climax: boolean) {
   // Drifting field-clearing hearth smoke rising diagonally from behind the right bamboo fence
@@ -1185,15 +1156,17 @@ export function drawStageForeground(
     drawBeaconRain(ctx, time, climax, true, compact)
   } else if (stage === 'banyan') {
     const count = scaleCount(climax ? 10 : 6)
+    const alpha = ctx.globalAlpha
     for (let i = 0; i < count; i++) {
       const m = fgMotes[i]
-      const cycle = (time * (m.speed / 320) + m.phase / TAU) % 1
-      const px = wrap(m.x0 + Math.sin(time * 1.5 + m.phase) * 28 + time * 12, width + 30) - 15
-      const py = 18 + cycle * (height - 44)
-      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .64
+      const age = wrap(time * m.speed / 320 + m.phase / TAU, 1)
+      const x = wrap(m.x0 + time * 12 + Math.sin(time * 1.5 + m.phase) * 24, width)
+      if (x < 5 || x > width - 5) continue
+      const y = 26 + age * (height - 96) + Math.sin(time * 2.1 + m.phase) * 13
+      ctx.globalAlpha = alpha * .64 * Math.sin(age * Math.PI) * Math.min(1, (x - 5) / 30, (width - 5 - x) / 30)
       ctx.fillStyle = i % 2 === 0 ? '#c4d894' : '#8cab64'
       ctx.beginPath()
-      ctx.ellipse(px, py, m.size * 1.45, m.size * .55, time * .9 + m.phase, 0, TAU)
+      ctx.ellipse(x, y, m.size * 1.55, m.size * (.55 + .32 * Math.sin(time * 4 + m.phase)), time * .9 + m.phase, 0, TAU)
       ctx.fill()
     }
   } else if (stage === 'canefield') {

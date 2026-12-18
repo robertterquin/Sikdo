@@ -93,7 +93,7 @@ afterEach(() => {
 })
 
 describe('revised arena motion', () => {
-  it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower', 'canyon'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
+  it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower', 'canyon', 'banyan'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
     recordMaterialLayers()
     const frames = []
     for (const time of [0, 1.25, 32.9]) {
@@ -169,6 +169,17 @@ describe('revised arena motion', () => {
       const { ctx, draws } = recordCanvas()
       drawStageMotion(ctx, 'canyon', art, time)
       expect(draws.every(({ coords: [, y, , h] }) => y + h < 390)).toBe(true)
+    }
+  })
+
+  it('keeps the base of each incense trail on the bowl rim through gusts', () => {
+    recordMaterialLayers()
+    for (const time of [0, 1.6, 8.2]) {
+      const { ctx, draws } = recordCanvas()
+      drawStageMotion(ctx, 'banyan', art, time)
+      const sources = draws.map(({ coords: [x, y, w, h] }) => [x + w / 2, y + h])
+      expect(sources).toContainEqual([212, 370])
+      expect(sources).toContainEqual([387, 365])
     }
   })
 
