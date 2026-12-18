@@ -111,3 +111,8 @@ describe('mobile polish and performance guards', () => {
     }
   })
 })
+
+it('keeps the landscape replay toolbar on one row outside the playfield', () => {
+  expect(css).toMatch(/\[data-screen="replay"\] \.stage canvas\s*\{[^}]*height: calc\(100% - 58px - var\(--replay-bottom\)\)/)
+  expect(css).toMatch(/\[data-screen="replay"\] \.replay-bar\s*\{[^}]*flex-wrap: nowrap/)
+})

@@ -3462,3 +3462,31 @@ kbd {
   .touch-stick-zone { width: clamp(170px, 32vw, 230px); height: clamp(150px, 52dvh, 185px); }
   #game-view[data-touch-ui="true"] .frame-data-bar { top: calc(var(--frame-top) + var(--edge-y) + 48px); }
 }
+
+/* Keep the six replay actions below the fight, including with browser bars visible. */
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 540px) {
+  #game-view[data-screen="replay"] {
+    --replay-bottom: max(4px, env(safe-area-inset-bottom, 0px));
+    --frame-top: 0px;
+  }
+  [data-screen="replay"] .stage canvas {
+    height: calc(100% - 58px - var(--replay-bottom));
+    object-fit: contain;
+    object-position: center;
+  }
+  [data-screen="replay"] .replay-bar {
+    bottom: var(--replay-bottom);
+    flex-wrap: nowrap;
+    gap: 5px;
+    width: min(680px, calc(100% - 16px - 2 * var(--cutout)));
+    max-width: none;
+    padding: 3px 5px;
+  }
+  .replay-bar kbd { display: none; }
+  .replay-bar button { min-width: 44px; min-block-size: 44px; padding-inline: 5px; }
+  .replay-progress { flex: 1; min-width: 12px; }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 699px) {
+  .replay-badge { display: none; }
+  .replay-bar button { font-size: .67rem; letter-spacing: 0; }
+}
