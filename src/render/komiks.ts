@@ -1185,7 +1185,12 @@ export function drawKomiksFighter(
   }
 
   const ready = fighterFrames.ready
-  const baseScale = fighters[fighter.name].height / (ready[3] - ready[1]) * figureScale
+  const bodyHeight = fighters[fighter.name].height * figureScale
+  const baseScale = bodyHeight / (ready[3] - ready[1])
+  // Motion is authored in a 640-unit stance, independent of texture resolution.
+  // Only the crop uses sheet pixels. Otherwise identical movements jump in size
+  // when switching from the showcase to a guard, attack or flash.
+  const motionScale = bodyHeight / 640
 
   const drawSingleFrame = (
     sourceSheet: HTMLImageElement,
@@ -1211,7 +1216,7 @@ export function drawKomiksFighter(
       if (combatFlash.mode === 'rim') ctx.globalCompositeOperation = 'screen'
       drawRiggedSprite(
         ctx, flashResult.canvas, 0, 0, flashResult.w, flashResult.h,
-        left, top, w * scale, h * scale, activeRig, scale,
+        left, top, w * scale, h * scale, activeRig, motionScale,
       )
       ctx.restore()
     }
@@ -1219,7 +1224,7 @@ export function drawKomiksFighter(
     if (ghost) {
       const tinted = tintEcho(sourceSheet, frame, sx, sy, w, h)
       if (tinted) {
-        drawRiggedSprite(ctx, tinted, 0, 0, w, h, left, top, w * scale, h * scale, activeRig, scale)
+        drawRiggedSprite(ctx, tinted, 0, 0, w, h, left, top, w * scale, h * scale, activeRig, motionScale)
         return
       }
     } else if (stage) {
@@ -1228,13 +1233,13 @@ export function drawKomiksFighter(
         drawRiggedSprite(
           ctx, lit, 0, 0, lit.width, lit.height,
           left, top, w * scale, h * scale,
-          activeRig, scale,
+          activeRig, motionScale,
         )
         drawOverlayFlash()
         return
       }
     }
-    drawRiggedSprite(ctx, sourceSheet, sx, sy, w, h, left, top, w * scale, h * scale, activeRig, scale)
+    drawRiggedSprite(ctx, sourceSheet, sx, sy, w, h, left, top, w * scale, h * scale, activeRig, motionScale)
     drawOverlayFlash()
   }
 

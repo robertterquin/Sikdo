@@ -90,3 +90,24 @@ it('resolves ink without touching paper tone, transparent edges, or the alpha ma
   expect([...pixels.slice(center, center + 4)]).toEqual([66, 51, 26, 255])
   expect(pixels.filter((_, i) => i % 4 === 3)).toEqual(flat.filter((_, i) => i % 4 === 3))
 })
+
+it.each(roster)('keeps %s hip travel in body units when the drawing changes', name => {
+  vi.stubGlobal('Path2D', class { rect() {} })
+  vi.stubGlobal('Image', class {
+    src = ''
+    complete = true
+    naturalWidth = 4600
+    naturalHeight = 2500
+  })
+  const fighter = createRound(name).player
+  const translate = vi.fn()
+  const ctx = {
+    save() {}, restore() {}, transform() {}, scale() {}, clip() {}, drawImage() {}, translate,
+  } as unknown as CanvasRenderingContext2D
+  const rig = { ...ZERO_RIG, hipShiftX: 8 }
+  for (const pose of ['ready', 'guard', 'crouch', 'windup', 'strike', 'hurt'] as const) {
+    translate.mockClear()
+    drawKomiksFighter(ctx, fighter, pose, false, 1.48, 0, 1, 1, 0, 0, 0, 0, 0, false, rig)
+    expect(translate.mock.lastCall![0]).toBeCloseTo(fighters[name].height * 1.48 * 8 / 640)
+  }
+})
