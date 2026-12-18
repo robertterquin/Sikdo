@@ -2305,13 +2305,17 @@ kbd {
   align-items: end;
   --size-mult: 1;
   --u-base: clamp(.86px, min(.13vw, .265dvh), 1.08px);
-  --u: calc(var(--u-base) * var(--size-mult));
+  /* Fit both thumb clusters, including safe areas and a gap between
+     their touch targets. Keep the minimum button diameters below. */
+  --pad-left: max(var(--inset), env(safe-area-inset-left, 0px));
+  --pad-right: max(var(--inset), env(safe-area-inset-right, 0px));
+  --pad-limit: calc((100vw - var(--pad-left) - var(--pad-right) - 10px) / 348);
+  --u: clamp(.8px, calc(var(--u-base) * var(--size-mult)), var(--pad-limit));
   --stick: max(106px, calc(134 * var(--u)));
   --inset: clamp(14px, 2.2vw, 24px);
   --button-fill: #091d25cc;
   --stick-fill: #07171fb8;
-  padding: 0 max(var(--inset), env(safe-area-inset-right, 0px))
-    max(var(--inset), env(safe-area-inset-bottom, 0px)) max(var(--inset), env(safe-area-inset-left, 0px));
+  padding: 0 var(--pad-right) max(var(--inset), env(safe-area-inset-bottom, 0px)) var(--pad-left);
   pointer-events: none;
   touch-action: none;
   user-select: none;
@@ -2336,6 +2340,7 @@ kbd {
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
+  min-width: 0;
   width: clamp(190px, 34vw, 270px);
   height: clamp(165px, 54dvh, 220px);
   pointer-events: auto;
