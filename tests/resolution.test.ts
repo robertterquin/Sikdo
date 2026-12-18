@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import {
-  artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, isCompactTouchViewport,
+  arenaDetailFor, artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, isCompactTouchViewport,
   MOBILE_MAX_SCALE, mobileMenuCrop, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality,
 } from '../src/render/resolution'
 import { DESKTOP_LIT_PIXEL_BUDGET, litSpriteBudget, MOBILE_LIT_PIXEL_BUDGET, setLitSpriteBudget } from '../src/render/komiks'
@@ -169,4 +169,23 @@ it('spends the portrait menu buffer on visible pixels while keeping the painting
     expect(view.scale * camera.height).toBeCloseTo(view.height)
     expect(view.width * view.height).toBeLessThanOrEqual((wide.width + 1) * (wide.height + 1))
   }
+})
+
+it('adapts arena effects after sustained load and respects manual choices', () => {
+  const quality = createAdaptiveQuality()
+  const step = (frames: number, ms: number) => {
+    for (let i = 0; i < frames; i++) stepAdaptiveQuality(quality, ms)
+    return arenaDetailFor('auto', false, quality.scale)
+  }
+  const full = { compact: false, stillBackdrop: false }
+  const lighter = { compact: true, stillBackdrop: false }
+  const performance = { compact: true, stillBackdrop: true }
+  expect(arenaDetailFor('auto', true, 1)).toEqual(lighter)
+  expect(step(23, 30)).toEqual(full)
+  expect(step(1, 30)).toEqual(lighter)
+  expect(step(24, 30)).toEqual(performance)
+  expect(arenaDetailFor('full', true, quality.scale)).toEqual(full)
+  expect(step(120, 16)).toEqual(lighter)
+  expect(step(120, 16)).toEqual(full)
+  expect(arenaDetailFor('performance', false, quality.scale)).toEqual(performance)
 })

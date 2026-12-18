@@ -79,7 +79,7 @@ import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
 import { setLitSpriteBudget } from './render/komiks'
 import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, homeArt, menuArt, type HomeModeKey } from './render/exchange'
-import { camera, createAdaptiveQuality, isCompactTouchViewport, mobileMenuCrop, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
+import { arenaDetailFor, camera, createAdaptiveQuality, isCompactTouchViewport, mobileMenuCrop, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import {
   buildFighterTrials,
@@ -223,14 +223,12 @@ function resizeArena() {
   visibleDuelHeight = cover && cssWidth > cssHeight
     ? Math.min(camera.height, camera.width * cssHeight / cssWidth)
     : camera.height
-  // Don't carry a combat resolution drop into the full-screen paintings.
   const scene = screen === 'settings' ? settingsFrom : screen
-  const quality = scene === 'home' || scene === 'title' ? 1 : adaptiveQuality.scale
   const duel = ['practice', 'countdown', 'playing', 'replay', 'paused', 'roundResult'].includes(scene)
   portraitHeight = duel ? portraitDuelHeight(cssWidth, cssHeight) : undefined
   const crop = compactMobile && cover && menuWidth < 1 && (scene === 'title' || scene === 'home')
     ? mobileMenuCrop(cssWidth, cssHeight, pixelRatio) : undefined
-  const { width, height: wideHeight } = crop ?? realtimeBackingSize(cssWidth, cssHeight, pixelRatio, quality, cover, compactMobile)
+  const { width, height: wideHeight } = crop ?? realtimeBackingSize(cssWidth, cssHeight, pixelRatio, 1, cover, compactMobile)
   const height = portraitHeight ? Math.round(width * portraitHeight / camera.width) : wideHeight
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
@@ -336,6 +334,7 @@ const trialHudTitleEl = get('trial-hud-title')
 const trialHudCountEl = get('trial-hud-count')
 const trialHudListEl = get('trial-hud-list')
 const touchControlsEl = get('touch-controls')
+const arenaDetail = get<HTMLSelectElement>('arena-detail')
 const touchEchoBtn = get('touch-echo')
 const homeGamepadStatus = get('home-gamepad-status')
 const settingsGamepadStatus = get('settings-gamepad-status')
@@ -3584,8 +3583,8 @@ function frame(now: number) {
     return
   }
   const liveGraphics = screen === 'playing' || (screen === 'replay' && !replayPlayback?.paused)
-  if (liveGraphics && !needsResize && lastWeatherFrame !== null && stepAdaptiveQuality(adaptiveQuality, now - lastWeatherFrame)) {
-    needsResize = true
+  if (liveGraphics && !needsResize && lastWeatherFrame !== null && arenaDetail.value === 'auto' && !preferences.reduced.checked) {
+    stepAdaptiveQuality(adaptiveQuality, now - lastWeatherFrame)
   }
   if (needsResize || pixelRatio !== (window.devicePixelRatio || 1)) resizeArena()
   const rawDt = lastWeatherFrame === null ? 1 / 60 : Math.min(50, now - lastWeatherFrame) / 1000
@@ -3696,7 +3695,7 @@ function frame(now: number) {
     portraitHeight,
     visibleHeight: visibleDuelHeight,
     onDuelView: preferences.touchControls.checked && !touchControlsEl.hidden ? fadeCoveredControls : undefined,
-    compact: compactMobile,
+    ...arenaDetailFor(arenaDetail.value, compactMobile, adaptiveQuality.scale),
   })
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
@@ -3913,13 +3912,17 @@ touchControlsEl.addEventListener('pointerup', releasePointer)
 touchControlsEl.addEventListener('pointercancel', releasePointer)
 touchControlsEl.addEventListener('lostpointercapture', releasePointer)
 
-for (const setting of get('touch-layout').querySelectorAll('select')) {
+for (const setting of [arenaDetail, ...Array.from(get('touch-layout').querySelectorAll('select'))]) {
   const key = 'sikdo:' + setting.id
   try {
     const saved = localStorage.getItem(key)
     if (saved && Array.from(setting.options).some(option => option.value === saved)) setting.value = saved
   } catch { /* Use defaults when storage is unavailable. */ }
   const apply = () => {
+    if (setting === arenaDetail) {
+      Object.assign(adaptiveQuality, createAdaptiveQuality())
+      return
+    }
     touchControlsEl.setAttribute('data-' + setting.id, setting.value)
     touchLayout = undefined
   }
@@ -3943,6 +3946,7 @@ for (const [key, input] of Object.entries(preferences)) {
     try { localStorage.setItem('sikdo:' + key, String(input.checked)) } catch { /* session only */ }
     view.dataset.touchUi = String(preferences.touchControls.checked)
     view.dataset.reduced = String(preferences.reduced.checked)
+    arenaDetail.disabled = preferences.reduced.checked
     if (round.practice) {
       round.twistStage = preferences.arenaTwists.checked ? practiceStage : null
       showRoundHud()
@@ -3957,6 +3961,7 @@ for (const [key, input] of Object.entries(preferences)) {
 }
 view.dataset.touchUi = String(preferences.touchControls.checked)
 view.dataset.reduced = String(preferences.reduced.checked)
+arenaDetail.disabled = preferences.reduced.checked
 audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 audio.music = preferences.duelMusic.checked

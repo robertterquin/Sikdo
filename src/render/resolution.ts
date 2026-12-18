@@ -111,10 +111,14 @@ export function createAdaptiveQuality(): AdaptiveQualityState {
   return { scale: 1, slowFrames: 0, fastFrames: 0 }
 }
 
-/**
- * Smoothly steps internal render density between 1.0 and 0.75 only after sustained slow frames,
- * keeping all high-graphics lighting, sprites, and stage motion enabled while protecting 60fps.
- */
+// Only vary ambient work. The backing buffer also carries the fighters and must stay sharp.
+export function arenaDetailFor(preset: string, mobile: boolean, scale: number) {
+  if (preset === 'full') return { compact: false, stillBackdrop: false }
+  if (preset === 'performance') return { compact: true, stillBackdrop: true }
+  return { compact: mobile || scale < 1, stillBackdrop: scale <= .75 }
+}
+
+// Allow isolated slow frames without changing the arena mid-strike.
 export function stepAdaptiveQuality(state: AdaptiveQualityState, frameMs: number): boolean {
   // Ignore tab-switch spikes or paused frames
   if (!Number.isFinite(frameMs) || frameMs <= 0 || frameMs > 120) return false
@@ -129,7 +133,7 @@ export function stepAdaptiveQuality(state: AdaptiveQualityState, frameMs: number
     }
   } else if (frameMs <= 18) {
     // A 60 Hz display delivers 16.67 ms frames. Allow normal scheduling jitter,
-    // but require sustained headroom before allocating a larger buffer.
+    // but require sustained headroom before restoring motion.
     state.fastFrames = state.scale < 1 ? state.fastFrames + 1 : 0
     state.slowFrames = 0
     if (state.fastFrames >= 120 && state.scale < 1) {
