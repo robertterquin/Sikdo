@@ -1,3 +1,4 @@
+import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
 import { createArt, type Pose } from './art'
@@ -355,12 +356,12 @@ const IMPACT_RAYS: ReadonlyArray<readonly [angle: number, length: number, width:
   [2.18, 24, 2.2, false],
 ]
 
-function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, size: number) {
+function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, size: number, rotation?: number) {
   const s = Math.max(.35, size)
   // Hand-painted Filipino komiks kinetic impact burst (falls back cleanly to radiant needles if decoding)
   const w = 86 * s
   const h = 79 * s
-  const tilt = ((Math.round(x + y) % 7) - 3) * .11
+  const tilt = rotation ?? 0
   if (drawKomiksVfxSprite(ctx, 'hit', x, y, w, h, { rotation: tilt, alpha: .94 })) {
     return
   }
@@ -596,7 +597,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
   ctx.restore()
 }
 
-function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boolean, figureScale: number, twist: StageTwist) {
+function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighter, reduced: boolean, figureScale: number, twist: StageTwist) {
   const contact = fighter.feedback
   const frontOffset = fighter.facing * (fighters[fighter.name].width / 2 + 12)
   const front = fighter.x + frontOffset
@@ -747,20 +748,24 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, reduced: boole
       line(ctx, [[guardFront, y - span], [guardFront + span * direction, y], [guardFront, y + span]], '#bce7ef', reduced ? 2 : 3)
     }
   } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 6) {
-    if (contact.heavy) drawImpactFlecks(ctx, fighter.x, y, 1 - (contact.ticks - 6) / 8, .8)
-    flash(ctx, fighter.x, y, contact.heavy ? '#ffc388' : '#f6e4bd', contact.heavy ? 1.25 : .68)
+    const point = contactPoint(fighter, source, figureScale)
+    const p = Math.max(0, 1 - (contact.ticks - 6) / 6)
+    drawImpactFlecks(ctx, point.x, point.y, p, contact.heavy ? .84 : .48, point)
+    ctx.save()
+    ctx.globalAlpha *= 1 - p * p
+    flash(ctx, point.x, point.y, contact.heavy ? '#ffc388' : '#f6e4bd', (contact.heavy ? 1 : .58) * (1 - .35 * p), point.rise * point.direction)
+    ctx.restore()
     if (contact.trait === 'pull') {
       const dir = fighter.facing
       line(ctx, [[fighter.x - dir * 12, y - 10], [fighter.x + dir * 56, y - 2]], '#e5d0a3', 2.4)
       line(ctx, [[fighter.x - dir * 10, y + 12], [fighter.x + dir * 52, y + 6]], '#9ed8d0', 2.0)
     }
     if (contact.heavy) {
-      const p = 1 - (contact.ticks - 6) / 6
       ctx.save()
       ctx.strokeStyle = `rgba(255,212,158,${(1 - p) * .68})`
       ctx.lineWidth = 2.2
       ctx.beginPath()
-      ctx.ellipse(fighter.x, y, 14 + p * 34, 10 + p * 24, 0, 0, Math.PI * 2)
+      ctx.ellipse(point.x, point.y, 14 + p * 34, 10 + p * 24, point.rise * point.direction, 0, Math.PI * 2)
       ctx.stroke()
       ctx.restore()
     }
@@ -1292,7 +1297,7 @@ function drawCombatants(
   // Render weapon slashes and painted skill/impact VFX cleanly above both combatants
   for (const { fighter } of roster) {
     drawStrikeArc(ctx, fighter, figureScale, options.motion?.progress ?? 1, options.reduced)
-    effects(ctx, fighter, options.reduced, figureScale, twist)
+    effects(ctx, fighter, roster[0].fighter === fighter ? roster[1].fighter : roster[0].fighter, options.reduced, figureScale, twist)
   }
   for (const { fighter } of roster) {
     if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.stage, options.reduced)

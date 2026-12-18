@@ -565,15 +565,20 @@ export function drawKomiksParryBurst(
 }
 
 /** Short ballistic flecks around the painted core. No random state to rewind in replays. */
-export function drawImpactFlecks(ctx: CanvasRenderingContext2D, x: number, y: number, p: number, scale: number) {
+export function drawImpactFlecks(
+  ctx: CanvasRenderingContext2D, x: number, y: number, p: number, scale: number,
+  travel?: { direction: Direction; rise: number },
+) {
   if (p < 0 || p >= 1) return
   ctx.save()
   ctx.globalAlpha *= 1 - p * p
-  for (let i = 0; i < 17; i++) {
-    const angle = i * 2.4 + .3
+  // A clash radiates outward. A landed strike carries ink in a forward fan.
+  const count = travel ? (scale > .6 ? 11 : 5) : 17
+  for (let i = 0; i < count; i++) {
+    const angle = travel ? travel.rise + .92 * Math.sin(i * 2.4) : i * 2.4 + .3
     const speed = (45 + (i * 37) % 89) * scale
-    const vx = Math.cos(angle) * speed
-    const vy = Math.sin(angle) * speed - 28 * scale
+    const vx = Math.cos(angle) * speed * (travel?.direction ?? 1)
+    const vy = Math.sin(angle) * speed - (travel ? 12 : 28) * scale
     const px = x + vx * (p + .1)
     const py = y + vy * (p + .1) + 67 * p * p * scale
     const tail = .13 * (1 - p) + .02
