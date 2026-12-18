@@ -1,3 +1,4 @@
+import { cameraPan } from './stage-depth'
 import { createArt, type Pose } from './art'
 import { activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
 import { footworkProfiles } from '../game/footwork'
@@ -878,6 +879,7 @@ function drawWideScene(
 
   ctx.save()
   const height = options.portraitHeight ?? camera.height
+  let pan = 0
   if (roster && options.portraitHeight) {
     ctx.clearRect(0, 0, camera.width, height)
     const inset = activeTwist(round).wallInset
@@ -887,6 +889,7 @@ function drawWideScene(
     // Reduced motion keeps the whole field in sight without tracking.
     portraitView = options.reduced ? { zoom: 1, left: 0 } : portraitCamera(subjects, height, portraitView, dt)
     const { zoom, left } = portraitView
+    pan = cameraPan(left, zoom)
     ctx.translate(0, (height - camera.height * zoom) / 2)
     ctx.scale(zoom, zoom)
     ctx.translate(-left, 0)
@@ -904,6 +907,7 @@ function drawWideScene(
     )
     const koEase = options.koProgress ? 1 - (1 - Math.min(1, options.koProgress)) ** 3 : 0
     const zoom = baseZoom * (1 + Math.max(koEase * .065, emphasis?.zoomBoost ?? 0))
+    pan = cameraPan(left, baseZoom)
     const cx = left + camera.width / (2 * baseZoom)
     const cy = top + camera.height / (2 * baseZoom)
     const adjustedLeft = cx - camera.width / (2 * zoom)
@@ -933,7 +937,7 @@ function drawWideScene(
     glow.addColorStop(1, '#12252d')
     ctx.fillStyle = glow
     ctx.fillRect(0, 0, camera.width, camera.height)
-  } else if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced), options.compact)) {
+  } else if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced), options.compact, pan)) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)

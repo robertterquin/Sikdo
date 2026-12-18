@@ -1,3 +1,4 @@
+import { paintBackdrop } from './stage-depth'
 import harbor from '../assets/stages/lumang-pantalan-komiks.webp'
 import market from '../assets/stages/pamilihan-sa-gabi-komiks.webp'
 import terraces from '../assets/stages/hagdan-ng-palayan-komiks.webp'
@@ -46,16 +47,17 @@ export function drawStage(
   previousStage: StageId = DEFAULT_STAGE,
   climax = false,
   compact = false,
+  pan = 0,
 ) {
   const image = cache.get(stage)?.image
   const priorImage = cache.get(previousStage)?.image
   const { width, height } = camera
   if (!image?.complete || !image.naturalWidth) {
     if (previousStage !== stage && priorImage?.complete && priorImage.naturalWidth) {
-      return drawStage(ctx, previousStage, seconds, 1, DEFAULT_STAGE, climax, compact)
+      return drawStage(ctx, previousStage, seconds, 1, DEFAULT_STAGE, climax, compact, pan)
     }
     if (stage === DEFAULT_STAGE) return false
-    return drawStage(ctx, DEFAULT_STAGE, seconds, 1, DEFAULT_STAGE, climax, compact)
+    return drawStage(ctx, DEFAULT_STAGE, seconds, 1, DEFAULT_STAGE, climax, compact, pan)
   }
 
   const blend = stage !== previousStage && reveal < 1 && priorImage?.complete && priorImage.naturalWidth
@@ -68,10 +70,16 @@ export function drawStage(
     ctx.save()
     ctx.globalAlpha = reveal
   }
-  ctx.drawImage(image, 0, 0, width, height)
+  const shift = paintBackdrop(ctx, stage, image, blend ? 0 : pan)
   if (seconds !== undefined) {
+    // Reflections, window light and foliage must track their painted sources.
+    if (shift) {
+      ctx.save()
+      ctx.translate(shift, 0)
+    }
     if (stage === DEFAULT_STAGE) drawHarborMotion(ctx, image, seconds, climax)
     else drawStageMotion(ctx, stage, image, seconds, climax, compact)
+    if (shift) ctx.restore()
   }
   if (blend) ctx.restore()
   return true
