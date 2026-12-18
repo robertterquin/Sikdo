@@ -938,6 +938,7 @@ export function drawStageMotion(
   art: HTMLImageElement,
   time: number,
   climax = false,
+  compact = false,
 ) {
   ctx.save()
   switch (stage) {
@@ -950,11 +951,11 @@ export function drawStageMotion(
     case 'forge': drawForge(ctx, art, time, climax); break
     case 'weavery': drawWeavery(ctx, art, time); break
     case 'watchtower': drawWatchtower(ctx, art, time); break
-    case 'saltpans': drawSaltpans(ctx, art, time); break
-    case 'canyon': drawCanyon(ctx, art, time); break
-    case 'beacon': drawBeacon(ctx, time, climax); break
-    case 'banyan': drawBanyan(ctx, art, time, climax); break
-    case 'canefield': drawCanefield(ctx, art, time, climax); break
+    case 'saltpans': drawSaltpans(ctx, art, time, compact); break
+    case 'canyon': drawCanyon(ctx, art, time, compact); break
+    case 'beacon': drawBeacon(ctx, time, climax, compact); break
+    case 'banyan': drawBanyan(ctx, art, time, climax, compact); break
+    case 'canefield': drawCanefield(ctx, art, time, climax, compact); break
   }
   if (climax) drawStageClimax(ctx, stage, time)
   ctx.restore()

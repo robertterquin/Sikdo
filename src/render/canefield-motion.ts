@@ -7,12 +7,12 @@ const cane: Region[] = [
   [747, 163, 116, 75], [862, 145, 127, 107],
 ]
 
-export function drawCanefield(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean) {
+export function drawCanefield(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean, compact = false) {
   const alpha = ctx.globalAlpha
   for (const region of cane) {
     const localTime = time - region[0] / 205
     const bend = (2 + windGust(localTime) * 3.6) * Math.min(1, region[3] / 140)
-    drawMaterialSway(ctx, art, region, localTime, bend, 1.55, 0, 'bottom')
+    drawMaterialSway(ctx, art, region, localTime, bend, 1.55, 0, 'bottom', compact)
   }
 
   const heat = .26 + Math.sin(time * 5) * .06 + Math.sin(time * 8.1) * .04
@@ -26,14 +26,14 @@ export function drawCanefield(ctx: CanvasRenderingContext2D, art: HTMLImageEleme
   ctx.rect(570, 102, 258, 219)
   ctx.clip()
   const puff = mistDawn()
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 24; i += compact ? 2 : 1) {
     const age = wrap(time / 5.6 + i / 24, 1)
     const born = time - age * 5.6
     const drift = 95 + Math.sin(born * 1.9) * 12 + 24 * windGust(born)
     const x = 636 + drift * age * age + Math.sin(i * 4.2) * 5
     const y = 373 - 188 * age
     const radius = 8 + age * 37
-    ctx.globalAlpha = alpha * (climax ? .46 : .34) * Math.min(1, age * 12) * (1 - age)
+    ctx.globalAlpha = alpha * (compact ? 1.65 : 1) * (climax ? .46 : .34) * Math.min(1, age * 12) * (1 - age)
     ctx.drawImage(puff, x - radius, y - radius, radius * 2, radius * 2)
   }
   ctx.restore()

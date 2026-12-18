@@ -9,14 +9,14 @@ const falls = [
 ] as const
 const fronds: Region[] = [[87, 21, 80, 114], [877, 17, 79, 121], [821, 179, 78, 84]]
 
-export function drawCanyon(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+export function drawCanyon(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
   const spray = mistLight()
   ctx.strokeStyle = '#f2fbff'
   for (const [x, y, cx, cy, endX, endY, spread, duration] of falls) {
     // The vertical component accelerates while the streams spread apart.
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < (compact ? 13 : 22); i++) {
       const t = wrap(time / (duration + i % 4 * .07) + i * .618, 1)
       const offset = Math.sin(i * 31) * spread
       const dx = cx - x + (endX - 2 * cx + x) * t
@@ -30,7 +30,7 @@ export function drawCanyon(ctx: CanvasRenderingContext2D, art: HTMLImageElement,
       ctx.lineTo(px - dx * .11, py - dy * .11)
       ctx.stroke()
     }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 4; i += compact ? 2 : 1) {
       const age = wrap(time / (duration * 1.8) + i / 4, 1)
       const size = (12 + spread * 2) * (1 + age)
       ctx.globalAlpha = alpha * .84 * Math.sin(age * Math.PI)
@@ -46,7 +46,7 @@ export function drawCanyon(ctx: CanvasRenderingContext2D, art: HTMLImageElement,
   }
   ctx.globalAlpha = alpha
   for (const [i, region] of fronds.entries()) {
-    drawMaterialSway(ctx, art, region, time, 2.1 + gust, 1.4, i * 2, i === 2 ? 'bottom' : 'top')
+    drawMaterialSway(ctx, art, region, time, 2.1 + gust, 1.4, i * 2, i === 2 ? 'bottom' : 'top', compact)
   }
   // Loose ends at the two lashings move independently of the load-bearing rope.
   for (const x of [281, 713]) {

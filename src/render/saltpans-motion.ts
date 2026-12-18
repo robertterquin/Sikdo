@@ -14,14 +14,14 @@ const flecks = Array.from({ length: 30 }, () => ({
   u: random(), v: random(), phase: random() * TAU, size: .3 + random() * .7,
 }))
 
-export function drawSaltpans(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number) {
+export function drawSaltpans(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number, compact = false) {
   const alpha = ctx.globalAlpha
   for (const [top, bottom, left, right, nearLeft, nearRight] of pools) {
     const depth = bottom - top
     const near = depth > 30
     const count = near ? flecks.length : 10
     const period = near ? 6.5 : 10
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < count; i += compact ? 2 : 1) {
       const { u, v, phase, size } = flecks[i]
       const age = wrap(time / period + v + top * .03, 1)
       const y = top + depth * age

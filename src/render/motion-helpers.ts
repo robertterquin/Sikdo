@@ -217,6 +217,7 @@ export function drawMaterialSway(
   speed: number,
   phase: number,
   anchor: 'top' | 'bottom' | 'both',
+  compact = false,
 ) {
   const [x, y, width, height] = region
   let layer = materialPatches.get(region)
@@ -251,7 +252,8 @@ export function drawMaterialSway(
   const left = Math.min(x, padding)
   const right = Math.min(camera.width - x - width, padding)
   const span = width + left + right
-  const bands = Math.ceil(height / 12)
+  // Keep the source pixels and time step intact on phones, with fewer joins per bend.
+  const bands = Math.ceil(height / (compact ? 20 : 12))
   const displacement = (progress: number) => {
     const flex = anchor === 'top' ? progress : anchor === 'bottom' ? 1 - progress : Math.sin(Math.PI * progress)
     const bend = time * speed + phase - progress * 1.8

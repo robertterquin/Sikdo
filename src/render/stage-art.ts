@@ -45,16 +45,17 @@ export function drawStage(
   reveal = 1,
   previousStage: StageId = DEFAULT_STAGE,
   climax = false,
+  compact = false,
 ) {
   const image = cache.get(stage)?.image
   const priorImage = cache.get(previousStage)?.image
   const { width, height } = camera
   if (!image?.complete || !image.naturalWidth) {
     if (previousStage !== stage && priorImage?.complete && priorImage.naturalWidth) {
-      return drawStage(ctx, previousStage, seconds, 1, DEFAULT_STAGE, climax)
+      return drawStage(ctx, previousStage, seconds, 1, DEFAULT_STAGE, climax, compact)
     }
     if (stage === DEFAULT_STAGE) return false
-    return drawStage(ctx, DEFAULT_STAGE, seconds, 1, DEFAULT_STAGE, climax)
+    return drawStage(ctx, DEFAULT_STAGE, seconds, 1, DEFAULT_STAGE, climax, compact)
   }
 
   const blend = stage !== previousStage && reveal < 1 && priorImage?.complete && priorImage.naturalWidth
@@ -62,7 +63,7 @@ export function drawStage(
     ctx.drawImage(priorImage, 0, 0, width, height)
     if (seconds !== undefined) {
       if (previousStage === DEFAULT_STAGE) drawHarborMotion(ctx, priorImage, seconds, climax)
-      else drawStageMotion(ctx, previousStage, priorImage, seconds, climax)
+      else drawStageMotion(ctx, previousStage, priorImage, seconds, climax, compact)
     }
     ctx.save()
     ctx.globalAlpha = reveal
@@ -70,7 +71,7 @@ export function drawStage(
   ctx.drawImage(image, 0, 0, width, height)
   if (seconds !== undefined) {
     if (stage === DEFAULT_STAGE) drawHarborMotion(ctx, image, seconds, climax)
-    else drawStageMotion(ctx, stage, image, seconds, climax)
+    else drawStageMotion(ctx, stage, image, seconds, climax, compact)
   }
   if (blend) ctx.restore()
   return true

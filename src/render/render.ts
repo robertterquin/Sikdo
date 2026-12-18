@@ -933,7 +933,7 @@ function drawWideScene(
     glow.addColorStop(1, '#12252d')
     ctx.fillStyle = glow
     ctx.fillRect(0, 0, camera.width, camera.height)
-  } else if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced))) {
+  } else if (!drawStage(ctx, options.stage, options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced), options.compact)) {
     ctx.fillStyle = '#b7aa8b'
     ctx.fillRect(0, 0, camera.width, camera.height)
     ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)

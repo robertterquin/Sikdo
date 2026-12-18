@@ -7,10 +7,10 @@ const shade = Array.from({ length: 34 }, () => ({
   x: 152 + random() * 691, y: 424 + random() * 84, width: 37 + random() * 80, phase: random() * 6,
 }))
 
-function incense(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, alpha: number) {
+function incense(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, alpha: number, compact: boolean) {
   const mist = mistDawn()
   // Sample the breeze at emission time so each curl travels up the column.
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 36; i += compact ? 2 : 1) {
     const age = i / 36
     const born = time - age * 3.1
     const curl = Math.sin(born * 2.6 + x) * 8 + Math.sin(born * 5 + y) * 3.5
@@ -21,13 +21,13 @@ function incense(ctx: CanvasRenderingContext2D, x: number, y: number, time: numb
   }
 }
 
-export function drawBanyan(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean) {
+export function drawBanyan(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean, compact = false) {
   const alpha = ctx.globalAlpha
   const breeze = windGust(time)
   const shadeSprite = cloudDark()
   const light = warmLampGlow()
   for (const [i, region] of leaves.entries()) {
-    drawMaterialSway(ctx, art, region, time, 2.8 + breeze, 1.36, -i * .53, 'top')
+    drawMaterialSway(ctx, art, region, time, 2.8 + breeze, 1.36, -i * .53, 'top', compact)
   }
 
   // Filtered sunlight follows the same breeze as the crown. Keep the roots fixed.
@@ -36,9 +36,9 @@ export function drawBanyan(ctx: CanvasRenderingContext2D, art: HTMLImageElement,
     ctx.globalAlpha = alpha * (.34 + .13 * sway)
     ctx.drawImage(shadeSprite, patch.x + sway * (4 + breeze * 6), patch.y, patch.width, patch.width * .24)
   }
-  const smoke = alpha * (climax ? 1.16 : 1)
-  incense(ctx, 212, 370, time, smoke)
-  incense(ctx, 387, 365, time, smoke)
+  const smoke = alpha * (compact ? 1.8 : 1) * (climax ? 1.16 : 1)
+  incense(ctx, 212, 370, time, smoke, compact)
+  incense(ctx, 387, 365, time, smoke, compact)
 
   ctx.globalCompositeOperation = 'screen'
   for (const [x, y, radius] of lamps) {

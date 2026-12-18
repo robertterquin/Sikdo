@@ -24,6 +24,7 @@ function recordCanvas() {
     draws.push({ coords, alpha: recorder.globalAlpha })
   }
   const beams: number[][] = []
+  let strokes = 0
   const recorder = {
     createLinearGradient(...coords: number[]) {
       beams.push(coords)
@@ -55,14 +56,14 @@ function recordCanvas() {
     ellipse(x: number, y: number, rx: number, ry: number) { record([x - rx, y - ry, rx * 2, ry * 2]) },
     moveTo() {},
     quadraticCurveTo() {},
-    stroke() {},
+    stroke() { strokes++ },
     fill() {},
   }
   function assertRestored() {
     expect(stack).toHaveLength(0)
     expect(recorder).toMatchObject(initial)
   }
-  return { ctx: recorder as unknown as CanvasRenderingContext2D, draws, beams, assertRestored }
+  return { ctx: recorder as unknown as CanvasRenderingContext2D, draws, beams, assertRestored, operations: () => draws.length + strokes }
 }
 
 const art = { naturalWidth: 1672, naturalHeight: 941 } as HTMLImageElement
@@ -130,6 +131,24 @@ describe('revised arena motion', () => {
     expect(frames[0]).not.toEqual(frames[1])
     expect(frames[1]).not.toEqual(frames[2])
   })
+
+  it.each(['canyon', 'banyan', 'saltpans', 'canefield', 'beacon'] as const)(
+    'reduces %s background drawing on compact screens without freezing it', stage => {
+      recordMaterialLayers()
+      const measure = (compact: boolean, time: number) => {
+        const { ctx, draws, operations, assertRestored } = recordCanvas()
+        drawStageMotion(ctx, stage, art, time, true, compact)
+        assertRestored()
+        return { count: operations(), draws }
+      }
+      const full = measure(false, 2.25)
+      const mobile = measure(true, 2.25)
+      expect(mobile.count).toBeGreaterThan(0)
+      expect(mobile.count).toBeLessThan(full.count)
+      expect(mobile.draws).not.toEqual(measure(true, 3.5).draws)
+      expect(mobile.draws.every(draw => draw.alpha >= 0 && draw.alpha <= .5)).toBe(true)
+    },
+  )
 
   it('keeps the rotating beam anchored in the glass and the spray off the terrace', () => {
     const frame = (time: number) => {

@@ -26,8 +26,8 @@ export function beaconWind(time: number) {
 }
 
 export function drawBeaconRain(ctx: CanvasRenderingContext2D, time: number, climax: boolean, near: boolean, compact = false) {
-  const nearby = climax ? 16 : 10
-  const count = near ? (compact ? Math.round(nearby * .6) : nearby) : (climax ? 84 : 58)
+  const density = near ? (climax ? 16 : 10) : (climax ? 84 : 58)
+  const count = compact ? Math.round(density * .6) : density
   const { drift, slope } = beaconWind(time)
   const { width, height } = camera
   ctx.strokeStyle = near ? 'rgba(222,235,246,.25)' : 'rgba(202,224,239,.16)'
@@ -98,7 +98,7 @@ function drawLantern(ctx: CanvasRenderingContext2D, time: number, strength: numb
 
 // An incoming swell narrows against the rock, breaks, then spreads back
 // across the water. Keep the wash above the terrace edge at y=435.
-function drawBreaker(ctx: CanvasRenderingContext2D, time: number, x: number, y: number, strength: number) {
+function drawBreaker(ctx: CanvasRenderingContext2D, time: number, x: number, y: number, strength: number, compact: boolean) {
   const cycle = wrap(time, 4.8)
   const impact = cycle - 1.85
   const approach = Math.min(1, cycle / 1.85)
@@ -109,11 +109,11 @@ function drawBreaker(ctx: CanvasRenderingContext2D, time: number, x: number, y: 
   const lift = 3 + 9 * approach * Math.exp(-Math.abs(impact) * 3)
   ctx.strokeStyle = '#ecfaff'
   ctx.fillStyle = '#669da3'
-  for (let row = 0; row < 4; row++) {
+  for (let row = 0; row < (compact ? 3 : 4); row++) {
     ctx.globalAlpha = strength * amplitude * (row ? .18 : .59)
     ctx.lineWidth = row ? .7 : 1.3
     ctx.beginPath()
-    for (let j = 0; j <= 36; j++) {
+    for (let j = 0; j <= 36; j += compact ? 2 : 1) {
       const t = j / 36
       const u = tip + (t - 1) * 85 - row * 4
       const ripple = Math.sin(u * .19 + time * 4) + .64 * Math.cos(u * .71 - time * 6 + row)
@@ -144,7 +144,8 @@ function drawBreaker(ctx: CanvasRenderingContext2D, time: number, x: number, y: 
   ctx.globalAlpha = strength * bloom * .68
   ctx.drawImage(mist, x - 40 - impact * 26, y - 25 - impact * 17, 88, 40)
   ctx.fillStyle = '#e1f2f4'
-  for (const drop of spray) {
+  for (let i = 0; i < spray.length; i += compact ? 2 : 1) {
+    const drop = spray[i]
     const age = impact - drop.delay
     const flight = age * 96 / drop.vy
     if (flight <= 0 || flight >= 1) continue
@@ -157,20 +158,21 @@ function drawBreaker(ctx: CanvasRenderingContext2D, time: number, x: number, y: 
   }
 }
 
-export function drawBeacon(ctx: CanvasRenderingContext2D, time: number, climax: boolean) {
+export function drawBeacon(ctx: CanvasRenderingContext2D, time: number, climax: boolean, compact = false) {
   const alpha = ctx.globalAlpha
   const strength = alpha * (climax ? 1.18 : 1)
   drawLantern(ctx, time, strength)
   // Shorter, slower highlights near the horizon, confined to the sunset path.
   ctx.fillStyle = '#ffd097'
-  for (const glint of sparkles) {
+  for (let i = 0; i < sparkles.length; i += compact ? 2 : 1) {
+    const glint = sparkles[i]
     const depth = (glint.y - 310) / 68
     const phase = glint.phase + time * (2 + depth * 2.5)
     ctx.globalAlpha = strength * .46 * (.5 + .5 * Math.sin(phase)) ** 3
     ctx.fillRect(glint.x + Math.sin(phase * .5) * 4, glint.y + Math.cos(phase) * depth, 3 + 8 * depth, .45 + depth)
   }
-  drawBreaker(ctx, time, 419, 401, strength)
-  drawBreaker(ctx, time + 2.1, 478, 416, strength * .76)
+  drawBreaker(ctx, time, 419, 401, strength, compact)
+  drawBreaker(ctx, time + 2.1, 478, 416, strength * .76, compact)
   ctx.globalAlpha = alpha
-  drawBeaconRain(ctx, time, climax, false)
+  drawBeaconRain(ctx, time, climax, false, compact)
 }
