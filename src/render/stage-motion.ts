@@ -982,8 +982,8 @@ function drawCanyon(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time:
 function drawBeacon(ctx: CanvasRenderingContext2D, _art: HTMLImageElement, time: number, climax: boolean) {
   // Warm sweeping lighthouse lantern beam angling down across the dusk clouds and surf
   const sweep = Math.sin(time * .55)
-  const lampX = 720
-  const lampY = 82
+  const lampX = 751
+  const lampY = 224
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
   const beamAlpha = (.20 + Math.max(0, Math.cos(time * .55)) * .16) * (climax ? 1.25 : 1)
