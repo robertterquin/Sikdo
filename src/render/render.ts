@@ -1100,7 +1100,7 @@ function drawShowcase(
   timeSeconds = 0, reduced = false, phaseOffset = 0, stage?: StageId,
   rig = reduced || ghost ? ZERO_RIG : computeNaturalStance(fighter.name, timeSeconds, phaseOffset, .7),
 ) {
-  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig, stage)) {
+  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig, stage, reduced ? undefined : timeSeconds)) {
     drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset, 'p', 1 / 60, stage)
   }
 }

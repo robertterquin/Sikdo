@@ -93,7 +93,7 @@ it('resolves ink without touching paper tone, transparent edges, or the alpha ma
 })
 
 it.each(roster)('keeps %s hip travel in body units when the drawing changes', name => {
-  vi.stubGlobal('Path2D', class { rect() {} })
+  vi.stubGlobal('Path2D', class { rect() {} lineTo() {} closePath() {} addPath() {} })
   vi.stubGlobal('Image', class {
     src = ''
     complete = true

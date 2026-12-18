@@ -1,0 +1,22 @@
+import { expect, it } from 'vitest'
+import { roster } from '../src/game/moves'
+import { ZERO_RIG } from '../src/render/fighter-motion'
+import { stanceDetail } from '../src/render/stance-details'
+
+it.each(roster)('keeps %s still without a motion clock and limits each hinge through a gust', name => {
+  expect(stanceDetail(name, undefined, ZERO_RIG)).toBeUndefined()
+  const detail = stanceDetail(name, 0, ZERO_RIG)
+  if (!detail) return
+  const angles = Array.from({ length: 600 }, (_, i) => stanceDetail(name, i / 60,
+    { ...ZERO_RIG, upperPitch: Math.sin(i / 60) * .15 }, 'beacon')!.angle)
+  const limit = detail.joint.kind === 'wrist' ? .05 : .16
+  expect(Math.max(...angles.map(Math.abs))).toBeLessThan(limit)
+  expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(.03)
+  expect(angles.slice(1).every((angle, i) => Math.abs(angle - angles[i]) < .02)).toBe(true)
+})
+
+it('shelters fabric indoors and keeps rigid two-handed grips intact', () => {
+  expect(stanceDetail('Dangal', 0, ZERO_RIG, 'forge')!.angle)
+    .toBeLessThan(stanceDetail('Dangal', 0, ZERO_RIG, 'beacon')!.angle)
+  expect(stanceDetail('Tomas', 1, ZERO_RIG)).toBeUndefined()
+})

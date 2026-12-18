@@ -1,3 +1,4 @@
+import { paintStanceDetail, stanceDetail } from './stance-details'
 import { transitionDrawing } from './attack-frames'
 import { inkSource, sampleStance } from './ink-detail'
 import { refreshedSprites } from './fighter-sprite-data'
@@ -1051,7 +1052,7 @@ function hasBodyRigMotion(rig: StanceRig) {
  * Draws a fighter with an articulated lower body and a 100% rigid upper body:
  * - While standing/guarding (legSwing = 0), sandals (bottom 7%) stay glued to the arena floor while knees flex.
  * - While walking/dashing, lower shins & feet articulate smoothly through legSwing in sync with stride.
- * - Hips, torso, head, arms, and straight weapons (0%..68%) render in ONE single rigid drawImage call
+ * - Hips, torso, head, arms, and straight weapons (0%..68%) move as a unit apart from isolated stance details,
  *   pivoting cleanly around the hip joint with subtle chest breathing — zero jelly warping, zero ghosting.
  */
 function drawRiggedSprite(
@@ -1067,6 +1068,7 @@ function drawRiggedSprite(
   destH: number,
   rig: StanceRig,
   scale: number,
+  detail?: ReturnType<typeof stanceDetail>,
 ) {
   // Keep the arena's minification filter here. Forcing bicubic on large
   // showcase crops aliases fine hatching as they shrink to match size.
@@ -1145,18 +1147,20 @@ function drawRiggedSprite(
   ctx.clip(torso)
   ctx.translate(hipPivotX, hipPivotY)
   if (rig.upperPitch) ctx.rotate(rig.upperPitch)
-  ctx.drawImage(
+  const paint = () => ctx.drawImage(
     source,
     srcX, srcY, srcW, upperSrcH,
     destX, -destH * splitRatio, destW, upperDestH,
   )
+  if (detail) paintStanceDetail(ctx, detail, destX, -destH * splitRatio, destW, destH, paint)
+  else paint()
   ctx.restore()
   ctx.restore()
 }
 
 export function drawKomiksShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean,
-  rig: StanceRig = ZERO_RIG, stage?: StageId,
+  rig: StanceRig = ZERO_RIG, stage?: StageId, seconds?: number,
 ) {
   const { url, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
   const image = loadArt(url)
@@ -1185,6 +1189,7 @@ export function drawKomiksShowcase(
     ctx, source, 0, 0, srcW, srcH,
     -width * anchorX, -height * anchorY, width, height,
     ghost ? ZERO_RIG : rig, scale,
+    ghost ? undefined : stanceDetail(fighter.name, seconds, rig, stage),
   )
   ctx.restore()
   return true
@@ -1241,6 +1246,8 @@ export function drawKomiksFighter(
     const h = Math.min(sourceSheet.naturalHeight - sy, bottom - y + spritePadding * 2)
     const left = (sx - footCenter) * scale
     const top = (sy - pivotY) * scale
+    const detail = !ghost && !reduced && sourceSheet === images.get(showcase[fighter.name].url)
+      ? stanceDetail(fighter.name, timeSeconds, activeRig, stage) : undefined
     const drawOverlayFlash = () => {
       if (ghost) return
       const combatFlash = computeCombatFlash(fighter.feedback, fighter.parry, reduced)
@@ -1252,7 +1259,7 @@ export function drawKomiksFighter(
       if (combatFlash.mode === 'rim') ctx.globalCompositeOperation = 'screen'
       drawRiggedSprite(
         ctx, flashResult.canvas, 0, 0, flashResult.w, flashResult.h,
-        left, top, w * scale, h * scale, activeRig, motionScale,
+        left, top, w * scale, h * scale, activeRig, motionScale, detail,
       )
       ctx.restore()
     }
@@ -1271,13 +1278,13 @@ export function drawKomiksFighter(
         drawRiggedSprite(
           ctx, sampled, 0, 0, sampled.width, sampled.height,
           left, top, w * scale, h * scale,
-          activeRig, motionScale,
+          activeRig, motionScale, detail,
         )
         drawOverlayFlash()
         return
       }
     }
-    drawRiggedSprite(ctx, sourceSheet, sx, sy, w, h, left, top, w * scale, h * scale, activeRig, motionScale)
+    drawRiggedSprite(ctx, sourceSheet, sx, sy, w, h, left, top, w * scale, h * scale, activeRig, motionScale, detail)
     drawOverlayFlash()
   }
 
