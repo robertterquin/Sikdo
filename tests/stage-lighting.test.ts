@@ -50,6 +50,7 @@ describe('stage lighting & grounded fighter shadows', () => {
 
   it.each([
     ['courier', -1], ['boatyard', 1], ['forge', 1], ['weavery', 1], ['watchtower', 1],
+    ['canyon', -1], ['banyan', -1], ['saltpans', -1], ['canefield', -1], ['beacon', -1],
   ] as const)('keeps %s rim, shadow, and contact consistent with the painted light', (stage, direction) => {
     const profile = stageLightingProfiles[stage]
     const right = computeLocalRimVector(stage, 1)
@@ -66,7 +67,8 @@ describe('stage lighting & grounded fighter shadows', () => {
     const air = computeFighterShadow(stage, 400, 38, 110, false, 0, 1.35)
     expect(Math.sign(ground.castX - 400)).toBe(-direction)
     expect(ground.contactAlpha).toBeGreaterThan(ground.castAlpha)
-    expect(ground.wetReflectionAlpha).toBe(0)
+    expect(ground.wetReflectionAlpha > 0).toBe(stage === 'beacon')
+    expect(air.wetReflectionAlpha).toBe(0)
     expect(air.contactAlpha).toBe(0)
     expect(air.castAlpha).toBeLessThan(ground.castAlpha)
     expect(air.castRadiusX).toBeLessThan(ground.castRadiusX)
