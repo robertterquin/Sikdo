@@ -1,3 +1,4 @@
+import { computeFighterMotion, computeNaturalStance } from '../src/render/fighter-motion'
 import { expect, it } from 'vitest'
 import { createRound } from '../src/game/combat'
 import { fighters, roster, type FighterName, type MoveId } from '../src/game/moves'
@@ -45,4 +46,33 @@ it('distinguishes a forward step, hammer lift and a low opening', () => {
   expect(transitionDrawing(attacking('Lira', 'forward'), 'windup')).toBe('step')
   expect(transitionDrawing(attacking('Belen', 'heavy'), 'windup')).toBe('guard')
   expect(transitionDrawing(attacking('Lira', 'low'), 'windup')).toBe('crouch')
+})
+
+it.each(roster)('carries %s through contact and returns to the same idle rhythm without sliding the feet', name => {
+  const f = attacking(name, 'heavy')
+  const { startup, active, recovery } = f.attack.move
+  const sample = (age: number, fraction: number) => {
+    f.attack.age = age
+    // One time stamp samples raw keys without history from the spring.
+    return computeFighterMotion(f, 4, fraction, false, 0, 0, 'keys')
+  }
+  const last = startup + active
+  const strike = sample(last - 1, 1)
+  const recoil = sample(last, 0)
+  expect(recoil.offset).toBeCloseTo(strike.offset)
+  expect(recoil.rig.hipShiftX).toBeCloseTo(strike.rig.hipShiftX)
+  expect(recoil.rig.kneeDrop).toBeCloseTo(strike.rig.kneeDrop)
+  expect(recoil.rig.upperPitch).toBeCloseTo(strike.rig.upperPitch)
+  const settled = sample(last + recovery - 1, 1)
+  const idle = computeNaturalStance(name, 4)
+  expect(settled.rig.hipShiftX).toBeCloseTo(idle.hipShiftX)
+  expect(settled.rig.kneeDrop).toBeCloseTo(idle.kneeDrop)
+  expect(settled.rig.upperPitch).toBeCloseTo(idle.upperPitch)
+  for (let age = 0; age < last + recovery; age++) {
+    const frame = sample(age, .5)
+    expect(frame.rig.legSwing).toBe(0)
+    expect(frame.height).toBe(1)
+    expect(frame.width).toBe(1)
+    expect(frame.liftOffset).toBe(0)
+  }
 })

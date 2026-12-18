@@ -1,3 +1,4 @@
+import { attackKeys } from './attack-frames'
 import { arena, attackPhase, ECHO_CUE, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, movementPose } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
@@ -365,12 +366,24 @@ function computeTargetMotion(
     const heavyMove = move.damage >= 12 || move.guard === 'overhead'
     const weight = heavyMove ? 1.25 : move.guard === 'low' ? 1.05 : .85
     const isVaulting = Boolean(move.vault && fighter.lift > 8)
+    const keys = attackKeys[fighter.name]
+    const planted = !isVaulting && !fighter.attack.airborne && !move.trajectory && !move.counterStance
+    const isLow = move.guard === 'low'
+    const isOverhead = move.guard === 'overhead'
+    const isAntiAir = move.trajectory === 'antiAir'
+    const reach = heavyMove ? 9.5 : 5.5
+    const pitch = (isOverhead ? .102 : isAntiAir ? -.072 : .068) * weight
+    const dip = isLow ? 7.5 : isAntiAir ? -2.2 : 4.5
+    const carry = planted ? keys.carry : 1
 
     if (combat === 'windup') {
       const p = clamp((age + fraction) / Math.max(1, move.startup), 0, 1)
-      const coil = p < .78 ? Math.sin((p / .78) * Math.PI * .5) : Math.cos(((p - .78) / .22) * Math.PI * .65)
-      const isLow = move.guard === 'low'
-      const isOverhead = move.guard === 'overhead' || move.trajectory === 'antiAir'
+      // Load through the rear leg, then lead with the hips before the
+      // striking drawing appears. Quick weapons release earlier than hammers.
+      const release = planted ? keys.release : .78
+      const launch = easeInOut(clamp((p - release) / (1 - release), 0, 1))
+      const coil = Math.sin(Math.min(1, p / release) * Math.PI * .5) - 1.45 * launch
+      const high = isOverhead || isAntiAir
       const vaultTilt = isVaulting ? facing * ((move.travel ?? 0) < 0 ? -.16 : .14) * Math.sin(p * Math.PI) * strength : 0
       return {
         pose: 'windup',
@@ -384,9 +397,9 @@ function computeTargetMotion(
         hitShakeY,
         rig: isVaulting ? { ...ZERO_RIG, turnScaleX } : {
           hipShiftX: -8.2 * weight * coil * strength,
-          kneeDrop: (isLow ? 8.5 : isOverhead ? 3.5 : 6.0) * weight * Math.max(0, coil) * strength + turnDip,
-          upperPitch: -(isOverhead ? .092 : .066) * weight * coil * strength,
-          legSwing: -3.5 * coil * strength,
+          kneeDrop: (isLow ? 8.5 : high ? 3.5 : 6.0) * weight * Math.max(0, coil) * strength + turnDip,
+          upperPitch: -(high ? .092 : .066) * weight * coil * strength,
+          legSwing: planted ? 0 : -3.5 * coil * strength,
           breathY: 0,
           turnScaleX,
         },
@@ -395,11 +408,10 @@ function computeTargetMotion(
 
     if (combat === 'strike') {
       const p = clamp((age - move.startup + fraction) / Math.max(1, move.active), 0, 1)
-      const snap = Math.exp(-p * 2.2)
-      const drive = .48 + .52 * snap
-      const isOverhead = move.guard === 'overhead'
-      const isAntiAir = move.trajectory === 'antiAir'
-      const isLow = move.guard === 'low'
+      // Carry the weight slightly past impact, then meet the first
+      // recovery key exactly. The weapon stays in its original contact pose.
+      const travel = easeInOut(p)
+      const drive = 1 + (.65 * carry - 1) * travel + .1 * Math.sin(p * Math.PI)
       const isAir = move.trajectory === 'air' || isVaulting
       return {
         pose: 'strike',
@@ -407,15 +419,15 @@ function computeTargetMotion(
         tilt: isAir ? facing * .085 * drive * strength : 0,
         height: 1,
         width: 1,
-        offset: facing * (heavyMove ? 9.5 : 5.5) * (.38 + .62 * snap) * strength,
+        offset: facing * reach * (1 + (.5 * carry - 1) * travel) * strength,
         liftOffset: 0,
         hitShakeX,
         hitShakeY,
         rig: isAir ? { ...ZERO_RIG, turnScaleX } : {
           hipShiftX: 9.2 * weight * drive * strength,
-          kneeDrop: (isLow ? 7.5 : isAntiAir ? -2.2 : 4.5) * snap * strength,
-          upperPitch: (isOverhead ? .102 : isAntiAir ? -.072 : .068) * weight * drive * strength,
-          legSwing: 4.5 * drive * strength,
+          kneeDrop: dip * (1 - .52 * travel) * strength + turnDip,
+          upperPitch: pitch * drive * strength,
+          legSwing: planted ? 0 : 4.5 * drive * strength,
           breathY: 0,
           turnScaleX,
         },
@@ -424,24 +436,29 @@ function computeTargetMotion(
 
     // Recovery carries the strike's momentum through the retraction and back into stance.
     const p = clamp((age - move.startup - move.active + fraction) / Math.max(1, move.recovery), 0, 1)
-    const carry = 1 - easeOutCubic(p)
-    const settleDip = Math.sin(p * Math.PI) * 3.2 * strength
+    // Recoil while the arm retracts, then meet the current breathing cycle
+    // before control returns. Sampling is based solely on the existing ticks.
+    const retract = 1 - easeInOut(Math.min(1, p / .65))
+    const rebound = Math.sin(Math.PI * clamp((p - .22) / .6, 0, 1))
+    const drive = .65 * carry * retract - .18 * rebound
+    const settle = easeInOut(clamp((p - .54) / .46, 0, 1))
+    const stance = computeNaturalStance(fighter.name, timeSeconds, phaseOffset, strength * settle)
     return {
       pose: 'recover',
       lean: 0,
       tilt: 0,
       height: 1,
       width: 1,
-      offset: facing * (heavyMove ? 5.5 : 3.0) * carry * strength,
+      offset: facing * reach * .5 * carry * retract * strength,
       liftOffset: 0,
       hitShakeX,
       hitShakeY,
       rig: {
-        hipShiftX: 6.4 * weight * carry * strength,
-        kneeDrop: (4.2 * carry + settleDip) * strength + turnDip,
-        upperPitch: (move.trajectory === 'antiAir' ? -.072 : .048) * weight * carry * strength,
-        legSwing: 2.2 * carry * strength,
-        breathY: 0,
+        hipShiftX: 9.2 * weight * drive * strength + stance.hipShiftX,
+        kneeDrop: (dip * .48 * retract + 4 * carry * rebound) * strength + turnDip + stance.kneeDrop,
+        upperPitch: pitch * drive * strength + stance.upperPitch,
+        legSwing: planted ? 0 : 4.5 * drive * strength,
+        breathY: stance.breathY,
         turnScaleX,
       },
     }
