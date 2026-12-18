@@ -3,6 +3,7 @@ import { createRound, sparringInput, stepRound } from '../src/game/combat'
 import {
   createReplayPlayback,
   createRoundReplay,
+  formatReplayFrame,
   MAX_REPLAY_TICKS,
   recordReplayTick,
   replayProgress,
@@ -43,20 +44,27 @@ describe('deterministic round replay', () => {
     expect(replayProgress(playback)).toBe(1)
   })
 
-  it('preserves slow-mo toggle when restarting playback', () => {
+  it('preserves slow-mo and hitbox toggles while resetting pause on restart', () => {
     const live = createRound('Sela', false, 'Simo')
     const recorded = createRoundReplay(live, 'market')
     const p1 = { move: 1 as const, dash: 0 as const, jump: false, crouch: false, guard: false, guardPressed: false, attack: 'light' as const, echo: false }
     const p2 = { move: -1 as const, dash: 0 as const, jump: false, crouch: false, guard: false, guardPressed: false, attack: null, echo: false }
     for (let i = 0; i < 20; i++) recordReplayTick(recorded, p1, p2)
 
-    const playback = createReplayPlayback(recorded, 'roundResult', true)
+    const playback = createReplayPlayback(recorded, 'roundResult', true, true)
+    expect(playback.paused).toBe(false)
+    expect(playback.showHitboxes).toBe(true)
+    expect(formatReplayFrame(playback)).toBe('0/20')
     for (let i = 0; i < 10; i++) stepReplayPlayback(playback)
+    playback.paused = true
+    expect(formatReplayFrame(playback)).toBe('10/20')
     expect(replayProgress(playback)).toBeCloseTo(0.5, 5)
 
     const restarted = restartReplayPlayback(playback)
     expect(restarted.cursor).toBe(0)
     expect(restarted.slowMo).toBe(true)
+    expect(restarted.showHitboxes).toBe(true)
+    expect(restarted.paused).toBe(false)
     expect(restarted.returnScreen).toBe('roundResult')
     expect(restarted.round.elapsed).toBe(0)
   })

@@ -91,8 +91,12 @@
           </div>
           <div class="replay-bar" id="replay-bar" role="toolbar" aria-label="Replay controls" hidden>
             <span class="replay-badge" id="replay-badge">REPLAY</span>
+            <span class="replay-frame" id="replay-frame">0/0</span>
             <div class="replay-progress" aria-hidden="true"><span id="replay-progress-fill"></span></div>
+            <button type="button" id="replay-pause" aria-pressed="false">Pause <kbd>P</kbd></button>
+            <button type="button" id="replay-step">+1f <kbd>.</kbd></button>
             <button type="button" id="replay-speed" aria-pressed="false">1× Speed <kbd>Space</kbd></button>
+            <button type="button" id="replay-hitboxes" aria-pressed="false">Boxes <kbd>H</kbd></button>
             <button type="button" id="replay-restart">Restart <kbd>R</kbd></button>
             <button type="button" id="replay-exit">Exit <kbd>Esc</kbd></button>
           </div>

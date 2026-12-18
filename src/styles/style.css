@@ -2946,14 +2946,24 @@ kbd {
   transform: translateX(-50%);
   z-index: 7;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: center;
+  gap: 6px var(--space-2);
+  max-width: calc(100vw - 2 * var(--gutter));
   padding: 6px 10px;
   border: 2px solid var(--gold);
   background: rgba(13, 30, 36, .92);
   box-shadow: 0 4px 16px rgba(0, 0, 0, .55);
 }
 .replay-bar[hidden] { display: none; }
+.replay-frame {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .replay-badge {
   display: inline-flex;
   align-items: center;

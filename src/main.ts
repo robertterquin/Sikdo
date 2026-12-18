@@ -121,6 +121,7 @@ import { RollbackSession } from './net/rollback'
 import {
   createReplayPlayback,
   createRoundReplay,
+  formatReplayFrame,
   recordReplayTick,
   replayProgress,
   restartReplayPlayback,
@@ -316,8 +317,12 @@ const pqTrialsBtn = get<HTMLButtonElement>('pq-trials')
 const pqEchoBtn = get<HTMLButtonElement>('pq-echo')
 const pqResetBtn = get<HTMLButtonElement>('pq-reset')
 const replayBarEl = get('replay-bar')
+const replayFrameEl = get('replay-frame')
 const replayProgressFillEl = get('replay-progress-fill')
+const replayPauseBtn = get<HTMLButtonElement>('replay-pause')
+const replayStepBtn = get<HTMLButtonElement>('replay-step')
 const replaySpeedBtn = get<HTMLButtonElement>('replay-speed')
+const replayHitboxesBtn = get<HTMLButtonElement>('replay-hitboxes')
 const replayRestartBtn = get<HTMLButtonElement>('replay-restart')
 const replayExitBtn = get<HTMLButtonElement>('replay-exit')
 const touchTrials = get<HTMLDetailsElement>('touch-trials')
@@ -1427,15 +1432,19 @@ let savedMatchRound: Round | null = null
 
 function syncReplayBar() {
   if (!replayPlayback) return
+  replayFrameEl.textContent = formatReplayFrame(replayPlayback)
+  replayPauseBtn.setAttribute('aria-pressed', String(replayPlayback.paused))
+  replayPauseBtn.innerHTML = `${replayPlayback.paused ? 'Play' : 'Pause'} <kbd>P</kbd>`
   replaySpeedBtn.setAttribute('aria-pressed', String(replayPlayback.slowMo))
   replaySpeedBtn.innerHTML = `${replayPlayback.slowMo ? '0.5× Slow-Mo' : '1× Speed'} <kbd>Space</kbd>`
+  replayHitboxesBtn.setAttribute('aria-pressed', String(replayPlayback.showHitboxes))
   replayProgressFillEl.style.transform = `scaleX(${replayProgress(replayPlayback).toFixed(4)})`
 }
 
 function startReplay(returnScreen: ReplayReturnScreen) {
   if (!lastReplay || lastReplay.frames.length === 0 || online) return
   savedMatchRound = round
-  replayPlayback = createReplayPlayback(lastReplay, returnScreen)
+  replayPlayback = createReplayPlayback(lastReplay, returnScreen, false, hitboxes.checked)
   round = replayPlayback.round
   resetHudEffects()
   syncReplayBar()
@@ -1451,6 +1460,31 @@ function restartReplay() {
   resetHudEffects()
   syncReplayBar()
   audio.play('uiConfirm')
+}
+
+function toggleReplayPause() {
+  if (!replayPlayback) return
+  replayPlayback.paused = !replayPlayback.paused
+  lastFrame = null
+  accumulated = 0
+  audio.play('uiMove')
+  syncReplayBar()
+}
+
+function stepReplayOneFrame() {
+  if (!replayPlayback || screen !== 'replay') return
+  if (!replayPlayback.paused) replayPlayback.paused = true
+  lastFrame = null
+  accumulated = 0
+  if (!koFinish) step()
+  syncReplayBar()
+}
+
+function toggleReplayHitboxes() {
+  if (!replayPlayback) return
+  replayPlayback.showHitboxes = !replayPlayback.showHitboxes
+  audio.play('uiMove')
+  syncReplayBar()
 }
 
 function toggleReplaySlowMo() {
@@ -2794,8 +2828,20 @@ pqPlayBtn.addEventListener('click', () => {
   toggleDummyPlay()
   arena.focus({ preventScroll: true })
 })
+replayPauseBtn.addEventListener('click', () => {
+  toggleReplayPause()
+  arena.focus({ preventScroll: true })
+})
+replayStepBtn.addEventListener('click', () => {
+  stepReplayOneFrame()
+  arena.focus({ preventScroll: true })
+})
 replaySpeedBtn.addEventListener('click', () => {
   toggleReplaySlowMo()
+  arena.focus({ preventScroll: true })
+})
+replayHitboxesBtn.addEventListener('click', () => {
+  toggleReplayHitboxes()
   arena.focus({ preventScroll: true })
 })
 replayRestartBtn.addEventListener('click', () => {
@@ -2924,16 +2970,33 @@ window.addEventListener('keydown', (event) => {
     handleMenuBack()
     return
   }
-  if (screen === 'replay' && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
-    if (event.code === 'Space') {
+  if (screen === 'replay' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (event.code === 'Period' || event.code === 'ArrowRight') {
       event.preventDefault()
-      toggleReplaySlowMo()
+      stepReplayOneFrame()
       return
     }
-    if (event.code === 'KeyR') {
-      event.preventDefault()
-      restartReplay()
-      return
+    if (!event.repeat) {
+      if (event.code === 'KeyP') {
+        event.preventDefault()
+        toggleReplayPause()
+        return
+      }
+      if (event.code === 'KeyH') {
+        event.preventDefault()
+        toggleReplayHitboxes()
+        return
+      }
+      if (event.code === 'Space') {
+        event.preventDefault()
+        toggleReplaySlowMo()
+        return
+      }
+      if (event.code === 'KeyR') {
+        event.preventDefault()
+        restartReplay()
+        return
+      }
     }
   }
   if (screen === 'playing' && round.practice && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
@@ -3113,6 +3176,7 @@ function step() {
   if (screen === 'replay' && replayPlayback) {
     const stepped = stepReplayPlayback(replayPlayback)
     replayDone = stepped.done
+    replayFrameEl.textContent = formatReplayFrame(replayPlayback)
     replayProgressFillEl.style.transform = `scaleX(${replayProgress(replayPlayback).toFixed(4)})`
   } else if (activeOnline && activeOnline.rollback && match) {
     const rb = activeOnline.rollback
@@ -3508,12 +3572,13 @@ function frame(now: number) {
   }
   const onlineMenu = screen === 'paused' || screen === 'settings' || screen === 'guide'
   const onlineLive = onlineMenu && online?.rollback && online.room.state === 'connected' && match?.status === 'playing'
+  const replayPaused = screen === 'replay' && Boolean(replayPlayback?.paused)
   const replayScale = replayPlayback?.slowMo ? .5 : 1
-  if (screen === 'playing' || screen === 'countdown' || screen === 'replay' || onlineLive) {
+  if ((screen === 'playing' || screen === 'countdown' || (screen === 'replay' && !replayPaused) || onlineLive)) {
     const timeScale = koFinish ? .22 : replayScale
     accumulated += (lastFrame === null ? 0 : Math.min(100, now - lastFrame)) * timeScale
     lastFrame = now
-    while ((screen === 'playing' || screen === 'countdown' || screen === 'replay' || onlineLive) && !koFinish && accumulated >= tickLength) {
+    while ((screen === 'playing' || screen === 'countdown' || (screen === 'replay' && !replayPaused) || onlineLive) && !koFinish && accumulated >= tickLength) {
       accumulated -= tickLength
       const frozen = round.hitstop > 0
       step()
@@ -3522,7 +3587,7 @@ function frame(now: number) {
   }
 
   const reduced = preferences.reduced.checked
-  if (!reduced && screen !== 'paused' && screen !== 'settings' && !document.hidden && lastWeatherFrame !== null) {
+  if (!reduced && screen !== 'paused' && screen !== 'settings' && !replayPaused && !document.hidden && lastWeatherFrame !== null) {
     weatherTime += rawDt * (koFinish ? .22 : replayScale)
   }
   lastWeatherFrame = now
@@ -3568,7 +3633,7 @@ function frame(now: number) {
       isDecisiveRound(match, Boolean(arcade && currentArcadeBout(arcade).final))
     )
   drawArena(canvas, round, {
-    hitboxes: hitboxes.checked && (screen === 'playing' || screen === 'replay'),
+    hitboxes: (screen === 'playing' && hitboxes.checked) || (screen === 'replay' && (hitboxes.checked || Boolean(replayPlayback?.showHitboxes))),
     reduced,
     stage,
     randomArenaPreview,
@@ -3578,7 +3643,7 @@ function frame(now: number) {
     koProgress: koFinish ? Math.min(1, (now - koFinish.startedAt) / koFinish.duration) : undefined,
     weatherTime: reduced ? undefined : weatherTime,
     exchangeTime: weatherTime - exchangeStart,
-    motion: (screen === 'playing' || screen === 'replay') && previousMotion
+    motion: (screen === 'playing' || (screen === 'replay' && !replayPaused)) && previousMotion
       ? { previous: previousMotion, progress: Math.min(1, accumulated / tickLength) }
       : undefined,
     scene: scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide' || scene === 'epilogue' || scene === 'select' || scene === 'faceoff' || scene === 'matchResult' ? (scene === 'online' || scene === 'dossier' || scene === 'guide' ? 'home' : scene === 'epilogue' ? 'select' : scene) : 'duel',

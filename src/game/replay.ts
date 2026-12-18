@@ -22,6 +22,8 @@ export type ReplayPlayback = {
   round: Round
   cursor: number
   slowMo: boolean
+  paused: boolean
+  showHitboxes: boolean
   returnScreen: ReplayReturnScreen
 }
 
@@ -46,6 +48,7 @@ export function createReplayPlayback(
   replay: RoundReplay,
   returnScreen: ReplayReturnScreen,
   slowMo = false,
+  showHitboxes = false,
 ): ReplayPlayback {
   const round = createRound(replay.player, false, replay.opponent, replay.twistStage)
   round.player.health = replay.initialPlayerHealth
@@ -54,12 +57,18 @@ export function createReplayPlayback(
     round,
     cursor: 0,
     slowMo,
+    paused: false,
+    showHitboxes,
     returnScreen,
   }
 }
 
 export function restartReplayPlayback(playback: ReplayPlayback): ReplayPlayback {
-  return createReplayPlayback(playback.replay, playback.returnScreen, playback.slowMo)
+  return createReplayPlayback(playback.replay, playback.returnScreen, playback.slowMo, playback.showHitboxes)
+}
+
+export function formatReplayFrame(playback: ReplayPlayback): string {
+  return `${playback.cursor}/${playback.replay.frames.length}`
 }
 
 export function stepReplayPlayback(playback: ReplayPlayback): { stepped: boolean; done: boolean } {
