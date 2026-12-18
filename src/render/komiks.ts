@@ -1,3 +1,4 @@
+import { inkSource } from './ink-detail'
 import { refreshedSprites } from './fighter-sprite-data'
 import { arena, type Fighter } from '../game/combat'
 import { footworkProfiles } from '../game/footwork'
@@ -862,8 +863,11 @@ function shadeStageSprite(
     return cached
   }
 
-  const outW = w
-  const outH = h
+  // Only the five compact combat sheets need a 2x lighting surface. Keep
+  // the native pixels of every larger sheet and never scale the world crop.
+  const density = fighterName in refreshedSprites.combat && sheet === images.get(sheets[fighterName]) ? 2 : 1
+  const outW = w * density
+  const outH = h * density
   const out = document.createElement('canvas')
   out.width = outW
   out.height = outH
@@ -878,12 +882,14 @@ function shadeStageSprite(
   outCtx.imageSmoothingEnabled = true
   outCtx.imageSmoothingQuality = 'high'
   fxCtx.imageSmoothingEnabled = true
-  fxCtx.imageSmoothingQuality = 'low'
+  fxCtx.imageSmoothingQuality = density === 2 ? 'high' : 'low'
 
-  // 1. Crisp hand-inked artwork (already cleaned to a=255 with deepened ink contours).
+  // 1. Resolve fine ink only on cache misses, before lighting and palette changes.
   outCtx.globalCompositeOperation = 'source-over'
   outCtx.globalAlpha = 1
-  outCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
+  const ink = density === 2 ? inkSource(sheet, sx, sy, w, h) : null
+  if (ink) outCtx.drawImage(ink, 0, 0, w, h, 0, 0, outW, outH)
+  else outCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
 
   // 2. Optional mirror-match P2 komiks ink-wash colorway (preserves luminance & deep ink blacks).
   if (mirror) {
@@ -1026,6 +1032,8 @@ function drawRiggedSprite(
   rig: StanceRig,
   scale: number,
 ) {
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
   const turnScale = rig.turnScaleX ?? 1
   if (!hasBodyRigMotion(rig)) {
     if (Math.abs(turnScale - 1) > .002) {

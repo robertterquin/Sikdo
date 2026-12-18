@@ -1,3 +1,5 @@
+import { resolveInk } from '../src/render/ink-detail'
+import { refreshedSprites } from '../src/render/fighter-sprite-data'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRound } from '../src/game/combat'
 import type { Pose } from '../src/render/art'
@@ -50,9 +52,15 @@ it.each(roster)('keeps native %s detail through showcase, footwork, defense and 
   // Compare the lit canvas to the original crop, even when a long strike is wider than it is tall.
   const checkCrop = (pose: Pose) => {
     drawKomiksFighter(ctx, fighter, pose, false, 1, 0, 1, 1, 0)
-    const [, , , width, height] = drawImage.mock.lastCall!
+    const [sheet, , , width, height, ...bounds] = drawImage.mock.lastCall!
+    const density = name in refreshedSprites.combat && sheet.src.includes('combat-v2') ? 2 : 1
     const lit = draw(pose)
-    expect([lit.width, lit.height]).toEqual([width, height])
+    expect([lit.width, lit.height]).toEqual([width * density, height * density])
+    expect(drawImage.mock.lastCall!.slice(5)).toEqual(bounds)
+    if (pose === 'strike' && fighter.attack?.move === fighters[name].moves.light) {
+      expect(lit.height).toBeGreaterThanOrEqual(570)
+    }
+    expect(draw(pose)).toBe(lit)
   }
   for (const pose of ['guard', 'crouch', 'hurt', 'jump'] as const) checkCrop(pose)
   for (const key of ['light', 'heavy', 'ability', 'special'] as const) {
@@ -64,4 +72,21 @@ it.each(roster)('keeps native %s detail through showcase, footwork, defense and 
   }
   fighter.attack = null
   expect(draw()).toBe(showcase)
+})
+
+it('resolves ink without touching paper tone, transparent edges, or the alpha mask', () => {
+  const flat = new Uint8ClampedArray(5 * 5 * 4)
+  for (let i = 0; i < flat.length; i += 4) flat.set([170, 155, 130, 255], i)
+  const center = 12 * 4
+  const pixels = flat.slice()
+  resolveInk(pixels, 5, 5)
+  expect(pixels).toEqual(flat)
+  pixels.set([80, 65, 40, 255], center)
+  const edged = pixels.slice()
+  edged[center - 1] = 120
+  resolveInk(edged, 5, 5)
+  expect(edged.slice(center, center + 4)).toEqual(pixels.slice(center, center + 4))
+  resolveInk(pixels, 5, 5)
+  expect([...pixels.slice(center, center + 4)]).toEqual([66, 51, 26, 255])
+  expect(pixels.filter((_, i) => i % 4 === 3)).toEqual(flat.filter((_, i) => i % 4 === 3))
 })
