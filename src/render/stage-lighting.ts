@@ -1,3 +1,4 @@
+import type { ArenaLight } from './arena-light'
 import type { Fighter } from '../game/combat'
 import type { FighterName } from '../game/moves'
 import type { StageId } from '../game/stages'
@@ -228,6 +229,7 @@ export function computeFighterShadow(
   landing: number,
   figureScale: number,
   landingTicks = 1,
+  lights: readonly ArenaLight[] = [],
 ): FighterShadowSpec {
   const profile = stageLightingProfiles[stage]
   const clampedLift = Math.max(0, lift)
@@ -239,7 +241,15 @@ export function computeFighterShadow(
   const stanceWide = crouching ? 1.14 : 1 + .14 * load
 
   // Cast shadow spans the full martial-arts stance width and leans gently away from the stage light.
-  const shadowDir = -profile.lightDirX
+  let shadowDir = -profile.lightDirX
+  let exposure = 0
+  for (const light of lights) {
+    const offset = (x - light.x) / light.radius
+    if (Math.abs(offset) >= 1) continue
+    const amount = light.intensity * (1 - offset * offset) ** 2
+    exposure += amount
+    shadowDir += (offset - shadowDir) * amount * 2
+  }
   const baseHalfW = fighterWidth * figureScale
   const castOffset = shadowDir * (10 * reach + clampedLift * .14) * figureScale
   const castStretch = 1 + Math.abs(profile.lightDirX) * .22 * reach
@@ -248,7 +258,7 @@ export function computeFighterShadow(
     castX: x + castOffset,
     castRadiusX: baseHalfW * 1.18 * castStretch * airCast * stanceWide,
     castRadiusY: 9.2 * figureScale * airCast,
-    castAlpha: profile.castAlpha * airCast,
+    castAlpha: profile.castAlpha * airCast * (1 + exposure),
     contactX: x,
     contactRadiusX: baseHalfW * .96 * stanceWide * (.65 + .35 * airContact),
     contactRadiusY: 4.8 * figureScale * (.55 + .45 * airContact),
@@ -256,7 +266,7 @@ export function computeFighterShadow(
     footSpan: baseHalfW * .69 * stanceWide,
     footRadiusX: baseHalfW * .34 * (.75 + .25 * airContact),
     footRadiusY: 3.4 * figureScale * (.6 + .4 * airContact),
-    wetReflectionAlpha: profile.wetSurface ? .16 * airContact * airContact : 0,
+    wetReflectionAlpha: profile.wetSurface ? (.16 + exposure * .36) * airContact * airContact : 0,
     rgb: profile.shadowRgb,
   }
 }

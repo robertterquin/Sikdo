@@ -1118,6 +1118,7 @@ function drawGroundedShadow(
   stage: StageId,
   figureScale: number,
   floorY = arena.floor,
+  lights?: ArenaLight[],
 ) {
   const shadow = computeFighterShadow(
     stage,
@@ -1128,6 +1129,7 @@ function drawGroundedShadow(
     fighter.landing,
     figureScale,
     footworkProfiles[fighter.name].landing.ticks,
+    lights,
   )
   const [sr, sg, sb] = shadow.rgb
   const castSprite = softShadowSprite(`s:${sr},${sg},${sb}`, sr, sg, sb)
@@ -1273,7 +1275,7 @@ function drawCombatants(
   }
 
   // Both shadows belong on the ground, including during a jump across a rival.
-  for (const { fighter } of roster) drawGroundedShadow(ctx, fighter, options.stage, figureScale)
+  for (const { fighter } of roster) drawGroundedShadow(ctx, fighter, options.stage, figureScale, arena.floor, lights)
   updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced, options.stage)
 
   for (const { fighter, slot } of roster) {
