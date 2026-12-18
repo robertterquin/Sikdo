@@ -385,3 +385,18 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   banyan: { kind: 'petal', groundOnly: true, colors: ['#b8c46d', '#8f9f48', '#d5af65'], ripple: false, gravity: 290 },
   canefield: { kind: 'chaff', groundOnly: true, colors: ['#e0b571', '#b98650', '#f7d492'], ripple: false, gravity: 345 },
 }
+
+// Atmospheric perspective belongs behind the actors. Ease off at the
+// skyline and before the floor so the painted contact shadows stay crisp.
+export function drawFightAtmosphere(ctx: CanvasRenderingContext2D, stage: StageId, width: number, floor: number) {
+  const profile = stageLightingProfiles[stage]
+  const band = ctx.createLinearGradient(0, floor - 380, 0, floor)
+  band.addColorStop(0, 'transparent')
+  band.addColorStop(.38, profile.hazeTint)
+  band.addColorStop(.78, profile.hazeTint)
+  band.addColorStop(1, 'transparent')
+  ctx.save()
+  ctx.fillStyle = band
+  ctx.fillRect(0, floor - 380, width, 380)
+  ctx.restore()
+}

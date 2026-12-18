@@ -28,7 +28,7 @@ import {
   resolveAttackTelegraph,
 } from './skill-vfx'
 import { drawStage } from './stage-art'
-import { computeFighterShadow, stageLightingProfiles } from './stage-lighting'
+import { computeFighterShadow, drawFightAtmosphere, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
 import type { StageId, StageTwist } from '../game/stages'
 import { transitionOpacity, exchangeImage, drawExchangePanel, galleryZoom, menuArt, type HomeModeKey } from './exchange'
@@ -981,6 +981,7 @@ function drawWideScene(
     const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0
     ctx.save()
     if (floorShift) ctx.translate(0, floorShift)
+    drawFightAtmosphere(ctx, options.stage, arena.width, arena.floor)
     drawCombatants(ctx, round, roster, options, animTime, dt)
     ctx.restore()
     if (!options.reduced && options.weatherTime !== undefined) {

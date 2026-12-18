@@ -947,11 +947,13 @@ function shadeStageSprite(
   fxCtx.fillRect(0, 0, outW, outH)
 
   outCtx.save()
+  // Keep the original skin and textile hues legible in blue night scenes.
+  outCtx.globalAlpha = profile.ambientMode === 'multiply' ? .62 : .78
   outCtx.globalCompositeOperation = profile.ambientMode
   outCtx.drawImage(scratch, 0, 0, outW, outH, 0, 0, outW, outH)
   outCtx.restore()
 
-  // 3b. Ground-bounce occlusion across ankles/sandals + whisper-light stage atmosphere veil
+  // 3b. Ground-bounce occlusion across ankles/sandals
   //     (baked once into the cached frame at zero per-frame cost so fighters sit inside the arena air).
   outCtx.save()
   outCtx.globalCompositeOperation = 'source-atop'
@@ -960,8 +962,6 @@ function shadeStageSprite(
   groundGrad.addColorStop(1, profile.groundShade)
   outCtx.fillStyle = groundGrad
   outCtx.fillRect(0, outH * .70, outW, outH * .30)
-  outCtx.fillStyle = profile.hazeTint
-  outCtx.fillRect(0, 0, outW, outH)
   outCtx.restore()
 
   // 4. Hard-edged directional komiks cel-rim highlight along the lit silhouette edge.
