@@ -85,7 +85,7 @@ export function updateFootwork(fighter: Fighter, input: Input, oldStride: number
   }
 }
 
-function getStep(profile: FootworkProfile, length: number, distance: number) {
+export function getStep(profile: FootworkProfile, length: number, distance: number) {
   const pair = Math.floor(distance / (length * 2))
   const withinPair = distance % (length * 2)
   const firstLength = length * profile.firstBeat

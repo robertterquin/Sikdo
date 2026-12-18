@@ -2,7 +2,7 @@ import { transitionDrawing } from './attack-frames'
 import { inkSource, sampleStance } from './ink-detail'
 import { refreshedSprites } from './fighter-sprite-data'
 import { arena, type Fighter } from '../game/combat'
-import { footworkProfiles } from '../game/footwork'
+import { footworkProfiles, getStep } from '../game/footwork'
 import { fighters, type FighterName, type GuardType, type SignaturePose } from '../game/moves'
 import type { StageId } from '../game/stages'
 import type { Pose } from './art'
@@ -729,6 +729,19 @@ function activeClipFor(fighter: Fighter, pose: Pose, reduced: boolean): { clip: 
   return null
 }
 
+/** A drawn step already contains the foot swing. Carry the simulated hip
+ * load, shoulder roll and braking inertia without advancing the sandals twice. */
+export function walkingRig(rig: StanceRig): StanceRig {
+  return {
+    hipShiftX: rig.hipShiftX * .68,
+    kneeDrop: rig.kneeDrop * .72,
+    upperPitch: Math.max(-.046, Math.min(.046, rig.upperPitch * .52)),
+    breathY: rig.breathY,
+    legSwing: 0,
+    turnScaleX: rig.turnScaleX,
+  }
+}
+
 function plantedWalkFrame(count: number, index: number, backward: boolean): number {
   // The six-frame strips put the passing pose at the end of each three-frame step.
   if (count === 6 && index % 3 === 2) return (index + (backward ? -1 : 1)) % count
@@ -1286,7 +1299,10 @@ export function drawKomiksFighter(
   const signatureSheet = signature ? loadArt(signature.clip.url) : null
   if (clipMatch && clipSheet && clipSheet.complete && !decoding.has(clipSheet) && clipSheet.naturalWidth) {
     const { clip, slot } = clipMatch
-    const walkDistance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
+    const distance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
+    const length = fighters[fighter.name].strideLength
+    const step = getStep(footworkProfiles[fighter.name], length, distance)
+    const walkDistance = (step.index + step.phase) * length
     const walkingBackward = slot === 'walk' && Boolean(fighter.footwork && fighter.footwork.direction !== fighter.facing)
     const index = selectClipFrameIndex(
       clip.frames.length, clip.mode, clip.rate, timeSeconds, walkDistance, phaseOffset, walkingBackward,
@@ -1300,7 +1316,7 @@ export function drawKomiksFighter(
     const frame = clip.frames[frameIndex]
     const refHeight = clip.scaleHeight ?? (clip.frames[0][3] - clip.frames[0][1])
     const clipScale = fighters[fighter.name].height / refHeight * figureScale
-    const clipRig: StanceRig = { ...ZERO_RIG, turnScaleX: rig.turnScaleX ?? 1 }
+    const clipRig = slot === 'walk' ? walkingRig(rig) : rig
     drawSingleFrame(clipSheet, frame, clipScale, clipRig)
   } else if (signature && signatureSheet?.complete && !decoding.has(signatureSheet) && signatureSheet.naturalWidth) {
     const scale = fighters[fighter.name].height / signature.clip.scaleHeight * figureScale

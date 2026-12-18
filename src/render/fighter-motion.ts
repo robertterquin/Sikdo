@@ -1,6 +1,6 @@
 import { attackKeys } from './attack-frames'
 import { arena, attackPhase, ECHO_CUE, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
-import { footworkProfiles, movementPose } from '../game/footwork'
+import { footworkProfiles, getStep, movementPose } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 import type { Pose } from './art'
@@ -631,8 +631,11 @@ function computeTargetMotion(
     if (fwPhase === 'gait') {
       const length = fighters[fighter.name].strideLength
       const dist = Math.max(0, fighter.stride - origin)
-      const stepPhase = (dist % length) / length
-      // Human inverted pendulum: dips at foot plant (0 & 1), rises smoothly as body passes over stance leg (0.5).
+      // Match the illustrated passing foot and the game's actual footfall,
+      // including the uneven steps of fighters like Ines.
+      const step = getStep(footProfile, length, dist)
+      const stepPhase = step.phase - footProfile.plant
+      // Lowest at contact, highest as the free foot passes the planted leg.
       const contactDip = Math.cos(stepPhase * Math.PI * 2) * .5 + .5
       const stepDrop = (contactDip * 6.8 - (1 - contactDip) * 1.4) * strength
       // Continuous shin/foot stride swing synced to distance walked
