@@ -5,7 +5,10 @@ export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook'
   | 'courier-cast' | 'harbor-stamp' | 'boat-vault' | 'porter-rush' | 'drum-resonance' | 'forge-slam' | 'shuttle-rush'
   | 'salt-snare' | 'rope-lash' | 'bell-toll' | 'incense-dash' | 'sinawali-slash'
 
-export type ProjectileProfile = { speed: number; width: number; height: number; altitude: number }
+export type ProjectileProfile = {
+  speed: number; width: number; height: number; altitude: number
+  second?: { kind: 'return' | 'repeat'; delay: number; damage: number }
+}
 
 export type Move = {
   name: string

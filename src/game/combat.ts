@@ -55,6 +55,10 @@ export type Projectile = {
   x: number
   facing: Direction
   remaining: number
+  // Second passes never recursively spawn a third one.
+  pass?: 'return' | 'repeat'
+  delay?: number
+  spent?: boolean
 }
 
 export type Fighter = {
@@ -75,6 +79,7 @@ export type Fighter = {
   attack: ActiveStrike | null
   bufferedAttack: { move: MoveId; expiresAt: number } | null
   projectile: Projectile | null
+  followShot?: Projectile | null
   thrown: { speed: number; ticks: number; bounceable?: boolean } | null
   latestStrike: Strike | null
   attackPattern: { move: MoveId; repetitions: number; startedAt: number } | null
@@ -118,7 +123,7 @@ export function createRound(
   const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
     lateralSpeed: 0, stride: 0, landing: 0, footwork: null, dash: null,
-    attack: null, bufferedAttack: null, projectile: null, thrown: null, latestStrike: null, attackPattern: null, echo: null, charge: false, parry: 0, parryLockout: 0,
+    attack: null, bufferedAttack: null, projectile: null, followShot: null, thrown: null, latestStrike: null, attackPattern: null, echo: null, charge: false, parry: 0, parryLockout: 0,
     stun: 0, guardStun: false, comboHits: 0, throwTechReady: 0, feedback: null,
   })
   const spacing = practice ? 53 : 170
@@ -372,7 +377,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       const buffered = fighter.bufferedAttack?.move
       const strike = jumping && buffered && buffered !== 'ability' && buffered !== 'special' ? 'air' : buffered
       const airborne = !grounded || jumping
-      const projectileBlocked = Boolean(strike && fighters[fighter.name].moves[strike].projectile && fighter.projectile)
+      const projectileBlocked = Boolean(strike && fighters[fighter.name].moves[strike].projectile && (fighter.projectile || fighter.followShot))
       const strikeAllowed = Boolean(strike) && (
         airborne
           ? strike === 'air' || Boolean(fighters[fighter.name].moves[strike!].airStartup)
@@ -436,15 +441,47 @@ export function projectileBox(projectile: Projectile): Rect {
   return { x: projectile.x - width / 2, y: arena.floor - altitude - height / 2, width, height }
 }
 
-function advanceProjectile(fighter: Fighter, wallInset: number) {
-  const projectile = fighter.projectile
-  if (projectile && projectile.remaining > 0) {
-    const travel = Math.min(projectile.profile.speed, projectile.remaining)
-    projectile.x += projectile.facing * travel
-    projectile.remaining -= travel
-    return
+export function liveShot(shot?: Projectile | null) {
+  return shot && !shot.delay && !shot.spent ? shot : null
+}
+
+function secondPass(shot: Projectile, second: NonNullable<ProjectileProfile['second']>): Projectile {
+  return {
+    ...shot, pass: second.kind, spent: false, delay: second.delay,
+    move: { ...shot.move, damage: second.damage, hitStun: 9 },
   }
-  fighter.projectile = null
+}
+
+function advanceShot(shot: Projectile, owner: Fighter): Projectile | null {
+  if (shot.delay) {
+    shot.delay--
+    return shot
+  }
+  if (shot.pass === 'return') {
+    // Catch at the owner's current position. Never chase a retreating owner indefinitely.
+    const distance = (owner.x - shot.x) * shot.facing
+    if (distance <= shot.profile.speed) return null
+  }
+  if (shot.remaining > 0) {
+    const travel = Math.min(shot.profile.speed, shot.remaining)
+    shot.x += shot.facing * travel
+    shot.remaining -= travel
+    return shot
+  }
+  const second = shot.profile.second
+  if (!shot.pass && second?.kind === 'return') {
+    const back = secondPass(shot, second)
+    back.facing = shot.facing === 1 ? -1 : 1
+    back.remaining = arena.width
+    return back
+  }
+  return null
+}
+
+function advanceProjectile(fighter: Fighter, wallInset: number) {
+  if (fighter.followShot) fighter.followShot = advanceShot(fighter.followShot, fighter)
+  if (fighter.projectile) fighter.projectile = advanceShot(fighter.projectile, fighter)
+  if (fighter.projectile || fighter.followShot) return
 
   const attack = fighter.attack
   const profile = attack?.move.projectile
@@ -453,7 +490,9 @@ function advanceProjectile(fighter: Fighter, wallInset: number) {
   const x = fighter.x + facing * (fighters[fighter.name].width + profile.width) / 2
   const edge = facing === 1 ? arena.right - wallInset : arena.left + wallInset
   const remaining = Math.min(attack.move.reach, (edge - x) * facing)
-  if (remaining > 0) fighter.projectile = { move: attack.move, profile, x, facing, remaining }
+  if (remaining <= 0) return
+  fighter.projectile = { move: attack.move, profile, x, facing, remaining }
+  if (profile.second?.kind === 'repeat') fighter.followShot = secondPass(fighter.projectile, profile.second)
 }
 
 type Contact = { kind: Impact; move: Move; echo: boolean; strike?: ActiveStrike }
@@ -517,12 +556,21 @@ function resolveWeaponClash(round: Round): boolean {
 function checkContact(attacker: Fighter, defender: Fighter, wallInset: number): Contact | null {
   const live = attacker.attack
   const echo = attacker.echo
-  const projectile = attacker.projectile
   const liveImpact = strikeImpact(attacker, defender, live, attacker.x, false)
   const echoImpact = strikeImpact(attacker, defender, echo, echoPosition(attacker, wallInset) ?? attacker.x, true)
-  const projectileImpact = projectile && overlaps(projectileBox(projectile), hurtbox(defender))
-    ? impactFor(defender, projectile.move.guard, defender.facing === -projectile.facing) : null
-  if (projectileImpact) attacker.projectile = null
+  const primary = liveShot(attacker.projectile)
+  const projectile = primary && overlaps(projectileBox(primary), hurtbox(defender))
+    ? primary : liveShot(attacker.followShot)
+  let projectileImpact: Impact | null = null
+  if (projectile && overlaps(projectileBox(projectile), hurtbox(defender))) {
+    // Block a returning baton by guarding toward its owner, just like Echo.
+    projectileImpact = impactFor(defender, projectile.move.guard,
+      projectile.pass === 'return' || defender.facing === -projectile.facing)
+    if (!projectile.pass && projectile.profile.second?.kind === 'return' && projectileImpact !== 'parry') {
+      projectile.spent = true
+    } else if (projectile === primary) attacker.projectile = null
+    else attacker.followShot = null
+  }
   if (liveImpact && live) {
     live.contact = liveImpact
     if (echoImpact && echo) echo.contact = 'spent'

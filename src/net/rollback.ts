@@ -108,6 +108,7 @@ function cloneFighter(fighter: Fighter): Fighter {
     attack: cloneActiveStrike(fighter.attack),
     bufferedAttack: fighter.bufferedAttack ? { ...fighter.bufferedAttack } : null,
     projectile: fighter.projectile ? { ...fighter.projectile } : null,
+    followShot: fighter.followShot ? { ...fighter.followShot } : null,
     thrown: fighter.thrown ? { ...fighter.thrown } : null,
     latestStrike: cloneStrike(fighter.latestStrike),
     attackPattern: fighter.attackPattern ? { ...fighter.attackPattern } : null,
