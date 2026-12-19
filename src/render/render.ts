@@ -1,4 +1,4 @@
-import { drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
+import { drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -413,7 +413,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
   const { x, facing, profile } = projectile
   const low = projectile.move.guard === 'low'
   const isSalt = projectile.move.skillVfx === 'salt'
-  const isNet = projectile.move.name === 'Hila ng Lambat'
+  const isNet = projectile.move.skillVfx === 'net'
   const isDispatch = !isNet && !isSalt && !low
 
   // Ground shadow directly beneath the flying projectile so it reads inside the 3D arena space
@@ -516,6 +516,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
     ctx.ellipse(0, -2, 36, 16, 0, 0, Math.PI * 2)
     ctx.fill()
   } else if (isNet) {
+    if (!reduced) ctx.scale(1, .4 + .6 * Math.min(1, (projectile.move.reach - projectile.remaining) / 80))
     if (drawKomiksVfxSprite(ctx, 'net', 0, -2, 108, 86, { alpha: .96 })) {
       ctx.restore()
       return
@@ -632,6 +633,13 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
   }
   const cast = fighter.attack
   const phase = attackPhase(cast)
+  if (fighter.name === 'Kiko' && (fighter.projectile || source.feedback?.net)) {
+    const net = source.feedback?.net
+    const x = fighter.projectile?.x ?? source.x
+    const endY = fighter.projectile ? arena.floor - fighter.projectile.profile.altitude : arena.floor - source.lift - 58 * figureScale
+    drawTether(ctx, guardFront, y + 18, x, endY, net === 'tight' ? 0 : net ? 14 : 31, '#dfc08c')
+    if (net) drawKomiksVfxSprite(ctx, 'net', x, endY, net === 'tight' ? 76 : 100, 98, { alpha: .84 })
+  }
   if (fighter.name === 'Belen') drawForgeHeat(ctx, fighter, figureScale, reduced)
   if (cast && phase === 'windup') {
     if (cast.move.beat) {

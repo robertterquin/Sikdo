@@ -171,3 +171,17 @@ export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, s
   }
   ctx.restore()
 }
+
+export function drawTether(ctx: CanvasRenderingContext2D, x: number, y: number, endX: number, endY: number, sag: number, color: string) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  ctx.quadraticCurveTo((x + endX) / 2, (y + endY) / 2 + sag, endX, endY)
+  ctx.strokeStyle = '#30231c'
+  ctx.lineWidth = 4
+  ctx.stroke()
+  ctx.strokeStyle = color
+  ctx.lineWidth = 2
+  ctx.stroke()
+  ctx.restore()
+}

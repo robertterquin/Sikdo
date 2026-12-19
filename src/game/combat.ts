@@ -93,7 +93,7 @@ export type Fighter = {
   guardStun: boolean
   comboHits: number
   throwTechReady: number
-  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; moveName?: string; echo?: boolean } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; moveName?: string; echo?: boolean } | null
 }
 
 export type Round = {
@@ -621,6 +621,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number): 
     return { kind: liveImpact, move: live.move, strike: live, echo: false }
   }
   if (projectileImpact && projectile) {
+    if (projectile.move.skillVfx === 'net' && attacker.bufferedAttack?.move === 'ability') attacker.bufferedAttack = null
     if (echoImpact && echo) echo.contact = 'spent'
     return { kind: projectileImpact, move: projectile.move, echo: false }
   }
@@ -813,12 +814,25 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   // A projectile may outlive its casting animation or land during another move.
   defender.feedback = {
     kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait,
+    ...(move.skillVfx === 'net' ? { net: 'caught' as const } : {}),
     moveName: move.name, echo: contact.echo,
   }
   defender.attack = null
   defender.dash = null
   defender.lateralSpeed = 0
   defender.guarding = false
+}
+
+function tightenNet(owner: Fighter, rival: Fighter) {
+  const request = owner.bufferedAttack
+  if (rival.feedback?.net !== 'caught' || owner.stun || request?.move !== 'ability') return
+  owner.bufferedAttack = null
+  rival.feedback.net = 'tight'
+  rival.feedback.ticks = 8
+  const gap = Math.abs(owner.x - rival.x)
+  const remaining = Math.abs(rival.thrown?.speed ?? 0) * (rival.thrown?.ticks ?? 0)
+  const pull = Math.min(remaining + 94, gap - (fighters[owner.name].width + fighters[rival.name].width) / 2 - 12)
+  if (pull > 0) rival.thrown = { speed: Math.sign(owner.x - rival.x) * pull / 8, ticks: 8 }
 }
 
 export function stepRound(round: Round, playerInput: Input, opponentInput: Input = idleInput) {
@@ -838,6 +852,8 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   const previous = [player, opponent].map(({ facing, stride, dash }) => ({ facing, stride, dash: dash?.direction }))
   if (round.clash && --round.clash.ticks <= 0) round.clash = null
   if (round.wallBounce && --round.wallBounce.ticks <= 0) round.wallBounce = null
+  tightenNet(player, opponent)
+  tightenNet(opponent, player)
   move(round, player, opponentX, playerInput, round.elapsed)
   move(round, opponent, playerX, opponentInput, round.elapsed)
   const { wallInset } = activeTwist(round)

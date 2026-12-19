@@ -233,7 +233,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Hila ng Lambat', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 385, damage: 13,
         projectile: { speed: 12, width: 52, height: 26, altitude: 64 }, pullDistance: 125, hitStun: 20,
-        skillVfx: 'net', signaturePose: 'net-cast', summary: 'Weighted river net · pulls hit rivals in',
+        skillVfx: 'net', signaturePose: 'net-cast', summary: 'Bitag ng Ilog · tap Skill again on catch to tighten the net',
       },
       special: {
         name: 'Hampas-Sagwan', guard: 'mid', startup: 14, active: 4, recovery: 22, reach: 148, damage: 14,
@@ -487,6 +487,7 @@ export function buildFighterCommandList(
 }
 
 export function techniqueHint(move: Move, keys: Record<MoveId, string>) {
+  if (move.skillVfx === 'net') return 'Tap ' + keys.ability + ' again while the rival is caught to reel them closer.'
   if (move.signaturePose === 'forge-slam') return 'Land ' + keys.heavy + ' to heat the hammer (+3 each, up to +6). ' + keys.ability + ' spends the heat and breaks guard.'
   if (move.beat) return 'Tap ' + keys.ability + ' again on the gold ring for a wider, stronger beat.'
   if (move.finisher && move.combo) return 'On a clean sweep, press ' + keys[move.combo] + ' for a rising mallet.'
