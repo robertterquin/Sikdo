@@ -6,7 +6,7 @@ import type { PlayerSlot } from './rollback'
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 // Mixed rulesets would simulate different hits from the same packed inputs.
-const PEER_PREFIX = 'sikdo-p2p-v3-'
+const PEER_PREFIX = 'sikdo-p2p-v4-'
 const PING_INTERVAL_MS = 1500
 const PEER_TIMEOUT_MS = 12000
 
