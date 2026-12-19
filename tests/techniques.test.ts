@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { beatWindow, createRound, idleInput, liveShot, stepRound, type Input, type Round } from '../src/game/combat'
+import { spriteFor } from '../src/render/komiks'
 import { fighters } from '../src/game/moves'
 import { freePracticeInput } from '../src/game/practice'
 import { cloneRound, packInput, RollbackSession } from '../src/net/rollback'
@@ -326,7 +327,10 @@ it('leaves Pilar’s harmless decoy behind on a retreat with no free Echo', () =
   const round = createRound('Pilar', true)
   const origin = round.player.x
   stepRound(round, { ...skill, move: -1 })
-  advance(round, 18)
+  advance(round, 10)
+  expect(spriteFor(round.player, 'windup')).toBe('jump')
+  advance(round, 8)
+  expect(spriteFor(round.player, 'recover')).toBe('crouch')
   expect(round.player.field).toMatchObject({ kind: 'smoke', x: origin })
   expect(round.player.x).toBeCloseTo(origin - 94)
   expect(round.player.charge).toBe(false)

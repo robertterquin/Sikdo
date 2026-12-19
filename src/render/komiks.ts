@@ -757,6 +757,10 @@ function antiAirContact(name: FighterName): Sprite {
 export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
   const attack = fighter.attack
   if (attack && attack.age < 0) return attack.airborne ? 'jump' : 'ready'
+  if (attack?.move.decoy && !attack.move.damage) {
+    if (fighter.lift > 0) return 'jump'
+    return attack.age < attack.move.startup + 5 ? 'crouch' : 'ready'
+  }
   if (pose === 'recover' && attack?.move.throwDistance && attack.contact === 'hit') {
     const elapsed = attack.age - attack.move.startup
     if (elapsed < 7) return 'windup-overhead'
