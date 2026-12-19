@@ -460,6 +460,10 @@ export function buildFighterCommandList(
     const tags: string[] = []
     if (move.combo) tags.push('Target Combo')
     if (move.projectile) tags.push('Projectile')
+    const second = move.projectile?.second
+    if (second) tags.push((second.kind === 'return' ? 'Return +' : 'Aftershock +') + second.damage)
+    if (move.beat) tags.push('On beat +' + move.beat.bonus)
+    if (move.finisher) tags.push(move.finisher.name + ' +' + move.finisher.damage)
     if (move.armor) tags.push('Armor')
     if (move.guardBreak) tags.push('Guard Break')
     if (move.counterStance) tags.push('Counter')
@@ -477,7 +481,14 @@ export function buildFighterCommandList(
       damage: move.damage,
       startup: move.startup,
       tags,
-      summary: move.summary ?? '',
+      summary: techniqueHint(move, moveKeys),
     }
   })
+}
+
+export function techniqueHint(move: Move, keys: Record<MoveId, string>) {
+  if (move.beat) return 'Tap ' + keys.ability + ' again on the gold ring for a wider, stronger beat.'
+  if (move.finisher && move.combo) return 'On a clean sweep, press ' + keys[move.combo] + ' for a rising mallet.'
+  if (move.throwDistance) return 'Up close, hold Away + ' + keys.ability + ' to throw behind you if space allows.'
+  return move.summary ?? ''
 }

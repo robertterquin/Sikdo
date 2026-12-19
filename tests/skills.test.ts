@@ -191,6 +191,13 @@ describe('character-specific skills (I & S + I)', () => {
         expect(entry.input).toBe(keys[entry.id])
       }
     }
+    const custom = { ...keys, heavy: 'H', ability: 'U' }
+    const skill = (name: typeof roster[number]) => buildFighterCommandList(name, custom).find(e => e.id === 'ability')!
+    expect(skill('Ines').summary).toContain('Tap U again')
+    expect(skill('Simo').summary).toContain('Away + U')
+    expect(skill('Sela').summary).toContain('press H')
+    expect(skill('Dangal').tags).toContain('Aftershock +5')
+    expect(skill('Lira').tags).toContain('Return +5')
     const belenList = buildFighterCommandList('Belen', keys)
     expect(belenList.find(e => e.id === 'ability')?.tags).toContain('Guard Break')
     expect(belenList.find(e => e.id === 'special')?.tags).toContain('Armor')

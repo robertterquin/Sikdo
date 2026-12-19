@@ -1,4 +1,4 @@
-import { fighters, roster, type FighterName, type MoveId } from './moves'
+import { fighters, techniqueHint, roster, type FighterName, type MoveId } from './moves'
 
 export type TrialId = 'target' | 'skill' | 'echo' | 'trait'
 
@@ -157,7 +157,7 @@ export function buildFighterTrials(name: FighterName, moveKeys: Record<MoveId, s
       id: 'skill',
       title: '2. Signature Skill',
       recipe: `${moves.ability.name} (${moveKeys.ability}) or ${moves.special.name} (${moveKeys.special})`,
-      hint: moves.ability.summary ?? 'Connect cleanly with either signature skill.',
+      hint: techniqueHint(moves.ability, moveKeys) || 'Connect cleanly with either signature skill.',
     },
     {
       id: 'echo',
