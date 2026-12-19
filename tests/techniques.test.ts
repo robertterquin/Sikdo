@@ -323,3 +323,23 @@ it('leaves Pilar’s harmless decoy behind on a retreat with no free Echo', () =
   advance(round, 22)
   expect(round.player.field).toBeUndefined()
 })
+
+it.each(['light', 'heavy'] as const)('branches Ramon’s twin sticks on contact with %s', attack => {
+  const guard = { ...idleInput, guard: true }
+  for (const block of [false, true]) {
+    const round = createRound('Ramon', true)
+    const defense = block ? guard : idleInput
+    stepRound(round, skill, defense)
+    advance(round, 15, defense)
+    stepRound(round, { ...idleInput, attack }, defense)
+    advance(round, 20, { ...guard, crouch: attack === 'light' })
+    expect(round.player.attack?.move.guard).toBe(attack === 'light' ? 'low' : 'overhead')
+    expect(round.opponent.health).toBe(block ? 100 : attack === 'light' ? 81 : 79)
+  }
+  const whiff = createRound('Ramon')
+  stepRound(whiff, skill)
+  advance(whiff, 15)
+  stepRound(whiff, { ...idleInput, attack })
+  advance(whiff, 12)
+  expect(whiff.player.attack?.move).toBe(fighters.Ramon.moves.ability)
+})

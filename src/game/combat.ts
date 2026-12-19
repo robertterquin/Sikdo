@@ -402,6 +402,16 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
 
   if (fighter.attack) {
     const attack = fighter.attack
+    const follow = fighter.bufferedAttack?.move
+    if (attack.move.branches && (attack.contact === 'hit' || attack.contact === 'block') &&
+        attack.age < attack.move.startup + attack.move.active + 5 && follow) {
+      const branch = follow === 'light' || follow === 'low' ? 'light'
+        : follow === 'heavy' || follow === 'forward' || follow === 'back' || follow === 'antiAir' ? 'heavy' : null
+      if (branch) {
+        beginStrike(fighter, branch, toward, tick, attack.move.branches[branch])
+        return
+      }
+    }
     if (fighter.bufferedAttack && attack.move.combo === fighter.bufferedAttack.move &&
         attack.age < attack.move.startup + attack.move.active + 4) {
       attack.comboQueued = true
@@ -790,7 +800,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     !defender.attack.armorUsed &&
     defender.attack.age < defender.attack.move.startup + defender.attack.move.active
   ) {
-    if (contact.strike?.move.finisher) contact.strike.contact = 'spent'
+    if (contact.strike && (move.finisher || move.branches)) contact.strike.contact = 'spent'
     defender.attack.armorUsed = true
     const rawDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage
     const chip = Math.max(1, Math.round(rawDamage * 0.4))

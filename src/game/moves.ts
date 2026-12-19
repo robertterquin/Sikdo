@@ -22,6 +22,7 @@ export type Move = {
   combo?: 'heavy' | 'forward'
   /** A hit-confirmed branch can use its own drawing and frame data. */
   finisher?: Move
+  branches?: Record<'light' | 'heavy', Move>
   towardSkill?: Move
   awaySkill?: Move
   decoy?: boolean
@@ -435,7 +436,17 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Sinawali-Sigla', guard: 'overhead', startup: 15, active: 4, recovery: 25, reach: 114, damage: 12,
         travel: 48, echoGrant: true,
-        skillVfx: 'bahi', signaturePose: 'sinawali-slash', summary: 'Twin-stick overhead X-slash · breaks low guard & grants Echo',
+        branches: {
+          light: {
+            name: 'Sikad ng Bahi', guard: 'low', startup: 8, active: 3, recovery: 17,
+            damage: 7, reach: 112, travel: 14, skillVfx: 'bahi',
+          },
+          heavy: {
+            name: 'Bagsak ng Bahi', guard: 'overhead', startup: 12, active: 3, recovery: 23,
+            damage: 9, reach: 111, travel: 16, pushback: 48, skillVfx: 'bahi',
+          },
+        },
+        skillVfx: 'bahi', signaturePose: 'sinawali-slash', summary: 'Sayaw ng Sinawali · follow contact with Light for low or Heavy for overhead',
       },
       special: {
         name: 'Salubong-Bahi', guard: 'mid', startup: 14, active: 4, recovery: 24, reach: 108, damage: 11,
@@ -476,6 +487,7 @@ export function buildFighterCommandList(
             : move.guard === 'overhead' ? 'Overhead'
               : 'Mid'
     const tags: string[] = []
+    if (move.branches) tags.push('Low / Overhead')
     if (move.combo) tags.push('Target Combo')
     if (move.projectile) tags.push('Projectile')
     const second = move.projectile?.second
@@ -505,6 +517,7 @@ export function buildFighterCommandList(
 }
 
 export function techniqueHint(move: Move, keys: Record<MoveId, string>) {
+  if (move.branches) return 'After a hit or block, press ' + keys.light + ' for low (+7) or ' + keys.heavy + ' for overhead (+9).'
   if (move.awaySkill?.decoy) return 'Dash behind smoke for Echo on hit, or hold Away + ' + keys.ability + ' to retreat behind a harmless decoy.'
   if (move.skillVfx === 'rope' && move.pullDistance) return 'Use ' + keys.ability + ' to reel them in, or Toward + ' + keys.ability + ' to pull yourself in on hit.'
   if (move.airStartup) return 'Jump again with a direction to redirect once. Press ' + keys.ability + ' in the air to dive.'

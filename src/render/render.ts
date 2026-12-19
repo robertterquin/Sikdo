@@ -771,7 +771,17 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       const origin = signatureEffectPosition(fighter, figureScale)
       const effectY = move.skillVfx === 'lantern' ? y - 20
         : move.guard === 'low' ? arena.floor - 24 * figureScale : y
-      if (move.rising) drawRisingCut(ctx, fighter.x, arena.floor, fighter.facing, figureScale, progress)
+      if (move.skillVfx === 'bahi' && !move.signaturePose && !move.counterStance) {
+        ctx.save()
+        ctx.translate(fighter.x, arena.floor)
+        ctx.scale(fighter.facing * figureScale, figureScale)
+        const low = move.guard === 'low'
+        const height = low ? -18 : -86
+        const reach = 67 + 16 * progress
+        drawTether(ctx, 9, height - 33, reach, height + 10, low ? 24 : -25, '#efb368')
+        drawTether(ctx, 17, height + 11, reach - 5, height - 23, 8, '#ffe5a4')
+        ctx.restore()
+      } else if (move.rising) drawRisingCut(ctx, fighter.x, arena.floor, fighter.facing, figureScale, progress)
       else if (move.skillVfx !== 'drum') {
         drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, origin?.x ?? tipX, origin?.y ?? effectY, progress)
       }
