@@ -54,6 +54,29 @@ it.each([0, 1] as const)('follows the confirmed rope pull direction %i', move =>
   expect(techniqueFrameFor(round.player, combatPose(round.player)!)).toBe(move ? sheet.second : sheet.first)
 })
 
+it('kneels only for the trip thread and keeps the counter stance free', () => {
+  const round = createRound('Mina', true)
+  stepRound(round, { ...idleInput, attack: 'ability', move: 1 })
+  for (let i = 0; i < 8; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'windup')).toBe(techniqueSheets.Mina!.first)
+  for (let i = 0; i < 8; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'strike')).toBe(techniqueSheets.Mina!.second)
+  expect(sample('Mina', 8)).toBeUndefined()
+})
+
+it('shows the lantern thrust for both a lunge and a successful counter', () => {
+  expect(sample('Aris', 2)).toBe(techniqueSheets.Aris!.first)
+  expect(sample('Aris', 14)).toBe(techniqueSheets.Aris!.second)
+  const round = createRound('Aris', true, 'Lira')
+  round.opponent.x = round.player.x + 99
+  for (let i = 0; i <= 7; i++) {
+    stepRound(round, { ...idleInput, attack: i === 3 ? 'ability' : null },
+      { ...idleInput, attack: i === 0 ? 'light' : null })
+  }
+  expect(combatPose(round.player)).toBe('recover')
+  expect(techniqueFrameFor(round.player, 'recover')).toBe(techniqueSheets.Aris!.second)
+})
+
 function sample(name: FighterName, tick: number) {
   const round = createRound(name)
   stepRound(round, { ...idleInput, attack: 'ability' })

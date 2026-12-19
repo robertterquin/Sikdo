@@ -672,7 +672,9 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     }
   }
   if (cast?.move.counterStance?.sidestep && cast.age <= cast.move.counterStance.window) {
-    drawWatchLight(ctx, guardFront, y, cast.age, reduced)
+    const guard = loadedTechnique(fighter, 'windup')
+    const lanternX = guard ? fighter.x - fighter.facing * 25 * figureScale : guardFront
+    drawWatchLight(ctx, lanternX, guard ? y + 27 * figureScale : y, cast.age, reduced)
   }
   if (cast && phase === 'windup') {
     if (cast.move.beat) {
@@ -772,7 +774,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       ctx.restore()
     }
     // Signature active skill flourishes (tailored per fighter craft identity)
-    if (phase === 'active' && !move.throwDistance && move.skillVfx && move.signaturePose !== 'net-cast') {
+    if (phase === 'active' && !move.throwDistance && !move.trap && move.skillVfx && move.signaturePose !== 'net-cast') {
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const origin = signatureEffectPosition(fighter, figureScale)

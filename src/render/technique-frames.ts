@@ -10,6 +10,8 @@ import sela from '../assets/fighters/sela-keys.webp'
 import simo from '../assets/fighters/simo-keys.webp'
 import kiko from '../assets/fighters/kiko-keys.webp'
 import dalisay from '../assets/fighters/dalisay-keys.webp'
+import mina from '../assets/fighters/mina-keys.webp'
+import aris from '../assets/fighters/aris-keys.webp'
 
 type Cel = { frame: Frame; scaleHeight: number }
 type Sheet = { url: string; first: Cel; second: Cel }
@@ -57,6 +59,16 @@ export const techniqueSheets: Partial<Record<FighterName, Sheet>> = {
     first: { frame: [26, 131, 714, 939, 388], scaleHeight: 830 },
     second: { frame: [734, 168, 1490, 941, 1066], scaleHeight: 832 },
   },
+  Mina: {
+    url: mina,
+    first: { frame: [43, 312, 561, 907, 271], scaleHeight: 867 },
+    second: { frame: [591, 298, 1522, 907, 976], scaleHeight: 864 },
+  },
+  Aris: {
+    url: aris,
+    first: { frame: [52, 164, 553, 930, 300], scaleHeight: 772 },
+    second: { frame: [625, 180, 1521, 937, 1018], scaleHeight: 777 },
+  },
 }
 
 // Sample only simulation time. A frozen contact, replay or rollback lands
@@ -73,6 +85,16 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
   const { age, move } = attack
   const until = move.startup - age
   const recovery = age - move.startup - move.active
+  if (move.trap) {
+    if (pose === 'windup' && age >= 3) return first
+    if (pose === 'strike' || (pose === 'recover' && recovery < 7)) return second
+    if (pose === 'recover' && recovery < 14) return first
+  }
+  if (move.counterStance?.sidestep) {
+    if (pose === 'windup' && age <= move.counterStance.window + 3) return first
+    // A successful counter skips directly to recovery.
+    if (pose === 'strike' || (pose === 'recover' && recovery < 7)) return second
+  }
   if (move.skillVfx === 'net' && pose === 'windup' && until <= 5) return first
   if (move.skillVfx === 'rope' && move.pullDistance && attack.contact === 'hit'
     && (pose === 'strike' || pose === 'recover') && age - move.startup >= 2 && recovery < 9) {
