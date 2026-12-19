@@ -383,9 +383,9 @@ export const fighters: Record<FighterName, {
         shockwave: { radius: 136 }, pushback: 88,
         aftershock: {
           name: 'Huling Batingaw', guard: 'low', startup: 24, active: 3, recovery: 8,
-          damage: 5, reach: 216, hitStun: 9, shockwave: { radius: 216 }, skillVfx: 'bell',
+          damage: 5, reach: 216, hitStun: 9, echoGrant: true, shockwave: { radius: 216 }, skillVfx: 'bell',
         },
-        skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'A second low ring follows the toll for +5. Jump or crouch guard after the first hit.',
+        skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'The delayed low ring deals 5 and grants Echo on hit. Jump or crouch guard.',
       },
       special: {
         name: 'Tindig ng Parola', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 122, damage: 15,

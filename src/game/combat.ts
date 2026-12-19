@@ -91,6 +91,7 @@ export type Fighter = {
   attackPattern: { move: MoveId; repetitions: number; startedAt: number } | null
   echo: ActiveStrike | null
   charge: boolean
+  echoQueuedUntil?: number
   parry: number
   parryLockout: number
   stun: number
@@ -274,6 +275,7 @@ function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: n
 }
 
 function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: number, finisher?: Move) {
+  fighter.echoQueuedUntil = undefined
   const pattern = fighter.attackPattern
   const repeats = pattern?.move === move && tick - pattern.startedAt <= ATTACK_PATTERN_TICKS
   fighter.attackPattern = { move, repetitions: repeats ? pattern.repetitions + 1 : 1, startedAt: tick }
@@ -467,7 +469,9 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   }
   fighter.guarding = canGuard && input.guard
   fighter.crouching = grounded && input.crouch && (canAct || fighter.guardStun)
-  if (canAct && grounded && input.echo && fighter.charge && fighter.latestStrike && !fighter.echo) {
+  if (canAct && grounded && (input.echo || (fighter.echoQueuedUntil ?? -1) >= tick) &&
+      fighter.charge && fighter.latestStrike && !fighter.echo) {
+    fighter.echoQueuedUntil = undefined
     fighter.echo = { ...fighter.latestStrike, age: -ECHO_CUE, contact: null, comboQueued: false }
     fighter.charge = false
   }
@@ -969,6 +973,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     ...(move.skillVfx === 'net' ? { net: 'caught' as const } : {}),
     moveName: move.name, incoming, echo: contact.echo,
   }
+  defender.echoQueuedUntil = undefined
   defender.airStep = undefined
   defender.attack = null
   defender.dash = null
@@ -1001,9 +1006,23 @@ function tightenNet(owner: Fighter, rival: Fighter) {
   if (pull > 0) rival.thrown = { speed: Math.sign(owner.x - rival.x) * pull / 8, ticks: 8 }
 }
 
+// Accept a late recovery tap, including during hitstop. A new strike, a hit
+// or an empty recording must never fire the player's old request.
+function bufferEcho(f: Fighter, input: Input, tick: number) {
+  if (f.echoQueuedUntil !== undefined && (f.echoQueuedUntil < tick || f.stun || f.thrown)) f.echoQueuedUntil = undefined
+  if (!input.echo || !f.charge || !f.latestStrike || f.echo || f.lift || f.stun || f.thrown || f.dash) return
+  if (f.attack) {
+    const { move, age } = f.attack
+    if (move.startup + move.active + move.recovery - age > ATTACK_BUFFER_TICKS) return
+  }
+  f.echoQueuedUntil = tick + ATTACK_BUFFER_TICKS - 1
+}
+
 export function stepRound(round: Round, playerInput: Input, opponentInput: Input = idleInput) {
   const { player, opponent } = round
   if (!round.result) {
+    bufferEcho(player, playerInput, round.elapsed)
+    bufferEcho(opponent, opponentInput, round.elapsed)
     bufferAttack(player, opponent.x, playerInput, round.elapsed)
     bufferAttack(opponent, player.x, opponentInput, round.elapsed)
   }

@@ -162,3 +162,32 @@ it('finishes Ramon’s confirmed Light Heavy Light with a single low cut', () =>
   advance(r, 12)
   expect(r.opponent.health).toBe(75)
 })
+
+it('awards Nardo one charge from the delayed hit and never repeats the field on Echo', () => {
+  const r = createRound('Nardo', true)
+  stepRound(r, skill)
+  advance(r, 24)
+  expect(r.player.charge).toBe(false)
+  advance(r, 38)
+  expect(r.player.charge).toBe(true)
+  stepRound(r, { ...idleInput, echo: true })
+  advance(r, 26)
+  expect(r.player.echo).toBeTruthy()
+  expect(r.player.field).toBeUndefined()
+  expect(r.player.charge).toBe(false)
+})
+
+it.each([5, 6])('queues Echo %i ticks from recovery without spending it early', left => {
+  const r = createRound('Lira')
+  const m = fighters.Lira.moves.light
+  r.player.charge = true
+  stepRound(r, light)
+  advance(r, m.startup + m.active + m.recovery - left)
+  r.hitstop = 2
+  stepRound(r, { ...idleInput, echo: true })
+  advance(r, left)
+  expect(r.player.charge).toBe(true)
+  stepRound(r, idleInput)
+  expect(!!r.player.echo).toBe(left === 5)
+  expect(r.player.charge).toBe(left !== 5)
+})
