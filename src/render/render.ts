@@ -1,4 +1,5 @@
 import { drawIncense, drawBellPulse, drawSalt, drawWatchLight, drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
+import { drawGroundBeat } from './arena-response'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -1399,6 +1400,9 @@ function drawCombatants(
   // Both shadows belong on the ground, including during a jump across a rival.
   for (const { fighter } of roster) drawGroundedShadow(ctx, fighter, options.stage, figureScale, arena.floor, lights)
   updateAndDrawFighterDust(ctx, round, dtSeconds, options.reduced, options.stage)
+  if (!options.reduced) {
+    for (const { fighter } of roster) drawGroundBeat(ctx, fighter, options.stage, figureScale)
+  }
 
   for (const { fighter, slot } of roster) {
     const isPlayer = slot === 'p'
