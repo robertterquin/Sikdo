@@ -39,7 +39,7 @@ import {
   saveKeybinds,
   type BindAction,
 } from './game/keybinds'
-import { sukdulanChord } from './game/sukdulan'
+import { sukdulan, sukdulanChord, sukdulanReady, SUKDULAN_HP } from './game/sukdulan'
 import {
   advanceArcadeRun,
   applyRunToRecord,
@@ -374,6 +374,7 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
   text: get(side + '-health'),
   bar: get(side + '-meter'),
   charge: get(side + '-charge'),
+  ultimate: get(side + '-ultimate'),
   score: get(side + '-score'),
   combo: get(side + '-combo'),
   callout: get(side + '-callout'),
@@ -1788,7 +1789,21 @@ function renderCommandList(target: HTMLElement, fighter: FighterName) {
     }
     return [dt, dd]
   })
-  target.replaceChildren(title, detail, ...entries)
+  const keys = currentMoveKeys()
+  const { name, strikes } = sukdulan[fighter]
+  const ultimate = document.createElement('dt')
+  ultimate.className = 'cmd-passive'
+  ultimate.textContent = name
+  const command = document.createElement('dd')
+  const badge = document.createElement('span')
+  badge.className = 'cmd-tag'
+  badge.textContent = 'Sukdulan'
+  const buttons = document.createElement('span')
+  buttons.className = 'cmd-input'
+  buttons.textContent = keys.ability + ' + ' + keys.heavy
+  const block = strikes[0].guard === 'low' ? 'Crouch guard' : 'Stand guard'
+  command.append(buttons, badge, `Once at ≤${SUKDULAN_HP} HP · ${block} or parry the opener`)
+  target.replaceChildren(title, detail, ultimate, command, ...entries)
 }
 
 function showMoves() {
@@ -2170,6 +2185,7 @@ function showScreen(next: Screen, focus = true) {
       ['2. SALAG! (Perfect Parry)', `Tap ${l} right before impact`, 'Takes zero damage, freezes the opponent briefly, and instantly charges your Alingawngaw!'],
       ['3. Signature Skills', `${moveKeys.ability} (Ability) · ${moveKeys.special} (Special)`, 'Every fighter carries two signature techniques — throws, iron armor, counters, vaults, or guard breaks.'],
       ['4. Alingawngaw (Echo)', `Press ${echoKey} when ready`, 'Record a melee strike, then replay it from its original spot. Echo+ adds 2 stun frames on hit. Check Move list for your passive and Echo+ strike.'],
+      ['5. Sukdulan', `${moveKeys.ability} + ${moveKeys.heavy} together · once per round`, `At ${SUKDULAN_HP} HP or less, press both while grounded. Guard or parry the first strike to stop it. Practice gives unlimited attempts.`],
     ]
     guidePanel.replaceChildren(...cards.map(([heading, keys, desc]) => {
       const card = document.createElement('article')
@@ -3537,6 +3553,8 @@ function renderFighter(
     bar.style.setProperty('--trail', trailText)
   }
 
+  const available = sukdulanReady(fighter, round.practice) && fighter.attack?.move.sukdulan === undefined
+  if (meter.ultimate.hidden === available) meter.ultimate.hidden = !available
   const ready = String(echoReady(fighter))
   if (charge.dataset.ready !== ready) {
     charge.dataset.ready = ready
