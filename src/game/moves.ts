@@ -11,6 +11,8 @@ export type ProjectileProfile = {
 }
 
 export type Move = {
+  /** Zero-based beat in a confirmed Sukdulan sequence. */
+  sukdulan?: number
   name: string
   guard: GuardType
   startup: number

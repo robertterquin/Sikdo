@@ -1,6 +1,7 @@
 import { defaultRival, fighters, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 import { computeCpuInput, type Difficulty } from './ai'
+import { sukdulan, sukdulanReady } from './sukdulan'
 import { bonusWindow, echoPlus } from './passives'
 import { STANDARD_TWIST, stageTwists, type StageId, type StageTwist } from './stages'
 
@@ -37,6 +38,7 @@ export type Input = {
   guardPressed: boolean
   attack: 'light' | 'heavy' | 'ability' | null
   echo: boolean
+  sukdulan?: boolean
 }
 
 const GRAVITY = 0.9
@@ -50,7 +52,10 @@ export type Strike = {
   airborne?: { lift: number; velocity: number }
   reverse?: boolean
 }
-type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; weave?: boolean; selfPull?: boolean; reel?: number; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
+type ActiveStrike = Strike & {
+  // The second button can arrive a few frames after a raw Skill or Heavy.
+  chord?: Readonly<{ recording: Strike | null; heat?: number }>
+  age: number; contact: Impact | 'spent' | null; comboQueued: boolean; weave?: boolean; selfPull?: boolean; reel?: number; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
 export type Projectile = {
   move: Move
   profile: ProjectileProfile
@@ -75,6 +80,8 @@ export type Fighter = {
   /** Remaining simulation ticks for a single earned follow-up. */
   passiveTicks?: number
   health: number
+  sukdulanSpent?: boolean
+  sukdulanQueued?: boolean
   crouching: boolean
   walking: boolean
   lateralSpeed: number
@@ -250,7 +257,13 @@ export function beatWindow(attack: Fighter['attack']) {
   return attack.age >= beat.open ? 'onBeat' : 'early'
 }
 
-function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: number) {
+function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: number, practice: boolean) {
+  if (input.sukdulan && sukdulanReady(fighter, practice) && !fighter.lift && !fighter.stun &&
+      !fighter.thrown && !fighter.dash && !fighter.parry && !input.guard && !input.jump &&
+      (!fighter.attack || (fighter.attack.chord && fighter.attack.age < 4))) {
+    fighter.sukdulanQueued = true
+    return
+  }
   const move = command(fighter.name, input, facingToward(fighter, opponentX), fighter.lift === 0)
   const attack = fighter.attack
   if (move === 'ability' && attack?.move.beat && attack.age < attack.move.startup) {
@@ -318,6 +331,20 @@ function tickStrike(strike: ActiveStrike): boolean {
   return strike.age < strike.move.startup + strike.move.active + strike.move.recovery
 }
 
+function startSukdulan(fighter: Fighter, facing: Direction, index: number) {
+  const move = sukdulan[fighter.name].strikes[index]
+  fighter.attack = { move, x: fighter.x, facing, age: 0, contact: null, comboQueued: false }
+  if (move.throwDistance) fighter.attack.reverse = true
+  if (move.decoy) fighter.field = { kind: 'smoke', x: fighter.x, facing, age: 0, duration: 36 }
+  fighter.bufferedAttack = null
+  fighter.echoQueuedUntil = undefined
+  fighter.attackPattern = null
+  fighter.facing = facing
+  fighter.lateralSpeed = 0
+  fighter.crouching = fighter.guarding = false
+  fighter.throwTechReady = 0
+}
+
 export const SALT_RADIUS = 86
 
 function stepDash(fighter: Fighter, dash: NonNullable<Fighter['dash']>, twist: StageTwist, traction: number) {
@@ -367,6 +394,18 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   if (fighter.echo && (!tickStrike(fighter.echo) || (
     fighter.echo.airborne && fighter.echo.age >= 0 && echoLift(fighter) === 0
   ))) fighter.echo = null
+
+  if (fighter.sukdulanQueued) {
+    fighter.sukdulanQueued = false
+    const chord = fighter.attack?.chord
+    if (chord) {
+      fighter.latestStrike = chord.recording
+      fighter.heat = chord.heat
+    }
+    fighter.sukdulanSpent = !round.practice
+    startSukdulan(fighter, toward, 0)
+    return
+  }
 
   if (fighter.thrown) {
     const arc = fighter.thrown.arc
@@ -457,6 +496,12 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       fighter.lift = active ? vaultLiftAt(attack.move, attack.age) : 0
       fighter.velocity = 0
     }
+    const index = attack.move.sukdulan
+    if (index !== undefined && attack.contact === 'hit' && attackPhase(attack) === 'recovery'
+        && sukdulan[fighter.name].strikes[index + 1]) {
+      startSukdulan(fighter, toward, index + 1)
+      return
+    }
     if (!active && !attack.airborne) fighter.attack = null
   }
 
@@ -500,7 +545,10 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
           : strike !== 'air'
       )
       if (strike && strikeAllowed && !projectileBlocked) {
-        beginStrike(fighter, strike, toward, tick)
+        const chord = !airborne && (strike === 'heavy' || strike === 'ability') && sukdulanReady(fighter, round.practice)
+          ? { recording: fighter.latestStrike, heat: fighter.heat } : undefined
+        const started = beginStrike(fighter, strike, toward, tick)
+        if (chord) started.chord = chord
       } else if (input.dash && !airborne && !fighter.crouching) {
         const back = input.dash !== toward
         fighter.lateralSpeed = 0
@@ -759,7 +807,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
 // Resolve on confirmed damage, after guard, parry, counter and armor checks.
 // Fields, projectiles and Echoes cannot spend a stored physical follow-up.
 function followUpDamage(f: Fighter, target: Fighter, contact: Contact) {
-  if (contact.echo) return 0
+  if (contact.echo || contact.move.sukdulan !== undefined) return 0
   const { move, strike } = contact
   if (move.skillVfx === 'net') f.passiveTicks = bonusWindow(f.name)
   if (!strike) return 0
@@ -818,6 +866,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     defender.attack.age >= 1 &&
     defender.attack.age <= stance.window
   ) {
+    if (contact.strike && move.sukdulan !== undefined) contact.strike.contact = 'spent'
     round.hitstop = Math.max(round.hitstop, 6)
     defender.charge = true
     defender.stun = 0
@@ -851,7 +900,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     !defender.attack.armorUsed &&
     defender.attack.age < defender.attack.move.startup + defender.attack.move.active
   ) {
-    if (contact.strike && (move.finisher || move.branches)) contact.strike.contact = 'spent'
+    if (contact.strike && (move.finisher || move.branches || move.sukdulan !== undefined)) contact.strike.contact = 'spent'
     defender.attack.armorUsed = true
     const rawDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage
     const chip = Math.max(1, Math.round(rawDamage * (defender.name === 'Simo' ? .30 : .40)))
@@ -919,7 +968,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   }
 
   // Shorten only the live recovery. The recorded Echo keeps its original timing.
-  if (attacker.name === 'Lira' && contact.strike && attacker.attack === contact.strike && move.travel) {
+  if (move.sukdulan === undefined && attacker.name === 'Lira' && contact.strike && attacker.attack === contact.strike && move.travel) {
     contact.strike.move = { ...move, recovery: move.recovery - 3 }
   }
   const wasCounterHit = !contact.echo && Boolean(defender.attack)
@@ -1025,8 +1074,8 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
   if (!round.result) {
     bufferEcho(player, playerInput, round.elapsed)
     bufferEcho(opponent, opponentInput, round.elapsed)
-    bufferAttack(player, opponent.x, playerInput, round.elapsed)
-    bufferAttack(opponent, player.x, opponentInput, round.elapsed)
+    bufferAttack(player, opponent.x, playerInput, round.elapsed, round.practice)
+    bufferAttack(opponent, player.x, opponentInput, round.elapsed, round.practice)
   }
   if (round.hitstop > 0) {
     round.hitstop--
