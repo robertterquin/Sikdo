@@ -58,3 +58,44 @@ it.each([true, false])('quickens Lira’s rush only on a clean hit, guard %s', g
   expect(r.player.attack?.move.recovery).toBe(guard ? 22 : 19)
   expect(r.player.latestStrike?.move.recovery).toBe(22)
 })
+
+it('banks one paddle bonus on a net catch and spends it only once', () => {
+  const r = createRound('Kiko', true)
+  stepRound(r, skill)
+  advance(r, 52)
+  expect(r.player.passiveTicks).toBeGreaterThan(0)
+  for (const expected of [78, 71]) {
+    stepRound(r, light)
+    advance(r, 30)
+    expect(r.opponent.health).toBe(expected)
+  }
+})
+
+it('primes Mina on parry and holds the timer during hitstop', () => {
+  const r = createRound('Mina', true, 'Lira')
+  stepRound(r, idleInput, light)
+  advance(r, 5)
+  stepRound(r, { ...idleInput, guard: true, guardPressed: true })
+  advance(r, 5)
+  expect(r.player.passiveTicks).toBe(60)
+  stepRound(r, light)
+  advance(r, 5)
+  expect(r.opponent.health).toBe(93)
+  expect(r.player.passiveTicks).toBe(0)
+})
+
+it('carries a timed beat into the next drum strike, with an expiry', () => {
+  const r = createRound('Ines', true)
+  stepRound(r, skill)
+  advance(r, 16)
+  stepRound(r, skill)
+  advance(r, 45)
+  expect(r.opponent.health).toBe(79)
+  expect(r.player.passiveTicks).toBeGreaterThan(0)
+  stepRound(r, skill)
+  advance(r, 26)
+  expect(r.opponent.health).toBe(59)
+  r.player.passiveTicks = 5
+  advance(r, 12)
+  expect(r.player.passiveTicks).toBe(0)
+})

@@ -71,6 +71,8 @@ export type Fighter = {
   field?: Readonly<{ kind: 'thread' | 'salt' | 'bell' | 'smoke'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
   airStep?: 'ready' | number
   heat?: number
+  /** Remaining simulation ticks for a single earned follow-up. */
+  passiveTicks?: number
   health: number
   crouching: boolean
   walking: boolean
@@ -347,6 +349,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   if (fighter.bufferedAttack && fighter.bufferedAttack.expiresAt < tick) fighter.bufferedAttack = null
   fighter.walking = false
   if (fighter.landing > 0) fighter.landing--
+  if (fighter.passiveTicks) fighter.passiveTicks--
   if (typeof fighter.airStep === 'number' && fighter.airStep > 0) fighter.airStep--
   if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
   if (fighter.stun > 0 && --fighter.stun === 0) fighter.guardStun = false
@@ -739,6 +742,20 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
   return { kind: echoImpact, move: echo.move, strike: echo, echo: true }
 }
 
+// Resolve on confirmed damage, after guard, parry, counter and armor checks.
+// Fields, projectiles and Echoes cannot spend a stored physical follow-up.
+function followUpDamage(f: Fighter, contact: Contact) {
+  if (contact.echo) return 0
+  const { move, strike } = contact
+  if (move.skillVfx === 'net') f.passiveTicks = 100
+  if (!strike) return 0
+  const spend = f.passiveTicks && (f.name === 'Mina' || f.name === 'Kiko' ||
+    (f.name === 'Ines' && move.skillVfx === 'drum'))
+  if (spend) f.passiveTicks = 0
+  if (strike.timing === 'onBeat') f.passiveTicks = 100
+  return spend ? 2 : 0
+}
+
 function applyContact(round: Round, defender: Fighter, attacker: Fighter, contact: Contact | null) {
   if (!contact) return
   const move = contact.move
@@ -836,6 +853,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     defender.guardStun = false
     if (!contact.echo) {
       defender.charge = true
+      if (defender.name === 'Mina') defender.passiveTicks = 60
       if (twist.parryHeal > 0) {
         defender.health = Math.min(MAX_HEALTH, defender.health + twist.parryHeal)
       }
@@ -888,7 +906,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   const bonusDamage = wasCounterHit && move.counterBonus ? move.counterBonus : 0
   if (bonusDamage > 0) defender.stun += 6
   const priorHits = wasInCombo ? defender.comboHits : 0
-  const baseDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage + bonusDamage
+  const baseDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage + bonusDamage + followUpDamage(attacker, contact)
   const scaledDamage = Math.max(1, Math.round(baseDamage * comboScaleFactor(priorHits)))
   defender.comboHits = priorHits + 1
   defender.health = Math.max(0, defender.health - scaledDamage)
