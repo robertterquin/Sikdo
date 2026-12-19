@@ -197,3 +197,39 @@ it('distinguishes Sela and Mina skill follow-ups from a light opener', () => {
     comboFrom: mina.special.name, lastHitMove: mina.heavy.name,
   })).toEqual(['trait'])
 })
+
+describe('situational trials', () => {
+  const attempt = (fighter: keyof typeof fighters, move: MoveId, lastFeedbackTrait: string | null, comboCount = 1) =>
+    evaluateCompletedTrials({
+      fighter, comboCount, comboDamage: 12, comboEcho: false,
+      lastHitMove: fighters[fighter].moves[move].name, lastFeedbackTrait,
+    })
+
+  it.each(['Ramon', 'Aris', 'Nardo', 'Pilar'] as const)('%s earns only skill credit against Stand', fighter => {
+    expect(attempt(fighter, 'special', null)).toEqual(['skill'])
+  })
+
+  it('distinguishes a real Twin-Stick Counter from an unopposed strike', () => {
+    const r = createRound('Ramon', true)
+    stepRound(r, { ...idleInput, crouch: true, attack: 'ability' }, { ...idleInput, attack: 'light' })
+    for (let t = 0; t < 10 && !r.player.feedback; t++) stepRound(r, idleInput)
+    expect(r.player.feedback?.trait).toBe('counterStance')
+    expect(attempt('Ramon', 'special', r.player.feedback!.trait!)).toContain('trait')
+    expect(attempt('Ramon', 'forward', null)).not.toContain('trait')
+    expect(attempt('Ramon', 'forward', null, 2)).toContain('trait')
+  })
+
+  it.each(['Sela', 'Aris'] as const)('%s must counter with the listed technique', fighter => {
+    expect(attempt(fighter, 'light', 'counterHit')).not.toContain('trait')
+    expect(attempt(fighter, 'ability', 'counterHit')).toContain('trait')
+  })
+
+  it('accepts the alternate requirements for guard breaks, armor and recovery punishes', () => {
+    expect(attempt('Aris', 'special', 'guardBreak')).toContain('trait')
+    expect(attempt('Aris', 'ability', 'counterStance')).toContain('trait')
+    expect(attempt('Nardo', 'special', 'armor')).toContain('trait')
+    expect(attempt('Nardo', 'special', 'guardBreak')).toContain('trait')
+    expect(attempt('Pilar', 'special', 'punish')).toContain('trait')
+    expect(attempt('Pilar', 'light', 'counterHit')).toContain('trait')
+  })
+})

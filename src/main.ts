@@ -3358,7 +3358,7 @@ function step() {
           if (confirmed || round.practice) attackerMeter.comboState.active = comboHits > 1
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
           if (round.practice && attacker === round.player) {
-            const effectiveTrait = trait ?? (windup ? 'counterHit' : null)
+            const effectiveTrait = trait ?? (windup ? 'counterHit' : before[i].phase === 'recovery' ? 'punish' : null)
             checkPracticeTrials(feedback.moveName ?? null, effectiveTrait, feedback.sukdulanBeat, feedback.comboFrom)
           }
           if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, comboHits)

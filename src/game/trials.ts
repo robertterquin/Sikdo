@@ -52,7 +52,8 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
     title: '4. Keel Counter',
     recipe: (k, m) => `${m.ability.name} (${k.ability}) counter · or ${m.special.name} (${k.special})`,
     hint: 'Counter with Agos ng Ilog, then press Heavy. Or vault in with Laktaw-Bangka.',
-    check: (ctx, m) => ctx.lastFeedbackTrait === 'counterHit' || ctx.lastHitMove === m.special.name,
+    check: (ctx, m) => (ctx.lastHitMove === m.ability.name && ctx.lastFeedbackTrait === 'counterHit') ||
+      ctx.lastHitMove === m.special.name,
   },
   Simo: {
     title: '4. Heavy Throw',
@@ -98,8 +99,8 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
     hint: 'Crack a guarding dummy with Ilaw ng Sereno, or interrupt a strike with Ronda.',
     check: (ctx, m) =>
       ctx.lastFeedbackTrait === 'guardBreak' ||
-      ctx.lastFeedbackTrait === 'counterHit' ||
-      ctx.lastHitMove === m.special.name,
+      ctx.lastFeedbackTrait === 'counterStance' ||
+      (ctx.lastHitMove === m.ability.name && ctx.lastFeedbackTrait === 'counterHit'),
   },
   Tala: {
     title: '4. Terrace Leap',
@@ -123,16 +124,14 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
     title: '4. Iron Beacon',
     recipe: (k, m) => `${m.special.name} (${k.special}) · armor or guard break`,
     hint: 'Crack a Guard dummy or power through an incoming hit with Tindig ng Parola.',
-    check: (ctx, m) =>
-      ctx.lastFeedbackTrait === 'guardBreak' ||
-      ctx.lastFeedbackTrait === 'armor' ||
-      ctx.lastHitMove === m.special.name,
+    check: ctx => ctx.lastFeedbackTrait === 'guardBreak' || ctx.lastFeedbackTrait === 'armor',
   },
   Pilar: {
     title: '4. Balete Ambush',
     recipe: (k, m) => `${m.special.name} (${k.special}) punish · or counter-hit strike`,
-    hint: 'Weave through smoke with Usok ng Balete and punish cleanly with Bayo ng Tanso.',
-    check: (ctx, m) => ctx.lastFeedbackTrait === 'counterHit' || ctx.lastHitMove === m.special.name,
+    hint: 'Land Bayo ng Tanso during recovery, or interrupt an incoming strike.',
+    check: (ctx, m) => ctx.lastFeedbackTrait === 'counterHit' ||
+      (ctx.lastHitMove === m.special.name && ctx.lastFeedbackTrait === 'punish'),
   },
   Ramon: {
     title: '4. Twin-Stick Counter',
@@ -140,7 +139,6 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
     hint: 'Deflect a Reversal strike with Salubong-Bahi, or finish a 2-hit chain with Double Snap.',
     check: (ctx, m) =>
       ctx.lastFeedbackTrait === 'counterStance' ||
-      ctx.lastHitMove === m.special.name ||
       (ctx.comboCount >= 2 && ctx.lastHitMove === m.forward.name),
   },
 }
