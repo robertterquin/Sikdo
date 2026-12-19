@@ -1042,20 +1042,27 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
   }
   const sheet = loadArt(sheets[name])
   if (!sheet || !sheet.complete || decoding.has(sheet) || !sheet.naturalWidth) return
-  const fighterFrames = frames[name]
-  for (const pose of PREWARM_POSES) {
-    if (pose === 'ready' && !hasAlternatePlant(name)) continue
-    const [x, y, endX, bottom] = fighterFrames[pose]
+  function warmFrame(image: HTMLImageElement, frame: Frame, optional = false) {
+    const [x, y, endX, bottom] = frame
     const sx = Math.max(0, x - spritePadding)
     const sy = Math.max(0, y - spritePadding)
-    const w = Math.min(sheet.naturalWidth - sx, endX - x + spritePadding * 2)
-    const h = Math.min(sheet.naturalHeight - sy, bottom - y + spritePadding * 2)
-    const key = litKey(sheet, facing, alternatePalette, sx, sy, w, h)
-    if (litFramesStage !== stage || !litFrames.has(key)) {
-      shadeStageSprite(sheet, name, stage, facing, sx, sy, w, h, alternatePalette)
-      return
-    }
+    const w = Math.min(image.naturalWidth - sx, endX - x + spritePadding * 2)
+    const h = Math.min(image.naturalHeight - sy, bottom - y + spritePadding * 2)
+    const key = litKey(image, facing, alternatePalette, sx, sy, w, h)
+    if (litFramesStage === stage && litFrames.has(key)) return false
+    // Never displace a core stance for an optional skill during faceoff.
+    if (optional && litPixels + w * h > litPixelBudget) return false
+    shadeStageSprite(image, name, stage, facing, sx, sy, w, h, alternatePalette)
+    return true
   }
+  for (const pose of PREWARM_POSES) {
+    if (pose === 'ready' && !hasAlternatePlant(name)) continue
+    if (warmFrame(sheet, frames[name][pose])) return
+  }
+  const { url, first, second } = techniqueSheets[name]
+  const keys = images.get(url)
+  if (!keys?.complete || decoding.has(keys) || !keys.naturalWidth) return
+  if (!warmFrame(keys, first.frame, true)) warmFrame(keys, second.frame, true)
 }
 
 const HIP_SPLIT = .68
