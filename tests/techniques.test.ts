@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import { beatWindow, createRound, idleInput, liveShot, stepRound, type Input, type Round } from '../src/game/combat'
 import { fighters } from '../src/game/moves'
 import { freePracticeInput } from '../src/game/practice'
-import { cloneRound } from '../src/net/rollback'
+import { cloneRound, packInput, RollbackSession } from '../src/net/rollback'
+import { createReplayPlayback, createRoundReplay, recordReplayTick, stepReplayPlayback } from '../src/game/replay'
 
 const skill: Input = { ...idleInput, attack: 'ability' }
 function advance(round: Round, ticks: number, defense = idleInput) {
@@ -145,4 +146,35 @@ it('does not reward mashing Skill through Ines’s windup', () => {
   for (let t = 0; t < 28; t++) stepRound(round, skill)
   expect(round.player.attack?.timing).toBe('early')
   expect(round.opponent.health).toBe(82)
+})
+
+it.each([
+  ['Lira', 0, 86], ['Dangal', 0, 85], ['Sela', 40, 79], ['Simo', 80, 82], ['Ines', 58, 79],
+] as const)('replays %s exactly after late skill inputs during a duel', (name, approach, health) => {
+  const round = createRound(name)
+  const replay = createRoundReplay(round, 'harbor')
+  const peer = new RollbackSession(round, 1, { inputDelay: 0 })
+  const commands: Input[] = []
+  for (let frame = 0; frame < approach + 110; frame++) {
+    const age = frame - approach
+    const input: Input = age < 0 ? { ...idleInput, move: 1 }
+      : age === 0 ? { ...skill, move: name === 'Simo' ? -1 : 0 }
+      : age === 15 && name === 'Sela' ? { ...idleInput, attack: 'heavy' }
+      : age === 16 && name === 'Ines' ? skill
+      : idleInput
+    commands.push(input)
+    stepRound(round, input)
+    recordReplayTick(replay, input, idleInput)
+    peer.submitLocalInput(idleInput)
+    if (frame >= 4) {
+      peer.receiveRemoteBundle({ frame: frame - 4, ack: frame - 4, bits: [packInput(commands[frame - 4])] })
+    }
+    expect(peer.step().advanced).toBe(true)
+  }
+  expect(round.opponent.health).toBe(health)
+  expect(peer.totalRollbacks).toBeGreaterThan(0)
+  expect(peer.round).toEqual(round)
+  const playback = createReplayPlayback(replay, 'roundResult')
+  for (let i = 0; i < commands.length; i++) stepReplayPlayback(playback)
+  expect(playback.round).toEqual(round)
 })
