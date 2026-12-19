@@ -673,6 +673,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     !defender.attack.armorUsed &&
     defender.attack.age < defender.attack.move.startup + defender.attack.move.active
   ) {
+    if (contact.strike?.move.finisher) contact.strike.contact = 'spent'
     defender.attack.armorUsed = true
     const rawDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage
     const chip = Math.max(1, Math.round(rawDamage * 0.4))
@@ -763,7 +764,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   } else if (move.pushback && !contact.echo) {
     const away: Direction = defender.x >= attacker.x ? 1 : -1
     defender.thrown = { speed: away * move.pushback / 8, ticks: 8, bounceable: move.pushback >= 36 }
-    defender.velocity = 3
+    defender.velocity = move.rising ? 6 : 3
   }
 
   if (move.echoGrant && !contact.echo) {

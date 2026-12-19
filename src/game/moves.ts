@@ -22,6 +22,7 @@ export type Move = {
   combo?: 'heavy' | 'forward'
   /** A hit-confirmed branch can use its own drawing and frame data. */
   finisher?: Move
+  rising?: boolean
   /** One re-tap during startup. Early attempts consume the opportunity. */
   beat?: { open: number; close: number; bonus: number; radius: number }
   hitStun?: number
@@ -133,9 +134,13 @@ export const fighters: Record<FighterName, {
       air: { name: 'Keel Drop', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 12, reach: 75, damage: 11 },
       antiAir: { name: 'Raise the Keel', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 4, recovery: 17, reach: 78, damage: 12 },
       ability: {
-        name: 'Tabas-Kilya', guard: 'low', startup: 14, active: 4, recovery: 22, reach: 114, damage: 13,
-        travel: 68, pushback: 54, counterBonus: 4,
-        skillVfx: 'timber', summary: 'Low keel-chisel sweep · +4 counter punish',
+        name: 'Agos ng Ilog', guard: 'low', startup: 14, active: 4, recovery: 22, reach: 114, damage: 13,
+        travel: 68, counterBonus: 4, combo: 'heavy', hitStun: 16,
+        finisher: {
+          name: 'Angat ng Agos', guard: 'mid', startup: 8, active: 4, recovery: 22, reach: 114,
+          damage: 8, travel: 18, rising: true, pushback: 56, skillVfx: 'timber',
+        },
+        skillVfx: 'timber', summary: 'Slide low · press Heavy on hit for a rising mallet (+8)',
       },
       special: {
         name: 'Laktaw-Bangka', guard: 'overhead', startup: 15, active: 4, recovery: 21, reach: 108, damage: 15,

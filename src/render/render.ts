@@ -1,4 +1,4 @@
-import { drawDispatchTrail, drawGroundWake } from './technique-effects'
+import { drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -732,7 +732,8 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const origin = signatureEffectPosition(fighter, figureScale)
       const effectY = move.skillVfx === 'lantern' ? y - 20 : y
-      drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, origin?.x ?? tipX, origin?.y ?? effectY, progress)
+      if (move.rising) drawRisingCut(ctx, fighter.x, arena.floor, fighter.facing, figureScale, progress)
+      else drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, origin?.x ?? tipX, origin?.y ?? effectY, progress)
     }
   }
   if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && phase === 'windup') {

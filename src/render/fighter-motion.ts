@@ -376,8 +376,8 @@ function computeTargetMotion(
     const isOverhead = move.guard === 'overhead'
     const isAntiAir = move.trajectory === 'antiAir'
     const reach = heavyMove ? 9.5 : 5.5
-    const pitch = (isOverhead ? .102 : isAntiAir ? -.072 : .068) * weight
-    const dip = isLow ? 7.5 : isAntiAir ? -2.2 : 4.5
+    const pitch = (move.rising ? -.18 : isOverhead ? .102 : isAntiAir ? -.072 : .068) * weight
+    const dip = move.rising ? -4 : isLow ? 7.5 : isAntiAir ? -2.2 : 4.5
     const carry = planted ? keys.carry : 1
 
     if (combat === 'windup') {

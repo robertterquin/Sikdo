@@ -760,6 +760,7 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
   if (pose === 'windup') {
     if (attack?.move.counterStance && attack.age >= 1 && attack.age <= attack.move.counterStance.window) return 'guard'
     if (attack?.move.vault && fighter.lift > 22) return 'jump'
+    if (attack?.move.rising) return attack.age < 4 ? 'strike-low' : 'windup-low'
     if (attack?.move.trajectory === 'antiAir') return 'windup-overhead'
     return `windup-${attack?.move.guard ?? 'mid'}`
   }

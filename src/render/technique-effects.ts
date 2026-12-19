@@ -67,3 +67,25 @@ export function drawGroundWake(ctx: CanvasRenderingContext2D, shot: Projectile, 
   }
   ctx.restore()
 }
+
+export function drawRisingCut(ctx: CanvasRenderingContext2D, x: number, y: number, facing: number, scale: number, p: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(facing * scale, scale)
+  ctx.lineCap = 'round'
+  ctx.globalAlpha *= 1 - p * .55
+  ctx.beginPath()
+  ctx.moveTo(22 + p * 27, -13 - 18 * p)
+  ctx.quadraticCurveTo(100, -25, 87, -72 - 45 * p)
+  ctx.strokeStyle = '#442f23'
+  ctx.lineWidth = 5
+  ctx.stroke()
+  ctx.strokeStyle = '#ffdc95'
+  ctx.lineWidth = 2.5
+  ctx.stroke()
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i % 2 ? '#bc8052' : '#ffe3a9'
+    ctx.fillRect(76 + i * 5 + p * (i - 2) * 6, -36 - p * (47 + i * 9), 2, 4 + i)
+  }
+  ctx.restore()
+}

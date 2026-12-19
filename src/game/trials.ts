@@ -46,7 +46,7 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
   Sela: {
     title: '4. Keel Counter',
     recipe: (k, m) => `${m.ability.name} (${k.ability}) counter · or ${m.special.name} (${k.special})`,
-    hint: 'Interrupt a Reversal dummy with Tabas-Kilya, or vault in with Laktaw-Bangka.',
+    hint: 'Counter with Agos ng Ilog, then press Heavy. Or vault in with Laktaw-Bangka.',
     check: (ctx, m) => ctx.lastFeedbackTrait === 'counterHit' || ctx.lastHitMove === m.special.name,
   },
   Simo: {

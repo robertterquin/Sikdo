@@ -115,7 +115,7 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .58,
     guardBreaker: 'heavy',
   },
-  // Sela: agile mid-range footsies, shimmies, Laktaw-Bangka vaults, and Tabas-Kilya keel sweeps.
+  // Sela: agile mid-range footsies, shimmies, Laktaw-Bangka vaults, and Agos ng Ilog keel sweeps.
   Sela: {
     idealMin: 74,
     idealMax: 116,

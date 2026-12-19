@@ -81,3 +81,20 @@ it('sends two low crests with a real gap to recover and guard the second', () =>
     expect(round.player.followShot).toBeNull()
   }
 })
+
+it('branches Sela’s sweep into a rising mallet only after an unguarded hit', () => {
+  for (const block of [true, false]) {
+    const round = createRound('Sela', true)
+    const guard = { ...idleInput, guard: block, crouch: block }
+    stepRound(round, skill, guard)
+    advance(round, 14, guard)
+    stepRound(round, { ...idleInput, attack: 'heavy' }, guard)
+    advance(round, 14, guard)
+    expect(round.opponent.health).toBe(block ? 100 : 79)
+    expect(round.player.attack?.move.rising ?? false).toBe(!block)
+    if (!block) {
+      expect(round.player.latestStrike?.move).toBe(fighters.Sela.moves.ability.finisher)
+      expect(round.opponent.comboHits).toBe(2)
+    }
+  }
+})
