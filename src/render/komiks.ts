@@ -1,4 +1,5 @@
 import { paintStanceDetail, stanceDetail } from './stance-details'
+import { techniqueFrameFor, techniqueSheets } from './technique-frames'
 import { transitionDrawing } from './attack-frames'
 import { inkSource, sampleStance } from './ink-detail'
 import { refreshedSprites } from './fighter-sprite-data'
@@ -407,7 +408,7 @@ export async function preloadFighter(name: FighterName) {
   // Start optional art during the loading screen, before the first step or skill.
   // A failed strip can fall back to the base sheet and retry on the next match.
   const { ability, special } = fighters[name].moves
-  const urls = new Set([multiFrameClips[name]?.walk?.url])
+  const urls = new Set([multiFrameClips[name]?.walk?.url, techniqueSheets[name]?.url])
   for (const move of [ability, special]) {
     if (move.signaturePose) urls.add(signatureClips[move.signaturePose].url)
   }
@@ -788,6 +789,13 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
     return 'ready'
   }
   return pose
+}
+
+export function loadedTechnique(fighter: Fighter, pose: Pose) {
+  const cel = techniqueFrameFor(fighter, pose)
+  if (!cel) return
+  const sheet = loadArt(techniqueSheets[fighter.name]!.url)
+  if (sheet?.complete && sheet.naturalWidth && !decoding.has(sheet)) return { sheet, cel }
 }
 
 export function signatureFrameFor(fighter: Fighter, pose: Pose) {
@@ -1324,9 +1332,12 @@ export function drawKomiksFighter(
   }
   const clipMatch = !ghost ? activeClipFor(fighter, pose, reduced) : null
   const clipSheet = clipMatch ? (clipMatch.clip.sheet ?? (clipMatch.clip.url ? loadArt(clipMatch.clip.url) : null)) : null
+  const technique = loadedTechnique(fighter, pose)
   const signature = signatureFrameFor(fighter, pose)
   const signatureSheet = signature ? loadArt(signature.clip.url) : null
-  if (clipMatch && clipSheet && clipSheet.complete && !decoding.has(clipSheet) && clipSheet.naturalWidth) {
+  if (technique) {
+    drawSingleFrame(technique.sheet, technique.cel.frame, bodyHeight / technique.cel.scaleHeight, { ...ZERO_RIG, turnScaleX: rig.turnScaleX })
+  } else if (clipMatch && clipSheet && clipSheet.complete && !decoding.has(clipSheet) && clipSheet.naturalWidth) {
     const { clip, slot } = clipMatch
     const distance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
     const length = fighters[fighter.name].strideLength

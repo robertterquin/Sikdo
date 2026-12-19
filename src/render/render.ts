@@ -19,7 +19,7 @@ import {
   ZERO_RIG,
 } from './fighter-motion'
 import { artDensity, camera, duelCamera, impactView, portraitCamera, type PortraitView } from './resolution'
-import { drawKomiksFighter, drawKomiksShowcase, prewarmStageFighter, signatureEffectPosition } from './komiks'
+import { drawKomiksFighter, drawKomiksShowcase, loadedTechnique, prewarmStageFighter, signatureEffectPosition } from './komiks'
 import {
   drawAlingawngawAnchor,
   drawArenaWallSlamBurst,
@@ -654,7 +654,10 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     drawTether(ctx, hand, y + 18, x, endY, net === 'tight' ? 0 : net ? 14 : 31, '#dfc08c')
     if (net) drawKomiksVfxSprite(ctx, 'net', x, endY, net === 'tight' ? 76 : 100, 98, { alpha: .84 })
   }
-  if (fighter.name === 'Belen') drawForgeHeat(ctx, fighter, figureScale, reduced)
+  if (fighter.name === 'Belen') {
+    const swinging = phase === 'windup' && Boolean(loadedTechnique(fighter, 'windup'))
+    drawForgeHeat(ctx, fighter, figureScale, reduced, swinging)
+  }
   if (cast?.move.skillVfx === 'rope' && cast.move.pullDistance) {
     const t = cast.age - cast.move.startup
     const linked = cast.contact === 'hit' && source.feedback?.trait === 'pull'

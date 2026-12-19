@@ -130,7 +130,7 @@ export function drawBeatCue(ctx: CanvasRenderingContext2D, attack: NonNullable<F
   ctx.restore()
 }
 
-export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, reduced: boolean) {
+export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, reduced: boolean, swinging: boolean) {
   const cast = fighter.attack
   const slam = cast?.move.signaturePose === 'forge-slam'
   const heat = slam ? (cast.move.damage - fighters.Belen.moves.ability.damage) / 3 : fighter.heat
@@ -140,8 +140,9 @@ export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, s
   ctx.scale(fighter.facing * scale, scale)
   if (slam) {
     const age = cast.age - cast.move.startup
-    const fade = Math.max(0, 1 - Math.max(0, age) / 13)
-    ctx.translate(age < 0 ? -44 : 59, age < 0 ? -110 : -12)
+    const fade = Math.max(0, 1 - Math.max(0, age) / 11)
+    if (swinging) ctx.translate(49, -135)
+    else ctx.translate(age < 0 ? -44 : 59, age < 0 ? -110 : -12)
     ctx.globalAlpha *= fade * (age < 0 ? .5 + .5 * cast.age / cast.move.startup : 1)
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 18 + heat * 7)
     glow.addColorStop(0, '#ffe69b')
