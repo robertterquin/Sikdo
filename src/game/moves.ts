@@ -210,7 +210,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Pukpok sa Palihan', guard: 'overhead', startup: 19, active: 4, recovery: 24, reach: 112, damage: 19,
         travel: 30, guardBreak: true,
-        skillVfx: 'forge', signaturePose: 'forge-slam', summary: 'Overhead anvil slam · shatters blocking guards',
+        skillVfx: 'forge', signaturePose: 'forge-slam', summary: 'Init ng Pandayan · bank two Heavy hits for +3 each on the next guard break',
       },
       special: {
         name: 'Bagang Bakal', guard: 'mid', startup: 14, active: 4, recovery: 22, reach: 106, damage: 16,
@@ -487,6 +487,7 @@ export function buildFighterCommandList(
 }
 
 export function techniqueHint(move: Move, keys: Record<MoveId, string>) {
+  if (move.signaturePose === 'forge-slam') return 'Land ' + keys.heavy + ' to heat the hammer (+3 each, up to +6). ' + keys.ability + ' spends the heat and breaks guard.'
   if (move.beat) return 'Tap ' + keys.ability + ' again on the gold ring for a wider, stronger beat.'
   if (move.finisher && move.combo) return 'On a clean sweep, press ' + keys[move.combo] + ' for a rising mallet.'
   if (move.throwDistance) return 'Up close, hold Away + ' + keys.ability + ' to throw behind you if space allows.'

@@ -178,3 +178,20 @@ it.each([
   for (let i = 0; i < commands.length; i++) stepReplayPlayback(playback)
   expect(playback.round).toEqual(round)
 })
+
+it('banks only clean hammer blows and spends at most two on the live slam', () => {
+  const round = createRound('Belen', true)
+  for (const guard of [true, false, false, false]) {
+    const defense = { ...idleInput, guard }
+    stepRound(round, { ...idleInput, attack: 'heavy' }, defense)
+    advance(round, 48, defense)
+    if (guard) expect(round.player.heat).toBeFalsy()
+  }
+  expect(round.player.heat).toBe(2)
+  stepRound(round, skill)
+  expect(round.player.attack?.move.damage).toBe(25)
+  expect(round.player.latestStrike?.move.damage).toBe(19)
+  expect(round.player.heat).toBe(0)
+  advance(round, 50)
+  expect(round.opponent.health).toBe(24)
+})

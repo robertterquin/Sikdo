@@ -1,4 +1,4 @@
-import { drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
+import { drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -632,6 +632,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
   }
   const cast = fighter.attack
   const phase = attackPhase(cast)
+  if (fighter.name === 'Belen') drawForgeHeat(ctx, fighter, figureScale, reduced)
   if (cast && phase === 'windup') {
     if (cast.move.beat) {
       drawBeatCue(ctx, cast, fighter.x + fighter.facing * 6 * figureScale, arena.floor - 68 * figureScale, reduced)

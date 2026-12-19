@@ -1,4 +1,5 @@
-import { beatWindow, type Fighter, type Projectile } from '../game/combat'
+import { fighters } from '../game/moves'
+import { arena, beatWindow, type Fighter, type Projectile } from '../game/combat'
 
 // The local X axis follows flight. Folded dispatch slips stream behind the baton.
 export function drawDispatchTrail(ctx: CanvasRenderingContext2D, shot: Projectile, reduced: boolean) {
@@ -124,6 +125,48 @@ export function drawBeatCue(ctx: CanvasRenderingContext2D, attack: NonNullable<F
         ctx.lineTo(2, -34)
         ctx.fill()
       }
+    }
+  }
+  ctx.restore()
+}
+
+export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, reduced: boolean) {
+  const cast = fighter.attack
+  const slam = cast?.move.signaturePose === 'forge-slam'
+  const heat = slam ? (cast.move.damage - fighters.Belen.moves.ability.damage) / 3 : fighter.heat
+  if (!heat) return
+  ctx.save()
+  ctx.translate(fighter.x, arena.floor - fighter.lift)
+  ctx.scale(fighter.facing * scale, scale)
+  if (slam) {
+    const age = cast.age - cast.move.startup
+    const fade = Math.max(0, 1 - Math.max(0, age) / 13)
+    ctx.translate(age < 0 ? -12 : 51, age < 0 ? -166 : -12)
+    ctx.globalAlpha *= fade
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 18 + heat * 7)
+    glow.addColorStop(0, '#ffe69b')
+    glow.addColorStop(.35, '#ff842d9c')
+    glow.addColorStop(1, '#f1461100')
+    ctx.fillStyle = glow
+    ctx.fillRect(-34, -34, 68, 68)
+    if (!reduced) {
+      for (let i = 0; i < heat * 7; i++) {
+        const t = age < 0 ? (cast.age / 21 + i * .37) % 1 : 1 - fade
+        const x = Math.cos(4 * i) * (age < 0 ? 15 : t * 55)
+        const y = age < 0 ? -19 * t : -4 * t * (1 - t) * (15 + i * 2)
+        ctx.fillStyle = i % 2 ? '#fff3b4' : '#ff8c44'
+        ctx.fillRect(x, y, 1.7, 4)
+      }
+    }
+  } else {
+    ctx.translate(-30, 5)
+    ctx.rotate(Math.PI / 4)
+    for (let i = 0; i < heat; i++) {
+      ctx.fillStyle = '#492217'
+      ctx.fillRect(-5, -5, 10, 10)
+      ctx.fillStyle = heat === 2 ? '#ffdc74' : '#ff9348'
+      ctx.fillRect(-3, -3, 6, 6)
+      ctx.translate(9, -9)
     }
   }
   ctx.restore()

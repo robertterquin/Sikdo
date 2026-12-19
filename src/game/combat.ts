@@ -68,6 +68,7 @@ export type Fighter = {
   lift: number
   velocity: number
   facing: Direction
+  heat?: number
   health: number
   crouching: boolean
   walking: boolean
@@ -280,6 +281,10 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
   fighter.bufferedAttack = null
   if (!strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
   fighter.attack = { ...strike, age: 0, contact: null, comboQueued: false }
+  if (strike.move.signaturePose === 'forge-slam' && fighter.heat) {
+    fighter.attack.move = { ...strike.move, damage: strike.move.damage + fighter.heat * 3 }
+    fighter.heat = 0
+  }
   fighter.crouching = false
 }
 
@@ -754,6 +759,10 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
       defender.thrown = { speed: away * (move.pushback * 0.45) / 6, ticks: 6 }
     }
     return
+  }
+
+  if (!contact.echo && move === fighters.Belen.moves.heavy) {
+    attacker.heat = Math.min(2, (attacker.heat ?? 0) + 1)
   }
 
   const wasCounterHit = !contact.echo && Boolean(defender.attack)
