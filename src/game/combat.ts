@@ -1,6 +1,7 @@
 import { defaultRival, fighters, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 import { computeCpuInput, type Difficulty } from './ai'
+import { echoPlus } from './passives'
 import { STANDARD_TWIST, stageTwists, type StageId, type StageTwist } from './stages'
 
 export const TICKS_PER_SECOND = 60
@@ -899,7 +900,8 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   const pushback = (move.pushback ?? 0) * (defender.name === 'Dangal' && !defender.lift ? .8 : 1)
   const wasInCombo = (defender.stun > 0 && !defender.guardStun) || Boolean(defender.thrown)
   defender.guardStun = contact.kind === 'block'
-  defender.stun = defender.guardStun ? 6 : contact.echo ? 10 : move.hitStun ?? 14
+  const echoStun = contact.echo && echoPlus(attacker.name, move) ? 12 : 10
+  defender.stun = defender.guardStun ? 6 : contact.echo ? echoStun : move.hitStun ?? 14
   if (defender.guardStun) {
     defender.feedback = { kind: 'block', ticks: 12, heavy, incoming, moveName: move.name }
     if (heavy && twist.heavyBlockChip > 0 && defender.health > 1) {

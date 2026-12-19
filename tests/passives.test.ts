@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { createRound, idleInput, stepRound, type Round } from '../src/game/combat'
-import { fighters } from '../src/game/moves'
+import { echoPlus, passives } from '../src/game/passives'
+import { fighters, roster } from '../src/game/moves'
 
 const skill = { ...idleInput, attack: 'ability' } as const
 const special = { ...skill, crouch: true }
@@ -190,4 +191,18 @@ it.each([5, 6])('queues Echo %i ticks from recovery without spending it early', 
   stepRound(r, idleInput)
   expect(!!r.player.echo).toBe(left === 5)
   expect(r.player.charge).toBe(left !== 5)
+})
+
+it.each(roster)('assigns %s one recordable Echo+ and keeps damage unchanged', name => {
+  const m = fighters[name].moves[passives[name].echo]
+  expect(m.damage).toBeGreaterThan(0)
+  expect(m.trap || m.projectile || m.throwDistance).toBeFalsy()
+  expect(Object.values(fighters[name].moves).filter(move => echoPlus(name, move))).toEqual([m])
+  const r = createRound(name, true)
+  r.opponent.x = r.player.x + (m.travel ?? 0) + 76
+  r.player.echo = { x: r.player.x, facing: 1, move: m, age: m.startup - 1, contact: null, comboQueued: false }
+  stepRound(r, idleInput)
+  expect(r.opponent.stun).toBe(12)
+  expect(r.opponent.health).toBe(100 - Math.round(m.damage * .55))
+  expect(r.player.charge).toBe(false)
 })

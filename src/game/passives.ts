@@ -1,0 +1,27 @@
+import { fighters, type FighterName, type Move, type MoveId } from './moves'
+
+type Passive = { name: string; effect: string; echo: MoveId }
+
+// Pick a recordable attack for each fighter. Strike copies (air dives,
+// timed beats) still qualify, while follow-up moves have distinct names.
+export const passives: Record<FighterName, Passive> = {
+  Lira: { name: 'Swift Delivery', effect: 'Rushes and retreating strikes recover 3 frames faster on hit.', echo: 'forward' },
+  Dangal: { name: 'Unshaken', effect: 'Take 20% less horizontal knockback while grounded.', echo: 'heavy' },
+  Sela: { name: 'River Flow', effect: 'Backdash out of a strike. Land the sliding sweep within 1.5 s for +2 damage.', echo: 'ability' },
+  Simo: { name: 'Heavyweight', effect: 'Shoulder armor takes 30% of the absorbed hit instead of 40%.', echo: 'special' },
+  Ines: { name: 'Rhythm', effect: 'An on-beat hit adds 2 damage to the next drum skill within 100 frames.', echo: 'ability' },
+  Belen: { name: 'Forge Heat', effect: 'Heavy hits bank up to two embers. The next hammer slam spends each for +3 damage.', echo: 'heavy' },
+  Kiko: { name: 'River Mastery', effect: 'Catch a rival in the net. Your next paddle hit within 100 frames deals +2 damage.', echo: 'special' },
+  Mina: { name: 'Perfect Weave', effect: 'Parry a live attack. Your next direct hit within 1 s deals +2 damage.', echo: 'special' },
+  Aris: { name: 'Vigilance', effect: 'Hit a rival recovering from a missed strike for +2 damage.', echo: 'back' },
+  Tala: { name: 'Lightfoot', effect: 'Steer faster in midair and jump again to redirect once.', echo: 'air' },
+  Tomas: { name: 'Salt Harvest', effect: 'Walk and dash 12% faster inside your own salt patch.', echo: 'special' },
+  Dalisay: { name: 'Rope Tension', effect: 'Land a grounded normal at the outer fifth of its reach for +2 damage.', echo: 'heavy' },
+  Nardo: { name: 'Resonance', effect: 'The delayed low toll charges Echo on hit.', echo: 'ability' },
+  Pilar: { name: 'Incense Veil', effect: 'Backdash clear of a strike to leave a brief smoke double.', echo: 'back' },
+  Ramon: { name: 'Sinawali', effect: 'Connect Light then Heavy. Tap Light again to finish low.', echo: 'forward' },
+}
+
+export function echoPlus(name: FighterName, move: Move) {
+  return fighters[name].moves[passives[name].echo].name === move.name
+}
