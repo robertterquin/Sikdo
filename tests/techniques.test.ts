@@ -127,3 +127,22 @@ it('falls back to a forward throw when a market wall blocks the landing', () => 
   expect(round.opponent.x).toBeGreaterThan(210)
   expect(round.opponent.lift).toBe(0)
 })
+
+it.each([11, 12, 23, 24])('scores Ines’s second tap at tick %i without powering up her Echo', tick => {
+  const round = createRound('Ines', true)
+  stepRound(round, skill)
+  advance(round, tick)
+  stepRound(round, skill)
+  advance(round, 26 - tick)
+  const success = tick === 12 || tick === 23
+  expect(round.opponent.health).toBe(success ? 79 : 82)
+  expect(round.player.latestStrike?.move.damage).toBe(18)
+  expect(round.player.attack?.move.shockwave?.radius).toBe(success ? 168 : 144)
+})
+
+it('does not reward mashing Skill through Ines’s windup', () => {
+  const round = createRound('Ines', true)
+  for (let t = 0; t < 28; t++) stepRound(round, skill)
+  expect(round.player.attack?.timing).toBe('early')
+  expect(round.opponent.health).toBe(82)
+})

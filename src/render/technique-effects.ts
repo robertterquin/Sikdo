@@ -1,4 +1,4 @@
-import type { Projectile } from '../game/combat'
+import { beatWindow, type Fighter, type Projectile } from '../game/combat'
 
 // The local X axis follows flight. Folded dispatch slips stream behind the baton.
 export function drawDispatchTrail(ctx: CanvasRenderingContext2D, shot: Projectile, reduced: boolean) {
@@ -86,6 +86,41 @@ export function drawRisingCut(ctx: CanvasRenderingContext2D, x: number, y: numbe
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = i % 2 ? '#bc8052' : '#ffe3a9'
     ctx.fillRect(76 + i * 5 + p * (i - 2) * 6, -36 - p * (47 + i * 9), 2, 4 + i)
+  }
+  ctx.restore()
+}
+
+// A contracting ring meets the drum on the input beat. Keep the timing cue
+// present in reduced effects mode without animating its radius.
+export function drawBeatCue(ctx: CanvasRenderingContext2D, attack: NonNullable<Fighter['attack']>, x: number, y: number, reduced: boolean) {
+  const beat = attack.move.beat
+  if (!beat || attack.timing === 'early') return
+  const window = beatWindow(attack)
+  const hit = attack.timing === 'onBeat'
+  if (!hit && !window) return
+  const open = window === 'onBeat'
+  const gap = reduced ? 0 : 22 * Math.max(0, 1 - attack.age / beat.open)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.strokeStyle = '#23182b'
+  ctx.lineWidth = 5
+  ctx.beginPath()
+  ctx.arc(0, 0, 24 + gap, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.strokeStyle = hit ? '#fff6d3' : open ? '#ffc255' : '#c5a5cf'
+  ctx.lineWidth = open ? 3.5 : 2
+  ctx.stroke()
+  if (open || hit) {
+    ctx.beginPath()
+    ctx.arc(0, 0, hit ? 32 : 19, 0, Math.PI * 2)
+    ctx.stroke()
+    if (hit) {
+      ctx.beginPath()
+      ctx.moveTo(-9, 0)
+      ctx.lineTo(-2, 7)
+      ctx.lineTo(11, -8)
+      ctx.stroke()
+    }
   }
   ctx.restore()
 }

@@ -596,7 +596,7 @@ export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
   canefield: { surface: 'earth', freqScale: 1.02 },
 }
 
-type Cue = 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'
+type Cue = 'drumBeat' | 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'
 
 export class FightAudio {
   effects = true
@@ -709,7 +709,10 @@ export class FightAudio {
     if (!this.effects || this.context?.state !== 'running') return
     const profile = weaponAudioProfiles[fighter ?? 'Lira']
 
-    if (cue === 'wind') {
+    if (cue === 'drumBeat') {
+      this.burst(880, .028, .08, 1.2)
+      this.tone(236, 112, .14, .17, 'sine')
+    } else if (cue === 'wind') {
       const { freq, q, duration, volume } = profile.wind
       this.burst(freq, duration, volume, q)
     } else if (cue === 'ability') {

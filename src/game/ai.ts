@@ -3,6 +3,7 @@ import {
   arena,
   ATTACK_PATTERN_TICKS,
   attackPhase,
+  beatWindow,
   hurtbox,
   idleInput,
   liveShot,
@@ -281,6 +282,13 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const learned = pattern && pattern.repetitions >= config.patternThreshold
     && round.elapsed - pattern.startedAt <= ATTACK_PATTERN_TICKS
     ? fighters[player.name].moves[pattern.move].name : null
+
+  // Decide once per drum performance. A missed beat stays missed.
+  if (cpu.attack && beatWindow(cpu.attack) === 'onBeat' &&
+      cpu.attack.age === cpu.attack.move.beat!.open + 5 &&
+      roll((cpu.attackPattern?.startedAt ?? 0) * 19 + 7) < config.comboRate) {
+    return { ...idleInput, attack: 'ability' }
+  }
 
   // 1. Combo confirm: if the CPU just landed a combo-able light strike, chain the follow-up!
   if (cpu.attack && cpu.attack.contact === 'hit' && cpu.attack.move.combo && !cpu.attack.comboQueued) {

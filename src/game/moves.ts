@@ -184,9 +184,10 @@ export const fighters: Record<FighterName, {
       air: { name: 'Falling Beat', guard: 'overhead', trajectory: 'air', startup: 8, active: 7, recovery: 13, reach: 88, damage: 12 },
       antiAir: { name: 'Upbeat', guard: 'mid', trajectory: 'antiAir', startup: 10, active: 4, recovery: 19, reach: 83, damage: 14 },
       ability: {
-        name: 'Huling Kumpas', guard: 'overhead', startup: 21, active: 5, recovery: 21, reach: 144, damage: 18,
+        name: 'Tibok ng Bayan', guard: 'overhead', startup: 26, active: 5, recovery: 21, reach: 144, damage: 18,
         travel: 18, shockwave: { radius: 144 },
-        skillVfx: 'drum', signaturePose: 'drum-resonance', summary: 'Delayed overhead · resonant drum shockwave',
+        beat: { open: 12, close: 23, bonus: 3, radius: 168 },
+        skillVfx: 'drum', signaturePose: 'drum-resonance', summary: 'Tap Skill again on the gold ring for a wider beat (+3)',
       },
       special: {
         name: 'Tugtog ng Alingawngaw', guard: 'mid', startup: 12, active: 5, recovery: 22, reach: 156, damage: 12,

@@ -1,4 +1,4 @@
-import { drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
+import { drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -633,6 +633,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
   const cast = fighter.attack
   const phase = attackPhase(cast)
   if (cast && phase === 'windup') {
+    if (cast.move.beat) drawBeatCue(ctx, cast, front, y, reduced)
     const telegraph = resolveAttackTelegraph(cast.move)
     if (telegraph) {
       const progress = cast.age / Math.max(1, cast.move.startup)
@@ -700,7 +701,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
         ctx.strokeStyle = ink
         ctx.lineWidth = 6.0
         ctx.stroke()
-        ctx.strokeStyle = '#e3b8ef'
+        ctx.strokeStyle = cast.timing === 'onBeat' ? '#ffd069' : '#e3b8ef'
         ctx.lineWidth = 3.0
         ctx.stroke()
         ctx.beginPath()

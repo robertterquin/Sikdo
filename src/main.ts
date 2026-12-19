@@ -3209,7 +3209,7 @@ function step() {
   previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
   const before = [round.player, round.opponent].map((fighter) => ({
     health: fighter.health, stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
-    feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo, charge: fighter.charge,
+    attackAge: fighter.attack?.age, feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo, charge: fighter.charge,
   }))
 
   let training: PracticeMode = 'guided'
@@ -3350,6 +3350,11 @@ function step() {
           else triggerCallout(defenderMeter.calloutState, 'block')
         }
       }
+    }
+    const beat = fighter.attack?.move.beat
+    if (beat && fighter.attack && !fighter.attack.timing &&
+        fighter.attack.age === beat.open && previous.attackAge !== beat.open) {
+      audio.play('drumBeat', fighter.name)
     }
     if (fighter.charge && !previous.charge && !fighter.echo) {
       audio.play('echoReady', fighter.name)
