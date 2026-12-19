@@ -4,6 +4,8 @@ import {
   duelRhythmIntervalMs,
   duelRhythmStep,
   FightAudio,
+  followSound,
+  skillSoundState,
   isDecisiveRound,
   stageFootstepAcoustics,
   TENSION_PATTERN_STEPS,
@@ -11,6 +13,7 @@ import {
   tensionStepIntervalMs,
   weaponAudioProfiles,
 } from '../src/audio/audio'
+import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { createMatch } from '../src/game/match'
 import { roster } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
@@ -220,3 +223,18 @@ describe('FightAudio iOS WebKit resume lifecycle', () => {
     expect(instances[1].resume).toHaveBeenCalledTimes(1)
   })
 })
+
+it.each([['Lira', 'returnWind'], ['Dangal', 'secondTremor'], ['Nardo', 'toll']] as const)(
+  'sounds the delayed %s release just once across hitstop', (name, expected) => {
+    const round = createRound(name)
+    const sounds = []
+    for (let t = 0; t < 100; t++) {
+      const before = skillSoundState(round.player)
+      const running = !round.hitstop
+      stepRound(round, t ? idleInput : { ...idleInput, attack: 'ability' })
+      const sound = running && followSound(before, round.player)
+      if (sound) sounds.push(sound)
+    }
+    expect(sounds).toEqual([expected])
+  },
+)

@@ -74,7 +74,7 @@ import {
   updateComboState,
   updateDamageTrail,
 } from './game/hud-state'
-import { FightAudio, isDecisiveRound } from './audio/audio'
+import { FightAudio, followSound, skillSoundState, isDecisiveRound } from './audio/audio'
 import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
 import { setLitSpriteBudget } from './render/komiks'
@@ -3209,6 +3209,7 @@ function step() {
   previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
   const before = [round.player, round.opponent].map((fighter) => ({
     health: fighter.health, stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
+    sound: skillSoundState(fighter),
     attackAge: fighter.attack?.age, feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo, charge: fighter.charge,
   }))
 
@@ -3351,6 +3352,8 @@ function step() {
         }
       }
     }
+    const follow = !frozen && followSound(previous.sound, fighter)
+    if (follow) audio.play(follow)
     const beat = fighter.attack?.move.beat
     if (beat && fighter.attack && !fighter.attack.timing &&
         fighter.attack.age === beat.open && previous.attackAge !== beat.open) {

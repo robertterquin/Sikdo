@@ -1,4 +1,5 @@
-import type { FighterName } from '../game/moves'
+import { fighters, type FighterName } from '../game/moves'
+import type { Fighter } from '../game/combat'
 import type { Match } from '../game/match'
 import { footworkProfiles } from '../game/footwork'
 import { DEFAULT_STAGE, stageSurface, type Surface, type StageId } from '../game/stages'
@@ -596,7 +597,27 @@ export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
   canefield: { surface: stageSurface.canefield, freqScale: 1.02 },
 }
 
-type Cue = 'drumBeat' | 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'
+// Capture scalar values before stepping. The simulation mutates shot delays
+// in place and can consume a projectile on the exact tick it starts moving.
+export function skillSoundState(f: Fighter) {
+  return {
+    returnDelay: f.projectile?.pass === 'return' ? f.projectile.delay : undefined,
+    repeatDelay: f.followShot?.delay,
+    bellAge: f.field?.kind === 'bell' ? f.field.age : undefined,
+    thread: f.field?.kind === 'thread' && !f.field.spent,
+    tight: f.feedback?.net === 'tight',
+  }
+}
+
+export function followSound(before: ReturnType<typeof skillSoundState>, f: Fighter) {
+  if (before.returnDelay === 1) return 'returnWind'
+  if (before.repeatDelay === 1) return 'secondTremor'
+  if (before.bellAge === fighters.Nardo.moves.ability.aftershock!.startup - 1 && f.field?.kind === 'bell') return 'toll'
+  if (before.thread && f.field?.kind === 'thread' && f.field.spent) return 'snap'
+  if (!before.tight && f.feedback?.net === 'tight') return 'cinch'
+}
+
+type Cue = NonNullable<ReturnType<typeof followSound>> | 'drumBeat' | 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'
 
 export class FightAudio {
   effects = true
@@ -709,7 +730,21 @@ export class FightAudio {
     if (!this.effects || this.context?.state !== 'running') return
     const profile = weaponAudioProfiles[fighter ?? 'Lira']
 
-    if (cue === 'drumBeat') {
+    if (cue === 'returnWind') {
+      this.burst(2520, .13, .09, 1.8)
+      this.tone(920, 315, .15, .045, 'sine')
+    } else if (cue === 'secondTremor') {
+      this.tone(127, 44, .19, .14, 'sine')
+      this.burst(310, .13, .09)
+    } else if (cue === 'toll') {
+      this.tone(218, 212, .48, .12, 'sine')
+      this.tone(534, 526, .31, .065, 'sine')
+      this.tone(856, 850, .19, .034, 'sine', .012)
+    } else if (cue === 'snap' || cue === 'cinch') {
+      const thread = cue === 'snap'
+      this.burst(thread ? 3780 : 1600, thread ? .035 : .094, .095, 1.7)
+      this.tone(thread ? 1280 : 440, thread ? 480 : 196, .076, .065, 'triangle')
+    } else if (cue === 'drumBeat') {
       this.burst(880, .028, .08, 1.2)
       this.tone(236, 112, .14, .17, 'sine')
     } else if (cue === 'wind') {
