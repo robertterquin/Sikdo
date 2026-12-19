@@ -28,10 +28,11 @@ export function sukdulanFocus(round: Round) {
 type Focus = NonNullable<ReturnType<typeof sukdulanFocus>>
 
 export function drawSukdulan(ctx: CanvasRenderingContext2D, focus: Focus, height: number,
-  visible: number, reduced: boolean, compact: boolean) {
+  visible: number, reduced: boolean, compact: boolean, mobile = false, labCaption = false) {
   const { fighter, rival, strength } = focus
   const center = camera.width / 2
-  const top = (height - visible) / 2
+  // Landscape touch anchors the canvas to the bottom of the viewport.
+  const top = (height - visible) * (mobile ? 1 : .78)
   const color = fighters[fighter.name].color
   ctx.save()
   if (!reduced) {
@@ -55,12 +56,19 @@ export function drawSukdulan(ctx: CanvasRenderingContext2D, focus: Focus, height
       ctx.restore()
     }
   }
+  if (labCaption) {
+    // Practice already displays the move name and frame data below the clock.
+    ctx.restore()
+    return
+  }
   ctx.globalAlpha = reduced ? 1 : Math.min(1, strength * 2)
   const portrait = height > camera.height
-  const scale = portrait ? 1.85 : compact ? 1.12 : 1
+  const scale = portrait ? 1.85 : mobile ? 1.12 : 1
   // A double activation shares a single caption lane.
-  const y = top + visible * (portrait ? .19 : .183)
-  ctx.translate(center, y)
+  const y = top + visible * (portrait ? .19 : mobile ? .235 : .183)
+  // Leave the airborne fighter's central arc clear in short viewports.
+  const airborne = fighter.name === 'Tala' && mobile && !portrait && !rival
+  ctx.translate(airborne ? (fighter.facing === 1 ? 760 : 240) : center, y)
   ctx.scale(scale, scale)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'

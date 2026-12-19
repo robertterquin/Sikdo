@@ -3557,7 +3557,12 @@ function renderFighter(
     bar.style.setProperty('--trail', trailText)
   }
 
-  const available = sukdulanReady(fighter, round.practice) && fighter.attack?.move.sukdulan === undefined
+  const available = sukdulanReady(fighter, round.practice) && fighter.attack?.move.sukdulan === undefined &&
+    (!round.practice || fighter === round.player || dummyRec.mode !== 'idle')
+  if (fighter === (online?.room.slot === 1 ? round.opponent : round.player)) {
+    const ready = String(available)
+    if (touchControlsEl.dataset.sukdulan !== ready) touchControlsEl.dataset.sukdulan = ready
+  }
   if (meter.ultimate.hidden === available) meter.ultimate.hidden = !available
   const ready = String(echoReady(fighter))
   if (charge.dataset.ready !== ready) {
@@ -3738,7 +3743,11 @@ function frame(now: number) {
       Boolean(survival && survival.bout >= 5) ||
       isDecisiveRound(match, Boolean(arcade && currentArcadeBout(arcade).final))
     )
+  const showLab = screen === 'playing' && round.practice && preferences.practiceLab.checked
+    && !(preferences.touchControls.checked && !drillText.hidden)
   drawArena(canvas, round, {
+    labCaption: showLab && round.player.attack?.move.sukdulan !== undefined,
+    mobileHud: compactMobile,
     hitboxes: (screen === 'playing' && hitboxes.checked) || (screen === 'replay' && (hitboxes.checked || Boolean(replayPlayback?.showHitboxes))),
     reduced,
     stage,
@@ -3764,8 +3773,6 @@ function frame(now: number) {
   const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
   renderFighter(round.opponent, round.player, opponentMeter, hudDt, reduced)
-  const showLab = screen === 'playing' && round.practice && preferences.practiceLab.checked
-    && !(preferences.touchControls.checked && !drillText.hidden)
   const hideTape = !showLab || practiceInputTape.length === 0
   if (inputTapeEl.hidden !== hideTape) inputTapeEl.hidden = hideTape
   if (frameDataBarEl.hidden !== !showLab) frameDataBarEl.hidden = !showLab

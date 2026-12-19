@@ -2641,6 +2641,10 @@ kbd {
     0 5px 12px #020a0e94;
   animation: echo-ready-pulse 1.5s ease-in-out infinite;
 }
+.touch-controls[data-sukdulan="true"] :is(.touch-skill, .touch-heavy):not([data-active="true"]) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
 .touch-btn[data-active="true"] {
   transform: translateY(2px) scale(.92);
   border-color: var(--gold);

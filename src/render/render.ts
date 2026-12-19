@@ -125,6 +125,8 @@ type RenderOptions = {
   onDuelView?: (matrix: DOMMatrix, figureScale: number) => void
   portraitHeight?: number
   visibleHeight?: number
+  labCaption?: boolean
+  mobileHud?: boolean
   compact?: boolean
   stillBackdrop?: boolean
   exchangeTime?: number
@@ -1125,7 +1127,7 @@ function drawWideScene(
   ctx.restore()
 
   if (ultimate) drawSukdulan(ctx, ultimate, height, options.portraitHeight ?? options.visibleHeight ?? height,
-    options.reduced, Boolean(options.compact))
+    options.reduced, Boolean(options.compact), options.mobileHud, options.labCaption)
 
   // Keep the vignette clear of faces and project its vanishing point into
   // the visible portion of the stage, including portrait letterboxing.
