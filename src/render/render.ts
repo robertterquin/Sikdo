@@ -648,7 +648,8 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     const net = source.feedback?.net
     const x = fighter.projectile?.x ?? source.x
     const endY = fighter.projectile ? arena.floor - fighter.projectile.profile.altitude : arena.floor - source.lift - 58 * figureScale
-    drawTether(ctx, guardFront, y + 18, x, endY, net === 'tight' ? 0 : net ? 14 : 31, '#dfc08c')
+    const hand = fighter.x + fighter.facing * 19 * figureScale
+    drawTether(ctx, hand, y + 18, x, endY, net === 'tight' ? 0 : net ? 14 : 31, '#dfc08c')
     if (net) drawKomiksVfxSprite(ctx, 'net', x, endY, net === 'tight' ? 76 : 100, 98, { alpha: .84 })
   }
   if (fighter.name === 'Belen') drawForgeHeat(ctx, fighter, figureScale, reduced)

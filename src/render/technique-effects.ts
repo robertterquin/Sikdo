@@ -141,8 +141,8 @@ export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, s
   if (slam) {
     const age = cast.age - cast.move.startup
     const fade = Math.max(0, 1 - Math.max(0, age) / 13)
-    ctx.translate(age < 0 ? -12 : 51, age < 0 ? -166 : -12)
-    ctx.globalAlpha *= fade
+    ctx.translate(age < 0 ? -44 : 59, age < 0 ? -110 : -12)
+    ctx.globalAlpha *= fade * (age < 0 ? .5 + .5 * cast.age / cast.move.startup : 1)
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 18 + heat * 7)
     glow.addColorStop(0, '#ffe69b')
     glow.addColorStop(.35, '#ff842d9c')
