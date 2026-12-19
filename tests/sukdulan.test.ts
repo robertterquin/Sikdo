@@ -94,3 +94,29 @@ it('cannot escape stun, jump, guard, dash or recovery and cannot interrupt anoth
   for (let t = 0; t < 130; t++) stepRound(r, chord)
   expect(r.opponent.health).toBeLessThan(100)
 })
+
+it.each(roster)('%s accepts either grounded button order across the full four-frame window', name => {
+  for (const first of ['ability', 'heavy'] as const) {
+    for (let gap = 1; gap <= 5; gap++) {
+      const r = createRound(name)
+      r.player.health = 40
+      stepRound(r, { ...idleInput, attack: first })
+      for (let t = 1; t < gap; t++) stepRound(r, idleInput)
+      stepRound(r, { ...chord, attack: first === 'heavy' ? 'ability' : 'heavy' })
+      expect(r.player.attack?.move.sukdulan === 0).toBe(gap <= 4)
+      if (gap <= 4) {
+        expect(r.player.lift).toBe(0)
+        expect(r.player.sukdulanSpent).toBe(true)
+      }
+    }
+  }
+})
+
+it('does not convert a jumping Tala skill into a grounded Sukdulan', () => {
+  const r = createRound('Tala', true)
+  stepRound(r, { ...idleInput, jump: true })
+  stepRound(r, { ...idleInput, attack: 'ability' })
+  expect(r.player.lift).toBeGreaterThan(0)
+  stepRound(r, chord)
+  expect(r.player.attack?.move.sukdulan).toBeUndefined()
+})

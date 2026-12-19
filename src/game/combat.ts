@@ -258,9 +258,11 @@ export function beatWindow(attack: Fighter['attack']) {
 }
 
 function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: number, practice: boolean) {
-  if (input.sukdulan && sukdulanReady(fighter, practice) && !fighter.lift && !fighter.stun &&
-      !fighter.thrown && !fighter.dash && !fighter.parry && !input.guard && !input.jump &&
-      (!fighter.attack || (fighter.attack.chord && fighter.attack.age < 4))) {
+  // Only grounded openers carry a chord. Tala and Pilar can already be
+  // vaulting by the time the second button arrives.
+  const canStart = fighter.attack ? fighter.attack.chord && fighter.attack.age < 4 : !fighter.lift
+  if (input.sukdulan && canStart && sukdulanReady(fighter, practice) && !fighter.stun &&
+      !fighter.thrown && !fighter.dash && !fighter.parry && !input.guard && !input.jump) {
     fighter.sukdulanQueued = true
     return
   }
@@ -399,6 +401,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
     fighter.sukdulanQueued = false
     const chord = fighter.attack?.chord
     if (chord) {
+      fighter.lift = fighter.velocity = 0
       fighter.latestStrike = chord.recording
       fighter.heat = chord.heat
     }
