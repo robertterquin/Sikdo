@@ -153,6 +153,7 @@ function drawCharacter(
   dtSeconds = 1 / 60,
   stage?: StageId,
   alternatePalette = false,
+  tightening = false,
 ) {
   const motion = computeFighterMotion(fighter, timeSeconds, fraction, reduced, hitstop, phaseOffset, slot, dtSeconds)
   const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, rig } = motion
@@ -188,7 +189,7 @@ function drawCharacter(
 
   if (drawKomiksFighter(
     ctx, positioned, pose, ghost, figureScale,
-    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette,
+    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette, tightening,
   )) return
 
   const art = fallbackArt(ctx)
@@ -664,7 +665,10 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     if (linked || (t >= -6 && t < 0)) {
       const end = linked ? source.x : guardFront + fighter.facing * cast.move.reach * (1 + t / 6)
       const sag = reduced ? 8 : linked ? Math.max(0, t - 6) * 5 : -30 * Math.sin(-t * Math.PI / 6)
-      drawTether(ctx, guardFront, y + 12, end, arena.floor - source.lift - 66 * figureScale, sag, cast.selfPull ? '#ffbb75' : '#e1c6a2')
+      const pulling = linked && loadedTechnique(fighter, phase === 'active' ? 'strike' : 'recover')
+      const hand = pulling ? fighter.x + fighter.facing * (cast.selfPull ? 56 : 14) * figureScale : guardFront
+      const handY = pulling ? y + (cast.selfPull ? 0 : 14) * figureScale : y + 12
+      drawTether(ctx, hand, handY, end, arena.floor - source.lift - 66 * figureScale, sag, cast.selfPull ? '#ffbb75' : '#e1c6a2')
     }
   }
   if (cast?.move.counterStance?.sidestep && cast.age <= cast.move.counterStance.window) {
@@ -1402,6 +1406,7 @@ function drawCombatants(
       ctx, fighter, false, figureScale,
       options.motion?.progress ?? 1, options.reduced, timeSeconds, round.hitstop, phaseOffset,
       slot, dtSeconds, options.stage, alternatePalette,
+      (isPlayer ? round.opponent : round.player).feedback?.net === 'tight',
     )
   }
   // Render weapon slashes and painted skill/impact VFX cleanly above both combatants

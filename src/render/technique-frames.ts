@@ -8,6 +8,8 @@ import dangal from '../assets/fighters/dangal-keys.webp'
 import ines from '../assets/fighters/ines-keys.webp'
 import sela from '../assets/fighters/sela-keys.webp'
 import simo from '../assets/fighters/simo-keys.webp'
+import kiko from '../assets/fighters/kiko-keys.webp'
+import dalisay from '../assets/fighters/dalisay-keys.webp'
 
 type Cel = { frame: Frame; scaleHeight: number }
 type Sheet = { url: string; first: Cel; second: Cel }
@@ -45,19 +47,37 @@ export const techniqueSheets: Partial<Record<FighterName, Sheet>> = {
     first: { frame: [43, 204, 861, 1000, 352], scaleHeight: 853 },
     second: { frame: [905, 16, 1555, 998, 1224], scaleHeight: 865 },
   },
+  Kiko: {
+    url: kiko,
+    first: { frame: [18, 156, 766, 933, 357], scaleHeight: 785 },
+    second: { frame: [786, 159, 1524, 933, 1155], scaleHeight: 785 },
+  },
+  Dalisay: {
+    url: dalisay,
+    first: { frame: [26, 131, 714, 939, 388], scaleHeight: 830 },
+    second: { frame: [734, 168, 1490, 941, 1066], scaleHeight: 832 },
+  },
 }
 
 // Sample only simulation time. A frozen contact, replay or rollback lands
 // on the same drawing, even when the display skips or repeats a frame.
-export function techniqueFrameFor(fighter: Fighter, pose: Pose): Cel | undefined {
+export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = false): Cel | undefined {
   const sheet = techniqueSheets[fighter.name]
   if (!sheet) return
   const { first, second } = sheet
   const attack = fighter.attack
+  // The catch is on the rival and can outlast the cast at long range.
+  if (fighter.name === 'Kiko' && tightening &&
+    (pose === 'ready' || (pose === 'recover' && attack?.move.skillVfx === 'net'))) return second
   if (!attack || attack.age < 0) return
   const { age, move } = attack
   const until = move.startup - age
   const recovery = age - move.startup - move.active
+  if (move.skillVfx === 'net' && pose === 'windup' && until <= 5) return first
+  if (move.skillVfx === 'rope' && move.pullDistance && attack.contact === 'hit'
+    && (pose === 'strike' || pose === 'recover') && age - move.startup >= 2 && recovery < 9) {
+    return attack.selfPull ? second : first
+  }
   if (move.throwDistance) {
     // Do not lift on a miss. Reverse throws turn around the existing frame-eight pivot.
     if (pose === 'windup' && until <= 6) return first

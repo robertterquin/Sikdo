@@ -791,8 +791,8 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
   return pose
 }
 
-export function loadedTechnique(fighter: Fighter, pose: Pose) {
-  const cel = techniqueFrameFor(fighter, pose)
+export function loadedTechnique(fighter: Fighter, pose: Pose, tightening = false) {
+  const cel = techniqueFrameFor(fighter, pose, tightening)
   if (!cel) return
   const sheet = loadArt(techniqueSheets[fighter.name]!.url)
   if (sheet?.complete && sheet.naturalWidth && !decoding.has(sheet)) return { sheet, cel }
@@ -1237,6 +1237,7 @@ export function drawKomiksFighter(
   rig: StanceRig = ZERO_RIG,
   stage?: StageId,
   alternatePalette = false,
+  tightening = false,
 ) {
   const baseSheet = loadArt(sheets[fighter.name])
   const fighterFrames = frames[fighter.name]
@@ -1332,7 +1333,7 @@ export function drawKomiksFighter(
   }
   const clipMatch = !ghost ? activeClipFor(fighter, pose, reduced) : null
   const clipSheet = clipMatch ? (clipMatch.clip.sheet ?? (clipMatch.clip.url ? loadArt(clipMatch.clip.url) : null)) : null
-  const technique = loadedTechnique(fighter, pose)
+  const technique = loadedTechnique(fighter, pose, tightening)
   const signature = signatureFrameFor(fighter, pose)
   const signatureSheet = signature ? loadArt(signature.clip.url) : null
   if (technique) {

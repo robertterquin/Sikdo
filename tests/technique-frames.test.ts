@@ -37,6 +37,23 @@ it('holds the grab through hitstop and shows the lift only on a catch', () => {
   expect(sample('Simo', 20)).toBeUndefined()
 })
 
+it('reels the net on the second input even after the cast ends, without masking hit reactions', () => {
+  const { player } = createRound('Kiko')
+  expect(sample('Kiko', 13)).toBe(techniqueSheets.Kiko!.first)
+  expect(techniqueFrameFor(player, 'ready')).toBeUndefined()
+  expect(techniqueFrameFor(player, 'ready', true)).toBe(techniqueSheets.Kiko!.second)
+  expect(techniqueFrameFor(player, 'hurt', true)).toBeUndefined()
+})
+
+it.each([0, 1] as const)('follows the confirmed rope pull direction %i', move => {
+  const round = createRound('Dalisay', true)
+  round.opponent.x = round.player.x + 118
+  stepRound(round, { ...idleInput, attack: 'ability', move })
+  for (let i = 0; i < 21; i++) stepRound(round, idleInput)
+  const sheet = techniqueSheets.Dalisay!
+  expect(techniqueFrameFor(round.player, combatPose(round.player)!)).toBe(move ? sheet.second : sheet.first)
+})
+
 function sample(name: FighterName, tick: number) {
   const round = createRound(name)
   stepRound(round, { ...idleInput, attack: 'ability' })
