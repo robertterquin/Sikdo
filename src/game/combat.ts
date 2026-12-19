@@ -40,13 +40,14 @@ export type Input = {
 
 const GRAVITY = 0.9
 const AIR_ATTACK_LANDING_RECOVERY = 6
-const THROW_TRAVEL_TICKS = 10
+export const THROW_TRAVEL_TICKS = 16
 
 export type Strike = {
   move: Move
   x: number
   facing: Direction
   airborne?: { lift: number; velocity: number }
+  reverse?: boolean
 }
 type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
 export type Projectile = {
@@ -77,10 +78,10 @@ export type Fighter = {
   dash: { direction: Direction; age: number; duration: number; back: boolean } | null
   guarding: boolean
   attack: ActiveStrike | null
-  bufferedAttack: { move: MoveId; expiresAt: number } | null
+  bufferedAttack: { move: MoveId; expiresAt: number; reverse?: boolean } | null
   projectile: Projectile | null
   followShot?: Projectile | null
-  thrown: { speed: number; ticks: number; bounceable?: boolean } | null
+  thrown: { speed: number; ticks: number; bounceable?: boolean; arc?: number } | null
   latestStrike: Strike | null
   attackPattern: { move: MoveId; repetitions: number; startedAt: number } | null
   echo: ActiveStrike | null
@@ -250,7 +251,12 @@ function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: n
     }
     return
   }
-  if (move) fighter.bufferedAttack = { move, expiresAt: tick + ATTACK_BUFFER_TICKS }
+  if (move) {
+    fighter.bufferedAttack = { move, expiresAt: tick + ATTACK_BUFFER_TICKS }
+    if (fighters[fighter.name].moves[move].throwDistance && input.move === -facingToward(fighter, opponentX)) {
+      fighter.bufferedAttack.reverse = true
+    }
+  }
 }
 
 function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: number, finisher?: Move) {
@@ -258,6 +264,7 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
   const repeats = pattern?.move === move && tick - pattern.startedAt <= ATTACK_PATTERN_TICKS
   fighter.attackPattern = { move, repetitions: repeats ? pattern.repetitions + 1 : 1, startedAt: tick }
   const strike: Strike = { move: finisher ?? fighters[fighter.name].moves[move], x: fighter.x, facing }
+  if (strike.move.throwDistance && fighter.bufferedAttack?.reverse) strike.reverse = true
   if (move === 'air') {
     strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
   } else if (fighter.lift > 0 && strike.move.airStartup) {
@@ -323,14 +330,19 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   ))) fighter.echo = null
 
   if (fighter.thrown) {
+    const arc = fighter.thrown.arc
+    if (arc) {
+      const t = 1 - (fighter.thrown.ticks - 1) / THROW_TRAVEL_TICKS
+      fighter.lift = 4 * arc * t * (1 - t)
+    }
     const nextX = fighter.x + fighter.thrown.speed
     const clamped = withinArena(fighter.name, nextX, twist.wallInset)
-    if (fighter.thrown.bounceable && Math.abs(clamped - nextX) > .5 && Math.abs(fighter.thrown.speed) >= 4.5) {
+    if (fighter.thrown.bounceable && Math.abs(clamped - nextX) > .5 && (arc || Math.abs(fighter.thrown.speed) >= 4.5)) {
       const side: Direction = nextX < clamped ? -1 : 1
       fighter.x = clamped
       const bounceSpeed = twist.dashScale > 1 ? 4.8 : 4.2
       fighter.thrown = { speed: -side * bounceSpeed, ticks: 8, bounceable: false }
-      fighter.velocity = Math.max(fighter.velocity, 7.2)
+      fighter.velocity = arc ? 4 : Math.max(fighter.velocity, 7.2)
       fighter.lift = Math.max(fighter.lift, 2)
       fighter.stun = Math.max(fighter.stun, 14)
       fighter.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'wallBounce' }
@@ -343,7 +355,14 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       }
     } else {
       fighter.x = clamped
-      if (--fighter.thrown.ticks === 0) fighter.thrown = null
+      if (--fighter.thrown.ticks === 0) {
+        fighter.thrown = null
+        if (arc) {
+          fighter.landing = footworkProfiles[fighter.name].landing.ticks
+          round.hitstop = Math.max(round.hitstop, 3)
+        }
+      }
+      if (arc) return
     }
   }
   if (fighter.dash && fighter.dash.age === fighter.dash.duration) fighter.dash = null
@@ -436,6 +455,8 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
 }
 
 function separateBodies(player: Fighter, opponent: Fighter, previousOrder: Direction, wallInset = 0) {
+  // The throw controls the crossing until the defender lands.
+  if (player.thrown?.arc || opponent.thrown?.arc) return
   const a = hurtbox(player)
   const b = hurtbox(opponent)
   if (!overlaps(a, b)) return
@@ -745,12 +766,17 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   if (bonusDamage > 0) trait = 'counterHit'
 
   if (move.throwDistance && contact.strike) {
+    const facing = contact.strike.facing
+    const span = (fighters[attacker.name].width + fighters[defender.name].width) / 2
+    const behind = withinArena(defender.name, attacker.x - facing * (span + move.throwDistance), twist.wallInset)
+    const reverse = contact.strike.reverse && (attacker.x - behind) * facing >= span
+    contact.strike.reverse = Boolean(reverse)
     defender.thrown = {
-      speed: contact.strike.facing * move.throwDistance / THROW_TRAVEL_TICKS,
-      ticks: THROW_TRAVEL_TICKS,
-      bounceable: true,
+      speed: (reverse ? behind - defender.x : facing * move.throwDistance) / THROW_TRAVEL_TICKS,
+      ticks: THROW_TRAVEL_TICKS, arc: reverse ? 136 : 82, bounceable: !reverse,
     }
-    defender.velocity = 6
+    defender.velocity = 0
+    defender.stun = THROW_TRAVEL_TICKS + 6
   } else if (move.pullDistance && !contact.echo) {
     const towardAttacker: Direction = attacker.x >= defender.x ? 1 : -1
     const minSpan = (fighters[attacker.name].width + fighters[defender.name].width) / 2 + 12

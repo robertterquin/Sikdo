@@ -52,7 +52,7 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
   Simo: {
     title: '4. Heavy Throw',
     recipe: (k, m) => `${m.ability.name} (${k.ability}) throw · or ${m.special.name} (${k.special}) armor`,
-    hint: 'Hurl the dummy across the pier with Karga up close, or trigger a Wall Slam.',
+    hint: 'Get close. Hold Back with Skill to throw behind you, or throw forward for a Wall Slam.',
     check: (ctx, m) =>
       ctx.lastHitMove === m.ability.name ||
       ctx.lastFeedbackTrait === 'armor' ||

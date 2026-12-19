@@ -161,9 +161,9 @@ export const fighters: Record<FighterName, {
       air: { name: 'Dock Drop', guard: 'overhead', trajectory: 'air', startup: 8, active: 6, recovery: 14, reach: 65, damage: 13 },
       antiAir: { name: 'Rising Forearm', guard: 'mid', trajectory: 'antiAir', startup: 10, active: 4, recovery: 20, reach: 68, damage: 15 },
       ability: {
-        name: 'Karga', guard: 'mid', startup: 14, active: 3, recovery: 31, reach: 26, damage: 18,
+        name: 'Buhat ng Higante', guard: 'mid', startup: 14, active: 3, recovery: 31, reach: 26, damage: 18,
         throwDistance: 58,
-        skillVfx: 'iron', summary: 'Unblockable close-range dock throw',
+        skillVfx: 'iron', summary: 'Close throw · hold Back with Skill to toss behind you if space allows',
       },
       special: {
         name: 'Balikat ng Pantalan', guard: 'mid', startup: 19, active: 5, recovery: 29, reach: 92, damage: 16,

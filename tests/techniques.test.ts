@@ -98,3 +98,31 @@ it('branches Sela’s sweep into a rising mallet only after an unguarded hit', (
     }
   }
 })
+
+it.each([1, -1] as const)('buffers a back throw from side %i and lands clear of the porter', side => {
+  const round = createRound('Simo')
+  round.player.x = 500
+  round.opponent.x = 500 + side * 74
+  stepRound(round, { ...skill, move: side === 1 ? -1 : 1 })
+  advance(round, 14)
+  expect(round.opponent.health).toBe(82)
+  advance(round, 14)
+  expect(round.opponent.lift).toBeGreaterThan(120)
+  const copy = cloneRound(round)
+  advance(round, 12)
+  advance(copy, 12)
+  expect(copy).toEqual(round)
+  expect(round.opponent.lift).toBe(0)
+  expect((round.player.x - round.opponent.x) * side).toBeGreaterThan(90)
+  expect(round.opponent.health).toBe(82)
+})
+
+it('falls back to a forward throw when a market wall blocks the landing', () => {
+  const round = createRound('Simo', false, 'Lira', 'market')
+  round.player.x = 139
+  round.opponent.x = 210
+  stepRound(round, { ...skill, move: -1 })
+  advance(round, 45)
+  expect(round.opponent.x).toBeGreaterThan(210)
+  expect(round.opponent.lift).toBe(0)
+})

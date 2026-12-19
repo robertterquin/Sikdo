@@ -124,7 +124,7 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .68,
     guardBreaker: 'low',
   },
-  // Simo: patient heavyweight grappler fishing for Karga throws & Balikat ng Pantalan armor charges.
+  // Simo: patient heavyweight grappler fishing for directional throws & Balikat ng Pantalan armor charges.
   Simo: {
     idealMin: 58,
     idealMax: 96,
@@ -426,7 +426,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
       const move = data.moves[candidate]
       if (move.projectile) continue
       const reach = moveReach(cpu, player, move)
-      // Avoid throwing Simo's point-blank Karga grab unless actually in grab range.
+      // Avoid throwing Simo's point-blank grab unless actually in grab range.
       if (move.throwDistance && distance > reach) continue
       if (distance <= reach) {
         return inputForMove(candidate, toward)
