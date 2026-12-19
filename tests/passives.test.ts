@@ -28,3 +28,33 @@ it('reduces chip only during Simo’s armored shoulder', () => {
   expect(r.player.feedback?.trait).toBe('armor')
   expect(r.player.health).toBe(96)
 })
+
+it('lets Tala steer faster without exceeding her existing air speed', () => {
+  const r = createRound('Tala')
+  const jump = { ...idleInput, jump: true, move: 1 } as const
+  stepRound(r, jump)
+  expect(r.player.lateralSpeed).toBeCloseTo(fighters.Tala.airSpeed * .78)
+  stepRound(r, { ...jump, jump: false })
+  expect(r.player.lateralSpeed).toBeCloseTo(fighters.Tala.airSpeed)
+})
+
+it('speeds Tomas up only inside his salt', () => {
+  const r = createRound('Tomas')
+  const f = r.player
+  f.field = { x: f.x, facing: 1, age: 0, duration: 2, kind: 'salt' }
+  const walk = { ...idleInput, move: 1 } as const
+  stepRound(r, walk)
+  stepRound(r, walk)
+  expect(f.lateralSpeed).toBeCloseTo(fighters.Tomas.speed * 1.12)
+  stepRound(r, walk)
+  expect(f.lateralSpeed).toBeCloseTo(fighters.Tomas.speed)
+})
+
+it.each([true, false])('quickens Lira’s rush only on a clean hit, guard %s', guard => {
+  const r = createRound('Lira', true)
+  const move = fighters.Lira.moves.forward
+  stepRound(r, { ...heavy, move: 1 })
+  for (let i = 0; i < move.startup; i++) stepRound(r, idleInput, { ...idleInput, guard })
+  expect(r.player.attack?.move.recovery).toBe(guard ? 22 : 19)
+  expect(r.player.latestStrike?.move.recovery).toBe(22)
+})

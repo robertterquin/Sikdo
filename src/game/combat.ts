@@ -325,7 +325,8 @@ function moveLaterally(fighter: Fighter, direction: Direction | 0, airborne: boo
   const data = fighters[fighter.name]
   const topSpeed = airborne ? data.airSpeed : data.speed * traction
   const target = topSpeed * direction
-  const maxChange = topSpeed * (direction ? .58 : .83)
+  const steering = airborne && fighter.name === 'Tala' ? .78 : .58
+  const maxChange = topSpeed * (direction ? steering : .83)
   const change = Math.max(-maxChange, Math.min(maxChange, target - fighter.lateralSpeed))
   fighter.lateralSpeed += change
   const x = withinArena(fighter.name, fighter.x + fighter.lateralSpeed, wallInset)
@@ -338,7 +339,9 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   const data = fighters[fighter.name]
   const twist = activeTwist(round)
   const field = (fighter === round.player ? round.opponent : round.player).field
-  const traction = field?.kind === 'salt' && Math.abs(field.x - fighter.x) <= SALT_RADIUS ? .6 : 1
+  const salted = field?.kind === 'salt' && Math.abs(field.x - fighter.x) <= SALT_RADIUS
+  const home = fighter.name === 'Tomas' && fighter.field?.kind === 'salt' && Math.abs(fighter.field.x - fighter.x) <= SALT_RADIUS
+  const traction = (salted ? .6 : 1) * (home ? 1.12 : 1)
   const toward = facingToward(fighter, opponentX)
   const grounded = fighter.lift === 0
   if (fighter.bufferedAttack && fighter.bufferedAttack.expiresAt < tick) fighter.bufferedAttack = null
@@ -877,6 +880,10 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     attacker.heat = Math.min(2, (attacker.heat ?? 0) + 1)
   }
 
+  // Shorten only the live recovery. The recorded Echo keeps its original timing.
+  if (attacker.name === 'Lira' && contact.strike && attacker.attack === contact.strike && move.travel) {
+    contact.strike.move = { ...move, recovery: move.recovery - 3 }
+  }
   const wasCounterHit = !contact.echo && Boolean(defender.attack)
   const bonusDamage = wasCounterHit && move.counterBonus ? move.counterBonus : 0
   if (bonusDamage > 0) defender.stun += 6
