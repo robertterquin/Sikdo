@@ -68,7 +68,7 @@ export type Fighter = {
   lift: number
   velocity: number
   facing: Direction
-  field?: Readonly<{ kind: 'thread' | 'salt' | 'bell'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
+  field?: Readonly<{ kind: 'thread' | 'salt' | 'bell' | 'smoke'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
   airStep?: 'ready' | number
   heat?: number
   health: number
@@ -264,7 +264,8 @@ function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: n
   if (move) {
     fighter.bufferedAttack = { move, expiresAt: tick + ATTACK_BUFFER_TICKS }
     if (move === 'ability' && input.move === facingToward(fighter, opponentX)) fighter.bufferedAttack.toward = true
-    if (fighters[fighter.name].moves[move].throwDistance && input.move === -facingToward(fighter, opponentX)) {
+    const data = fighters[fighter.name].moves[move]
+    if ((data.throwDistance || data.awaySkill) && input.move === -facingToward(fighter, opponentX)) {
       fighter.bufferedAttack.reverse = true
     }
   }
@@ -276,6 +277,10 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
   fighter.attackPattern = { move, repetitions: repeats ? pattern.repetitions + 1 : 1, startedAt: tick }
   const strike: Strike = { move: finisher ?? fighters[fighter.name].moves[move], x: fighter.x, facing }
   if (strike.move.towardSkill && fighter.bufferedAttack?.toward) strike.move = strike.move.towardSkill
+  if (strike.move.awaySkill && fighter.bufferedAttack?.reverse) strike.move = strike.move.awaySkill
+  if (strike.move.decoy) {
+    fighter.field = { kind: 'smoke', x: fighter.x, facing, age: 0, duration: 36 }
+  }
   if (strike.move.throwDistance && fighter.bufferedAttack?.reverse) strike.reverse = true
   if (move === 'air') {
     strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
@@ -291,8 +296,9 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
   const selfPull = strike.move.skillVfx === 'rope' && strike.move.pullDistance && fighter.bufferedAttack?.toward
   fighter.facing = facing
   fighter.bufferedAttack = null
-  if (!strike.move.trap && !strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
-  fighter.attack = { ...strike, age: 0, contact: null, comboQueued: false }
+  const feint = strike.move.damage === 0 && strike.move.decoy
+  if (!feint && !strike.move.trap && !strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
+  fighter.attack = { ...strike, age: 0, contact: feint ? 'spent' : null, comboQueued: false }
   if (selfPull) fighter.attack.selfPull = true
   if (strike.move.signaturePose === 'forge-slam' && fighter.heat) {
     fighter.attack.move = { ...strike.move, damage: strike.move.damage + fighter.heat * 3 }

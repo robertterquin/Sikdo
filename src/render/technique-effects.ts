@@ -267,3 +267,26 @@ export function drawBellPulse(ctx: CanvasRenderingContext2D, field: NonNullable<
   }
   ctx.restore()
 }
+
+export function drawIncense(ctx: CanvasRenderingContext2D, field: NonNullable<Fighter['field']>, scale: number, reduced: boolean) {
+  ctx.save()
+  ctx.translate(field.x, arena.floor)
+  ctx.scale(field.facing * scale, scale)
+  const t = reduced ? .3 : field.age / field.duration
+  for (let i = 0; i < (reduced ? 2 : 5); i++) {
+    const x = 28 * Math.sin(i * 4 + t * 5)
+    const y = -12 - (i * 19 + t * 62)
+    const mist = ctx.createRadialGradient(x, y, 0, x, y, 38)
+    mist.addColorStop(0, '#d9ebcbc9')
+    mist.addColorStop(1, '#97b8ae00')
+    ctx.fillStyle = mist
+    ctx.fillRect(x - 38, y - 38, 76, 76)
+    ctx.strokeStyle = '#d8ebd892'
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.bezierCurveTo(x - 28, y - 5, x + 28, y - 14, x + 3, y - 35)
+    ctx.stroke()
+  }
+  ctx.restore()
+}

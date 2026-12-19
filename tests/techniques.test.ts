@@ -309,3 +309,17 @@ it.each(['hit', 'block', 'jump', 'parry'])('resolves Nardo’s delayed low ring 
   expect(round.opponent.health).toBe(defense === 'parry' ? 100 : defense === 'hit' ? 82 : 87)
   expect(round.player.field).toBeUndefined()
 })
+
+it('leaves Pilar’s harmless decoy behind on a retreat with no free Echo', () => {
+  const round = createRound('Pilar', true)
+  const origin = round.player.x
+  stepRound(round, { ...skill, move: -1 })
+  advance(round, 18)
+  expect(round.player.field).toMatchObject({ kind: 'smoke', x: origin })
+  expect(round.player.x).toBeCloseTo(origin - 94)
+  expect(round.player.charge).toBe(false)
+  expect(round.player.latestStrike).toBeNull()
+  expect(round.opponent.health).toBe(100)
+  advance(round, 22)
+  expect(round.player.field).toBeUndefined()
+})

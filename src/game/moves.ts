@@ -23,6 +23,8 @@ export type Move = {
   /** A hit-confirmed branch can use its own drawing and frame data. */
   finisher?: Move
   towardSkill?: Move
+  awaySkill?: Move
+  decoy?: boolean
   trap?: boolean
   aftershock?: Move
   rising?: boolean
@@ -405,7 +407,12 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Usok ng Balete', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 112, damage: 10,
         travel: 80, vault: { lift: 36 }, echoGrant: true,
-        skillVfx: 'incense', signaturePose: 'incense-dash', summary: 'Kamangyan smoke cross-up dash · hops lows & grants Echo',
+        decoy: true,
+        awaySkill: {
+          name: 'Anino ng Balete', guard: 'mid', startup: 14, active: 1, recovery: 12,
+          reach: 0, damage: 0, travel: -94, vault: { lift: 36 }, decoy: true,
+        },
+        skillVfx: 'incense', signaturePose: 'incense-dash', summary: 'Smoke dash grants Echo on hit · Away + Skill feints backward behind a decoy',
       },
       special: {
         name: 'Bayo ng Tanso', guard: 'mid', startup: 14, active: 4, recovery: 25, reach: 110, damage: 12,
@@ -498,6 +505,7 @@ export function buildFighterCommandList(
 }
 
 export function techniqueHint(move: Move, keys: Record<MoveId, string>) {
+  if (move.awaySkill?.decoy) return 'Dash behind smoke for Echo on hit, or hold Away + ' + keys.ability + ' to retreat behind a harmless decoy.'
   if (move.skillVfx === 'rope' && move.pullDistance) return 'Use ' + keys.ability + ' to reel them in, or Toward + ' + keys.ability + ' to pull yourself in on hit.'
   if (move.airStartup) return 'Jump again with a direction to redirect once. Press ' + keys.ability + ' in the air to dive.'
   if (move.towardSkill?.trap) return 'Counter a strike, or hold Toward + ' + keys.ability + ' to set a thread against grounded advances.'
