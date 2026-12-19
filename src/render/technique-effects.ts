@@ -1,5 +1,5 @@
 import { fighters } from '../game/moves'
-import { SALT_RADIUS, arena, beatWindow, type Fighter, type Projectile } from '../game/combat'
+import { SALT_RADIUS, THREAD_RADIUS, arena, beatWindow, type Fighter, type Projectile } from '../game/combat'
 
 // The local X axis follows flight. Folded dispatch slips stream behind the baton.
 export function drawDispatchTrail(ctx: CanvasRenderingContext2D, shot: Projectile, reduced: boolean) {
@@ -193,7 +193,7 @@ export function drawThread(ctx: CanvasRenderingContext2D, field: NonNullable<Fig
   const snap = field.spent ? field.age / field.duration : 0
   ctx.globalAlpha *= Math.min(1, (field.duration - field.age) / 10)
   for (const side of [-1, 1]) {
-    const x = side * 36 * progress
+    const x = side * THREAD_RADIUS * progress
     ctx.fillStyle = '#492919'
     ctx.fillRect(x - 3, -26, 6, 26)
     ctx.fillStyle = '#ffda8b'

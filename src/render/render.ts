@@ -3,7 +3,7 @@ import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
 import { createArt, type Pose } from './art'
-import { activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, liveShot, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
+import { activeBellZone, SALT_RADIUS, THREAD_RADIUS, activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, liveShot, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
 import { footworkProfiles } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
 import {
@@ -1434,6 +1434,13 @@ function drawCombatants(
     ctx.strokeRect(x, y, width, height)
   }
   for (const { fighter } of roster) {
+    const pulse = activeBellZone(fighter)
+    if (pulse) drawBox(pulse, '#ffb26b58', '#ffe19c')
+    const field = fighter.field
+    if (field && !field.spent && (field.kind === 'salt' || (field.kind === 'thread' && field.age >= 8))) {
+      const radius = field.kind === 'salt' ? SALT_RADIUS : THREAD_RADIUS
+      drawBox({ x: field.x - radius, y: arena.floor - 15, width: radius * 2, height: 15 }, '#b0df8838', '#c8ec95')
+    }
     drawBox(hurtbox(fighter), '#a0fff638', '#b2eee6')
     if (fighter.attack && fighter.attack.move.damage && !fighter.attack.move.trap && !fighter.attack.move.projectile && attackPhase(fighter.attack) === 'active') {
       drawBox(strikeZone(fighter.name, fighter.x, fighter.attack, fighter.lift), '#ffb26b58', '#ffe19c')

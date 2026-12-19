@@ -1,4 +1,4 @@
-import { attackPhase, idleInput, liveShot, type Direction, type Input, type Round, type Strike } from './combat'
+import { activeBellZone, attackPhase, idleInput, liveShot, type Direction, type Input, type Round, type Strike } from './combat'
 import { fighters, type MoveId } from './moves'
 import { packInput, unpackInput } from '../net/rollback'
 
@@ -58,7 +58,8 @@ export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'gui
   if (mode === 'jump') {
     return { ...idleInput, jump: round.opponent.lift === 0 && round.elapsed % 66 === 10 }
   }
-  const threat = liveShot(round.player.projectile)?.move ?? liveShot(round.player.followShot)?.move ?? round.player.attack?.move
+  const threat = activeBellZone(round.player, 1) ? fighters.Nardo.moves.ability.aftershock
+    : liveShot(round.player.projectile)?.move ?? liveShot(round.player.followShot)?.move ?? round.player.attack?.move
   if (mode === 'guard') {
     return { ...idleInput, guard: true, crouch: threat?.guard === 'low' }
   }

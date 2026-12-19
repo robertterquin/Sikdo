@@ -359,3 +359,16 @@ it.each(['light', 'heavy'] as const)('branches Ramon’s twin sticks on contact 
   advance(whiff, 12)
   expect(whiff.player.attack?.move).toBe(fighters.Ramon.moves.ability)
 })
+
+it('teaches the guarding dummy to switch to low guard for the second toll', () => {
+  const round = createRound('Nardo', true)
+  let guardedLow = false
+  for (let frame = 0; frame < 65; frame++) {
+    const defense = freePracticeInput(round, 'guard', 'ability')
+    guardedLow ||= defense.crouch
+    stepRound(round, frame === 0 ? skill : idleInput, defense)
+  }
+  expect(guardedLow).toBe(true)
+  expect(round.opponent.health).toBe(100)
+  expect(round.opponent.feedback).toBeNull()
+})

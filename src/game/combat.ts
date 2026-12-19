@@ -672,19 +672,30 @@ function advanceField(owner: Fighter, wallInset: number) {
   }
 }
 
+export const THREAD_RADIUS = 36
+
+export function activeBellZone(owner: Fighter, lookAhead = 0): Rect | null {
+  const field = owner.field
+  if (!field || field.spent || field.kind !== 'bell') return null
+  const move = fighters.Nardo.moves.ability.aftershock!
+  const age = field.age + lookAhead
+  if (age < move.startup || age >= move.startup + move.active) return null
+  return strikeZone(owner.name, field.x, { move, x: field.x, facing: field.facing })
+}
+
 function fieldContact(owner: Fighter, rival: Fighter, previousX: number): Contact | null {
   const field = owner.field
   if (!field || field.spent) return null
   if (field.kind === 'bell') {
-    const move = fighters.Nardo.moves.ability.aftershock!
-    if (field.age >= move.startup && field.age < move.startup + move.active &&
-        overlaps(strikeZone(owner.name, field.x, { move, x: field.x, facing: field.facing }), hurtbox(rival))) {
+    const zone = activeBellZone(owner)
+    if (zone && overlaps(zone, hurtbox(rival))) {
+      const move = fighters.Nardo.moves.ability.aftershock!
       owner.field = { ...field, spent: true }
       return { kind: impactFor(rival, move.guard, true), move, echo: false }
     }
   }
   if (field.kind === 'thread' && field.age >= 8 && !rival.lift && !rival.thrown && !rival.stun &&
-      (previousX - rival.x) * field.facing > 0 && Math.abs(field.x - rival.x) <= 36) {
+      (previousX - rival.x) * field.facing > 0 && Math.abs(field.x - rival.x) <= THREAD_RADIUS) {
     owner.field = { ...field, age: 0, duration: 9, spent: true }
     return { kind: impactFor(rival, 'low', true), move: fighters.Mina.moves.ability.towardSkill!, echo: false }
   }
