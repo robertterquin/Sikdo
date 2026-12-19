@@ -263,3 +263,21 @@ it('lets Tala turn once per jump, caps height and preserves her aerial dive', ()
   stepRound(round, { ...idleInput, jump: true })
   expect(round.player.airStep).toBe('ready')
 })
+
+it('slows only grounded rival movement where the salt wave lands, then clears', () => {
+  const round = createRound('Tomas')
+  stepRound(round, skill)
+  advance(round, 68)
+  expect(round.player.field?.kind).toBe('salt')
+  for (const input of [{ move: -1 }, { dash: -1 }, { jump: true, move: -1 }] as const) {
+    const salted = cloneRound(round)
+    const plain = cloneRound(round)
+    plain.player.field = undefined
+    for (const duel of [salted, plain]) stepRound(duel, idleInput, { ...idleInput, ...input })
+    const distance = round.opponent.x - plain.opponent.x
+    expect(distance).toBeGreaterThan(0)
+    expect(round.opponent.x - salted.opponent.x).toBeCloseTo(distance * ('jump' in input ? 1 : .6))
+  }
+  advance(round, 120)
+  expect(round.player.field).toBeUndefined()
+})

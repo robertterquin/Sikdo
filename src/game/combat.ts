@@ -68,7 +68,7 @@ export type Fighter = {
   lift: number
   velocity: number
   facing: Direction
-  field?: Readonly<{ kind: 'thread'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
+  field?: Readonly<{ kind: 'thread' | 'salt'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
   airStep?: 'ready' | number
   heat?: number
   health: number
@@ -304,16 +304,18 @@ function tickStrike(strike: ActiveStrike): boolean {
   return strike.age < strike.move.startup + strike.move.active + strike.move.recovery
 }
 
-function stepDash(fighter: Fighter, dash: NonNullable<Fighter['dash']>, twist: StageTwist) {
+export const SALT_RADIUS = 86
+
+function stepDash(fighter: Fighter, dash: NonNullable<Fighter['dash']>, twist: StageTwist, traction: number) {
   const progress = (dash.age + .5) / dash.duration
-  const speed = fighters[fighter.name].dashSpeed * twist.dashScale * Math.sin(Math.PI * progress) * (dash.back ? .76 : 1)
+  const speed = fighters[fighter.name].dashSpeed * traction * twist.dashScale * Math.sin(Math.PI * progress) * (dash.back ? .76 : 1)
   fighter.x = withinArena(fighter.name, fighter.x + speed * dash.direction, twist.wallInset)
   dash.age++
 }
 
-function moveLaterally(fighter: Fighter, direction: Direction | 0, airborne: boolean, wallInset = 0) {
+function moveLaterally(fighter: Fighter, direction: Direction | 0, airborne: boolean, traction: number, wallInset = 0) {
   const data = fighters[fighter.name]
-  const topSpeed = airborne ? data.airSpeed : data.speed
+  const topSpeed = airborne ? data.airSpeed : data.speed * traction
   const target = topSpeed * direction
   const maxChange = topSpeed * (direction ? .58 : .83)
   const change = Math.max(-maxChange, Math.min(maxChange, target - fighter.lateralSpeed))
@@ -327,6 +329,8 @@ function moveLaterally(fighter: Fighter, direction: Direction | 0, airborne: boo
 function move(round: Round, fighter: Fighter, opponentX: number, input: Input, tick: number) {
   const data = fighters[fighter.name]
   const twist = activeTwist(round)
+  const field = (fighter === round.player ? round.opponent : round.player).field
+  const traction = field?.kind === 'salt' && Math.abs(field.x - fighter.x) <= SALT_RADIUS ? .6 : 1
   const toward = facingToward(fighter, opponentX)
   const grounded = fighter.lift === 0
   if (fighter.bufferedAttack && fighter.bufferedAttack.expiresAt < tick) fighter.bufferedAttack = null
@@ -384,7 +388,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   }
   if (fighter.dash && fighter.dash.age === fighter.dash.duration) fighter.dash = null
   if (fighter.dash) {
-    stepDash(fighter, fighter.dash, twist)
+    stepDash(fighter, fighter.dash, twist, traction)
     return
   }
 
@@ -457,13 +461,13 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
         const back = input.dash !== toward
         fighter.lateralSpeed = 0
         fighter.dash = { direction: input.dash, age: 0, duration: back ? 11 : 13, back }
-        stepDash(fighter, fighter.dash, twist)
+        stepDash(fighter, fighter.dash, twist, traction)
         return
       }
     }
     const airborne = !grounded || fighter.velocity > 0
     if (!fighter.crouching && (airborne || !fighter.attack)) {
-      moveLaterally(fighter, input.move, airborne, twist.wallInset)
+      moveLaterally(fighter, input.move, airborne, traction, twist.wallInset)
     } else {
       fighter.lateralSpeed = 0
     }
@@ -545,9 +549,17 @@ function advanceShot(shot: Projectile, owner: Fighter): Projectile | null {
   return null
 }
 
+function scatterSalt(owner: Fighter, shot: Projectile) {
+  owner.field = { kind: 'salt', x: shot.x, facing: shot.facing, age: 0, duration: 120 }
+}
+
 function advanceProjectile(fighter: Fighter, wallInset: number) {
   if (fighter.followShot) fighter.followShot = advanceShot(fighter.followShot, fighter)
-  if (fighter.projectile) fighter.projectile = advanceShot(fighter.projectile, fighter)
+  if (fighter.projectile) {
+    const shot = fighter.projectile
+    fighter.projectile = advanceShot(shot, fighter)
+    if (!fighter.projectile && shot.move.skillVfx === 'salt') scatterSalt(fighter, shot)
+  }
   if (fighter.projectile || fighter.followShot) return
 
   const attack = fighter.attack
@@ -655,6 +667,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
     // Block a returning baton by guarding toward its owner, just like Echo.
     projectileImpact = impactFor(defender, projectile.move.guard,
       projectile.pass === 'return' || defender.facing === -projectile.facing)
+    if (projectile.move.skillVfx === 'salt' && projectileImpact !== 'parry') scatterSalt(attacker, projectile)
     if (projectile.profile.second?.kind === 'return' && projectileImpact !== 'parry') {
       projectile.spent = true
     } else if (projectile === primary) attacker.projectile = null

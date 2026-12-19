@@ -1,5 +1,5 @@
 import { fighters } from '../game/moves'
-import { arena, beatWindow, type Fighter, type Projectile } from '../game/combat'
+import { SALT_RADIUS, arena, beatWindow, type Fighter, type Projectile } from '../game/combat'
 
 // The local X axis follows flight. Folded dispatch slips stream behind the baton.
 export function drawDispatchTrail(ctx: CanvasRenderingContext2D, shot: Projectile, reduced: boolean) {
@@ -222,5 +222,27 @@ export function drawWatchLight(ctx: CanvasRenderingContext2D, x: number, y: numb
   ctx.fillStyle = '#723324'
   ctx.fillRect(-10, -13, 20, 4)
   ctx.fillRect(-10, 9, 20, 4)
+  ctx.restore()
+}
+
+export function drawSalt(ctx: CanvasRenderingContext2D, field: NonNullable<Fighter['field']>, rival: Fighter, reduced: boolean) {
+  const t = reduced ? 1 : Math.min(1, field.age / 10)
+  ctx.save()
+  ctx.translate(field.x, arena.floor)
+  ctx.globalAlpha *= Math.min(1, (field.duration - field.age) / 16)
+  ctx.fillStyle = '#ebf6ed57'
+  ctx.beginPath()
+  ctx.ellipse(0, 0, SALT_RADIUS, 6, 0, 0, Math.PI * 2)
+  ctx.fill()
+  const walking = !reduced && (rival.walking || rival.dash) && !rival.lift
+  for (let i = 0; i < (reduced ? 18 : 40); i++) {
+    const x = ((i * .618 % 1) * 2 - 1) * SALT_RADIUS * t
+    const kick = walking && Math.abs(rival.x - field.x - x) < 19 ? Math.abs(Math.sin(i + field.age * .23)) * 14 : 0
+    const y = Math.sin(i * 17) * 5 - 4 * t * (1 - t) * (i % 24) - kick
+    ctx.fillStyle = '#504a41'
+    ctx.fillRect(x, y + 1, 4, 3)
+    ctx.fillStyle = i % 2 ? '#fff5ca' : '#dbf8ff'
+    ctx.fillRect(x, y, 4, 3)
+  }
   ctx.restore()
 }

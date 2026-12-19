@@ -331,7 +331,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Hila ng Asinan', guard: 'low', startup: 15, active: 4, recovery: 26, reach: 360, damage: 11,
         projectile: { speed: 10.5, width: 58, height: 24, altitude: 22 }, pullDistance: 44,
-        skillVfx: 'salt', signaturePose: 'salt-snare', summary: 'Low rolling salt-crust wave · snags rushdown & pulls in',
+        skillVfx: 'salt', signaturePose: 'salt-snare', summary: 'Bakas ng Asin · the wave leaves salt for 2s that slows enemy steps and dashes. Jump to escape.',
       },
       special: {
         name: 'Kalaykay-Salo', guard: 'low', startup: 14, active: 4, recovery: 24, reach: 134, damage: 12,
