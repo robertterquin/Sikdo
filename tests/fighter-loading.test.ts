@@ -38,13 +38,14 @@ it('waits for both fighters and retries a failed sheet without reloading other a
   const progress = vi.fn()
   expect(await loadFightArt('market', 'Lira', 'Dangal', progress)).toBe(false)
   expect(progress.mock.calls.flat()).toEqual([1, 2])
-  expect(requests).toHaveLength(7)
+  expect(requests).toHaveLength(8)
+  expect(requests.filter(url => url.includes('-keys.'))).toEqual([expect.stringContaining('dangal-keys')])
   fail = false
   progress.mockClear()
   expect(await loadFightArt('market', 'Lira', 'Dangal', progress)).toBe(true)
   expect(progress.mock.calls.flat()).toEqual([1, 2, 3])
-  expect(requests).toHaveLength(10)
-  expect(requests[7]).toContain('lira-komiks')
+  expect(requests).toHaveLength(12)
+  expect(requests[8]).toContain('lira-komiks')
 })
 
 it('does not cache a blank sprite after download while decoding is pending', async () => {
