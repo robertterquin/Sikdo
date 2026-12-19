@@ -144,6 +144,17 @@ export class RollbackSession {
   remoteLatestFrame = -1
   totalRollbacks = 0
 
+  private resultFrame: number | null = null
+
+  get resultConfirmed(): boolean {
+    return this.resultFrame !== null && this.resultFrame <= this.confirmedFrame
+  }
+
+  // A peer can still need the deciding input after we stop ticking.
+  resultRetry(ack: number): InputBundle | null {
+    return this.resultConfirmed && ack < this.resultFrame! ? this.latestLocalBundle() : null
+  }
+
   private stalledChord = false
   private confirmedFrame = -1
   private peerAck = -1
@@ -253,6 +264,7 @@ export class RollbackSession {
       const snapshot = this.snapshots.get(start)
       if (snapshot) {
         this.round = cloneRound(snapshot)
+        if (!snapshot.result) this.resultFrame = null
         for (let f = start; f < this.frame; f++) {
           this.snapshots.set(f, cloneRound(this.round))
           this.simulateFrame(f)
@@ -306,6 +318,7 @@ export class RollbackSession {
     const p1Packed = this.localSlot === 0 ? localPacked : remotePacked
     const p2Packed = this.localSlot === 0 ? remotePacked : localPacked
     stepRound(this.round, unpackInput(p1Packed), unpackInput(p2Packed))
+    if (this.round.result && this.resultFrame === null) this.resultFrame = f
   }
 
   private pruneConfirmed() {

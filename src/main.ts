@@ -900,6 +900,8 @@ function handleOnlineMessage(message: NetMessage) {
   if (message.t === 'in') {
     if (message.matchId !== online.startedMatchId || message.attempt !== match?.roundAttempt) return
     online.rollback?.receiveRemoteBundle({ frame: message.f, bits: message.bits, ack: message.ack })
+    const retry = online.rollback?.resultRetry(message.ack)
+    if (retry) online.room.send({ ...message, f: retry.frame, bits: retry.bits, ack: retry.ack })
     return
   }
   if (message.t === 'lobby') {
@@ -3455,7 +3457,8 @@ function step() {
     }
     return
   }
-  if (round.result && round.hitstop === 0 && match && !koFinish) {
+  if (round.result && round.hitstop === 0 && match && !koFinish &&
+      (!online || online.rollback?.resultConfirmed)) {
     audio.play('finish')
     pulseHaptic([25, 30, 35])
     if (round.result.reason === 'knockout' && !preferences.reduced.checked) {

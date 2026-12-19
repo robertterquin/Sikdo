@@ -195,3 +195,49 @@ it('preserves one late Sukdulan across resends without rewriting sent frames', (
   session.step()
   expect(unpackInput(session.submitLocalInput(idleInput).bits[0]).sukdulan).toBeFalsy()
 })
+
+describe('online round confirmation', () => {
+  it.each([true, false])('waits for the last defense before a knockout (parry %s)', parry => {
+    const seed = createRound('Lira', false, 'Dangal')
+    seed.player.x = 447
+    seed.opponent.x = 553
+    seed.opponent.health = 7
+    const host = new RollbackSession(seed, 0)
+    const guest = new RollbackSession(seed, 1)
+    for (let t = 0; t <= 13; t++) {
+      guest.receiveRemoteBundle(host.submitLocalInput(t ? idleInput : { ...idleInput, attack: 'light' }))
+      const answer = guest.submitLocalInput(parry && t >= 5
+        ? { ...idleInput, guard: true, guardPressed: t === 5 } : idleInput)
+      if (t < 5 || t === 13) host.receiveRemoteBundle(answer)
+      expect(host.resultConfirmed).toBe(false)
+      host.step()
+      guest.step()
+      if (t === 11) {
+        expect(host.round.result?.reason).toBe('knockout')
+        expect(host.round.hitstop).toBe(0)
+      }
+    }
+    expect(host.round.result).toEqual(guest.round.result)
+    expect(host.resultConfirmed).toBe(!parry)
+    expect(host.round.opponent.health).toBe(parry ? 7 : 0)
+  })
+
+  it('recovers a lost final timeout packet even after one peer has stopped', () => {
+    const seed = createRound('Lira')
+    seed.elapsed = 60 * 60 - 1
+    const host = new RollbackSession(seed, 0, { inputDelay: 0 })
+    const guest = new RollbackSession(seed, 1, { inputDelay: 0 })
+    host.submitLocalInput(idleInput)
+    host.receiveRemoteBundle(guest.submitLocalInput(idleInput))
+    host.step()
+    guest.step()
+    expect(host.resultConfirmed).toBe(true)
+    expect(guest.resultConfirmed).toBe(false)
+    const retry = host.resultRetry(guest.remoteConfirmedFrame)!
+    guest.receiveRemoteBundle(retry)
+    guest.step()
+    expect(guest.resultConfirmed).toBe(true)
+    expect(guest.round.result).toEqual(host.round.result)
+    expect(guest.resultRetry(retry.ack)).toBeNull()
+  })
+})
