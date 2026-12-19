@@ -41,7 +41,7 @@ describe('fighter combo trials & mastery tracking', () => {
 
     expect(evaluateCompletedTrials({
       fighter: 'Lira', comboCount: 2, comboDamage: 18, comboEcho: false,
-      lastHitMove: fighters.Lira.moves.heavy.name, lastFeedbackTrait: null,
+      comboFrom: fighters.Lira.moves.light.name, lastHitMove: fighters.Lira.moves.heavy.name, lastFeedbackTrait: null,
     })).toEqual(['target'])
 
     expect(evaluateCompletedTrials({
@@ -52,7 +52,7 @@ describe('fighter combo trials & mastery tracking', () => {
     expect(evaluateCompletedTrials({
       fighter: 'Lira', comboCount: 2, comboDamage: 24, comboEcho: true,
       lastHitMove: fighters.Lira.moves.ability.name, lastFeedbackTrait: null,
-    })).toEqual(['target', 'skill', 'echo'])
+    })).toEqual(['skill', 'echo'])
 
     // Trait-specific triggers across different archetypes
     expect(evaluateCompletedTrials({
@@ -167,4 +167,33 @@ it('preserves core mastery while saving the bonus separately', () => {
   const progress = loadTrialProgress({ getItem: () => '{"Lira":["target","skill","echo","sukdulan","sukdulan"]}' })
   expect(fighterTrialCount(progress, 'Lira')).toBe(4)
   expect(isFighterMastered(progress, 'Lira')).toBe(false)
+})
+
+it.each(roster)('%s earns Target Combo with the displayed light route', fighter => {
+  const r = createRound(fighter, true)
+  const { moves } = fighters[fighter]
+  const move = moves.light.combo === 'forward' ? 1 : 0
+  stepRound(r, { ...idleInput, attack: 'light' })
+  for (let t = 0; t < moves.light.startup; t++) stepRound(r, idleInput)
+  stepRound(r, { ...idleInput, move, attack: 'heavy' })
+  for (let t = 0; t < 35 && r.opponent.comboHits < 2; t++) stepRound(r, idleInput)
+  const hit = r.opponent.feedback!
+  const awards = evaluateCompletedTrials({
+    fighter, comboCount: r.opponent.comboHits, comboDamage: 100 - r.opponent.health,
+    comboEcho: false, comboFrom: hit.comboFrom, lastHitMove: hit.moveName!, lastFeedbackTrait: null,
+  })
+  expect(awards).toContain('target')
+  if (fighter === 'Mina') expect(awards).not.toContain('trait')
+})
+
+it('distinguishes Sela and Mina skill follow-ups from a light opener', () => {
+  const shared = { comboCount: 2, comboDamage: 21, comboEcho: false, lastFeedbackTrait: null }
+  const sela = fighters.Sela.moves
+  expect(evaluateCompletedTrials({ ...shared, fighter: 'Sela',
+    comboFrom: sela.ability.name, lastHitMove: sela.ability.finisher!.name,
+  })).not.toContain('target')
+  const mina = fighters.Mina.moves
+  expect(evaluateCompletedTrials({ ...shared, fighter: 'Mina',
+    comboFrom: mina.special.name, lastHitMove: mina.heavy.name,
+  })).toEqual(['trait'])
 })

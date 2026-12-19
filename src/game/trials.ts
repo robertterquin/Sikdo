@@ -18,6 +18,7 @@ export type TrialCheckContext = {
   comboDamage: number
   comboEcho: boolean
   sukdulanBeat?: number
+  comboFrom?: string
   lastHitMove: string | null
   lastFeedbackTrait: string | null
 }
@@ -89,7 +90,7 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
     hint: 'Catch a Reversal strike inside Balik-Sikdo stance, or chain Habi ng Sinulid into Cross Weave.',
     check: (ctx, m) =>
       ctx.lastFeedbackTrait === 'counterStance' ||
-      (ctx.comboCount >= 2 && ctx.lastHitMove === m.heavy.name),
+      (ctx.comboCount >= 2 && ctx.comboFrom === m.special.name && ctx.lastHitMove === m.heavy.name),
   },
   Aris: {
     title: '4. Lantern Break',
@@ -193,7 +194,8 @@ export function evaluateCompletedTrials(ctx: TrialCheckContext): TrialId[] {
     return ctx.lastHitMove === profile.name && ctx.sukdulanBeat === profile.strikes.length - 1 ? ['sukdulan'] : []
   }
   const completed: TrialId[] = []
-  if (ctx.comboCount >= 2) {
+  const followup = moves[moves.light.combo ?? 'heavy']
+  if (ctx.comboCount >= 2 && ctx.comboFrom === moves.light.name && ctx.lastHitMove === followup.name) {
     completed.push('target')
   }
   if (

@@ -1588,7 +1588,7 @@ function renderTrialHud(list: HTMLElement = trialHudListEl) {
   }))
 }
 
-function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: string | null, sukdulanBeat?: number) {
+function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: string | null, sukdulanBeat?: number, comboFrom?: string) {
   if (!round.practice) return
   const completed = evaluateCompletedTrials({
     fighter: round.player.name,
@@ -1597,7 +1597,7 @@ function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: stri
     comboEcho: playerMeter.comboState.echo,
     lastHitMove,
     lastFeedbackTrait,
-    sukdulanBeat,
+    sukdulanBeat, comboFrom,
   })
   let changed = false
   for (const trialId of completed) {
@@ -3355,11 +3355,11 @@ function step() {
         if (kind === 'hit') {
           pulseHaptic(heavy ? 18 : 10)
           const viaEcho = feedback.echo ?? false
-          if (confirmed) attackerMeter.comboState.active = comboHits > 1
+          if (confirmed || round.practice) attackerMeter.comboState.active = comboHits > 1
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
           if (round.practice && attacker === round.player) {
             const effectiveTrait = trait ?? (windup ? 'counterHit' : null)
-            checkPracticeTrials(feedback.moveName ?? null, effectiveTrait, feedback.sukdulanBeat)
+            checkPracticeTrials(feedback.moveName ?? null, effectiveTrait, feedback.sukdulanBeat, feedback.comboFrom)
           }
           if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, comboHits)
           if (trait === 'counterHit' || windup) {

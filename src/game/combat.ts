@@ -53,6 +53,7 @@ export type Strike = {
   reverse?: boolean
 }
 type ActiveStrike = Strike & {
+  comboFrom?: string
   // The second button can arrive a few frames after a raw Skill or Heavy.
   chord?: Readonly<{ recording: Strike | null; heat?: number }>
   age: number; contact: Impact | 'spent' | null; comboQueued: boolean; weave?: boolean; selfPull?: boolean; reel?: number; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
@@ -106,7 +107,7 @@ export type Fighter = {
   guardStun: boolean
   comboHits: number
   throwTechReady: number
-  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; sukdulanBeat?: number; moveName?: string; echo?: boolean } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; sukdulanBeat?: number; comboFrom?: string; moveName?: string; echo?: boolean } | null
 }
 
 export type Round = {
@@ -476,6 +477,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
     }
     if (attack.contact === 'hit' && attack.comboQueued && attack.move.combo) {
       const next = beginStrike(fighter, attack.move.combo, toward, tick, attack.move.finisher)
+      next.comboFrom = attack.move.name
       // Only a confirmed Tap → Cross unlocks the third beat, never a standalone Cross or an Echo.
       if (fighter.name === 'Ramon' && attack.move === data.moves.light) next.weave = true
       return
@@ -1025,6 +1027,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   defender.feedback = {
     kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait,
     ...(move.skillVfx === 'net' ? { net: 'caught' as const } : {}),
+    comboFrom: priorHits && !contact.echo ? contact.strike?.comboFrom : undefined,
     moveName: move.name, incoming, echo: contact.echo, sukdulanBeat: move.sukdulan,
   }
   defender.echoQueuedUntil = undefined
