@@ -107,6 +107,7 @@ it.each([1, -1] as const)('buffers a back throw from side %i and lands clear of 
   advance(round, 14)
   expect(round.opponent.health).toBe(82)
   advance(round, 14)
+  expect(round.player.facing).toBe(-side)
   expect(round.opponent.lift).toBeGreaterThan(120)
   const copy = cloneRound(round)
   advance(round, 12)

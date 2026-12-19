@@ -1,5 +1,5 @@
 import { attackKeys } from './attack-frames'
-import { arena, attackPhase, ECHO_CUE, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
+import { arena, attackPhase, ECHO_CUE, THROW_TRAVEL_TICKS, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, getStep, movementPose } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
@@ -342,7 +342,8 @@ function computeTargetMotion(
     // knees absorb the hit, then releases before the standing pose returns.
     const recoil = heavy ? Math.sin((1 - decay) * Math.PI) ** 2 * attackKeys[fighter.name].carry : 0
     const settle = fighter.health <= 0 ? easeInOut(1 - decay) : 0
-    const throwSpin = fighter.thrown ? -facing * .14 * strength : 0
+    const flight = fighter.thrown?.arc ? Math.sin(Math.PI * fighter.thrown.ticks / THROW_TRAVEL_TICKS) : 0
+    const throwSpin = fighter.thrown ? Math.sign(fighter.thrown.speed) * (.14 + .72 * flight) * strength : 0
     return {
       pose: 'hurt',
       lean: 0,
@@ -367,6 +368,22 @@ function computeTargetMotion(
   // 2. Combat attacks: Solid anticipation coil -> Explosive forward lunge -> Follow-through settle.
   if (fighter.attack && (combat === 'windup' || combat === 'strike' || combat === 'recover')) {
     const { move, age } = fighter.attack
+    if (move.throwDistance && fighter.attack.contact === 'hit') {
+      const t = clamp((age - move.startup + fraction) / THROW_TRAVEL_TICKS, 0, 1)
+      const pull = Math.sin(Math.PI * t)
+      const turn = fighter.attack.reverse ? 1 : 0
+      const settle = 1 - easeInOut(clamp((age - move.startup - THROW_TRAVEL_TICKS) / 12, 0, 1))
+      return {
+        pose: combat, lean: 0, tilt: 0, height: 1, width: 1,
+        offset: facing * 5 * settle * strength, liftOffset: 0, hitShakeX, hitShakeY,
+        rig: {
+          hipShiftX: (8 - pull * 14) * settle * strength,
+          kneeDrop: (12 - 17 * pull) * settle * strength,
+          upperPitch: (.16 - .32 * pull) * settle * strength,
+          turnScaleX: 1 - turn * pull * .18 * strength,
+        },
+      }
+    }
     const heavyMove = move.damage >= 12 || move.guard === 'overhead'
     const weight = heavyMove ? 1.25 : move.guard === 'low' ? 1.05 : .85
     const isVaulting = Boolean(move.vault && fighter.lift > 8)

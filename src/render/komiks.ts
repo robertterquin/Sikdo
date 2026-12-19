@@ -757,6 +757,13 @@ function antiAirContact(name: FighterName): Sprite {
 export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
   const attack = fighter.attack
   if (attack && attack.age < 0) return attack.airborne ? 'jump' : 'ready'
+  if (pose === 'recover' && attack?.move.throwDistance && attack.contact === 'hit') {
+    const elapsed = attack.age - attack.move.startup
+    if (elapsed < 7) return 'windup-overhead'
+    if (elapsed < 12) return 'strike-overhead'
+    if (elapsed < 18) return 'windup-low'
+    return elapsed < 24 ? 'guard' : 'ready'
+  }
   if (pose === 'windup') {
     if (attack?.move.counterStance && attack.age >= 1 && attack.age <= attack.move.counterStance.window) return 'guard'
     if (attack?.move.vault && fighter.lift > 22) return 'jump'
@@ -1295,7 +1302,13 @@ export function drawKomiksFighter(
 
   ctx.save()
   ctx.translate(fighter.x, arena.floor - fighter.lift - liftOffset)
-  if (tilt) ctx.rotate(tilt)
+  if (tilt) {
+    // Keep the center of mass on the throw arc as the shoulders roll.
+    const pivot = fighter.thrown?.arc ? bodyHeight * .5 : 0
+    ctx.translate(0, -pivot)
+    ctx.rotate(tilt)
+    ctx.translate(0, pivot)
+  }
   ctx.transform(widthScale, 0, lean, heightScale, offset, 0)
   ctx.scale(fighter.facing, 1)
 

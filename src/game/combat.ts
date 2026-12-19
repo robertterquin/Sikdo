@@ -384,6 +384,9 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
     }
     const oldTravel = travelAt(attack, attack.age)
     const active = tickStrike(attack)
+    if (attack.reverse && attack.contact === 'hit' && attack.age === attack.move.startup + THROW_TRAVEL_TICKS / 2) {
+      fighter.facing = attack.facing === 1 ? -1 : 1
+    }
     if (active && attack.move.travel) {
       fighter.x = withinArena(fighter.name, fighter.x + travelAt(attack, attack.age) - oldTravel, twist.wallInset)
     }

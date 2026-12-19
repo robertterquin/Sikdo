@@ -727,7 +727,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       ctx.restore()
     }
     // Signature active skill flourishes (tailored per fighter craft identity)
-    if (phase === 'active' && move.skillVfx && move.signaturePose !== 'net-cast') {
+    if (phase === 'active' && !move.throwDistance && move.skillVfx && move.signaturePose !== 'net-cast') {
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const origin = signatureEffectPosition(fighter, figureScale)
