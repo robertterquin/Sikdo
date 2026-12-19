@@ -6,6 +6,8 @@ import belen from '../assets/fighters/belen-keys.webp'
 import lira from '../assets/fighters/lira-keys.webp'
 import dangal from '../assets/fighters/dangal-keys.webp'
 import ines from '../assets/fighters/ines-keys.webp'
+import sela from '../assets/fighters/sela-keys.webp'
+import simo from '../assets/fighters/simo-keys.webp'
 
 type Cel = { frame: Frame; scaleHeight: number }
 type Sheet = { url: string; first: Cel; second: Cel }
@@ -33,6 +35,16 @@ export const techniqueSheets: Partial<Record<FighterName, Sheet>> = {
     first: { frame: [33, 9, 674, 1010, 343], scaleHeight: 884 },
     second: { frame: [791, 140, 1503, 1010, 1132], scaleHeight: 875 },
   },
+  Sela: {
+    url: sela,
+    first: { frame: [15, 365, 720, 962, 358], scaleHeight: 820 },
+    second: { frame: [787, 51, 1521, 962, 1110], scaleHeight: 822 },
+  },
+  Simo: {
+    url: simo,
+    first: { frame: [43, 204, 861, 1000, 352], scaleHeight: 853 },
+    second: { frame: [905, 16, 1555, 998, 1224], scaleHeight: 865 },
+  },
 }
 
 // Sample only simulation time. A frozen contact, replay or rollback lands
@@ -46,6 +58,17 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose): Cel | undefined
   const { age, move } = attack
   const until = move.startup - age
   const recovery = age - move.startup - move.active
+  if (move.throwDistance) {
+    // Do not lift on a miss. Reverse throws turn around the existing frame-eight pivot.
+    if (pose === 'windup' && until <= 6) return first
+    if (pose === 'strike') return first
+    if (pose === 'recover' && attack.contact === 'hit' && age - move.startup < 12) return second
+  }
+  if (move.finisher?.rising || move.rising) {
+    // Carry the low drawing into the confirmed branch before the mallet rises.
+    if (pose === 'windup' && (move.rising || until <= 4)) return first
+    if (pose === 'strike' || (pose === 'recover' && recovery < 6)) return move.rising ? second : first
+  }
   if (move.signaturePose === 'courier-cast') {
     if (pose === 'windup' && until <= 5) return first
     // The airborne baton belongs to the projectile. Follow through empty-handed.

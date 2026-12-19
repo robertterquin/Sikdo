@@ -12,6 +12,31 @@ it.each([
   expect(sample(name, end)).toBe(sheet.second)
 })
 
+it('holds Sela low between the sweep and the rising follow-up', () => {
+  const round = createRound('Sela', true)
+  const sheet = techniqueSheets.Sela!
+  stepRound(round, { ...idleInput, attack: 'ability' })
+  for (let i = 0; i < 14; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'strike')).toBe(sheet.first)
+  stepRound(round, { ...idleInput, attack: 'heavy' })
+  for (let i = 0; i < 4; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'windup')).toBe(sheet.first)
+  for (let i = 0; i < 7; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'strike')).toBe(sheet.second)
+})
+
+it('holds the grab through hitstop and shows the lift only on a catch', () => {
+  const round = createRound('Simo', true)
+  round.opponent.x = round.player.x + 75
+  stepRound(round, { ...idleInput, attack: 'ability', move: -1 })
+  for (let i = 0; i < 20; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'strike')).toBe(techniqueSheets.Simo!.first)
+  for (let i = 0; i < 9; i++) stepRound(round, idleInput)
+  expect(round.player.facing).toBe(-1)
+  expect(techniqueFrameFor(round.player, 'recover')).toBe(techniqueSheets.Simo!.second)
+  expect(sample('Simo', 20)).toBeUndefined()
+})
+
 function sample(name: FighterName, tick: number) {
   const round = createRound(name)
   stepRound(round, { ...idleInput, attack: 'ability' })
