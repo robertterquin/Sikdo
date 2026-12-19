@@ -76,8 +76,8 @@ export function drawRisingCut(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.lineCap = 'round'
   ctx.globalAlpha *= 1 - p * .55
   ctx.beginPath()
-  ctx.moveTo(22 + p * 27, -13 - 18 * p)
-  ctx.quadraticCurveTo(100, -25, 87, -72 - 45 * p)
+  ctx.moveTo(36 + p * 17, -18 - 21 * p)
+  ctx.quadraticCurveTo(83, -51, 51, -110 - 6 * p)
   ctx.strokeStyle = '#442f23'
   ctx.lineWidth = 5
   ctx.stroke()
@@ -86,7 +86,7 @@ export function drawRisingCut(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.stroke()
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = i % 2 ? '#bc8052' : '#ffe3a9'
-    ctx.fillRect(76 + i * 5 + p * (i - 2) * 6, -36 - p * (47 + i * 9), 2, 4 + i)
+    ctx.fillRect(53 + i * 2 + p * (i - 2) * 5, -80 - p * (12 + i * 7), 2, 4 + i)
   }
   ctx.restore()
 }
@@ -142,7 +142,7 @@ export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, s
     const age = cast.age - cast.move.startup
     const fade = Math.max(0, 1 - Math.max(0, age) / 11)
     if (swinging) ctx.translate(49, -135)
-    else ctx.translate(age < 0 ? -44 : 59, age < 0 ? -110 : -12)
+    else ctx.translate(age < 0 ? -26 : 58, age < 0 ? -135 : -43)
     ctx.globalAlpha *= fade * (age < 0 ? .5 + .5 * cast.age / cast.move.startup : 1)
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 18 + heat * 7)
     glow.addColorStop(0, '#ffe69b')
