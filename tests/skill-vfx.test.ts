@@ -171,3 +171,9 @@ it('carries weapon colors through the flecks and stops drawing at expiry', () =>
   drawImpactFlecks(ctx, 10, 20, 1, .8)
   expect(calls.fills).toBe(11)
 })
+
+it('keeps the tip visible on the final active tick of a short skill', () => {
+  const { ctx, calls } = createMockCtx()
+  drawSignatureSkillVfx(ctx, createRound('Ramon').player, 'bahi', 440, 560, 320, 1)
+  expect(calls.strokes + calls.fills).toBeGreaterThan(0)
+})

@@ -166,7 +166,8 @@ export function drawSignatureSkillVfx(
   const dir = fighter.facing
   const pal = skillVfxPalettes[vfx]
   const p = Math.max(0, Math.min(1, progress))
-  const alpha = Math.sin(Math.min(1, p * .92 + .08) * Math.PI) * .82
+  // Keep a visible release even for two-frame attacks and the last active tick.
+  const alpha = Math.sin((.08 + .8 * p) * Math.PI) * .82
   if (alpha <= .04) return
 
   ctx.save()

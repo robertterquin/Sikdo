@@ -779,21 +779,26 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     if (phase === 'active' && !move.throwDistance && !move.trap && move.skillVfx && move.signaturePose !== 'net-cast') {
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
-      const origin = signatureEffectPosition(fighter, figureScale)
+      const origin = cast.move.signaturePose === 'forge-slam'
+        ? { x: fighter.x + fighter.facing * 58 * figureScale, y: arena.floor - 43 * figureScale }
+        : signatureEffectPosition(fighter, figureScale)
       const effectY = move.skillVfx === 'lantern' ? y - 20
         : move.guard === 'low' ? arena.floor - 24 * figureScale : y
+      const tethered = move.pullDistance && move.skillVfx === 'rope' && cast.contact === 'hit'
       if (move.skillVfx === 'bahi' && !move.signaturePose && !move.counterStance) {
         ctx.save()
         ctx.translate(fighter.x, arena.floor)
         ctx.scale(fighter.facing * figureScale, figureScale)
         const low = move.guard === 'low'
-        const height = low ? -18 : -86
-        const reach = 67 + 16 * progress
-        drawTether(ctx, 9, height - 33, reach, height + 10, low ? 24 : -25, '#efb368')
-        drawTether(ctx, 17, height + 11, reach - 5, height - 23, 8, '#ffe5a4')
+        const height = low ? -19 : -95
+        const reach = low ? 57 : 62
+        ctx.globalAlpha *= reduced ? .45 : 1 - .45 * progress
+        // Finish at the extended stick. The second, shorter stroke trails it.
+        drawTether(ctx, 9, height - (low ? 18 : 52) * (1 - progress), reach, height, low ? 12 : -20, '#efb368')
+        drawTether(ctx, 18, height - (low ? 12 : 43) * (1 - progress), reach - 6, height + 2, low ? 11 : -17, '#ffe5a4')
         ctx.restore()
       } else if (move.rising) drawRisingCut(ctx, fighter.x, arena.floor, fighter.facing, figureScale, progress)
-      else if (move.skillVfx !== 'drum') {
+      else if (!tethered && move.skillVfx !== 'drum') {
         drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, origin?.x ?? tipX, origin?.y ?? effectY, progress)
       }
     }

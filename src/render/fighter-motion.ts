@@ -1173,10 +1173,10 @@ export function drawStrikeArc(
   reduced: boolean,
 ) {
   const attack = fighter.attack
-  if (reduced || !attack || !attack.move.damage || attack.move.trap || attack.move.projectile || attack.move.throwDistance || attack.move.rising ||
-      attack.move.skillVfx === 'drum' || attack.move.finisher) return
-  // The lantern flare and wind trail already show the hook and kick's movement.
-  if (attack.move.signaturePose === 'lantern-hook' || attack.move.signaturePose === 'terrace-backflip') return
+  if (reduced || !attack || !attack.move.damage || attack.move.trap || attack.move.projectile || attack.move.throwDistance) return
+  // A signature already owns its weapon path. A second generic crescent
+  // reads as an extra strike and can cross the fighter's face.
+  if (attack.move.skillVfx) return
   const phase = attackPhase(attack)
   if (phase !== 'active' && !(phase === 'recovery' && attack.age < attack.move.startup + attack.move.active + 2)) return
 
