@@ -611,6 +611,16 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
 }
 
 function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighter, reduced: boolean, figureScale: number, twist: StageTwist) {
+  if (!reduced && typeof fighter.airStep === 'number' && fighter.airStep > 0) {
+    const t = 1 - fighter.airStep / 12
+    ctx.save()
+    ctx.translate(fighter.x, arena.floor - fighter.lift)
+    ctx.globalAlpha *= 1 - t
+    for (const side of [-1, 1]) {
+      drawTether(ctx, side * 6, 9, side * (25 + 49 * t), 18 * t, 10 + 22 * t, '#ffe4a2')
+    }
+    ctx.restore()
+  }
   if (fighter.field?.kind === 'thread') drawThread(ctx, fighter.field, reduced)
   const contact = fighter.feedback
   const frontOffset = fighter.facing * (fighters[fighter.name].width / 2 + 12)

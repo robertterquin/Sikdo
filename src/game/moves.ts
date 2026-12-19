@@ -308,7 +308,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Laktaw-Hagdan', guard: 'overhead', startup: 16, active: 4, recovery: 25, reach: 128, damage: 14,
         travel: 84, vault: { lift: 76 }, airStartup: 8, counterBonus: 4,
-        skillVfx: 'terrace', signaturePose: 'terrace-dive', summary: 'Ground vault or mid-air terrace dive · +4 counter punish',
+        skillVfx: 'terrace', signaturePose: 'terrace-dive', summary: 'Lundag ng Agila · jump again to redirect once in midair, then use Skill to dive',
       },
       special: {
         name: 'Talon sa Palayan', guard: 'mid', startup: 10, active: 4, recovery: 20, reach: 112, damage: 12,
@@ -493,6 +493,7 @@ export function buildFighterCommandList(
 }
 
 export function techniqueHint(move: Move, keys: Record<MoveId, string>) {
+  if (move.airStartup) return 'Jump again with a direction to redirect once. Press ' + keys.ability + ' in the air to dive.'
   if (move.towardSkill?.trap) return 'Counter a strike, or hold Toward + ' + keys.ability + ' to set a thread against grounded advances.'
   if (move.skillVfx === 'net') return 'Tap ' + keys.ability + ' again while the rival is caught to reel them closer.'
   if (move.signaturePose === 'forge-slam') return 'Land ' + keys.heavy + ' to heat the hammer (+3 each, up to +6). ' + keys.ability + ' spends the heat and breaks guard.'

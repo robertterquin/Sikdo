@@ -243,3 +243,23 @@ it.each([4, 5])('checks the edge of Aris’s melee counter on frame %i', frame =
   expect(round.opponent.health).toBe(frame === 4 ? 82 : 100)
   expect(round.player.charge).toBe(frame === 4)
 })
+
+it('lets Tala turn once per jump, caps height and preserves her aerial dive', () => {
+  const round = createRound('Tala', false, 'Lira', 'terraces')
+  stepRound(round, { ...idleInput, jump: true })
+  advance(round, 25)
+  stepRound(round, { ...idleInput, jump: true, move: -1 })
+  const speed = round.player.velocity
+  expect(speed).toBeGreaterThan(0)
+  expect(round.player.lateralSpeed).toBeLessThan(0)
+  stepRound(round, { ...idleInput, jump: true })
+  expect(round.player.velocity).toBeLessThan(speed)
+  advance(round, 4)
+  expect(round.player.lift).toBeLessThanOrEqual(250)
+  stepRound(round, skill)
+  expect(round.player.attack?.airborne).toBeDefined()
+  advance(round, 26)
+  expect(round.player.airStep).toBeUndefined()
+  stepRound(round, { ...idleInput, jump: true })
+  expect(round.player.airStep).toBe('ready')
+})

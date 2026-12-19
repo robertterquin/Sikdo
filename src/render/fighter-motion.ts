@@ -597,7 +597,8 @@ function computeTargetMotion(
     const apexFloat = Math.max(0, 1 - Math.abs(rise) * 2.2)
     const takeoff = rise > .72 ? (rise - .72) / .28 : 0
     const descent = rise < -.35 ? clamp((-rise - .35) / .65, 0, 1) : 0
-    const pitch = (horiz * .115 - facing * rise * .045 + facing * descent * .038) * strength
+    const turn = typeof fighter.airStep === 'number' ? Math.sin(Math.PI * fighter.airStep / 12) : 0
+    const pitch = (turn * (horiz || facing) * .34 + horiz * .115 - facing * rise * .045 + facing * descent * .038) * strength
     return {
       ...base,
       lean: 0,
@@ -611,7 +612,7 @@ function computeTargetMotion(
         hipShiftX: horiz * facing * 4.5 * strength,
         kneeDrop: (apexFloat * -2.2 + descent * 4.0) * strength,
         upperPitch: (horiz * facing * .04 - takeoff * .04) * strength,
-        legSwing: horiz * facing * 5.5 * strength,
+        legSwing: (horiz * facing * 5.5 + turn * 8) * strength,
         breathY: 0,
         turnScaleX,
       },

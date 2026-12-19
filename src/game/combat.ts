@@ -69,6 +69,7 @@ export type Fighter = {
   velocity: number
   facing: Direction
   field?: Readonly<{ kind: 'thread'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
+  airStep?: 'ready' | number
   heat?: number
   health: number
   crouching: boolean
@@ -331,6 +332,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   if (fighter.bufferedAttack && fighter.bufferedAttack.expiresAt < tick) fighter.bufferedAttack = null
   fighter.walking = false
   if (fighter.landing > 0) fighter.landing--
+  if (typeof fighter.airStep === 'number' && fighter.airStep > 0) fighter.airStep--
   if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
   if (fighter.stun > 0 && --fighter.stun === 0) fighter.guardStun = false
   if (fighter.stun === 0 && !fighter.thrown) fighter.comboHits = 0
@@ -429,7 +431,17 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   if (free && !fighter.guarding && fighter.parry === 0) {
     if (canAct) {
       const jumping = grounded && input.jump && !fighter.crouching
-      if (jumping) fighter.velocity = data.jumpSpeed * twist.jumpScale
+      if (jumping) {
+        fighter.velocity = data.jumpSpeed * twist.jumpScale
+        if (fighter.name === 'Tala') fighter.airStep = 'ready'
+      } else if (!grounded && input.jump && fighter.airStep === 'ready') {
+        // Reserve headroom for Tala's pole even at the apex on Cloud Terraces.
+        const headroom = Math.max(0, 250 - fighter.lift)
+        const boost = Math.sqrt(2 * GRAVITY * headroom) - GRAVITY / 2
+        fighter.velocity = Math.max(fighter.velocity, Math.min(13, boost))
+        fighter.lateralSpeed = input.move * data.airSpeed
+        fighter.airStep = 12
+      }
       const buffered = fighter.bufferedAttack?.move
       const strike = jumping && buffered && buffered !== 'ability' && buffered !== 'special' ? 'air' : buffered
       const airborne = !grounded || jumping
@@ -462,6 +474,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
     fighter.lift = Math.max(0, fighter.lift + fighter.velocity)
     fighter.velocity = fighter.lift > 0 ? fighter.velocity - GRAVITY : 0
     if (fighter.lift === 0) {
+      fighter.airStep = undefined
       fighter.landing = footworkProfiles[fighter.name].landing.ticks
       if (fighter.bufferedAttack?.move === 'air') fighter.bufferedAttack = null
       if (fighter.attack?.airborne) {
@@ -850,6 +863,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     ...(move.skillVfx === 'net' ? { net: 'caught' as const } : {}),
     moveName: move.name, echo: contact.echo,
   }
+  defender.airStep = undefined
   defender.attack = null
   defender.dash = null
   defender.lateralSpeed = 0
