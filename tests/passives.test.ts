@@ -126,3 +126,24 @@ it.each(['Sela', 'Pilar'] as const)('rewards %s for evading a real strike, never
     expect(close.player.field).toBeUndefined()
   }
 })
+
+it.each([1, -1] as const)('rewards the outer fifth of Dalisay’s rope, facing %i', side => {
+  for (const gap of [70, 85]) {
+    const r = createRound('Dalisay', true, 'Lira')
+    r.opponent.x = r.player.x + side * (gap + (fighters.Lira.width + fighters.Dalisay.width) / 2)
+    stepRound(r, light)
+    advance(r, 6)
+    expect(r.opponent.health).toBe(gap === 85 ? 92 : 94)
+  }
+})
+
+it('rewards Aris for punishing a missed strike in recovery', () => {
+  const r = createRound('Aris', true, 'Lira')
+  r.opponent.x = r.player.x + 144
+  stepRound(r, idleInput, light)
+  advance(r, 8)
+  expect(r.player.health).toBe(100)
+  stepRound(r, light)
+  advance(r, 7)
+  expect(r.opponent.health).toBe(91)
+})

@@ -745,11 +745,16 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
 
 // Resolve on confirmed damage, after guard, parry, counter and armor checks.
 // Fields, projectiles and Echoes cannot spend a stored physical follow-up.
-function followUpDamage(f: Fighter, contact: Contact) {
+function followUpDamage(f: Fighter, target: Fighter, contact: Contact) {
   if (contact.echo) return 0
   const { move, strike } = contact
   if (move.skillVfx === 'net') f.passiveTicks = 100
   if (!strike) return 0
+  if (f.name === 'Aris' && target.attack?.contact === null && attackPhase(target.attack) === 'recovery') return 2
+  if (f.name === 'Dalisay' && !move.skillVfx && !move.trajectory) {
+    const gap = Math.abs(f.x - target.x) - (fighters[f.name].width + fighters[target.name].width) / 2
+    if (gap >= move.reach * .8) return 2
+  }
   const spend = f.passiveTicks && (f.name === 'Mina' || f.name === 'Kiko' ||
     (f.name === 'Ines' && move.skillVfx === 'drum') || (f.name === 'Sela' && move.finisher?.rising))
   if (spend) f.passiveTicks = 0
@@ -907,7 +912,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   const bonusDamage = wasCounterHit && move.counterBonus ? move.counterBonus : 0
   if (bonusDamage > 0) defender.stun += 6
   const priorHits = wasInCombo ? defender.comboHits : 0
-  const baseDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage + bonusDamage + followUpDamage(attacker, contact)
+  const baseDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage + bonusDamage + followUpDamage(attacker, defender, contact)
   const scaledDamage = Math.max(1, Math.round(baseDamage * comboScaleFactor(priorHits)))
   defender.comboHits = priorHits + 1
   defender.health = Math.max(0, defender.health - scaledDamage)
