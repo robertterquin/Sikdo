@@ -1,0 +1,88 @@
+import type { Round } from '../game/combat'
+import { fighters } from '../game/moves'
+import { sukdulan } from '../game/sukdulan'
+import { camera } from './resolution'
+
+// Sample the simulation rather than a wall clock. Hitstop, pausing, replays
+// and a corrected online frame all show the same panel and camera envelope.
+export function sukdulanFocus(round: Round) {
+  const a = round.player.attack
+  const b = round.opponent.attack
+  const first = a?.move.sukdulan !== undefined
+  const second = b?.move.sukdulan !== undefined
+  if (!first && !second) return null
+  const fighter = first ? round.player : round.opponent
+  const { age, move, contact } = fighter.attack!
+  const profile = sukdulan[fighter.name]
+  const rise = move.sukdulan === 0 ? Math.min(1, (age + 1) / 9) : 1
+  const continues = contact === 'hit' && move.sukdulan! + 1 < profile.strikes.length
+  const tail = continues ? 0 : Math.max(0, age - move.startup - move.active)
+  const strength = rise * (1 - Math.min(1, tail / 11))
+  if (strength <= 0) return null
+  return {
+    fighter, strength, zoom: profile.zoom * strength,
+    rival: first && second ? round.opponent : null,
+  }
+}
+
+type Focus = NonNullable<ReturnType<typeof sukdulanFocus>>
+
+export function drawSukdulan(ctx: CanvasRenderingContext2D, focus: Focus, height: number,
+  visible: number, reduced: boolean, compact: boolean) {
+  const { fighter, rival, strength } = focus
+  const center = camera.width / 2
+  const top = (height - visible) / 2
+  const color = fighters[fighter.name].color
+  ctx.save()
+  if (!reduced) {
+    // Narrow ink wedges leave the central guard silhouettes unobstructed.
+    const count = compact ? 9 : 23
+    for (const side of [-1, 1]) {
+      ctx.save()
+      ctx.translate(center - side * center, top)
+      ctx.scale(side, 1)
+      ctx.globalAlpha = strength * .64
+      for (let i = 0; i < count; i++) {
+        const y = visible * ((i + .5) / count)
+        const length = (46 + (i * 71 % 137)) * strength
+        ctx.beginPath()
+        ctx.moveTo(0, y - 1)
+        ctx.lineTo(length, y + (visible * .55 - y) * length / center)
+        ctx.lineTo(0, y + 1 + i % 5)
+        ctx.fillStyle = i % 5 ? '#09181d' : color
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+  }
+  ctx.globalAlpha = reduced ? 1 : Math.min(1, strength * 2)
+  const portrait = height > camera.height
+  const scale = portrait ? 1.85 : compact ? 1.12 : 1
+  // A double activation shares a single caption lane.
+  const y = top + visible * (portrait ? .19 : .183)
+  ctx.translate(center, y)
+  ctx.scale(scale, scale)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const label = rival ? 'SUKDULAN' : sukdulan[fighter.name].name.toUpperCase()
+  const guard = sukdulan[fighter.name].strikes[0].guard
+  const tag = rival ? fighter.name + ' × ' + rival.name
+    : fighter.name + '  /  ' + (guard === 'low' ? 'Low' : guard === 'mid' ? 'Mid' : 'High')
+  ctx.font = '900 19px Impact, "Arial Narrow", sans-serif'
+  const w = Math.min(168, ctx.measureText(label).width / 2 + 19)
+  ctx.save()
+  ctx.transform(1, 0, -.18, 1, 0, 0)
+  ctx.fillStyle = '#06171ef5'
+  ctx.fillRect(-w, -11, 2 * w, 28)
+  ctx.fillStyle = color
+  ctx.fillRect(-w, 15, 2 * w, 3)
+  ctx.fillStyle = '#ffc464'
+  ctx.fillRect(-54, -24, 108, 14)
+  ctx.restore()
+  ctx.fillStyle = '#fff3d6'
+  ctx.fillText(label, 0, 3, 2 * w - 16)
+  ctx.fillStyle = '#07181e'
+  ctx.font = '900 11px Impact, sans-serif'
+  ctx.fillText(tag.toUpperCase(), 3, -16, 97)
+  ctx.restore()
+}

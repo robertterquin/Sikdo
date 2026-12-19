@@ -1,4 +1,5 @@
 import { drawIncense, drawBellPulse, drawSalt, drawWatchLight, drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
+import { drawSukdulan, sukdulanFocus } from './sukdulan'
 import { drawGroundBeat } from './arena-response'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
@@ -977,6 +978,7 @@ function drawWideScene(
 ) {
   const cameraOffset = camera.height - arena.height
   const roster = options.scene === 'duel' ? renderFighters(round, options) : null
+  const ultimate = roster && options.koProgress === undefined ? sukdulanFocus(round) : null
   const emphasis = roster ? impactCameraEmphasis(round, options.reduced) : null
 
   ctx.save()
@@ -1021,7 +1023,7 @@ function drawWideScene(
     )
     const finish = options.koProgress
     const p = Math.max(0, Math.min(1, (finish ?? 0) / .78))
-    const boost = finish === undefined ? emphasis?.zoomBoost ?? 0 : .065 * p * p * (3 - 2 * p)
+    const boost = finish === undefined ? Math.max(emphasis?.zoomBoost ?? 0, ultimate?.zoom ?? 0) : .065 * p * p * (3 - 2 * p)
     const shake = impactCameraShake(round, finish !== undefined)
     pan = cameraPan(base.left, base.zoom)
     const shift = backdropShift(options.stage, pan)
@@ -1121,6 +1123,9 @@ function drawWideScene(
     }
   }
   ctx.restore()
+
+  if (ultimate) drawSukdulan(ctx, ultimate, height, options.portraitHeight ?? options.visibleHeight ?? height,
+    options.reduced, Boolean(options.compact))
 
   // Keep the vignette clear of faces and project its vanishing point into
   // the visible portion of the stage, including portrait letterboxing.
