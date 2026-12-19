@@ -68,6 +68,7 @@ export type Fighter = {
   lift: number
   velocity: number
   facing: Direction
+  field?: Readonly<{ kind: 'thread'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
   heat?: number
   health: number
   crouching: boolean
@@ -79,7 +80,7 @@ export type Fighter = {
   dash: { direction: Direction; age: number; duration: number; back: boolean } | null
   guarding: boolean
   attack: ActiveStrike | null
-  bufferedAttack: { move: MoveId; expiresAt: number; reverse?: boolean } | null
+  bufferedAttack: { move: MoveId; expiresAt: number; toward?: boolean; reverse?: boolean } | null
   projectile: Projectile | null
   followShot?: Projectile | null
   thrown: { speed: number; ticks: number; bounceable?: boolean; arc?: number } | null
@@ -254,6 +255,7 @@ function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: n
   }
   if (move) {
     fighter.bufferedAttack = { move, expiresAt: tick + ATTACK_BUFFER_TICKS }
+    if (move === 'ability' && input.move === facingToward(fighter, opponentX)) fighter.bufferedAttack.toward = true
     if (fighters[fighter.name].moves[move].throwDistance && input.move === -facingToward(fighter, opponentX)) {
       fighter.bufferedAttack.reverse = true
     }
@@ -265,6 +267,7 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
   const repeats = pattern?.move === move && tick - pattern.startedAt <= ATTACK_PATTERN_TICKS
   fighter.attackPattern = { move, repetitions: repeats ? pattern.repetitions + 1 : 1, startedAt: tick }
   const strike: Strike = { move: finisher ?? fighters[fighter.name].moves[move], x: fighter.x, facing }
+  if (strike.move.towardSkill && fighter.bufferedAttack?.toward) strike.move = strike.move.towardSkill
   if (strike.move.throwDistance && fighter.bufferedAttack?.reverse) strike.reverse = true
   if (move === 'air') {
     strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
@@ -279,7 +282,7 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
   }
   fighter.facing = facing
   fighter.bufferedAttack = null
-  if (!strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
+  if (!strike.move.trap && !strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
   fighter.attack = { ...strike, age: 0, contact: null, comboQueued: false }
   if (strike.move.signaturePose === 'forge-slam' && fighter.heat) {
     fighter.attack.move = { ...strike.move, damage: strike.move.damage + fighter.heat * 3 }
@@ -551,7 +554,7 @@ function impactFor(defender: Fighter, guard: GuardType, facingThreat: boolean): 
 }
 
 function strikeImpact(attacker: Fighter, defender: Fighter, strike: ActiveStrike | null, x: number, echo: boolean): Impact | null {
-  if (!strike || strike.move.projectile || strike.contact || attackPhase(strike) !== 'active') return null
+  if (!strike || strike.move.trap || strike.move.projectile || strike.contact || attackPhase(strike) !== 'active') return null
   const lift = echo ? echoLift(attacker) : attacker.lift
   if (!overlaps(strikeZone(attacker.name, x, strike, lift), hurtbox(defender))) return null
   if (strike.move.throwDistance) return defender.lift === 0 ? 'hit' : null
@@ -563,7 +566,7 @@ function resolveWeaponClash(round: Round): boolean {
   const pa = player.attack
   const oa = opponent.attack
   if (!pa || !oa || pa.contact || oa.contact) return false
-  if (pa.move.projectile || oa.move.projectile || pa.move.throwDistance || oa.move.throwDistance) return false
+  if (pa.move.trap || oa.move.trap || pa.move.projectile || oa.move.projectile || pa.move.throwDistance || oa.move.throwDistance) return false
   if (attackPhase(pa) !== 'active' || attackPhase(oa) !== 'active') return false
 
   const pZone = strikeZone(player.name, player.x, pa, player.lift)
@@ -597,7 +600,29 @@ function resolveWeaponClash(round: Round): boolean {
   return true
 }
 
-function checkContact(attacker: Fighter, defender: Fighter, wallInset: number): Contact | null {
+function advanceField(owner: Fighter, wallInset: number) {
+  const field = owner.field
+  if (field) owner.field = field.age + 1 < field.duration ? { ...field, age: field.age + 1 } : undefined
+  const cast = owner.attack
+  if (!cast || cast.age !== cast.move.startup) return
+  if (cast.move.trap) {
+    const x = withinArena(owner.name, owner.x + cast.facing * cast.move.reach, wallInset)
+    owner.field = { kind: 'thread', facing: cast.facing, x, age: 0, duration: 150 }
+  }
+}
+
+function fieldContact(owner: Fighter, rival: Fighter, previousX: number): Contact | null {
+  const field = owner.field
+  if (!field || field.spent) return null
+  if (field.kind === 'thread' && field.age >= 8 && !rival.lift && !rival.thrown && !rival.stun &&
+      (previousX - rival.x) * field.facing > 0 && Math.abs(field.x - rival.x) <= 36) {
+    owner.field = { ...field, age: 0, duration: 9, spent: true }
+    return { kind: impactFor(rival, 'low', true), move: fighters.Mina.moves.ability.towardSkill!, echo: false }
+  }
+  return null
+}
+
+function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, previousX: number): Contact | null {
   const live = attacker.attack
   const echo = attacker.echo
   const liveImpact = strikeImpact(attacker, defender, live, attacker.x, false)
@@ -625,7 +650,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number): 
     if (echoImpact && echo) echo.contact = 'spent'
     return { kind: projectileImpact, move: projectile.move, echo: false }
   }
-  if (!echoImpact || !echo) return null
+  if (!echoImpact || !echo) return fieldContact(attacker, defender, previousX)
   echo.contact = echoImpact
   return { kind: echoImpact, move: echo.move, strike: echo, echo: true }
 }
@@ -864,14 +889,16 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
     fighter.walking = distance > .001
     if (fighter.walking) fighter.stride += distance
   }
+  advanceField(player, wallInset)
+  advanceField(opponent, wallInset)
   advanceProjectile(player, wallInset)
   advanceProjectile(opponent, wallInset)
 
   // Check for Pingkian (weapon clash) before applying individual body contacts.
   if (!resolveWeaponClash(round)) {
     // Collect both contacts before either fighter can be put in hit stun.
-    const playerContact = checkContact(opponent, player, wallInset)
-    const opponentContact = checkContact(player, opponent, wallInset)
+    const playerContact = checkContact(opponent, player, wallInset, playerX)
+    const opponentContact = checkContact(player, opponent, wallInset, opponentX)
     applyContact(round, player, opponent, playerContact)
     applyContact(round, opponent, player, opponentContact)
   }

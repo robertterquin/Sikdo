@@ -212,3 +212,22 @@ it('tightens Kiko’s net once on a fresh tap, including during hitstop', () => 
   expect(round.opponent.health).toBe(87)
   expect(round.player.projectile).toBeNull()
 })
+
+it('sets one delayed thread that catches advances, never standing or jumping rivals', () => {
+  const round = createRound('Mina', true)
+  round.opponent.x += 47
+  stepRound(round, { ...skill, move: 1 })
+  advance(round, 31)
+  expect(round.player.latestStrike).toBeNull()
+  expect(round.opponent.health).toBe(100)
+  const jump = cloneRound(round)
+  stepRound(jump, idleInput, { ...idleInput, jump: true, move: -1 })
+  advance(jump, 150)
+  expect(jump.opponent.health).toBe(100)
+  expect(jump.player.field).toBeUndefined()
+  stepRound(round, idleInput, { ...idleInput, move: -1 })
+  expect(round.opponent.health).toBe(93)
+  expect(round.player.field?.spent).toBe(true)
+  advance(round, 15)
+  expect(round.player.field).toBeUndefined()
+})

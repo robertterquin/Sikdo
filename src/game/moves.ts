@@ -22,6 +22,8 @@ export type Move = {
   combo?: 'heavy' | 'forward'
   /** A hit-confirmed branch can use its own drawing and frame data. */
   finisher?: Move
+  towardSkill?: Move
+  trap?: boolean
   rising?: boolean
   /** One re-tap during startup. Early attempts consume the opportunity. */
   beat?: { open: number; close: number; bonus: number; radius: number }
@@ -256,7 +258,11 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Balik-Sikdo', guard: 'mid', startup: 16, active: 4, recovery: 28, reach: 96, damage: 10,
         travel: 16, counterStance: { window: 8, damage: 15, reach: 120 },
-        skillVfx: 'loom', summary: 'Counter stance · deflects strikes into Echo riposte',
+        towardSkill: {
+          name: 'Habi ng Tadhana', guard: 'low', startup: 15, active: 3, recovery: 21, reach: 130,
+          damage: 7, hitStun: 16, trap: true, skillVfx: 'loom', signaturePose: 'shuttle-rush',
+        },
+        skillVfx: 'loom', summary: 'Counter stance · Forward + Skill lays a trip thread',
       },
       special: {
         name: 'Habi ng Sinulid', guard: 'mid', startup: 12, active: 4, recovery: 24, reach: 96, damage: 9,
@@ -487,6 +493,7 @@ export function buildFighterCommandList(
 }
 
 export function techniqueHint(move: Move, keys: Record<MoveId, string>) {
+  if (move.towardSkill?.trap) return 'Counter a strike, or hold Toward + ' + keys.ability + ' to set a thread against grounded advances.'
   if (move.skillVfx === 'net') return 'Tap ' + keys.ability + ' again while the rival is caught to reel them closer.'
   if (move.signaturePose === 'forge-slam') return 'Land ' + keys.heavy + ' to heat the hammer (+3 each, up to +6). ' + keys.ability + ' spends the heat and breaks guard.'
   if (move.beat) return 'Tap ' + keys.ability + ' again on the gold ring for a wider, stronger beat.'

@@ -185,3 +185,22 @@ export function drawTether(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.stroke()
   ctx.restore()
 }
+
+export function drawThread(ctx: CanvasRenderingContext2D, field: NonNullable<Fighter['field']>, reduced: boolean) {
+  ctx.save()
+  ctx.translate(field.x, arena.floor)
+  const progress = reduced || field.spent ? 1 : Math.min(1, field.age / 8)
+  const snap = field.spent ? field.age / field.duration : 0
+  ctx.globalAlpha *= Math.min(1, (field.duration - field.age) / 10)
+  for (const side of [-1, 1]) {
+    const x = side * 36 * progress
+    ctx.fillStyle = '#492919'
+    ctx.fillRect(x - 3, -26, 6, 26)
+    ctx.fillStyle = '#ffda8b'
+    ctx.fillRect(x - 2, -24, 4, 7)
+    for (let i = 0; i < 3; i++) {
+      drawTether(ctx, x, -20 + i * 6, x * snap, -9 - i * (3 + snap * 16), 2, field.age < 8 ? '#a38457' : '#e4ed9f')
+    }
+  }
+  ctx.restore()
+}

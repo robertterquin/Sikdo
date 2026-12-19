@@ -1,4 +1,4 @@
-import { drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
+import { drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -611,6 +611,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
 }
 
 function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighter, reduced: boolean, figureScale: number, twist: StageTwist) {
+  if (fighter.field?.kind === 'thread') drawThread(ctx, fighter.field, reduced)
   const contact = fighter.feedback
   const frontOffset = fighter.facing * (fighters[fighter.name].width / 2 + 12)
   const front = fighter.x + frontOffset
@@ -1390,7 +1391,7 @@ function drawCombatants(
   }
   for (const { fighter } of roster) {
     drawBox(hurtbox(fighter), '#a0fff638', '#b2eee6')
-    if (fighter.attack && !fighter.attack.move.projectile && attackPhase(fighter.attack) === 'active') {
+    if (fighter.attack && !fighter.attack.move.trap && !fighter.attack.move.projectile && attackPhase(fighter.attack) === 'active') {
       drawBox(strikeZone(fighter.name, fighter.x, fighter.attack, fighter.lift), '#ffb26b58', '#ffe19c')
     }
     for (const shot of [liveShot(fighter.projectile), liveShot(fighter.followShot)]) {
