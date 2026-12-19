@@ -11,6 +11,7 @@ import {
   computeMenuStance,
   computeNaturalStance,
   drawStrikeArc,
+  weaponArcStyleFor,
   finishPose,
   impactCameraEmphasis,
   impactCameraShake,
@@ -839,7 +840,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
   } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 6) {
     const point = contactPoint(fighter, source, figureScale)
     const p = Math.max(0, 1 - (contact.ticks - 6) / 6)
-    drawImpactFlecks(ctx, point.x, point.y, p, contact.heavy ? .84 : .48, point)
+    drawImpactFlecks(ctx, point.x, point.y, p, contact.heavy ? .84 : .48, point, weaponArcStyleFor(source.name))
     ctx.save()
     ctx.globalAlpha *= 1 - p * p
     flash(ctx, point.x, point.y, contact.heavy ? '#ffc388' : '#f6e4bd', (contact.heavy ? 1 : .58) * (1 - .35 * p), point.rise * point.direction)

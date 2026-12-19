@@ -4,6 +4,7 @@ import { fighters, roster, type SkillVfx } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
 import {
   drawAlingawngawAnchor,
+  drawImpactFlecks,
   drawArenaWallSlamBurst,
   drawAttackTelegraph,
   drawKomiksClashBurst,
@@ -159,4 +160,14 @@ it.each(roster)('keeps the violet Echo signal with a %s accent and a still reduc
   const animated = createMockCtx()
   drawAlingawngawAnchor(animated.ctx, 500, 0, 500, 0, 55, 1.3, 1, true, true, false, craft)
   expect(animated.calls.strokes).toBeGreaterThan(still)
+})
+
+it('carries weapon colors through the flecks and stops drawing at expiry', () => {
+  const { ctx, calls } = createMockCtx()
+  const style = { bodyColor: '#369870', highlightColor: '#ffeecc', weight: .95 }
+  drawImpactFlecks(ctx, 10, 20, .4, .8, { direction: -1, rise: -.1 }, style)
+  expect(ctx.fillStyle).toBe(style.bodyColor)
+  expect(calls.fills).toBe(11)
+  drawImpactFlecks(ctx, 10, 20, 1, .8)
+  expect(calls.fills).toBe(11)
 })

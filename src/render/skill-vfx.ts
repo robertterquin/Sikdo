@@ -566,6 +566,7 @@ export function drawKomiksParryBurst(
 export function drawImpactFlecks(
   ctx: CanvasRenderingContext2D, x: number, y: number, p: number, scale: number,
   travel?: { direction: Direction; rise: number },
+  material?: { bodyColor: string; highlightColor: string; weight: number },
 ) {
   if (p < 0 || p >= 1) return
   ctx.save()
@@ -574,14 +575,22 @@ export function drawImpactFlecks(
   const count = travel ? (scale > .6 ? 11 : 5) : 17
   for (let i = 0; i < count; i++) {
     const angle = travel ? travel.rise + .92 * Math.sin(i * 2.4) : i * 2.4 + .3
-    const speed = (45 + (i * 37) % 89) * scale
+    const speed = (45 + (i * 37) % 89) * scale * (material?.weight ?? 1)
     const vx = Math.cos(angle) * speed * (travel?.direction ?? 1)
     const vy = Math.sin(angle) * speed - (travel ? 12 : 28) * scale
     const px = x + vx * (p + .1)
     const py = y + vy * (p + .1) + 67 * p * p * scale
     const tail = .13 * (1 - p) + .02
-    ctx.fillStyle = i % 3 === 0 ? '#fff3cd' : '#ffbd62'
+    ctx.fillStyle = i % 3 === 0 ? material?.highlightColor ?? '#fff3cd' : material?.bodyColor ?? '#ffbd62'
     ctx.beginPath()
+    if (material && i % 2) {
+      // Broad chips tumble while thin fibers and sparks follow the tangent.
+      const size = scale * (1.6 + material.weight)
+      const spin = angle + p * (i % 3 ? 6 : -8)
+      ctx.ellipse(px, py, size * 1.9, size * .55, spin, 0, Math.PI * 2)
+      ctx.fill()
+      continue
+    }
     ctx.moveTo(px, py)
     ctx.lineTo(px - vx * tail, py - (vy + 134 * p * scale) * tail)
     ctx.lineTo(px - (vx * .03 + vy * .022), py + vx * .022)
