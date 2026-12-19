@@ -6,6 +6,8 @@ import {
   createComboState,
   createDamageTrail,
   portraitExpression,
+  echoLabel,
+  echoReady,
   recordComboHit,
   resetCalloutState,
   resetComboState,
@@ -124,4 +126,16 @@ describe('combat HUD state', () => {
     expect(roundAccoladeFor(65, 100, 3)).toBe('SALAG MASTER!')
     expect(roundAccoladeFor(65, 100, 1)).toBeNull()
   })
+})
+
+it('distinguishes charge without a recording from a preferred replay and a queued command', () => {
+  const { player } = createRound('Dangal')
+  player.charge = true
+  expect(echoReady(player)).toBe(false)
+  expect(echoLabel(player)).toBe('Strike first')
+  player.latestStrike = { x: 420, facing: 1, move: fighters.Dangal.moves.heavy }
+  expect(echoReady(player)).toBe(true)
+  expect(echoLabel(player)).toBe('Echo+ high')
+  player.echoQueuedUntil = 90
+  expect(echoLabel(player)).toBe('Echo queued')
 })

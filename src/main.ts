@@ -1,4 +1,4 @@
-import { passives } from './game/passives'
+import { bonusWindow, passives } from './game/passives'
 import { canvasPlacement, coversBody, projectedBody } from './render/touch-visibility'
 import './styles/style.css'
 import { launchFullscreen } from './fullscreen'
@@ -65,6 +65,8 @@ import {
   createComboState,
   createDamageTrail,
   portraitExpression,
+  echoReady,
+  echoLabel,
   recordComboHit,
   resetCalloutState,
   resetComboState,
@@ -1833,7 +1835,7 @@ function syncControlLabels() {
     return span
   }
   const echoHint = makeHint([k.echo], 'Echo', 'controls-hint-echo')
-  echoHint.dataset.ready = String(round.player.charge)
+  echoHint.dataset.ready = String(echoReady(round.player))
   controlsHintEcho = echoHint
   controlsHint.replaceChildren(
     makeHint([k.left, k.right], 'Move'),
@@ -3227,7 +3229,7 @@ function step() {
   const before = [round.player, round.opponent].map((fighter) => ({
     health: fighter.health, stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
     sound: skillSoundState(fighter),
-    attackAge: fighter.attack?.age, feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo, charge: fighter.charge,
+    attackAge: fighter.attack?.age, feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo, ready: echoReady(fighter),
   }))
 
   let training: PracticeMode = 'guided'
@@ -3376,7 +3378,7 @@ function step() {
         fighter.attack.age === beat.open && previous.attackAge !== beat.open) {
       audio.play('drumBeat', fighter.name)
     }
-    if (fighter.charge && !previous.charge && !fighter.echo) {
+    if (echoReady(fighter) && !previous.ready) {
       audio.play('echoReady', fighter.name)
     }
     if (fighter.echo && fighter.echo !== previous.echo) {
@@ -3532,11 +3534,18 @@ function renderFighter(
     bar.style.setProperty('--trail', trailText)
   }
 
-  const ready = String(fighter.charge)
+  const ready = String(echoReady(fighter))
   if (charge.dataset.ready !== ready) {
     charge.dataset.ready = ready
     meter.panel.dataset.echoReady = ready
-    charge.textContent = fighter.charge ? 'Echo ready' : 'Echo empty'
+  }
+  const label = echoLabel(fighter)
+  if (charge.textContent !== label) charge.textContent = label
+  const remaining = (fighter.passiveTicks ?? 0) / bonusWindow(fighter.name)
+  const progress = String(remaining)
+  if (charge.dataset.bonus !== progress) {
+    charge.dataset.bonus = progress
+    charge.style.setProperty('--bonus', progress)
   }
 
   const inHitstun = defender.stun > 0 || Boolean(defender.thrown)
@@ -3816,7 +3825,7 @@ function frame(now: number) {
   const standby = String(screen === 'countdown')
   if (!hideTouch && touchControlsEl.dataset.standby !== standby) touchControlsEl.dataset.standby = standby
   const localCombatant = online?.room.slot === 1 ? round.opponent : round.player
-  const echoReadyText = String(localCombatant.charge)
+  const echoReadyText = String(echoReady(localCombatant))
   if (controlsHintEcho.dataset.ready !== echoReadyText) controlsHintEcho.dataset.ready = echoReadyText
   if (touchEchoBtn.dataset.ready !== echoReadyText) touchEchoBtn.dataset.ready = echoReadyText
   const time = round.practice ? '—' : String(secondsLeft(round))

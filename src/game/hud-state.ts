@@ -1,4 +1,18 @@
 import type { Fighter } from './combat'
+import { echoPlus } from './passives'
+
+export function echoReady(f: Fighter) {
+  return f.charge && !!f.latestStrike && !f.echo
+}
+
+export function echoLabel(f: Fighter) {
+  if (f.echo) return echoPlus(f.name, f.echo.move) ? 'Echo+ live' : 'Echo live'
+  if (!f.charge) return 'Echo empty'
+  if (!f.latestStrike) return 'Strike first'
+  if (f.echoQueuedUntil !== undefined) return 'Echo queued'
+  const m = f.latestStrike.move
+  return (echoPlus(f.name, m) ? 'Echo+ ' : 'Echo ') + (m.guard === 'overhead' ? 'high' : m.guard)
+}
 
 /** Derive from simulation ticks so hitstop, rollback and replay all hold the same expression. */
 export function portraitExpression(fighter: Fighter, reduced: boolean) {

@@ -445,6 +445,7 @@ kbd {
 }
 .score-detail { align-items: center; }
 .charge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -466,6 +467,16 @@ kbd {
   transform: rotate(45deg);
   content: "";
 }
+.charge::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 2px;
+  background: var(--gold);
+  transform: scaleX(var(--bonus, 0));
+  transform-origin: left;
+}
+.health--right .charge::after { transform-origin: right; }
 .charge[data-ready="true"] {
   border-color: var(--echo);
   background: #3d2159eb;

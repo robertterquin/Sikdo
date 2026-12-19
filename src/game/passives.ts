@@ -1,5 +1,9 @@
 import { fighters, type FighterName, type Move, type MoveId } from './moves'
 
+export function bonusWindow(name: FighterName) {
+  return name === 'Mina' ? 60 : name === 'Sela' ? 90 : 100
+}
+
 type Passive = { name: string; effect: string; echo: MoveId }
 
 // Pick a recordable attack for each fighter. Strike copies (air dives,

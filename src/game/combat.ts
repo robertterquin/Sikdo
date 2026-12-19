@@ -1,7 +1,7 @@
 import { defaultRival, fighters, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 import { computeCpuInput, type Difficulty } from './ai'
-import { echoPlus } from './passives'
+import { bonusWindow, echoPlus } from './passives'
 import { STANDARD_TWIST, stageTwists, type StageId, type StageTwist } from './stages'
 
 export const TICKS_PER_SECOND = 60
@@ -761,7 +761,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
 function followUpDamage(f: Fighter, target: Fighter, contact: Contact) {
   if (contact.echo) return 0
   const { move, strike } = contact
-  if (move.skillVfx === 'net') f.passiveTicks = 100
+  if (move.skillVfx === 'net') f.passiveTicks = bonusWindow(f.name)
   if (!strike) return 0
   if (f.name === 'Aris' && target.attack?.contact === null && attackPhase(target.attack) === 'recovery') return 2
   if (f.name === 'Dalisay' && !move.skillVfx && !move.trajectory) {
@@ -771,7 +771,7 @@ function followUpDamage(f: Fighter, target: Fighter, contact: Contact) {
   const spend = f.passiveTicks && (f.name === 'Mina' || f.name === 'Kiko' ||
     (f.name === 'Ines' && move.skillVfx === 'drum') || (f.name === 'Sela' && move.finisher?.rising))
   if (spend) f.passiveTicks = 0
-  if (strike.timing === 'onBeat') f.passiveTicks = 100
+  if (strike.timing === 'onBeat') f.passiveTicks = bonusWindow(f.name)
   return spend ? 2 : 0
 }
 
@@ -872,7 +872,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     defender.guardStun = false
     if (!contact.echo) {
       defender.charge = true
-      if (defender.name === 'Mina') defender.passiveTicks = 60
+      if (defender.name === 'Mina') defender.passiveTicks = bonusWindow(defender.name)
       if (twist.parryHeal > 0) {
         defender.health = Math.min(MAX_HEALTH, defender.health + twist.parryHeal)
       }
@@ -990,7 +990,7 @@ function rewardEvasion(f: Fighter, rival: Fighter) {
   const a = rival.attack
   if (x === undefined || !a || a.contact || a.age !== a.move.startup + a.move.active - 1) return
   if (!strikeImpact(rival, { ...f, x }, a, rival.x, false)) return
-  if (f.name === 'Sela') f.passiveTicks = 90
+  if (f.name === 'Sela') f.passiveTicks = bonusWindow(f.name)
   if (f.name === 'Pilar' && !f.field) {
     f.field = { kind: 'smoke', x, facing: f.facing, age: 0, duration: 16 }
   }
