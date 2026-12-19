@@ -408,7 +408,7 @@ export async function preloadFighter(name: FighterName) {
   // Start optional art during the loading screen, before the first step or skill.
   // A failed strip can fall back to the base sheet and retry on the next match.
   const { ability, special } = fighters[name].moves
-  const urls = new Set([multiFrameClips[name]?.walk?.url, techniqueSheets[name]?.url])
+  const urls = new Set([multiFrameClips[name]?.walk?.url, techniqueSheets[name].url])
   for (const move of [ability, special]) {
     if (move.signaturePose) urls.add(signatureClips[move.signaturePose].url)
   }
@@ -794,7 +794,7 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
 export function loadedTechnique(fighter: Fighter, pose: Pose, tightening = false) {
   const cel = techniqueFrameFor(fighter, pose, tightening)
   if (!cel) return
-  const sheet = loadArt(techniqueSheets[fighter.name]!.url)
+  const sheet = loadArt(techniqueSheets[fighter.name].url)
   if (sheet?.complete && sheet.naturalWidth && !decoding.has(sheet)) return { sheet, cel }
 }
 

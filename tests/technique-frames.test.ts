@@ -100,6 +100,29 @@ it('reserves Pilar’s backward leap for the retreat and lands in a crouch', () 
   expect(techniqueFrameFor(round.player, 'recover')).toBe(techniqueSheets.Pilar!.first)
 })
 
+it.each([
+  ['Tomas', 10, 16], ['Nardo', 12, 32],
+] as const)('follows %s’s weapon from the backswing into the ground attack', (name, start, end) => {
+  expect(sample(name, start)).toBe(techniqueSheets[name].first)
+  expect(sample(name, end)).toBe(techniqueSheets[name].second)
+})
+
+it.each(['light', 'heavy'] as const)('selects Ramon’s %s finisher only after branching', attack => {
+  const round = createRound('Ramon', true)
+  stepRound(round, { ...idleInput, attack: 'ability' })
+  for (let i = 0; i < 15; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'strike')).toBeUndefined()
+  stepRound(round, { ...idleInput, attack })
+  for (let i = 0; i < 24; i++) {
+    stepRound(round, idleInput)
+    if (round.player.attack?.move.skillVfx === 'bahi' && !round.player.attack.move.branches
+      && combatPose(round.player) === 'strike') break
+  }
+  expect(combatPose(round.player)).toBe('strike')
+  const sheet = techniqueSheets.Ramon
+  expect(techniqueFrameFor(round.player, 'strike')).toBe(attack === 'light' ? sheet.first : sheet.second)
+})
+
 function sample(name: FighterName, tick: number) {
   const round = createRound(name)
   stepRound(round, { ...idleInput, attack: 'ability' })

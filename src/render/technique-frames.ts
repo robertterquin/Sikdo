@@ -14,13 +14,16 @@ import mina from '../assets/fighters/mina-keys.webp'
 import aris from '../assets/fighters/aris-keys.webp'
 import tala from '../assets/fighters/tala-keys.webp'
 import pilar from '../assets/fighters/pilar-keys.webp'
+import tomas from '../assets/fighters/tomas-keys.webp'
+import nardo from '../assets/fighters/nardo-keys.webp'
+import ramon from '../assets/fighters/ramon-keys.webp'
 
 type Cel = { frame: Frame; scaleHeight: number }
 type Sheet = { url: string; first: Cel; second: Cel }
 
 // Keep the standing reference separate from the crop. A low sweep must stay
 // low, and an overhead weapon must not shrink the body beneath it.
-export const techniqueSheets: Partial<Record<FighterName, Sheet>> = {
+export const techniqueSheets: Record<FighterName, Sheet> = {
   Belen: {
     url: belen,
     first: { frame: [39, 15, 759, 1006, 357], scaleHeight: 850 },
@@ -81,13 +84,27 @@ export const techniqueSheets: Partial<Record<FighterName, Sheet>> = {
     first: { frame: [68, 238, 662, 960, 370], scaleHeight: 942 },
     second: { frame: [785, 64, 1517, 803, 1120, 801], scaleHeight: 921 },
   },
+  Tomas: {
+    url: tomas,
+    first: { frame: [32, 191, 635, 908, 328], scaleHeight: 765 },
+    second: { frame: [674, 253, 1516, 902, 1031], scaleHeight: 774 },
+  },
+  Nardo: {
+    url: nardo,
+    first: { frame: [38, 32, 760, 996, 327], scaleHeight: 849 },
+    second: { frame: [806, 204, 1481, 995, 1074], scaleHeight: 853 },
+  },
+  Ramon: {
+    url: ramon,
+    first: { frame: [18, 237, 725, 913, 335], scaleHeight: 850 },
+    second: { frame: [758, 188, 1558, 913, 1149], scaleHeight: 859 },
+  },
 }
 
 // Sample only simulation time. A frozen contact, replay or rollback lands
 // on the same drawing, even when the display skips or repeats a frame.
 export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = false): Cel | undefined {
   const sheet = techniqueSheets[fighter.name]
-  if (!sheet) return
   const { first, second } = sheet
   const attack = fighter.attack
   // The catch is on the rival and can outlast the cast at long range.
@@ -99,6 +116,17 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
   const { age, move } = attack
   const until = move.startup - age
   const recovery = age - move.startup - move.active
+  if (move.skillVfx === 'salt' && move.projectile) {
+    if (pose === 'windup' && age >= 5) return first
+    if (pose === 'strike' || (pose === 'recover' && recovery < 9)) return second
+  }
+  if (move.aftershock) {
+    if (pose === 'windup' && until <= 5) return first
+    if (pose === 'recover' && recovery >= 6 && recovery < move.recovery - 2) return second
+  }
+  if (move.skillVfx === 'bahi' && !move.signaturePose && !move.counterStance) {
+    if (pose === 'strike' || (pose === 'recover' && recovery < 6)) return move.guard === 'low' ? first : second
+  }
   if (move.signaturePose === 'terrace-dive' && attack.airborne && pose === 'windup' && until <= 5) return second
   if (move.decoy) {
     if (pose === 'windup' && age <= 2) return first
