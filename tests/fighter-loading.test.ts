@@ -71,7 +71,7 @@ it('starts the selected walk and shared skill art without blocking a mirror matc
     naturalWidth = 0
     decode() {
       requests.push(this.src)
-      if (/walk|signature/.test(this.src)) return new Promise<void>(() => {})
+      if (/walk|signature|keys/.test(this.src)) return new Promise<void>(() => {})
       this.complete = true
       this.naturalWidth = 100
       return Promise.resolve()
@@ -80,5 +80,6 @@ it('starts the selected walk and shared skill art without blocking a mirror matc
   await expect(Promise.all([preloadFighter('Tala'), preloadFighter('Tala')])).resolves.toEqual([true, true])
   expect(requests.filter(url => url.includes('tala-signature'))).toHaveLength(1)
   expect(requests.filter(url => url.includes('tala-walk'))).toHaveLength(1)
-  expect(requests).toHaveLength(4)
+  expect(requests.filter(url => url.includes('tala-keys'))).toHaveLength(1)
+  expect(requests).toHaveLength(5)
 })

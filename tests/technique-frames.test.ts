@@ -77,6 +77,29 @@ it('shows the lantern thrust for both a lunge and a successful counter', () => {
   expect(techniqueFrameFor(round.player, 'recover')).toBe(techniqueSheets.Aris!.second)
 })
 
+it('distinguishes Tala’s redirected jump and airborne dive from her ground skill', () => {
+  const round = createRound('Tala')
+  stepRound(round, { ...idleInput, jump: true })
+  for (let i = 0; i < 25; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'jump')).toBeUndefined()
+  stepRound(round, { ...idleInput, jump: true, move: -1 })
+  expect(techniqueFrameFor(round.player, 'jump')).toBe(techniqueSheets.Tala!.first)
+  stepRound(round, { ...idleInput, attack: 'ability' })
+  for (let i = 0; i < 5; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'windup')).toBe(techniqueSheets.Tala!.second)
+  expect(sample('Tala', 12)).toBeUndefined()
+})
+
+it('reserves Pilar’s backward leap for the retreat and lands in a crouch', () => {
+  const round = createRound('Pilar')
+  stepRound(round, { ...idleInput, attack: 'ability', move: -1 })
+  for (let i = 0; i < 9; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'windup')).toBe(techniqueSheets.Pilar!.second)
+  expect(sample('Pilar', 9)).toBeUndefined()
+  for (let i = 0; i < 8; i++) stepRound(round, idleInput)
+  expect(techniqueFrameFor(round.player, 'recover')).toBe(techniqueSheets.Pilar!.first)
+})
+
 function sample(name: FighterName, tick: number) {
   const round = createRound(name)
   stepRound(round, { ...idleInput, attack: 'ability' })

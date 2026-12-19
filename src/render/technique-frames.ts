@@ -12,6 +12,8 @@ import kiko from '../assets/fighters/kiko-keys.webp'
 import dalisay from '../assets/fighters/dalisay-keys.webp'
 import mina from '../assets/fighters/mina-keys.webp'
 import aris from '../assets/fighters/aris-keys.webp'
+import tala from '../assets/fighters/tala-keys.webp'
+import pilar from '../assets/fighters/pilar-keys.webp'
 
 type Cel = { frame: Frame; scaleHeight: number }
 type Sheet = { url: string; first: Cel; second: Cel }
@@ -69,6 +71,16 @@ export const techniqueSheets: Partial<Record<FighterName, Sheet>> = {
     first: { frame: [52, 164, 553, 930, 300], scaleHeight: 772 },
     second: { frame: [625, 180, 1521, 937, 1018], scaleHeight: 777 },
   },
+  Tala: {
+    url: tala,
+    first: { frame: [14, 119, 784, 688, 352, 671], scaleHeight: 730 },
+    second: { frame: [876, 132, 1480, 921, 1110, 675], scaleHeight: 768 },
+  },
+  Pilar: {
+    url: pilar,
+    first: { frame: [68, 238, 662, 960, 370], scaleHeight: 942 },
+    second: { frame: [785, 64, 1517, 803, 1120, 801], scaleHeight: 921 },
+  },
 }
 
 // Sample only simulation time. A frozen contact, replay or rollback lands
@@ -81,10 +93,18 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
   // The catch is on the rival and can outlast the cast at long range.
   if (fighter.name === 'Kiko' && tightening &&
     (pose === 'ready' || (pose === 'recover' && attack?.move.skillVfx === 'net'))) return second
+  if (fighter.name === 'Tala' && !attack && pose === 'jump' && fighter.lift > 0
+    && typeof fighter.airStep === 'number' && fighter.airStep > 0) return first
   if (!attack || attack.age < 0) return
   const { age, move } = attack
   const until = move.startup - age
   const recovery = age - move.startup - move.active
+  if (move.signaturePose === 'terrace-dive' && attack.airborne && pose === 'windup' && until <= 5) return second
+  if (move.decoy) {
+    if (pose === 'windup' && age <= 2) return first
+    if (!move.damage && fighter.lift > 0 && (pose === 'windup' || pose === 'strike')) return second
+    if (pose === 'recover' && recovery < 6) return first
+  }
   if (move.trap) {
     if (pose === 'windup' && age >= 3) return first
     if (pose === 'strike' || (pose === 'recover' && recovery < 7)) return second
