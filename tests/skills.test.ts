@@ -189,6 +189,8 @@ describe('character-specific skills (I & S + I)', () => {
         expect(entry.startup).toBeGreaterThan(0)
         expect(entry.damage).toBeGreaterThanOrEqual(0)
         expect(entry.input).toBe(keys[entry.id])
+        expect(entry.tags).not.toContain('Echo+')
+        if (fighters[name].moves[entry.id].echoGrant) expect(entry.tags).toContain('Charges Echo')
       }
     }
     const custom = { ...keys, heavy: 'H', ability: 'U' }

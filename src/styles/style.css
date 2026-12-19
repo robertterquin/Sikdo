@@ -2804,8 +2804,8 @@ kbd {
   text-transform: uppercase;
   cursor: pointer;
 }
-.preview-moves-toggle[aria-expanded="true"],
-.preview-moves-toggle:hover {
+.preview-moves-toggle[aria-expanded="true"]:enabled,
+.preview-moves-toggle:hover:enabled {
   background: var(--gold);
   color: var(--ink-deep);
 }
@@ -3438,6 +3438,19 @@ kbd {
   [data-screen="select"] #round-detail { margin-top: 4px; font-size: .78rem; }
   .fighter-select { grid-column: 1; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .fighter-select button { aspect-ratio: auto; height: clamp(48px, 18dvh, 84px); }
+  .fighter-preview:has(.preview-movelist:not([hidden])) :is(.preview-home, .preview-stats, .preview-skills, .preview-career, #preview-quote) {
+    display: none;
+  }
+  .fighter-preview .preview-movelist {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: max(90px, 100dvh - 174px);
+    margin-bottom: 0;
+    row-gap: 4px;
+  }
+  .fighter-preview .preview-movelist dt:not(:first-child) {
+    padding-top: 7px;
+    border-top: 1px solid #a093774a;
+  }
   .fighter-preview { grid-area: 1 / 2 / 6 / 3; align-self: start; margin: 0; background: #102329dd; }
   .select-footer { grid-column: 1; margin-top: 6px; padding-top: 6px; }
   #arena-sheet .arena-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }

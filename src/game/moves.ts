@@ -501,7 +501,8 @@ export function buildFighterCommandList(
     if (move.pullDistance) tags.push('Pull')
     if (move.vault) tags.push('Vault')
     if (move.airStartup) tags.push('Air Dive')
-    if (move.echoGrant) tags.push('Echo+')
+    if (move.echoGrant) tags.push('Charges Echo')
+    if (move.aftershock?.echoGrant) tags.push('Second hit charges Echo')
     if (move.shockwave) tags.push('Shockwave')
     return {
       id,
