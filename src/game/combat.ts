@@ -106,7 +106,7 @@ export type Fighter = {
   guardStun: boolean
   comboHits: number
   throwTechReady: number
-  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; moveName?: string; echo?: boolean } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; sukdulanBeat?: number; moveName?: string; echo?: boolean } | null
 }
 
 export type Round = {
@@ -1022,7 +1022,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   defender.feedback = {
     kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait,
     ...(move.skillVfx === 'net' ? { net: 'caught' as const } : {}),
-    moveName: move.name, incoming, echo: contact.echo,
+    moveName: move.name, incoming, echo: contact.echo, sukdulanBeat: move.sukdulan,
   }
   defender.echoQueuedUntil = undefined
   defender.airStep = undefined

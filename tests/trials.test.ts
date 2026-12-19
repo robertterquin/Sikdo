@@ -17,14 +17,15 @@ const sampleKeys: Record<MoveId, string> = {
 }
 
 describe('fighter combo trials & mastery tracking', () => {
-  it('builds 4 distinct progressive trials including a bespoke trait trial for every fighter', () => {
+  it('builds 5 distinct progressive trials including a bespoke trait trial for every fighter', () => {
     const traitTitles = new Set<string>()
     for (const name of roster) {
       const trials = buildFighterTrials(name, sampleKeys)
-      expect(trials).toHaveLength(4)
-      expect(trials.map(t => t.id)).toEqual(['target', 'skill', 'echo', 'trait'])
+      expect(trials).toHaveLength(5)
+      expect(trials.map(t => t.id)).toEqual(['target', 'skill', 'echo', 'trait', 'sukdulan'])
       expect(trials[0].recipe).toContain(fighters[name].moves.light.name)
       expect(trials[1].recipe).toContain(fighters[name].moves.ability.name)
+      expect(trials[4].recipe).toContain('I + K')
       expect(trials[3].title).toMatch(/^4\./)
       expect(trials[3].recipe.length).toBeGreaterThan(6)
       traitTitles.add(trials[3].title)
@@ -142,4 +143,28 @@ it.each([
     fighter, comboCount: 1, comboDamage: move.damage, comboEcho: false,
     lastHitMove: move.name, lastFeedbackTrait: null,
   })).toContain('skill')
+})
+
+it.each(roster)('%s earns the bonus only on the last connected strike', fighter => {
+  const r = createRound(fighter, true)
+  stepRound(r, { ...idleInput, sukdulan: true })
+  const checks: string[][] = []
+  for (let t = 0; t < 110; t++) {
+    const before = r.opponent.health
+    stepRound(r, idleInput)
+    const hit = r.opponent.feedback
+    if (hit && before > r.opponent.health) checks.push(evaluateCompletedTrials({
+      fighter, comboCount: r.opponent.comboHits, comboDamage: 100 - r.opponent.health,
+      comboEcho: false, lastFeedbackTrait: hit.trait ?? null, lastHitMove: hit.moveName ?? null,
+      sukdulanBeat: hit.sukdulanBeat,
+    }))
+  }
+  expect(checks.pop()).toEqual(['sukdulan'])
+  expect(checks.flat()).toEqual([])
+})
+
+it('preserves core mastery while saving the bonus separately', () => {
+  const progress = loadTrialProgress({ getItem: () => '{"Lira":["target","skill","echo","sukdulan","sukdulan"]}' })
+  expect(fighterTrialCount(progress, 'Lira')).toBe(4)
+  expect(isFighterMastered(progress, 'Lira')).toBe(false)
 })

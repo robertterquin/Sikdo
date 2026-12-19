@@ -16,7 +16,7 @@ describe('career dossier aggregation (Talaan ng Mandirigma)', () => {
     expect(dossier.bestComboFighter).toBeNull()
     expect(dossier.arcadeCrowns).toBe(0)
     expect(dossier.trialsCompleted).toBe(0)
-    expect(dossier.trialsTotal).toBe(roster.length * 4)
+    expect(dossier.trialsTotal).toBe(roster.length * 5)
     expect(dossier.favoriteFighter).toBeNull()
     expect(dossier.milestones).toHaveLength(8)
     expect(dossier.unlockedMilestones).toBe(0)

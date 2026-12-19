@@ -160,7 +160,7 @@ export function buildCareerDossier(
     {
       id: 'triple-master',
       title: 'Master of Arms',
-      detail: 'Master all 4 trials on 3 fighters',
+      detail: 'Master the 4 core trials on 3 fighters',
       progress: `${Math.min(masteredCount, 3)}/3`,
       unlocked: masteredCount >= 3,
     },

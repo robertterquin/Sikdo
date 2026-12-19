@@ -1585,7 +1585,7 @@ function renderTrialHud(list: HTMLElement = trialHudListEl) {
   }))
 }
 
-function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: string | null) {
+function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: string | null, sukdulanBeat?: number) {
   if (!round.practice) return
   const completed = evaluateCompletedTrials({
     fighter: round.player.name,
@@ -1594,6 +1594,7 @@ function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: stri
     comboEcho: playerMeter.comboState.echo,
     lastHitMove,
     lastFeedbackTrait,
+    sukdulanBeat,
   })
   let changed = false
   for (const trialId of completed) {
@@ -2289,7 +2290,7 @@ function showScreen(next: Screen, focus = true) {
       const trialEl = document.createElement('em')
       trialEl.className = row.mastered ? 'dossier-badge-master' : 'dossier-badge-trials'
       trialEl.textContent = row.mastered
-        ? `✦ ${TRIALS_PER_FIGHTER}/${TRIALS_PER_FIGHTER} Master`
+        ? `✦ ${row.trialCount}/${TRIALS_PER_FIGHTER} Master`
         : `${row.trialCount}/${TRIALS_PER_FIGHTER} Trials`
       badges.append(trialEl)
       head.append(nameEl, badges)
@@ -3361,7 +3362,7 @@ function step() {
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
           if (round.practice && attacker === round.player) {
             const effectiveTrait = trait ?? (previous.phase === 'windup' ? 'counterHit' : null)
-            checkPracticeTrials(fighter.feedback.moveName ?? null, effectiveTrait)
+            checkPracticeTrials(fighter.feedback.moveName ?? null, effectiveTrait, fighter.feedback.sukdulanBeat)
           }
           if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, attackerMeter.comboState.count)
           if (trait === 'counterHit' || previous.phase === 'windup') {

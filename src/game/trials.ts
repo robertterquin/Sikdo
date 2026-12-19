@@ -1,6 +1,9 @@
 import { fighters, techniqueHint, roster, type FighterName, type MoveId } from './moves'
 
-export type TrialId = 'target' | 'skill' | 'echo' | 'trait'
+import { sukdulan } from './sukdulan'
+
+const coreTrials = ['target', 'skill', 'echo', 'trait'] as const
+export type TrialId = typeof coreTrials[number] | 'sukdulan'
 
 export type FighterTrial = {
   id: TrialId
@@ -14,6 +17,7 @@ export type TrialCheckContext = {
   comboCount: number
   comboDamage: number
   comboEcho: boolean
+  sukdulanBeat?: number
   lastHitMove: string | null
   lastFeedbackTrait: string | null
 }
@@ -21,7 +25,7 @@ export type TrialCheckContext = {
 export type TrialProgress = Partial<Record<FighterName, TrialId[]>>
 
 const STORAGE_KEY = 'sikdo:trials'
-export const TRIALS_PER_FIGHTER = 4
+export const TRIALS_PER_FIGHTER = coreTrials.length + 1
 
 type TraitTrialSpec = {
   title: string
@@ -140,7 +144,7 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
   },
 }
 
-/** Builds the 4 progressive mastery combo trials for a given fighter using live keybind labels. */
+/** Builds the core trials and a bonus Sukdulan trial for a given fighter using live keybind labels. */
 export function buildFighterTrials(name: FighterName, moveKeys: Record<MoveId, string>): FighterTrial[] {
   const { moves } = fighters[name]
   const followupId = moves.light.combo ?? 'heavy'
@@ -171,12 +175,23 @@ export function buildFighterTrials(name: FighterName, moveKeys: Record<MoveId, s
       recipe: trait.recipe(moveKeys, moves),
       hint: trait.hint,
     },
+    {
+      id: 'sukdulan',
+      title: '5. ' + sukdulan[name].name,
+      recipe: moveKeys.ability + ' + ' + moveKeys.heavy + ' together',
+      hint: 'Start close to a standing dummy. Land the final hit. Unlimited uses in Practice.',
+    },
   ]
 }
 
-/** Evaluates which of the fighter's 4 trials are satisfied by the latest combat exchange. */
+/** Evaluates which of the fighter's trials are satisfied by the latest combat exchange. */
 export function evaluateCompletedTrials(ctx: TrialCheckContext): TrialId[] {
   const { moves } = fighters[ctx.fighter]
+  // Automatic follow-ups cannot substitute for the player's manual combo.
+  if (ctx.sukdulanBeat !== undefined) {
+    const profile = sukdulan[ctx.fighter]
+    return ctx.lastHitMove === profile.name && ctx.sukdulanBeat === profile.strikes.length - 1 ? ['sukdulan'] : []
+  }
   const completed: TrialId[] = []
   if (ctx.comboCount >= 2) {
     completed.push('target')
@@ -216,7 +231,8 @@ export function fighterTrialCount(progress: TrialProgress, fighter: FighterName)
 }
 
 export function isFighterMastered(progress: TrialProgress, fighter: FighterName): boolean {
-  return fighterTrialCount(progress, fighter) >= TRIALS_PER_FIGHTER
+  // Keep previously earned mastery. The bonus cannot replace a core trial.
+  return coreTrials.every(id => progress[fighter]?.includes(id))
 }
 
 export function loadTrialProgress(storage?: Pick<Storage, 'getItem'> | null): TrialProgress {
@@ -226,7 +242,7 @@ export function loadTrialProgress(storage?: Pick<Storage, 'getItem'> | null): Tr
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Record<string, unknown>
     const result: TrialProgress = {}
-    const validIds = new Set<string>(['target', 'skill', 'echo', 'trait'])
+    const validIds = new Set<string>([...coreTrials, 'sukdulan'])
     for (const name of roster) {
       const list = parsed[name]
       if (Array.isArray(list)) {
