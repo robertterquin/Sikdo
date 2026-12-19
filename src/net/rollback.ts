@@ -8,6 +8,8 @@ import {
   type Strike,
 } from '../game/combat'
 
+import { collectExchanges, sampleExchange, type Exchange } from '../game/exchanges'
+
 export type PlayerSlot = 0 | 1
 
 export type InputBundle = {
@@ -23,6 +25,7 @@ export type RollbackOptions = {
 }
 
 export type RollbackStepResult = {
+  exchanges: Exchange[]
   advanced: boolean
   waitingForPeer: boolean
   rolledBackFrames: number
@@ -163,6 +166,7 @@ export class RollbackSession {
   private localInputs = new Map<number, number>()
   private remoteInputs = new Map<number, number>()
   private predictedRemoteInputs = new Map<number, number>()
+  private exchanges = new Map<number, Exchange[]>()
   private snapshots = new Map<number, Round>()
 
   constructor(initialRound: Round, localSlot: PlayerSlot, options: RollbackOptions = {}) {
@@ -276,6 +280,7 @@ export class RollbackSession {
 
     if (this.frame - this.remoteConfirmedFrame > this.maxRollback) {
       return {
+        exchanges: [],
         advanced: false,
         waitingForPeer: true,
         rolledBackFrames,
@@ -287,9 +292,10 @@ export class RollbackSession {
     this.snapshots.set(this.frame, cloneRound(this.round))
     this.simulateFrame(this.frame)
     this.frame++
-    this.pruneConfirmed()
+    const exchanges = this.pruneConfirmed()
 
     return {
+      exchanges,
       advanced: true,
       waitingForPeer: false,
       rolledBackFrames,
@@ -317,18 +323,29 @@ export class RollbackSession {
     const remotePacked = this.resolveRemotePacked(f)
     const p1Packed = this.localSlot === 0 ? localPacked : remotePacked
     const p2Packed = this.localSlot === 0 ? remotePacked : localPacked
+    const before = [sampleExchange(this.round.player), sampleExchange(this.round.opponent)]
     stepRound(this.round, unpackInput(p1Packed), unpackInput(p2Packed))
+    const events = collectExchanges(this.round, before)
+    if (events.length) this.exchanges.set(f, events)
+    else this.exchanges.delete(f)
     if (this.round.result && this.resultFrame === null) this.resultFrame = f
   }
 
   private pruneConfirmed() {
     const newConfirmed = Math.min(this.frame - 1, this.remoteConfirmedFrame)
-    if (newConfirmed <= this.confirmedFrame) return
+    const confirmed: Exchange[] = []
+    if (newConfirmed <= this.confirmedFrame) return confirmed
+    for (let f = this.confirmedFrame + 1; f <= newConfirmed; f++) {
+      const events = this.exchanges.get(f)
+      if (events) confirmed.push(...events)
+      this.exchanges.delete(f)
+    }
     for (let f = Math.max(0, this.confirmedFrame); f < newConfirmed; f++) {
       this.snapshots.delete(f)
       this.predictedRemoteInputs.delete(f)
       this.remoteInputs.delete(f)
     }
     this.confirmedFrame = newConfirmed
+    return confirmed
   }
 }

@@ -241,3 +241,29 @@ describe('online round confirmation', () => {
     expect(guest.resultRetry(retry.ack)).toBeNull()
   })
 })
+
+it.each([true, false])('emits each confirmed exchange once after rollback (parry %s)', parry => {
+  const seed = createRound('Lira', false, 'Dangal')
+  seed.player.x = 447
+  seed.opponent.x = 553
+  const host = new RollbackSession(seed, 0)
+  const guest = new RollbackSession(seed, 1)
+  const events = []
+  for (let t = 0; t < 18; t++) {
+    guest.receiveRemoteBundle(host.submitLocalInput(t ? idleInput : { ...idleInput, attack: 'light' }))
+    const packet = guest.submitLocalInput(parry && t === 5
+      ? { ...idleInput, guard: true, guardPressed: true }
+      : t === 7 ? { ...idleInput, move: 1 } : idleInput)
+    if (t < (parry ? 5 : 7) || t >= 11) host.receiveRemoteBundle(packet)
+    const step = host.step()
+    if (parry && t < 11) expect(step.exchanges).toEqual([])
+    events.push(...step.exchanges)
+    guest.step()
+  }
+  expect(host.totalRollbacks).toBeGreaterThan(0)
+  expect(events).toHaveLength(1)
+  expect(events[0]).toMatchObject({
+    slot: 1, damage: parry ? 0 : 7, comboHits: 1, feedback: { kind: parry ? 'parry' : 'hit' },
+  })
+  expect(host.round.opponent.health).toBe(parry ? 100 : 93)
+})

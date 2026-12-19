@@ -122,6 +122,7 @@ import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice
 import { loadFightArt } from './render/fight-loading'
 import { preloadStage } from './render/stage-art'
 import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageRivals, stageTwists, type StageId } from './game/stages'
+import { collectExchanges, sampleExchange, type Exchange } from './game/exchanges'
 import { RollbackSession } from './net/rollback'
 import {
   createReplayPlayback,
@@ -3251,12 +3252,13 @@ function step() {
   const sample = ({ x, lift, stride, velocity }: Fighter) => ({ x, lift, stride, velocity })
   previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
   const before = [round.player, round.opponent].map((fighter) => ({
-    health: fighter.health, stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
+    ...sampleExchange(fighter), stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
     sound: skillSoundState(fighter),
-    attackAge: fighter.attack?.age, feedback: fighter.feedback, attack: fighter.attack, phase: attackPhase(fighter.attack), echo: fighter.echo, ready: echoReady(fighter),
+    attackAge: fighter.attack?.age, attack: fighter.attack, ready: echoReady(fighter),
   }))
 
   let training: PracticeMode = 'guided'
+  let confirmed: Exchange[] | undefined
   let replayDone = false
   if (screen === 'replay' && replayPlayback) {
     const stepped = stepReplayPlayback(replayPlayback)
@@ -3268,6 +3270,7 @@ function step() {
     const bundle = rb.submitLocalInput(input)
     activeOnline.room.send({ t: 'in', matchId: activeOnline.startedMatchId, attempt: match.roundAttempt, f: bundle.frame, bits: bundle.bits, ack: bundle.ack })
     const stepped = rb.step()
+    confirmed = stepped.exchanges
     round = stepped.round
     if (match) match.round = round
     if (activeOnline.waitingForPeer !== stepped.waitingForPeer) {
@@ -3313,16 +3316,17 @@ function step() {
   const statMatch = replayPlayback ? null : match
   const combatants = [round.player, round.opponent]
   if (round.hitstop > 0) previousMotion = null
-  combatants.forEach((fighter, i) => {
-    const previous = before[i]
+  const exchanges = confirmed ?? collectExchanges(round, before)
+  for (const { slot: i, feedback, windup, echoStarted, damage: dealt, comboHits } of exchanges) {
+    const fighter = combatants[i]
     const defenderMeter = i === 0 ? playerMeter : opponentMeter
     const attackerIndex = i === 0 ? 1 : 0
     const attacker = combatants[attackerIndex]
     const attackerMeter = attackerIndex === 0 ? playerMeter : opponentMeter
     const attackerSide = attackerIndex === 0 ? 'player' : 'opponent'
     const defenderSide = i === 0 ? 'player' : 'opponent'
-    if (fighter.feedback && fighter.feedback !== previous.feedback) {
-      const { kind, heavy, trait } = fighter.feedback
+    if (feedback) {
+      const { kind, heavy, trait } = feedback
       if (trait === 'clash') {
         if (i === 0) {
           audio.play('clash', fighter.name, true)
@@ -3350,20 +3354,15 @@ function step() {
         audio.play(cue, kind === 'parry' || trait === 'armor' ? fighter.name : attacker.name, heavy)
         if (kind === 'hit') {
           pulseHaptic(heavy ? 18 : 10)
-          const viaEcho = fighter.feedback.echo ?? false
-          const delta = previous.health - fighter.health
-          const dealt = delta > 0
-            ? delta
-            : viaEcho
-              ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
-              : attacker.attack?.move.damage ?? 0
+          const viaEcho = feedback.echo ?? false
+          if (confirmed) attackerMeter.comboState.active = comboHits > 1
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
           if (round.practice && attacker === round.player) {
-            const effectiveTrait = trait ?? (previous.phase === 'windup' ? 'counterHit' : null)
-            checkPracticeTrials(fighter.feedback.moveName ?? null, effectiveTrait, fighter.feedback.sukdulanBeat)
+            const effectiveTrait = trait ?? (windup ? 'counterHit' : null)
+            checkPracticeTrials(feedback.moveName ?? null, effectiveTrait, feedback.sukdulanBeat)
           }
-          if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, attackerMeter.comboState.count)
-          if (trait === 'counterHit' || previous.phase === 'windup') {
+          if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, comboHits)
+          if (trait === 'counterHit' || windup) {
             triggerCallout(attackerMeter.calloutState, 'counter')
             if (statMatch) recordMatchEvent(statMatch.stats, attackerSide, 'counter')
           } else if (trait === 'pull') triggerCallout(attackerMeter.calloutState, 'pull')
@@ -3389,6 +3388,15 @@ function step() {
         }
       }
     }
+    if (echoStarted) {
+      audio.play('echo', fighter.name)
+      pulseHaptic(16)
+      triggerCallout(defenderMeter.calloutState, 'echo')
+      if (statMatch) recordMatchEvent(statMatch.stats, defenderSide, 'echo')
+    }
+  }
+  combatants.forEach((fighter, i) => {
+    const previous = before[i]
     if (fighter.attack?.move.sukdulan === 0 && previous.attack?.move.sukdulan !== 0) {
       audio.playSukdulan(fighter)
     }
@@ -3402,13 +3410,9 @@ function step() {
     if (echoReady(fighter) && !previous.ready) {
       audio.play('echoReady', fighter.name)
     }
-    if (fighter.echo && fighter.echo !== previous.echo) {
-      audio.play('echo', fighter.name)
-      pulseHaptic(16)
-      triggerCallout(defenderMeter.calloutState, 'echo')
-      if (statMatch) recordMatchEvent(statMatch.stats, defenderSide, 'echo')
-    }
-    if (attackPhase(fighter.attack) === 'active' && (previous.phase !== 'active' || fighter.attack !== previous.attack)) {
+    // Rollback restores a new strike object, even when its active frames are unchanged.
+    if (attackPhase(fighter.attack) === 'active' &&
+        (previous.phase !== 'active' || fighter.attack?.move.name !== previous.attack?.move.name)) {
       audio.playRelease(fighter)
     }
     if (!frozen && fighter.landing > previous.landing) audio.play('land', fighter.name)
