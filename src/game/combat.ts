@@ -815,7 +815,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     if (contact.strike && (move.finisher || move.branches)) contact.strike.contact = 'spent'
     defender.attack.armorUsed = true
     const rawDamage = contact.echo ? Math.round(move.damage * 0.55) : move.damage
-    const chip = Math.max(1, Math.round(rawDamage * 0.4))
+    const chip = Math.max(1, Math.round(rawDamage * (defender.name === 'Simo' ? .30 : .40)))
     defender.health = Math.max(0, defender.health - chip)
     round.hitstop = Math.max(round.hitstop, 4)
     defender.feedback = { kind: 'block', ticks: 12, heavy: true, trait: 'armor' }
@@ -856,6 +856,8 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     return
   }
 
+  // Only horizontal knockback is braced. Never shorten a throw or a tether.
+  const pushback = (move.pushback ?? 0) * (defender.name === 'Dangal' && !defender.lift ? .8 : 1)
   const wasInCombo = (defender.stun > 0 && !defender.guardStun) || Boolean(defender.thrown)
   defender.guardStun = contact.kind === 'block'
   defender.stun = defender.guardStun ? 6 : contact.echo ? 10 : move.hitStun ?? 14
@@ -866,7 +868,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     }
     if (move.pushback && !contact.echo) {
       const away: Direction = defender.x >= attacker.x ? 1 : -1
-      defender.thrown = { speed: away * (move.pushback * 0.45) / 6, ticks: 6 }
+      defender.thrown = { speed: away * (pushback * 0.45) / 6, ticks: 6 }
     }
     return
   }
@@ -913,7 +915,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     trait ??= 'pull'
   } else if (move.pushback && !contact.echo) {
     const away: Direction = defender.x >= attacker.x ? 1 : -1
-    defender.thrown = { speed: away * move.pushback / 8, ticks: 8, bounceable: move.pushback >= 36 }
+    defender.thrown = { speed: away * pushback / 8, ticks: 8, bounceable: pushback >= 36 }
     defender.velocity = move.rising ? 6 : 3
   }
 
