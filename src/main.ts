@@ -1,3 +1,4 @@
+import { passives } from './game/passives'
 import { canvasPlacement, coversBody, projectedBody } from './render/touch-visibility'
 import './styles/style.css'
 import { launchFullscreen } from './fullscreen'
@@ -1145,6 +1146,7 @@ function previewFighter(fighter: FighterName) {
   previewSkills.replaceChildren(
     makeSkillChip(moveKeys.ability, profile.moves.ability.name),
     makeSkillChip(moveKeys.special, profile.moves.special.name),
+    makeSkillChip('Passive', passives[fighter].name),
   )
   if (!previewMoveList.hidden) renderCommandList(previewMoveList, fighter)
   const career = getFighterCareer(careerRecord, fighter)
@@ -1739,6 +1741,15 @@ function closeGuide() {
 }
 
 function renderCommandList(target: HTMLElement, fighter: FighterName) {
+  const passive = passives[fighter]
+  const title = document.createElement('dt')
+  title.className = 'cmd-passive'
+  title.textContent = passive.name
+  const detail = document.createElement('dd')
+  const tag = document.createElement('span')
+  tag.className = 'cmd-tag'
+  tag.textContent = 'Passive'
+  detail.append(tag, passive.effect)
   const entries = buildFighterCommandList(fighter, currentMoveKeys()).flatMap((entry) => {
     const dt = document.createElement('dt')
     dt.textContent = entry.name
@@ -1754,6 +1765,12 @@ function renderCommandList(target: HTMLElement, fighter: FighterName) {
     meta.className = 'cmd-meta'
     meta.textContent = `${entry.damage} dmg · S${entry.startup}f`
     dd.append(input, cat, meta)
+    if (entry.id === passive.echo) {
+      const bonus = document.createElement('span')
+      bonus.className = 'cmd-tag cmd-echo'
+      bonus.textContent = 'Echo+ · 2 extra stun frames'
+      dd.append(bonus)
+    }
     for (const tag of entry.tags) {
       const badge = document.createElement('span')
       badge.className = 'cmd-tag'
@@ -1768,7 +1785,7 @@ function renderCommandList(target: HTMLElement, fighter: FighterName) {
     }
     return [dt, dd]
   })
-  target.replaceChildren(...entries)
+  target.replaceChildren(title, detail, ...entries)
 }
 
 function showMoves() {
@@ -2148,7 +2165,7 @@ function showScreen(next: Screen, focus = true) {
       ['1. Footwork & Target Combos', `${dash} · ${moveKeys.light} → ${moveKeys.heavy} / ${moveKeys.forward}`, touch ? 'Use the 360° stick to walk, crouch (↓), or jump. Tap Dash or double-flick to weave, and cancel Light into Target Combos.' : 'Weave around strikes with a quick dash, and cancel a Light hit straight into your fighter’s Target Combo.'],
       ['2. SALAG! (Perfect Parry)', `Tap ${l} right before impact`, 'Takes zero damage, freezes the opponent briefly, and instantly charges your Alingawngaw!'],
       ['3. Signature Skills', `${moveKeys.ability} (Ability) · ${moveKeys.special} (Special)`, 'Every fighter carries two signature techniques — throws, iron armor, counters, vaults, or guard breaks.'],
-      ['4. Alingawngaw (Echo)', `Press ${echoKey} when ready`, 'Replays your last strike from where you stood for combo extensions or two-sided mixups!'],
+      ['4. Alingawngaw (Echo)', `Press ${echoKey} when ready`, 'Record a melee strike, then replay it from its original spot. Echo+ adds 2 stun frames on hit. Check Move list for your passive and Echo+ strike.'],
     ]
     guidePanel.replaceChildren(...cards.map(([heading, keys, desc]) => {
       const card = document.createElement('article')

@@ -2773,6 +2773,8 @@ kbd {
   background: #1b343d;
   color: var(--paper);
 }
+.preview-movelist dt.cmd-passive, .move-list dt.cmd-passive { color: var(--gold); }
+.cmd-tag.cmd-echo { color: #f0d4ff; border-color: #b991d4; background: #372445; }
 .cmd-summary {
   width: 100%;
   font-size: .76rem;
