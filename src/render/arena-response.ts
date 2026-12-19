@@ -22,16 +22,19 @@ export function groundBeat(f: Fighter) {
 }
 
 export function drawGroundBeat(ctx: CanvasRenderingContext2D, f: Fighter, stage: StageId, scale: number) {
-  const beat = groundBeat(f)
-  if (!beat) return
   const surface = stageSurface[stage]
   const wet = surface === 'wetStone'
+  const dash = wet && !f.lift && f.dash
+  const beat = dash
+    ? { age: dash.age - 1, span: dash.duration, offset: -dash.direction * f.facing * 18, power: .52 }
+    : groundBeat(f)
+  if (!beat) return
   if (!wet && f.landing && !f.stun) return // Ordinary dry landings already kick up foot dust.
   const palette = stageFloorPaletteFor(stage)
   const t = (beat.age + .5) / beat.span
   ctx.save()
   ctx.translate(f.x + f.facing * beat.offset * scale, arena.floor + 2)
-  ctx.scale(f.facing * beat.power, beat.power)
+  ctx.scale((dash ? -dash.direction : f.facing) * beat.power, beat.power)
   ctx.globalAlpha *= (1 - t * t) * .8
   if (wet) {
     ctx.strokeStyle = '#cae5e5'
@@ -47,7 +50,7 @@ export function drawGroundBeat(ctx: CanvasRenderingContext2D, f: Fighter, stage:
   for (let i = 0; i < (wet ? 14 : 9); i++) {
     const p = t * (1 + i % 4 * .16)
     if (p >= 1) continue
-    const dx = (i % 2 ? -1 : 1) * (26 + i * 23 % 70)
+    const dx = (!dash && i % 2 ? -1 : 1) * (26 + i * 23 % 70)
     const dy = (wet ? 38 : 18) + (i * 31 % 55)
     const x = dx * (p + .08)
     const y = -dy * p * (1 - p)

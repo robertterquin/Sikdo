@@ -2,7 +2,7 @@ import { attackKeys } from './attack-frames'
 import { arena, attackPhase, ECHO_CUE, THROW_TRAVEL_TICKS, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, getStep, movementPose } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
-import { DEFAULT_STAGE, type StageId } from '../game/stages'
+import { DEFAULT_STAGE, stageSurface, type StageId } from '../game/stages'
 import type { Pose } from './art'
 import { drawKomiksVfxSprite } from './vfx-sprites'
 
@@ -1030,8 +1030,8 @@ export function updateAndDrawFighterDust(
     return
   }
 
-  // Rainwater displaces the dry dust and scuff layer on the beacon terrace.
-  if (stage === 'beacon') return
+  // Wet floors use spray instead of dry dust and scuffs.
+  if (stageSurface[stage] === 'wetStone') return
   const palette = stageFloorPalettes[stage]
   for (const [slot, f] of [['p', round.player], ['o', round.opponent]] as const) {
     const prev = lastSnapshots.get(slot)
