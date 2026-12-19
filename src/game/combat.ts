@@ -48,7 +48,7 @@ export type Strike = {
   facing: Direction
   airborne?: { lift: number; velocity: number }
 }
-type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; armorUsed?: boolean }
+type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
 export type Projectile = {
   move: Move
   profile: ProjectileProfile
@@ -229,16 +229,35 @@ function facingToward(fighter: Fighter, opponentX: number): Direction {
   return opponentX > fighter.x ? 1 : -1
 }
 
+export function beatWindow(attack: Fighter['attack']) {
+  const beat = attack?.move.beat
+  if (!attack || !beat || attack.timing || attack.age > beat.close || attack.age < 0) return null
+  return attack.age >= beat.open ? 'onBeat' : 'early'
+}
+
 function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: number) {
   const move = command(fighter.name, input, facingToward(fighter, opponentX), fighter.lift === 0)
+  const attack = fighter.attack
+  if (move === 'ability' && attack?.move.beat && attack.age < attack.move.startup) {
+    const timing = beatWindow(attack)
+    if (timing) {
+      attack.timing = timing
+      const { beat, damage } = attack.move
+      if (timing === 'onBeat') {
+        // Keep the base move in the Echo recording. Timing belongs to this performance only.
+        attack.move = { ...attack.move, damage: damage + beat.bonus, shockwave: { radius: beat.radius } }
+      }
+    }
+    return
+  }
   if (move) fighter.bufferedAttack = { move, expiresAt: tick + ATTACK_BUFFER_TICKS }
 }
 
-function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: number) {
+function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: number, finisher?: Move) {
   const pattern = fighter.attackPattern
   const repeats = pattern?.move === move && tick - pattern.startedAt <= ATTACK_PATTERN_TICKS
   fighter.attackPattern = { move, repetitions: repeats ? pattern.repetitions + 1 : 1, startedAt: tick }
-  const strike: Strike = { move: fighters[fighter.name].moves[move], x: fighter.x, facing }
+  const strike: Strike = { move: finisher ?? fighters[fighter.name].moves[move], x: fighter.x, facing }
   if (move === 'air') {
     strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
   } else if (fighter.lift > 0 && strike.move.airStartup) {
@@ -341,7 +360,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       fighter.bufferedAttack = null
     }
     if (attack.contact === 'hit' && attack.comboQueued && attack.move.combo) {
-      beginStrike(fighter, attack.move.combo, toward, tick)
+      beginStrike(fighter, attack.move.combo, toward, tick, attack.move.finisher)
       return
     }
     const oldTravel = travelAt(attack, attack.age)

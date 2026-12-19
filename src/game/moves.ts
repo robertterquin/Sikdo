@@ -20,6 +20,10 @@ export type Move = {
   damage: number
   travel?: number
   combo?: 'heavy' | 'forward'
+  /** A hit-confirmed branch can use its own drawing and frame data. */
+  finisher?: Move
+  /** One re-tap during startup. Early attempts consume the opportunity. */
+  beat?: { open: number; close: number; bonus: number; radius: number }
   hitStun?: number
   trajectory?: 'air' | 'antiAir'
   projectile?: ProjectileProfile

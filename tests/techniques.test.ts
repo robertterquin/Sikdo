@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createRound, idleInput, liveShot, stepRound, type Input, type Round } from '../src/game/combat'
+import { beatWindow, createRound, idleInput, liveShot, stepRound, type Input, type Round } from '../src/game/combat'
 import { fighters } from '../src/game/moves'
 import { freePracticeInput } from '../src/game/practice'
 import { cloneRound } from '../src/net/rollback'
@@ -32,4 +32,23 @@ it('only asks the practice dummy to guard low once a second wave is live', () =>
   expect(freePracticeInput(round, 'guard', 'ability').crouch).toBe(false)
   advance(round, 1)
   expect(freePracticeInput(round, 'guard', 'ability').crouch).toBe(true)
+})
+
+it('resolves a single timing input on simulation ticks without mutating recorded moves', () => {
+  const round = createRound('Ines')
+  stepRound(round, skill)
+  const attack = round.player.attack!
+  attack.move = { ...attack.move, beat: { open: 9, close: 13, bonus: 2, radius: 162 } }
+  const base = attack.move
+  expect(beatWindow(attack)).toBe('early')
+  advance(round, 9)
+  const snapshot = cloneRound(round)
+  expect(beatWindow(attack)).toBe('onBeat')
+  stepRound(round, skill)
+  stepRound(round, skill)
+  expect(attack.move.damage).toBe(base.damage + 2)
+  expect(attack.move.shockwave?.radius).toBe(162)
+  expect(snapshot.player.attack?.move).toBe(base)
+  expect(beatWindow(attack)).toBeNull()
+  expect(round.player.bufferedAttack).toBeNull()
 })
