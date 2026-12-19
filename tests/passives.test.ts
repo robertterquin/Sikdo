@@ -147,3 +147,18 @@ it('rewards Aris for punishing a missed strike in recovery', () => {
   advance(r, 7)
   expect(r.opponent.health).toBe(91)
 })
+
+it('finishes Ramon’s confirmed Light Heavy Light with a single low cut', () => {
+  const r = createRound('Ramon', true)
+  stepRound(r, light)
+  advance(r, 6)
+  stepRound(r, heavy)
+  advance(r, 16)
+  expect(r.player.attack?.weave).toBe(true)
+  stepRound(r, light)
+  advance(r, 6)
+  expect(r.player.attack?.move).toBe(fighters.Ramon.moves.ability.branches!.light)
+  expect(r.player.attack?.weave).toBeFalsy()
+  advance(r, 12)
+  expect(r.opponent.health).toBe(75)
+})

@@ -49,7 +49,7 @@ export type Strike = {
   airborne?: { lift: number; velocity: number }
   reverse?: boolean
 }
-type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; selfPull?: boolean; reel?: number; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
+type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; weave?: boolean; selfPull?: boolean; reel?: number; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
 export type Projectile = {
   move: Move
   profile: ProjectileProfile
@@ -307,6 +307,7 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
     fighter.heat = 0
   }
   fighter.crouching = false
+  return fighter.attack
 }
 
 function tickStrike(strike: ActiveStrike): boolean {
@@ -409,6 +410,11 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   if (fighter.attack) {
     const attack = fighter.attack
     const follow = fighter.bufferedAttack?.move
+    if (attack.weave && attack.contact === 'hit' && follow === 'light' &&
+        attack.age < attack.move.startup + attack.move.active + 4) {
+      beginStrike(fighter, 'light', toward, tick, data.moves.ability.branches!.light)
+      return
+    }
     if (attack.move.branches && (attack.contact === 'hit' || attack.contact === 'block') &&
         attack.age < attack.move.startup + attack.move.active + 5 && follow) {
       const branch = follow === 'light' || follow === 'low' ? 'light'
@@ -424,7 +430,9 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       fighter.bufferedAttack = null
     }
     if (attack.contact === 'hit' && attack.comboQueued && attack.move.combo) {
-      beginStrike(fighter, attack.move.combo, toward, tick, attack.move.finisher)
+      const next = beginStrike(fighter, attack.move.combo, toward, tick, attack.move.finisher)
+      // Only a confirmed Tap → Cross unlocks the third beat, never a standalone Cross or an Echo.
+      if (fighter.name === 'Ramon' && attack.move === data.moves.light) next.weave = true
       return
     }
     if (attack.reel) {
