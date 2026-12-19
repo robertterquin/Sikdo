@@ -1,3 +1,4 @@
+import { sukdulanChord } from './sukdulan'
 import type { Direction, Input } from './combat'
 
 export type BindAction =
@@ -168,6 +169,8 @@ export function readP2KeyboardInput(
     crouch: anyCode(held, P2_KEYBINDS.crouch),
     guard: guardHeld,
     guardPressed: anyCode(pressed, P2_KEYBINDS.guard),
+    ...sukdulanChord(anyCode(pressed, P2_KEYBINDS.ability), anyCode(pressed, P2_KEYBINDS.heavy),
+      anyCode(held, P2_KEYBINDS.ability), anyCode(held, P2_KEYBINDS.heavy)),
     attack: anyCode(pressed, P2_KEYBINDS.ability)
       ? 'ability'
       : anyCode(pressed, P2_KEYBINDS.light)

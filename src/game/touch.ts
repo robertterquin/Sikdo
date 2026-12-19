@@ -1,3 +1,4 @@
+import { sukdulanChord } from './sukdulan'
 import type { Direction, Input } from './combat'
 
 export type TouchControl =
@@ -206,6 +207,7 @@ export function consumeTouchInput(state: TouchPadState, frozen: boolean, facing:
     crouch: isTouchHeld(state, 'down'),
     guard: guardHeld,
     guardPressed: state.pressed.has('guard'),
+    ...sukdulanChord(state.pressed.has('skill'), state.pressed.has('heavy'), isTouchHeld(state, 'skill'), isTouchHeld(state, 'heavy')),
     attack: state.pressed.has('skill')
       ? 'ability'
       : state.pressed.has('light')

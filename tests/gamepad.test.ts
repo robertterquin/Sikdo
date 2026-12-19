@@ -56,3 +56,10 @@ describe('Web Gamepad input mapper', () => {
     })
   })
 })
+
+it('merges a gamepad Sukdulan chord as a single edge', () => {
+  const edge = createGamepadEdgeState()
+  sampleGamepad(makePad([1]), edge)
+  expect(mergeInputs(idleInput, sampleGamepad(makePad([1, 3]), edge).input).sukdulan).toBe(true)
+  expect(sampleGamepad(makePad([1, 3]), edge).input.sukdulan).toBeFalsy()
+})

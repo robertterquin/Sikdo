@@ -171,7 +171,8 @@ export function formatInputToken(input: Input, facing: Direction): { signature: 
       : vertical || forward
 
   const actions: string[] = []
-  if (input.attack === 'light') actions.push('Lgt')
+  if (input.sukdulan) actions.push('Skl+Hvy')
+  else if (input.attack === 'light') actions.push('Lgt')
   else if (input.attack === 'heavy') actions.push('Hvy')
   else if (input.attack === 'ability') actions.push('Skl')
   if (input.guardPressed) actions.push('Parry')

@@ -119,3 +119,14 @@ it('supports single-thumb dash (recent direction or facing) and double-tap dash'
   expect(consumeTouchInput(pad, false, 1).dash).toBe(1)
   releaseTouchControl(pad, 6)
 })
+
+it('reads Skill + Heavy in either order, only once even during hitstop', () => {
+  for (const first of ['heavy', 'skill'] as const) {
+    const pad = createTouchPadState()
+    pressTouchControl(pad, 1, first)
+    expect(consumeTouchInput(pad, true).sukdulan).toBeFalsy()
+    pressTouchControl(pad, 2, first === 'heavy' ? 'skill' : 'heavy')
+    expect(consumeTouchInput(pad, true).sukdulan).toBe(true)
+    expect(consumeTouchInput(pad, false).sukdulan).toBeFalsy()
+  }
+})

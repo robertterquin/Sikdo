@@ -1,3 +1,4 @@
+import { sukdulanChord } from './sukdulan'
 import { idleInput, type Direction, type Input } from './combat'
 
 export type GamepadLike = {
@@ -94,6 +95,7 @@ export function sampleGamepad(pad: GamepadLike | null | undefined, prev: Gamepad
     dash = move
   }
 
+  const chord = sukdulanChord(abilityHeld && !prev.ability, heavyHeld && !prev.heavy, abilityHeld, heavyHeld)
   prev.jump = upHeld
   prev.guard = guardHeld
   prev.light = lightHeld
@@ -112,6 +114,7 @@ export function sampleGamepad(pad: GamepadLike | null | undefined, prev: Gamepad
       crouch,
       guard: guardHeld,
       guardPressed,
+      ...chord,
       attack,
       echo,
     },
@@ -128,6 +131,7 @@ export function mergeInputs(primary: Input, secondary: Input): Input {
     crouch: primary.crouch || secondary.crouch,
     guard: primary.guard || secondary.guard,
     guardPressed: primary.guardPressed || secondary.guardPressed,
+    ...(primary.sukdulan || secondary.sukdulan ? { sukdulan: true } : {}),
     attack: primary.attack ?? secondary.attack,
     echo: primary.echo || secondary.echo,
   }

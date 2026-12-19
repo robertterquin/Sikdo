@@ -39,6 +39,7 @@ import {
   saveKeybinds,
   type BindAction,
 } from './game/keybinds'
+import { sukdulanChord } from './game/sukdulan'
 import {
   advanceArcadeRun,
   applyRunToRecord,
@@ -3202,6 +3203,7 @@ function step() {
         crouch: held.has(keybinds.crouch),
         guard: held.has(keybinds.guard) || pressed.has(keybinds.guard),
         guardPressed: pressed.has(keybinds.guard),
+        ...sukdulanChord(pressed.has(keybinds.ability), pressed.has(keybinds.heavy), held.has(keybinds.ability), held.has(keybinds.heavy)),
         attack: pressed.has(keybinds.ability) ? 'ability' : pressed.has(keybinds.light) ? 'light' : pressed.has(keybinds.heavy) ? 'heavy' : null,
         echo: pressed.has(keybinds.echo),
       }

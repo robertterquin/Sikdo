@@ -1,6 +1,11 @@
 import type { Fighter } from './combat'
 import type { FighterName, GuardType, Move, SkillVfx } from './moves'
 
+// Keep the underlying attack for cases where the ultimate isn't available.
+export function sukdulanChord(skillEdge: boolean, heavyEdge: boolean, skillHeld: boolean, heavyHeld: boolean) {
+  if ((skillEdge && (heavyEdge || heavyHeld)) || (heavyEdge && skillHeld)) return { sukdulan: true }
+}
+
 export const SUKDULAN_HP = 40
 
 export function sukdulanReady(f: Fighter, practice: boolean) {

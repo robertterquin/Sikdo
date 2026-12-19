@@ -78,3 +78,10 @@ describe('Custom keybind store & formatting', () => {
     })
   })
 })
+
+it('recognizes both local player two Sukdulan bindings', () => {
+  for (const keys of [['Quote', 'Period'], ['Numpad4', 'Numpad2']]) {
+    expect(readP2KeyboardInput(new Set(), new Set(keys), 0).sukdulan).toBe(true)
+    expect(readP2KeyboardInput(new Set(keys), new Set(), 0).sukdulan).toBeFalsy()
+  }
+})
