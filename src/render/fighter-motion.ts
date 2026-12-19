@@ -1388,6 +1388,9 @@ export function updateAndDrawKomiksImpacts(
     const fb = defender.feedback
     if (!fb || fb === prevFb || round.result?.reason === 'knockout') continue
     if (fb.trait === 'clash' || fb.trait === 'wallBounce') continue
+    // A close counter reports the parry and the riposte on the same tick.
+    // Keep the hit lettering and leave the lantern and weapon visible.
+    if (fb.trait === 'counterStance' && attacker.feedback?.trait === 'counterHit') continue
     if (fb.trait === 'throwTech') {
       if (sawThrowTech) continue
       sawThrowTech = true

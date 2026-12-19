@@ -473,6 +473,22 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
   })
 })
 
+it('prints a single impact word for a close counter in either direction', () => {
+  const round = createRound('Aris', false, 'Lira')
+  const strokeText = vi.fn()
+  const ctx = {
+    save() {}, restore() {}, scale() {}, rotate() {}, fillText() {}, strokeText, translate() {},
+  } as unknown as CanvasRenderingContext2D
+  for (const [guard, target] of [[round.player, round.opponent], [round.opponent, round.player]]) {
+    guard.feedback = { kind: 'parry', trait: 'counterStance', heavy: true, ticks: 14 }
+    target.feedback = { kind: 'hit', trait: 'counterHit', heavy: true, ticks: 14 }
+    updateAndDrawKomiksImpacts(ctx, round, .016, false)
+    expect(strokeText.mock.calls.map(call => call[0])).toEqual(['PAK!'])
+    updateAndDrawKomiksImpacts(ctx, round, .016, true)
+    strokeText.mockClear()
+  }
+})
+
 it('keeps knockout lettering clear of the final hit and cornered faces', () => {
   const round = createRound('Lira')
   round.player.x = 810
