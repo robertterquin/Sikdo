@@ -1804,6 +1804,7 @@ function showMoves() {
 previewMovesToggle.addEventListener('click', () => {
   const nextOpen = previewMoveList.hidden
   previewMoveList.hidden = !nextOpen
+  fighterPreview.dataset.movesOpen = String(nextOpen)
   previewMovesToggle.setAttribute('aria-expanded', String(nextOpen))
   if (nextOpen) renderCommandList(previewMoveList, preview)
 })
