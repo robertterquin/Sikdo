@@ -95,7 +95,7 @@ export type Fighter = {
   guardStun: boolean
   comboHits: number
   throwTechReady: number
-  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; moveName?: string; echo?: boolean } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; moveName?: string; echo?: boolean } | null
 }
 
 export type Round = {
@@ -599,7 +599,7 @@ function advanceProjectile(fighter: Fighter, wallInset: number) {
   if (profile.second?.kind === 'repeat') fighter.followShot = secondPass(fighter.projectile, profile.second)
 }
 
-type Contact = { kind: Impact; move: Move; echo: boolean; strike?: ActiveStrike }
+type Contact = { kind: Impact; move: Move; echo: boolean; strike?: ActiveStrike; incoming?: Direction }
 
 function impactFor(defender: Fighter, guard: GuardType, facingThreat: boolean): Impact {
   const rightHeight = guard === 'mid' || defender.crouching === (guard === 'low')
@@ -729,7 +729,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
   if (projectileImpact && projectile) {
     if (projectile.move.skillVfx === 'net' && attacker.bufferedAttack?.move === 'ability') attacker.bufferedAttack = null
     if (echoImpact && echo) echo.contact = 'spent'
-    return { kind: projectileImpact, move: projectile.move, echo: false }
+    return { kind: projectileImpact, move: projectile.move, echo: false, incoming: projectile.facing }
   }
   if (!echoImpact || !echo) return fieldContact(attacker, defender, previousX)
   echo.contact = echoImpact
@@ -739,6 +739,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
 function applyContact(round: Round, defender: Fighter, attacker: Fighter, contact: Contact | null) {
   if (!contact) return
   const move = contact.move
+  const incoming = contact.incoming ?? contact.strike?.facing
   if (move.aftershock && !contact.echo && contact.kind === 'parry') attacker.field = undefined
 
   // 0. Kawala (Throw Tech): an alert grounded defender who pressed ability (I) or guard+light within
@@ -827,7 +828,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   round.hitstop = Math.max(round.hitstop, pause)
   defender.parry = 0
   if (contact.kind === 'parry') {
-    defender.feedback = { kind: 'parry', ticks: 12, heavy, moveName: move.name, ...(contact.echo ? { echo: true } : {}) }
+    defender.feedback = { kind: 'parry', ticks: 12, heavy, incoming, moveName: move.name, ...(contact.echo ? { echo: true } : {}) }
     defender.stun = 0
     defender.guardStun = false
     if (!contact.echo) {
@@ -859,7 +860,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   defender.guardStun = contact.kind === 'block'
   defender.stun = defender.guardStun ? 6 : contact.echo ? 10 : move.hitStun ?? 14
   if (defender.guardStun) {
-    defender.feedback = { kind: 'block', ticks: 12, heavy, moveName: move.name }
+    defender.feedback = { kind: 'block', ticks: 12, heavy, incoming, moveName: move.name }
     if (heavy && twist.heavyBlockChip > 0 && defender.health > 1) {
       defender.health = Math.max(1, defender.health - twist.heavyBlockChip)
     }
@@ -925,7 +926,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   defender.feedback = {
     kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait,
     ...(move.skillVfx === 'net' ? { net: 'caught' as const } : {}),
-    moveName: move.name, echo: contact.echo,
+    moveName: move.name, incoming, echo: contact.echo,
   }
   defender.airStep = undefined
   defender.attack = null

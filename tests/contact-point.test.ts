@@ -42,3 +42,13 @@ it('places the guard cue in front of the body at the height of the incoming swin
   expect(block.x).toBeLessThan(hit.x)
   expect(block.y).toBe(hit.y)
 })
+
+it('aims impact marks along the recorded return and the actual branch', () => {
+  const { player, opponent } = createRound('Ramon')
+  const branches = fighters.Ramon.moves.ability.branches!
+  opponent.feedback = { kind: 'hit', ticks: 12, heavy: false, moveName: branches.light.name, incoming: -1 }
+  const low = contactPoint(opponent, player, 1.5)
+  expect(low.direction).toBe(-1)
+  opponent.feedback.moveName = branches.heavy.name
+  expect(contactPoint(opponent, player, 1.5).y).toBeLessThan(low.y)
+})
