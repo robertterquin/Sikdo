@@ -36,3 +36,34 @@ export function drawDispatchTrail(ctx: CanvasRenderingContext2D, shot: Projectil
   }
   ctx.restore()
 }
+
+// A short fissure travels with each crest. Debris falls back into the wake.
+export function drawGroundWake(ctx: CanvasRenderingContext2D, shot: Projectile, reduced: boolean) {
+  ctx.save()
+  ctx.translate(0, shot.profile.altitude)
+  ctx.beginPath()
+  ctx.moveTo(-78, 1)
+  ctx.lineTo(-43, -4)
+  ctx.lineTo(-38, -1)
+  ctx.lineTo(-9, -5)
+  ctx.lineTo(17, 0)
+  ctx.strokeStyle = '#211910'
+  ctx.lineWidth = 5
+  ctx.stroke()
+  ctx.strokeStyle = shot.pass ? '#ffdc95' : '#cf8852'
+  ctx.lineWidth = 2
+  ctx.stroke()
+  if (!reduced) {
+    for (let i = 0; i < 6; i++) {
+      const t = (1 - (shot.remaining / 122 + i * .37) % 1)
+      const height = (shot.pass ? 26 : 44) + (i % 3) * 7
+      ctx.save()
+      ctx.translate(12 - t * 96, -4 * height * t * (1 - t))
+      ctx.rotate(t * 5 + i)
+      ctx.fillStyle = i % 2 ? '#704634' : '#cca076'
+      ctx.fillRect(-3, -1.5, 6, 3)
+      ctx.restore()
+    }
+  }
+  ctx.restore()
+}

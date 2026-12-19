@@ -480,7 +480,7 @@ describe('ranged abilities', () => {
     expect(player.echo?.move).toBe(fighters.Lira.moves.light)
   })
 
-  it('expires out of range and permits only one projectile per fighter in flight', () => {
+  it('prevents a second cast until both out-of-range tremors expire', () => {
     const round = createRound('Dangal')
     round.player.x = 800
     round.opponent.x = 150
@@ -497,6 +497,11 @@ describe('ranged abilities', () => {
     advance(round, 12)
     expect(round.player.projectile).toBeNull()
     expect(round.opponent.health).toBe(100)
+    expect(round.player.followShot).toBeTruthy()
+    stepRound(round, ability)
+    expect(round.player.attack).toBeNull()
+    advance(round, 18)
+    expect(round.player.followShot).toBeNull()
     stepRound(round, ability)
     expect(round.player.attack?.move).toBe(move)
   })
@@ -506,7 +511,7 @@ describe('ranged abilities', () => {
     round.player.x = 300
     round.opponent.x = 620
     for (let tick = 0; tick < 120; tick++) stepRound(round, idleInput, freePracticeInput(round, 'repeat', 'ability'))
-    expect(round.player.health).toBe(100 - fighters.Dangal.moves.ability.damage)
+    expect(round.player.health).toBe(100 - 15)
   })
 })
 

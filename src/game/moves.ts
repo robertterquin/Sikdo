@@ -110,9 +110,9 @@ export const fighters: Record<FighterName, {
       air: { name: 'Falling Beam', guard: 'overhead', trajectory: 'air', startup: 9, active: 7, recovery: 14, reach: 103, damage: 15 },
       antiAir: { name: 'Tidebreaker', guard: 'mid', trajectory: 'antiAir', startup: 11, active: 5, recovery: 21, reach: 111, damage: 16 },
       ability: {
-        name: 'Yanig ng Pantalan', guard: 'low', startup: 22, active: 5, recovery: 28, reach: 390, damage: 15,
-        projectile: { speed: 9, width: 57, height: 28, altitude: 28 },
-        skillVfx: 'wave', summary: 'Low ironwood staff tremor · rolling ground shockwave',
+        name: 'Yanig ng Pantalan', guard: 'low', startup: 22, active: 5, recovery: 28, reach: 390, damage: 10, hitStun: 11,
+        projectile: { speed: 9, width: 57, height: 28, altitude: 28, second: { kind: 'repeat', delay: 16, damage: 5 } },
+        skillVfx: 'wave', summary: 'Two low tremors · crouch guard both or jump the pair',
       },
       special: {
         name: 'Tindig ng Bantay', guard: 'low', startup: 16, active: 5, recovery: 26, reach: 132, damage: 14,

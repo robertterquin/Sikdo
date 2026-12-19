@@ -1,4 +1,4 @@
-import { drawDispatchTrail } from './technique-effects'
+import { drawDispatchTrail, drawGroundWake } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -557,7 +557,9 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
       ctx.fill()
     }
   } else {
-    if (drawKomiksVfxSprite(ctx, 'tremor', 0, 10, 128, 88, { anchorY: .82, alpha: .97 })) {
+    const follow = projectile.pass === 'repeat'
+    drawGroundWake(ctx, projectile, reduced)
+    if (drawKomiksVfxSprite(ctx, 'tremor', 0, 10, follow ? 100 : 128, follow ? 64 : 88, { anchorY: .82, alpha: .97 })) {
       ctx.restore()
       return
     }

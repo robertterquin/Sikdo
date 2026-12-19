@@ -67,3 +67,17 @@ it.each([1, -1] as const)('lets Lira hit once per pass and guard the return faci
     expect(round.player.projectile).toBeNull()
   }
 })
+
+it('sends two low crests with a real gap to recover and guard the second', () => {
+  for (const block of [true, false]) {
+    const round = createRound('Dangal')
+    stepRound(round, skill)
+    advance(round, 39)
+    expect(round.player.projectile!.x - round.player.followShot!.x).toBe(16 * 9)
+    advance(round, 16)
+    expect(round.opponent.health).toBe(90)
+    advance(round, 45, { ...idleInput, crouch: block, guard: block })
+    expect(round.opponent.health).toBe(block ? 90 : 85)
+    expect(round.player.followShot).toBeNull()
+  }
+})
