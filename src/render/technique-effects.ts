@@ -246,3 +246,24 @@ export function drawSalt(ctx: CanvasRenderingContext2D, field: NonNullable<Fight
   }
   ctx.restore()
 }
+
+export function drawBellPulse(ctx: CanvasRenderingContext2D, field: NonNullable<Fighter['field']>, reduced: boolean) {
+  const pulse = fighters.Nardo.moves.ability.aftershock!
+  const t = Math.min(1, field.age / pulse.startup)
+  const active = t === 1
+  ctx.save()
+  ctx.translate(field.x, arena.floor - 10)
+  ctx.globalAlpha *= Math.min(1, (field.duration - field.age) / pulse.recovery) * (.38 + t * .62)
+  for (let i = 0; i < (reduced ? 1 : 2); i++) {
+    const radius = reduced ? pulse.reach : (pulse.reach - 22 * i) * (.18 + .82 * t * t)
+    ctx.beginPath()
+    ctx.ellipse(0, 0, radius, radius * .105, 0, 0, Math.PI * 2)
+    ctx.strokeStyle = '#452e18'
+    ctx.lineWidth = active ? 6 : 3
+    ctx.stroke()
+    ctx.strokeStyle = active ? '#fff3bf' : '#f3bb53'
+    ctx.lineWidth = active ? 3 : 1.5
+    ctx.stroke()
+  }
+  ctx.restore()
+}

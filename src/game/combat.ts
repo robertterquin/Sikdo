@@ -68,7 +68,7 @@ export type Fighter = {
   lift: number
   velocity: number
   facing: Direction
-  field?: Readonly<{ kind: 'thread' | 'salt'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
+  field?: Readonly<{ kind: 'thread' | 'salt' | 'bell'; x: number; facing: Direction; age: number; duration: number; spent?: boolean }>
   airStep?: 'ready' | number
   heat?: number
   health: number
@@ -646,6 +646,10 @@ function advanceField(owner: Fighter, wallInset: number) {
   if (field) owner.field = field.age + 1 < field.duration ? { ...field, age: field.age + 1 } : undefined
   const cast = owner.attack
   if (!cast || cast.age !== cast.move.startup) return
+  if (cast.move.aftershock) {
+    const { startup, active, recovery } = cast.move.aftershock
+    owner.field = { kind: 'bell', x: owner.x, facing: cast.facing, age: 0, duration: startup + active + recovery }
+  }
   if (cast.move.trap) {
     const x = withinArena(owner.name, owner.x + cast.facing * cast.move.reach, wallInset)
     owner.field = { kind: 'thread', facing: cast.facing, x, age: 0, duration: 150 }
@@ -655,6 +659,14 @@ function advanceField(owner: Fighter, wallInset: number) {
 function fieldContact(owner: Fighter, rival: Fighter, previousX: number): Contact | null {
   const field = owner.field
   if (!field || field.spent) return null
+  if (field.kind === 'bell') {
+    const move = fighters.Nardo.moves.ability.aftershock!
+    if (field.age >= move.startup && field.age < move.startup + move.active &&
+        overlaps(strikeZone(owner.name, field.x, { move, x: field.x, facing: field.facing }), hurtbox(rival))) {
+      owner.field = { ...field, spent: true }
+      return { kind: impactFor(rival, move.guard, true), move, echo: false }
+    }
+  }
   if (field.kind === 'thread' && field.age >= 8 && !rival.lift && !rival.thrown && !rival.stun &&
       (previousX - rival.x) * field.facing > 0 && Math.abs(field.x - rival.x) <= 36) {
     owner.field = { ...field, age: 0, duration: 9, spent: true }
@@ -700,6 +712,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
 function applyContact(round: Round, defender: Fighter, attacker: Fighter, contact: Contact | null) {
   if (!contact) return
   const move = contact.move
+  if (move.aftershock && !contact.echo && contact.kind === 'parry') attacker.field = undefined
 
   // 0. Kawala (Throw Tech): an alert grounded defender who pressed ability (I) or guard+light within
   // THROW_TECH_WINDOW breaks the grab cleanly with zero damage and mutual pushback.
@@ -935,13 +948,15 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
     fighter.walking = distance > .001
     if (fighter.walking) fighter.stride += distance
   }
-  advanceField(player, wallInset)
-  advanceField(opponent, wallInset)
   advanceProjectile(player, wallInset)
   advanceProjectile(opponent, wallInset)
 
-  // Check for Pingkian (weapon clash) before applying individual body contacts.
-  if (!resolveWeaponClash(round)) {
+  // Resolve clashes before emitting a new bell pulse.
+  const clashed = resolveWeaponClash(round)
+  advanceField(player, wallInset)
+  advanceField(opponent, wallInset)
+
+  if (!clashed) {
     // Collect both contacts before either fighter can be put in hit stun.
     const playerContact = checkContact(opponent, player, wallInset, playerX)
     const opponentContact = checkContact(player, opponent, wallInset, opponentX)

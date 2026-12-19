@@ -295,3 +295,17 @@ it.each([1, -1] as const)('lets Dalisay choose which end moves when facing %i', 
     expect(round.player.latestStrike).not.toHaveProperty('selfPull')
   }
 })
+
+it.each(['hit', 'block', 'jump', 'parry'])('resolves Nardo’s delayed low ring once against %s', defense => {
+  const round = createRound('Nardo', true)
+  stepRound(round, skill)
+  advance(round, 13)
+  stepRound(round, idleInput, { ...idleInput, guardPressed: defense === 'parry' })
+  advance(round, 21)
+  expect(round.opponent.health).toBe(defense === 'parry' ? 100 : 87)
+  const guard = { ...idleInput, guard: defense === 'block', crouch: true }
+  stepRound(round, idleInput, defense === 'jump' ? { ...idleInput, jump: true } : guard)
+  advance(round, 27, guard)
+  expect(round.opponent.health).toBe(defense === 'parry' ? 100 : defense === 'hit' ? 82 : 87)
+  expect(round.player.field).toBeUndefined()
+})

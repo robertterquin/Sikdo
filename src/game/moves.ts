@@ -24,6 +24,7 @@ export type Move = {
   finisher?: Move
   towardSkill?: Move
   trap?: boolean
+  aftershock?: Move
   rising?: boolean
   /** One re-tap during startup. Early attempts consume the opportunity. */
   beat?: { open: number; close: number; bonus: number; radius: number }
@@ -377,7 +378,11 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Batingaw ng Bagyo', guard: 'mid', startup: 15, active: 5, recovery: 26, reach: 144, damage: 13,
         shockwave: { radius: 136 }, pushback: 88,
-        skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'Resonant brass bell shockwave · blasts rushdown back',
+        aftershock: {
+          name: 'Huling Batingaw', guard: 'low', startup: 24, active: 3, recovery: 8,
+          damage: 5, reach: 216, hitStun: 9, shockwave: { radius: 216 }, skillVfx: 'bell',
+        },
+        skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'A second low ring follows the toll for +5. Jump or crouch guard after the first hit.',
       },
       special: {
         name: 'Tindig ng Parola', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 122, damage: 15,

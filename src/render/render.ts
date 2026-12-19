@@ -1,4 +1,4 @@
-import { drawSalt, drawWatchLight, drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
+import { drawBellPulse, drawSalt, drawWatchLight, drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -621,6 +621,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     }
     ctx.restore()
   }
+  if (fighter.field?.kind === 'bell') drawBellPulse(ctx, fighter.field, reduced)
   if (fighter.field?.kind === 'salt') drawSalt(ctx, fighter.field, source, reduced)
   if (fighter.field?.kind === 'thread') drawThread(ctx, fighter.field, reduced)
   const contact = fighter.feedback
