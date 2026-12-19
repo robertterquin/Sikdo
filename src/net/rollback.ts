@@ -95,14 +95,8 @@ function cloneStrike(strike: Strike | null): Strike | null {
 function cloneActiveStrike(strike: Fighter['attack']): Fighter['attack'] {
   if (!strike) return null
   return {
-    move: strike.move,
-    x: strike.x,
-    facing: strike.facing,
+    ...strike,
     airborne: strike.airborne ? { ...strike.airborne } : undefined,
-    age: strike.age,
-    contact: strike.contact,
-    comboQueued: strike.comboQueued,
-    armorUsed: strike.armorUsed,
   }
 }
 

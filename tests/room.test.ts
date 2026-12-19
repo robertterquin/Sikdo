@@ -40,7 +40,7 @@ describe('online room codes and invite URLs', () => {
   })
 
   it('maps room codes to namespaced PeerJS IDs and invite links', () => {
-    expect(roomCodeToPeerId('K7M4P2')).toBe('sikdo-p2p-v2-k7m4p2')
+    expect(roomCodeToPeerId('K7M4P2')).toBe('sikdo-p2p-v3-k7m4p2')
 
     const invite = buildInviteUrl('k7m4p2', 'https://sikdo.example/play')
     expect(invite).toBe('https://sikdo.example/play?room=K7M4P2')

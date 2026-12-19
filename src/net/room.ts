@@ -5,8 +5,8 @@ import type { StageId } from '../game/stages'
 import type { PlayerSlot } from './rollback'
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-// Peers must both support attempt-scoped inputs and round acknowledgements.
-const PEER_PREFIX = 'sikdo-p2p-v2-'
+// Mixed rulesets would simulate different hits from the same packed inputs.
+const PEER_PREFIX = 'sikdo-p2p-v3-'
 const PING_INTERVAL_MS = 1500
 const PEER_TIMEOUT_MS = 12000
 
