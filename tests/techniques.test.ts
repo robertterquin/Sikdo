@@ -52,3 +52,18 @@ it('resolves a single timing input on simulation ticks without mutating recorded
   expect(beatWindow(attack)).toBeNull()
   expect(round.player.bufferedAttack).toBeNull()
 })
+
+it.each([1, -1] as const)('lets Lira hit once per pass and guard the return facing %i', side => {
+  for (const block of [false, true]) {
+    const round = createRound('Lira')
+    round.player.x = 500 - side * 100
+    round.opponent.x = 500 + side * 100
+    stepRound(round, skill)
+    advance(round, 40)
+    expect(round.opponent.health).toBe(91)
+    expect(round.player.projectile?.spent).toBe(true)
+    advance(round, 70, { ...idleInput, guard: block })
+    expect(round.opponent.health).toBe(block ? 91 : 86)
+    expect(round.player.projectile).toBeNull()
+  }
+})

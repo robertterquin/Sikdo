@@ -1,3 +1,4 @@
+import { drawDispatchTrail } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -434,7 +435,13 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
 
   if (isDispatch) {
     // Hand-painted spinning rattan courier baton with fluttering ribbon & ink spin trails
-    const spinAngle = reduced ? -.18 : -(projectile.remaining * .46)
+    const turning = projectile.delay ?? 0
+    const spinAngle = reduced ? -.18 : -projectile.remaining * .041 + turning * .32
+    if (turning && !reduced) {
+      const turn = turning / (profile.second?.delay || 1)
+      ctx.translate(0, -Math.sin(Math.PI * turn) * 22)
+    }
+    drawDispatchTrail(ctx, projectile, reduced)
     if (drawKomiksVfxSprite(ctx, 'baton', 0, 0, 92, 53, { rotation: spinAngle, alpha: .98 })) {
       ctx.restore()
       return
@@ -461,7 +468,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
     }
     // Spinning wooden rattan stick + subtle dark twine center grip
     ctx.save()
-    ctx.rotate(reduced ? -.2 : -(projectile.remaining * .52))
+    ctx.rotate(spinAngle)
     const grad = ctx.createLinearGradient(-19, -3, 19, 3)
     grad.addColorStop(0, '#96683a')
     grad.addColorStop(.5, '#dfb574')

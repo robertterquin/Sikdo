@@ -66,7 +66,8 @@ describe('symmetric arena twists', () => {
       stepRound(round, idleInput)
       if (round.player.projectile) path.push(round.player.projectile.x)
     }
-    expect(path.at(-1)).toBe(wall)
+    expect(facing === 1 ? Math.max(...path) : Math.min(...path)).toBe(wall)
+    expect((wall - path.at(-1)!) * facing).toBeGreaterThan(0)
     expect(round.player.projectile).toBeNull()
 
     const move = fighters.Lira.moves.special

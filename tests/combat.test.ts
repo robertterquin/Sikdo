@@ -400,7 +400,7 @@ describe('directional jumps and aerial skills', () => {
 describe('ranged abilities', () => {
   const ability = { ...idleInput, attack: 'ability' } as const
 
-  it.each(['Lira', 'Dangal'] as const)('%s launches a single projectile that reaches the other fighter from starting distance', (name) => {
+  it.each(['Lira', 'Dangal'] as const)('%s resolves the full ranged skill from starting distance', (name) => {
     const round = createRound(name)
     const { player, opponent } = round
     const move = fighters[name].moves.ability
@@ -418,9 +418,9 @@ describe('ranged abilities', () => {
     expect(shot.x).toBe(launchX + shot.facing * shot.profile.speed)
     expect(opponent.health).toBe(100)
 
-    advance(round, 60)
+    advance(round, 90)
     expect(player.projectile).toBeNull()
-    expect(opponent.health).toBe(100 - move.damage)
+    expect(opponent.health).toBe(100 - move.damage - (move.projectile?.second?.damage ?? 0))
   })
 
   it('requires crouch guard against Yanig ng Pantalan and lets a timed jump clear it', () => {
@@ -465,7 +465,8 @@ describe('ranged abilities', () => {
     const recorded = player.latestStrike
     advance(round, 20)
     stepRound(round, ability)
-    advance(round, 80)
+    advance(round, 96) // Wait for the return before isolating the airborne input.
+    expect(player.projectile).toBeNull()
     expect(player.latestStrike).toBe(recorded)
 
     stepRound(round, { ...idleInput, jump: true })

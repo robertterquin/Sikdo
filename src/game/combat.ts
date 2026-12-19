@@ -472,14 +472,10 @@ function secondPass(shot: Projectile, second: NonNullable<ProjectileProfile['sec
 }
 
 function advanceShot(shot: Projectile, owner: Fighter): Projectile | null {
+  if (shot.pass === 'return' && (owner.x - shot.x) * shot.facing <= shot.profile.speed) return null
   if (shot.delay) {
     shot.delay--
     return shot
-  }
-  if (shot.pass === 'return') {
-    // Catch at the owner's current position. Never chase a retreating owner indefinitely.
-    const distance = (owner.x - shot.x) * shot.facing
-    if (distance <= shot.profile.speed) return null
   }
   if (shot.remaining > 0) {
     const travel = Math.min(shot.profile.speed, shot.remaining)
@@ -585,7 +581,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number): 
     // Block a returning baton by guarding toward its owner, just like Echo.
     projectileImpact = impactFor(defender, projectile.move.guard,
       projectile.pass === 'return' || defender.facing === -projectile.facing)
-    if (!projectile.pass && projectile.profile.second?.kind === 'return' && projectileImpact !== 'parry') {
+    if (projectile.profile.second?.kind === 'return' && projectileImpact !== 'parry') {
       projectile.spent = true
     } else if (projectile === primary) attacker.projectile = null
     else attacker.followShot = null

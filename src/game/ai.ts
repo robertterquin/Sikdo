@@ -97,7 +97,7 @@ type Archetype = {
 }
 
 export const archetypes: Record<FighterName, Archetype> = {
-  // Lira: close-range rushdown + Sulat-Lipad dispatch toss from afar.
+  // Lira: close-range rushdown + Liham ng Hangin dispatch toss from afar.
   Lira: {
     idealMin: 74,
     idealMax: 112,
