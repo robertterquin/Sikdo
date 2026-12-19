@@ -238,3 +238,14 @@ it.each([['Lira', 'returnWind'], ['Dangal', 'secondTremor'], ['Nardo', 'toll']] 
     expect(sounds).toEqual([expected])
   },
 )
+
+it('keeps the new release layers silent before unlock and when muted', () => {
+  const audio = new FightAudio()
+  const round = createRound('Belen')
+  stepRound(round, { ...idleInput, attack: 'ability' })
+  const play = vi.spyOn(audio, 'play')
+  audio.playRelease(round.player)
+  audio.effects = false
+  audio.playRelease(round.player)
+  expect(play).not.toHaveBeenCalled()
+})

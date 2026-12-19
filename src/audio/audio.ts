@@ -726,6 +726,32 @@ export class FightAudio {
     this.syncMusicLoop(shouldPlayMusic)
   }
 
+  playRelease(f: Fighter) {
+    if (!this.effects || this.context?.state !== 'running' || !f.attack) return
+    const { move } = f.attack
+    if (move.decoy && !move.damage) {
+      this.burst(960, .18, .072, .7)
+      return
+    }
+    if (move.skillVfx === 'bahi' && !move.signaturePose && !move.counterStance) {
+      const low = move.guard === 'low'
+      this.burst(low ? 1670 : 2560, .044, .13, 1.65)
+      this.tone(low ? 369 : 615, low ? 144 : 267, .082, .11, 'triangle')
+      return
+    }
+    this.play(move.skillVfx ? 'ability' : 'wind', f.name)
+    if (move.signaturePose === 'forge-slam' || move.skillVfx === 'wave' || move.skillVfx === 'salt') {
+      const floor = stageFootstepAcoustics[this.stage]
+      if (floor.splashFreq) this.burst(floor.splashFreq, .126, .088, 1.35, .015)
+      else if (floor.surface === 'timber') this.tone(184, 81, .15, .093, 'triangle', .01)
+      else this.burst(540 * floor.freqScale, .103, .081, .83, .018)
+      if (move.signaturePose === 'forge-slam' && move.damage > fighters.Belen.moves.ability.damage) {
+        this.tone(1283, 1252, .26, .046, 'sine')
+        this.burst(3320, .14, .044, 1.25, .03)
+      }
+    }
+  }
+
   play(cue: Cue, fighter?: FighterName, heavyHit = false) {
     if (!this.effects || this.context?.state !== 'running') return
     const profile = weaponAudioProfiles[fighter ?? 'Lira']
