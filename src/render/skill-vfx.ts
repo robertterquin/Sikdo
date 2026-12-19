@@ -190,8 +190,6 @@ export function drawSignatureSkillVfx(
         return drawKomiksVfxSprite(ctx, 'tremor', front + dir * 44, arena.floor - 36, 178 * grow, 122 * grow, { facing: dir, anchorY: .85 })
       case 'water':
         return drawKomiksVfxSprite(ctx, 'wave', front + dir * 46, arena.floor - 48, 162 * grow, 136 * grow, { facing: dir, anchorY: .78 })
-      case 'drum':
-        return drawKomiksVfxSprite(ctx, 'wave', tipX - dir * 18, y + 4, 148 * grow, 124 * grow, { facing: dir, alpha: .9 })
       case 'wind':
         return drawKomiksVfxSprite(ctx, 'wind', fighter.x + dir * 32, y - 6, 176 * grow, 112 * grow, { facing: dir, alpha: .86 })
       case 'terrace':

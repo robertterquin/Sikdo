@@ -115,11 +115,15 @@ export function drawBeatCue(ctx: CanvasRenderingContext2D, attack: NonNullable<F
     ctx.arc(0, 0, hit ? 32 : 19, 0, Math.PI * 2)
     ctx.stroke()
     if (hit) {
-      ctx.beginPath()
-      ctx.moveTo(-9, 0)
-      ctx.lineTo(-2, 7)
-      ctx.lineTo(11, -8)
-      ctx.stroke()
+      ctx.fillStyle = '#ffda89'
+      for (let i = 0; i < 8; i++) {
+        ctx.rotate(Math.PI / 4)
+        ctx.beginPath()
+        ctx.moveTo(-2, -34)
+        ctx.lineTo(0, i % 2 ? -42 : -49)
+        ctx.lineTo(2, -34)
+        ctx.fill()
+      }
     }
   }
   ctx.restore()

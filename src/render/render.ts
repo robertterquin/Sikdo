@@ -633,7 +633,9 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
   const cast = fighter.attack
   const phase = attackPhase(cast)
   if (cast && phase === 'windup') {
-    if (cast.move.beat) drawBeatCue(ctx, cast, front, y, reduced)
+    if (cast.move.beat) {
+      drawBeatCue(ctx, cast, fighter.x + fighter.facing * 6 * figureScale, arena.floor - 68 * figureScale, reduced)
+    }
     const telegraph = resolveAttackTelegraph(cast.move)
     if (telegraph) {
       const progress = cast.age / Math.max(1, cast.move.startup)
@@ -732,9 +734,12 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const origin = signatureEffectPosition(fighter, figureScale)
-      const effectY = move.skillVfx === 'lantern' ? y - 20 : y
+      const effectY = move.skillVfx === 'lantern' ? y - 20
+        : move.guard === 'low' ? arena.floor - 24 * figureScale : y
       if (move.rising) drawRisingCut(ctx, fighter.x, arena.floor, fighter.facing, figureScale, progress)
-      else drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, origin?.x ?? tipX, origin?.y ?? effectY, progress)
+      else if (move.skillVfx !== 'drum') {
+        drawSignatureSkillVfx(ctx, fighter, move.skillVfx, front, origin?.x ?? tipX, origin?.y ?? effectY, progress)
+      }
     }
   }
   if (!reduced && cast?.move.projectile && cast.age >= cast.move.startup - 5 && phase === 'windup') {

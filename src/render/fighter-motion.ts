@@ -1172,7 +1172,8 @@ export function drawStrikeArc(
   reduced: boolean,
 ) {
   const attack = fighter.attack
-  if (reduced || !attack || attack.move.projectile) return
+  if (reduced || !attack || attack.move.projectile || attack.move.throwDistance || attack.move.rising ||
+      attack.move.skillVfx === 'drum' || attack.move.finisher) return
   // The lantern flare and wind trail already show the hook and kick's movement.
   if (attack.move.signaturePose === 'lantern-hook' || attack.move.signaturePose === 'terrace-backflip') return
   const phase = attackPhase(attack)
