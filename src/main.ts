@@ -3390,6 +3390,9 @@ function step() {
         }
       }
     }
+    if (fighter.attack?.move.sukdulan === 0 && previous.attack?.move.sukdulan !== 0) {
+      audio.playSukdulan(fighter)
+    }
     const follow = !frozen && followSound(previous.sound, fighter)
     if (follow) audio.play(follow)
     const beat = fighter.attack?.move.beat

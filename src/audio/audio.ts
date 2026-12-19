@@ -726,9 +726,27 @@ export class FightAudio {
     this.syncMusicLoop(shouldPlayMusic)
   }
 
+  playSukdulan(f: Fighter) {
+    if (!this.effects || this.context?.state !== 'running' || !f.attack) return
+    const { wind, heavyHit, parryTint } = weaponAudioProfiles[f.name]
+    const duration = f.attack.move.startup / 60
+    // A short downbeat, then the weapon's own overtone rises to the release.
+    this.tone(130, 52, .17, .13, 'sine')
+    this.burst(wind.freq, duration * .7, .075, wind.q)
+    this.tone(heavyHit.toneTo, heavyHit.toneFrom, duration * .86, .07, heavyHit.toneShape)
+    this.tone(parryTint.to, parryTint.from, duration * .5, .04, 'sine', .04)
+  }
+
   playRelease(f: Fighter) {
     if (!this.effects || this.context?.state !== 'running' || !f.attack) return
     const { move } = f.attack
+    if (move.sukdulan !== undefined) {
+      const hit = weaponAudioProfiles[f.name].heavyHit
+      this.tone(hit.toneFrom, hit.toneTo, hit.toneDuration, hit.toneVolume * .6, hit.toneShape)
+      if (move.skillVfx === 'bell') this.play('toll')
+      if (move.skillVfx === 'wave' && move.sukdulan > 0) this.play('secondTremor')
+      if (move.skillVfx === 'loom' && move.sukdulan === 0) this.play('snap')
+    }
     if (move.decoy && !move.damage) {
       this.burst(960, .18, .072, .7)
       return
