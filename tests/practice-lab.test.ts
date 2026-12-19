@@ -11,6 +11,7 @@ import {
   sampleDummyPlayback,
   samplePracticeFrameData,
   startDummyRecord,
+  stepDummyTape,
   stopDummyRecord,
   toggleDummyPlayback,
   type FrameDataReadout,
@@ -153,4 +154,41 @@ describe('Practice mode training lab — frame data & input tape', () => {
     expect(capped.mode).toBe('idle')
     expect(capped.frames).toHaveLength(MAX_DUMMY_RECORD_TICKS)
   })
+})
+
+it('replays the same impact ticks without adding each hit pause twice', () => {
+  const recorded = createRound('Lira', true, 'Dangal')
+  const replay = createRound('Lira', true, 'Dangal')
+  let tape = startDummyRecord()
+  const hits: number[] = []
+  const replayHits: number[] = []
+  for (let t = 0; t < 145; t++) {
+    const hp = recorded.player.health
+    tape = stepDummyTape(recorded, tape, t % 48 === 0 ? { ...idleInput, attack: 'heavy' } : idleInput)
+    if (recorded.player.health < hp) hits.push(t)
+  }
+  tape = toggleDummyPlayback(stopDummyRecord(tape))
+  for (let t = 0; t < tape.frames.length; t++) {
+    const hp = replay.player.health
+    tape = stepDummyTape(replay, tape, idleInput)
+    if (replay.player.health < hp) replayHits.push(t)
+  }
+  expect(hits).toEqual([18, 66, 114])
+  expect(replayHits).toEqual(hits)
+  expect(replay).toEqual(recorded)
+  expect(tape.cursor).toBe(0)
+})
+
+it('keeps a one-tick follow-up pressed during hitstop', () => {
+  const live = createRound('Dangal', true, 'Lira')
+  let tape = startDummyRecord()
+  for (let t = 0; t < 34; t++) {
+    if (t === 7) expect(live.hitstop).toBeGreaterThan(0)
+    tape = stepDummyTape(live, tape, { ...idleInput, attack: t === 0 ? 'light' : t === 7 ? 'heavy' : null })
+  }
+  expect(live.player.comboHits).toBe(2)
+  const replay = createRound('Dangal', true, 'Lira')
+  tape = toggleDummyPlayback(stopDummyRecord(tape))
+  for (let t = 0; t < 34; t++) tape = stepDummyTape(replay, tape, idleInput)
+  expect(replay).toEqual(live)
 })

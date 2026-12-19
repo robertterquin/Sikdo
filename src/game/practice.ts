@@ -1,4 +1,4 @@
-import { activeBellZone, attackPhase, idleInput, liveShot, type Direction, type Input, type Round, type Strike } from './combat'
+import { activeBellZone, attackPhase, idleInput, liveShot, stepRound, type Direction, type Input, type Round, type Strike } from './combat'
 import { fighters, type MoveId } from './moves'
 import { packInput, unpackInput } from '../net/rollback'
 
@@ -238,4 +238,16 @@ export function sampleDummyPlayback(state: DummyRecordingState): Input {
   const bits = state.frames[state.cursor]
   state.cursor = (state.cursor + 1) % state.frames.length
   return unpackInput(bits)
+}
+
+// The tape runs on simulation ticks, including hitstop. Combat owns the
+// pause and buffers attack edges on those ticks in both directions.
+export function stepDummyTape(round: Round, tape: DummyRecordingState, input: Input) {
+  if (tape.mode === 'recording') {
+    const recorded = recordDummyTick(tape, input)
+    stepRound(round, idleInput, input)
+    return recorded.state
+  }
+  if (tape.mode === 'playing') stepRound(round, input, sampleDummyPlayback(tape))
+  return tape
 }

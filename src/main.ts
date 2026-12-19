@@ -104,8 +104,7 @@ import {
   MAX_DUMMY_RECORD_TICKS,
   practiceInput,
   pushInputTape,
-  recordDummyTick,
-  sampleDummyPlayback,
+  stepDummyTape,
   samplePracticeFrameData,
   startDrill,
   startDummyRecord,
@@ -3292,22 +3291,20 @@ function step() {
     const pad2 = allowPad2 && pads[1] ? sampleGamepad(pads[1], gamepadEdges[1]) : null
     const humanP2 = localVersus ? mergeInputs(p2KbInput, pad2?.input ?? idleInput) : pad2?.input ?? null
     const cpuTier = survival ? survival.difficulty : arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty
-    if (round.practice && dummyRec.mode === 'recording') {
-      const dummyInp = frozen ? idleInput : input
-      const recorded = recordDummyTick(dummyRec, dummyInp)
-      dummyRec = recorded.state
-      if (recorded.finished) {
-        audio.play('uiConfirm')
-        syncPracticeQuickbar()
+    if (round.practice && dummyRec.mode !== 'idle') {
+      const recording = dummyRec.mode === 'recording'
+      dummyRec = stepDummyTape(round, dummyRec, input)
+      if (recording) {
+        if (dummyRec.mode === 'idle') {
+          audio.play('uiConfirm')
+          syncPracticeQuickbar()
+        }
+        updateDummyBanner()
       }
-      updateDummyBanner()
-      stepRound(round, idleInput, dummyInp)
     } else {
       const opponent = humanP2 ?? (frozen ? idleInput : !round.practice
-          ? sparringInput(round, cpuTier)
-          : dummyRec.mode === 'playing'
-            ? sampleDummyPlayback(dummyRec)
-            : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId))
+        ? sparringInput(round, cpuTier)
+        : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId))
       if (activeReplay && !round.practice) recordReplayTick(activeReplay, input, opponent)
       stepRound(round, input, opponent)
     }
