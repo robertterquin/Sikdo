@@ -2,7 +2,7 @@ import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
 import { createArt, type Pose } from './art'
-import { activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
+import { activeTwist, arena, attackPhase, createRound, echoLift, echoPosition, hurtbox, liveShot, projectileBox, strikeZone, type Fighter, type Projectile, type Rect, type Round } from '../game/combat'
 import { footworkProfiles } from '../game/footwork'
 import { fighters, type FighterName } from '../game/moves'
 import {
@@ -919,6 +919,7 @@ function drawWideScene(
     const inset = activeTwist(round).wallInset
     const subjects = roster.flatMap(({ fighter }) => [
       fighter.x, echoPosition(fighter, inset) ?? fighter.x, fighter.projectile?.x ?? fighter.x,
+      liveShot(fighter.followShot)?.x ?? fighter.x,
     ])
     // Reduced motion keeps the whole field in sight without tracking.
     portraitView = options.reduced ? { zoom: 1, left: 0 } : portraitCamera(subjects, height, portraitView, dt)
@@ -1337,6 +1338,8 @@ function drawCombatants(
   }
   for (const { fighter } of roster) {
     if (fighter.projectile) drawProjectile(ctx, fighter.projectile, options.stage, options.reduced)
+    const follow = liveShot(fighter.followShot)
+    if (follow) drawProjectile(ctx, follow, options.stage, options.reduced)
   }
   if (round.clash) {
     const { x, y, ticks } = round.clash
@@ -1365,7 +1368,9 @@ function drawCombatants(
     if (fighter.attack && !fighter.attack.move.projectile && attackPhase(fighter.attack) === 'active') {
       drawBox(strikeZone(fighter.name, fighter.x, fighter.attack, fighter.lift), '#ffb26b58', '#ffe19c')
     }
-    if (fighter.projectile) drawBox(projectileBox(fighter.projectile), '#ffb26b58', '#ffe19c')
+    for (const shot of [liveShot(fighter.projectile), liveShot(fighter.followShot)]) {
+      if (shot) drawBox(projectileBox(shot), '#ffb26b58', '#ffe19c')
+    }
     const x = echoPosition(fighter, wallInset)
     if (fighter.echo && x !== null && attackPhase(fighter.echo) === 'active') {
       drawBox(strikeZone(fighter.name, x, fighter.echo, echoLift(fighter)), '#dfb8ff58', '#f1dbff')

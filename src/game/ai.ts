@@ -5,6 +5,7 @@ import {
   attackPhase,
   hurtbox,
   idleInput,
+  liveShot,
   projectedAirLift,
   strikePositionAt,
   strikeZone,
@@ -290,7 +291,9 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   }
 
   // 2. Active threat defense: guard or time a parry against incoming strikes & projectiles.
-  const incomingProjectile = player.projectile
+  const primary = liveShot(player.projectile)
+  const incomingProjectile = primary && (cpu.x - primary.x) * primary.facing > 0
+    ? primary : liveShot(player.followShot)
   if (
     cpu.lift === 0 && !cpu.attack && incomingProjectile
     && (cpu.x - incomingProjectile.x) * incomingProjectile.facing > 0
@@ -391,7 +394,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
 
   // 6. Ranged ability poke (for projectile fighters like Lira & Dangal when spaced out).
   const ability = data.moves.ability
-  if (ability.projectile && distance > 205 && distance < ability.reach - 20 && player.lift < 20) {
+  if (ability.projectile && !cpu.projectile && !cpu.followShot && distance > 205 && distance < ability.reach - 20 && player.lift < 20) {
     if (round.elapsed % Math.max(48, config.attackInterval * 2) === 16 && roll(decisionSeed + 41) < .68) {
       return { ...idleInput, attack: 'ability' }
     }

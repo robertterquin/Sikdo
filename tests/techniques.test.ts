@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { createRound, idleInput, liveShot, stepRound, type Input, type Round } from '../src/game/combat'
 import { fighters } from '../src/game/moves'
+import { freePracticeInput } from '../src/game/practice'
 import { cloneRound } from '../src/net/rollback'
 
 const skill: Input = { ...idleInput, attack: 'ability' }
@@ -22,4 +23,13 @@ it('freezes queued shots during hitstop and isolates their timers in rollback sn
   advance(round, 1)
   expect(liveShot(round.player.followShot)?.x).toBe(490)
   expect(liveShot({ ...shot, spent: true })).toBeNull()
+})
+
+it('only asks the practice dummy to guard low once a second wave is live', () => {
+  const round = createRound('Dangal', true)
+  const move = fighters.Dangal.moves.ability
+  round.player.followShot = { move, profile: move.projectile!, x: 480, facing: 1, remaining: 90, delay: 1 }
+  expect(freePracticeInput(round, 'guard', 'ability').crouch).toBe(false)
+  advance(round, 1)
+  expect(freePracticeInput(round, 'guard', 'ability').crouch).toBe(true)
 })
