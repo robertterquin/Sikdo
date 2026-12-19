@@ -99,3 +99,30 @@ it('carries a timed beat into the next drum strike, with an expiry', () => {
   advance(r, 12)
   expect(r.player.passiveTicks).toBe(0)
 })
+
+it.each(['Sela', 'Pilar'] as const)('rewards %s for evading a real strike, never an empty dash', name => {
+  const dodge = (distance: number) => {
+    const r = createRound(name, true, 'Lira')
+    r.opponent.x = r.player.x + distance
+    stepRound(r, { ...idleInput, dash: -1 }, light)
+    const jab = fighters.Lira.moves.light
+    advance(r, jab.startup + jab.active - 1)
+    return r
+  }
+  const safe = dodge(240)
+  expect(safe.player.passiveTicks).toBeFalsy()
+  expect(safe.player.field).toBeUndefined()
+  const close = dodge(128)
+  expect(close.player.health).toBe(100)
+  if (name === 'Sela') {
+    expect(close.player.passiveTicks).toBe(90)
+    advance(close, 5)
+    stepRound(close, skill)
+    advance(close, 14)
+    expect(close.opponent.health).toBe(85)
+  } else {
+    expect(close.player.field).toMatchObject({ kind: 'smoke', x: 447 })
+    advance(close, 16)
+    expect(close.player.field).toBeUndefined()
+  }
+})

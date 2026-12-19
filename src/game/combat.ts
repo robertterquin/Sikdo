@@ -80,7 +80,7 @@ export type Fighter = {
   stride: number
   landing: number
   footwork: Footwork | null
-  dash: { direction: Direction; age: number; duration: number; back: boolean } | null
+  dash: { direction: Direction; age: number; duration: number; back: boolean; origin?: number } | null
   guarding: boolean
   attack: ActiveStrike | null
   bufferedAttack: { move: MoveId; expiresAt: number; toward?: boolean; reverse?: boolean } | null
@@ -492,6 +492,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
         const back = input.dash !== toward
         fighter.lateralSpeed = 0
         fighter.dash = { direction: input.dash, age: 0, duration: back ? 11 : 13, back }
+        if (back && (fighter.name === 'Sela' || fighter.name === 'Pilar')) fighter.dash.origin = fighter.x
         stepDash(fighter, fighter.dash, twist, traction)
         return
       }
@@ -750,7 +751,7 @@ function followUpDamage(f: Fighter, contact: Contact) {
   if (move.skillVfx === 'net') f.passiveTicks = 100
   if (!strike) return 0
   const spend = f.passiveTicks && (f.name === 'Mina' || f.name === 'Kiko' ||
-    (f.name === 'Ines' && move.skillVfx === 'drum'))
+    (f.name === 'Ines' && move.skillVfx === 'drum') || (f.name === 'Sela' && move.finisher?.rising))
   if (spend) f.passiveTicks = 0
   if (strike.timing === 'onBeat') f.passiveTicks = 100
   return spend ? 2 : 0
@@ -962,6 +963,19 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   defender.guarding = false
 }
 
+// Test the space the fighter left on the last active frame. Only a genuine
+// melee miss counts, even if the dash ends at the stage boundary.
+function rewardEvasion(f: Fighter, rival: Fighter) {
+  const x = f.dash?.origin
+  const a = rival.attack
+  if (x === undefined || !a || a.contact || a.age !== a.move.startup + a.move.active - 1) return
+  if (!strikeImpact(rival, { ...f, x }, a, rival.x, false)) return
+  if (f.name === 'Sela') f.passiveTicks = 90
+  if (f.name === 'Pilar' && !f.field) {
+    f.field = { kind: 'smoke', x, facing: f.facing, age: 0, duration: 16 }
+  }
+}
+
 function tightenNet(owner: Fighter, rival: Fighter) {
   const request = owner.bufferedAttack
   if (rival.feedback?.net !== 'caught' || owner.stun || request?.move !== 'ability') return
@@ -1015,6 +1029,8 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
     // Collect both contacts before either fighter can be put in hit stun.
     const playerContact = checkContact(opponent, player, wallInset, playerX)
     const opponentContact = checkContact(player, opponent, wallInset, opponentX)
+    if (!playerContact) rewardEvasion(player, opponent)
+    if (!opponentContact) rewardEvasion(opponent, player)
     applyContact(round, player, opponent, playerContact)
     applyContact(round, opponent, player, opponentContact)
   }
