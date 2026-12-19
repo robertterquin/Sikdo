@@ -183,6 +183,10 @@ export function evaluateCompletedTrials(ctx: TrialCheckContext): TrialId[] {
   }
   if (
     ctx.lastHitMove === moves.ability.name ||
+    ctx.lastHitMove === moves.ability.towardSkill?.name ||
+    ctx.lastHitMove === moves.ability.aftershock?.name ||
+    ctx.lastHitMove === moves.ability.branches?.light.name ||
+    ctx.lastHitMove === moves.ability.branches?.heavy.name ||
     ctx.lastHitMove === moves.special.name ||
     ctx.lastFeedbackTrait === 'counterStance' ||
     ctx.lastFeedbackTrait === 'guardBreak'

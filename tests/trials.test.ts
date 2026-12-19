@@ -131,3 +131,15 @@ it('keeps trials playable when reading the browser storage property itself throw
     else Reflect.deleteProperty(globalThis, 'localStorage')
   }
 })
+
+it.each([
+  ['Mina', fighters.Mina.moves.ability.towardSkill!],
+  ['Nardo', fighters.Nardo.moves.ability.aftershock!],
+  ['Ramon', fighters.Ramon.moves.ability.branches!.light],
+  ['Ramon', fighters.Ramon.moves.ability.branches!.heavy],
+] as const)('credits %s for a signature follow-up even if the opener missed or was blocked', (fighter, move) => {
+  expect(evaluateCompletedTrials({
+    fighter, comboCount: 1, comboDamage: move.damage, comboEcho: false,
+    lastHitMove: move.name, lastFeedbackTrait: null,
+  })).toContain('skill')
+})
