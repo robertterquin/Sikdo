@@ -1,7 +1,7 @@
 import type { FighterName } from '../game/moves'
 import type { Match } from '../game/match'
 import { footworkProfiles } from '../game/footwork'
-import { DEFAULT_STAGE, type StageId } from '../game/stages'
+import { DEFAULT_STAGE, stageSurface, type Surface, type StageId } from '../game/stages'
 
 const ambienceProfiles = {
   harbor: { cutoff: 720, volume: .11 },
@@ -572,28 +572,28 @@ export function tensionPatternStep(step: number, urgent: boolean): TensionBeat[]
 }
 
 export type StageFootstepAcoustic = {
-  surface: 'wetStone' | 'earth' | 'timber' | 'cobble'
+  surface: Surface
   freqScale: number
   splashFreq?: number
   splashVolume?: number
 }
 
 export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
-  harbor: { surface: 'wetStone', freqScale: 1.08, splashFreq: 2550, splashVolume: .048 },
-  market: { surface: 'wetStone', freqScale: 1.12, splashFreq: 2350, splashVolume: .042 },
-  terraces: { surface: 'earth', freqScale: .76 },
-  mill: { surface: 'timber', freqScale: .88 },
-  plaza: { surface: 'cobble', freqScale: 1.18 },
-  courier: { surface: 'cobble', freqScale: 1.06 },
-  boatyard: { surface: 'earth', freqScale: .84 },
-  forge: { surface: 'cobble', freqScale: .91 },
-  weavery: { surface: 'cobble', freqScale: 1.14 },
-  watchtower: { surface: 'cobble', freqScale: .98 },
-  saltpans: { surface: 'earth', freqScale: .94 },
-  canyon: { surface: 'earth', freqScale: 1.04 },
-  beacon: { surface: 'cobble', freqScale: .88 },
-  banyan: { surface: 'cobble', freqScale: 1.08 },
-  canefield: { surface: 'earth', freqScale: 1.02 },
+  harbor: { surface: stageSurface.harbor, freqScale: 1.08, splashFreq: 2550, splashVolume: .048 },
+  market: { surface: stageSurface.market, freqScale: 1.12, splashFreq: 2350, splashVolume: .042 },
+  terraces: { surface: stageSurface.terraces, freqScale: .76 },
+  mill: { surface: stageSurface.mill, freqScale: .88 },
+  plaza: { surface: stageSurface.plaza, freqScale: 1.18 },
+  courier: { surface: stageSurface.courier, freqScale: 1.06 },
+  boatyard: { surface: stageSurface.boatyard, freqScale: .84 },
+  forge: { surface: stageSurface.forge, freqScale: .91 },
+  weavery: { surface: stageSurface.weavery, freqScale: 1.14 },
+  watchtower: { surface: stageSurface.watchtower, freqScale: .98 },
+  saltpans: { surface: stageSurface.saltpans, freqScale: .94 },
+  canyon: { surface: stageSurface.canyon, freqScale: 1.04 },
+  beacon: { surface: stageSurface.beacon, freqScale: .88, splashFreq: 2180, splashVolume: .039 },
+  banyan: { surface: stageSurface.banyan, freqScale: 1.08 },
+  canefield: { surface: stageSurface.canefield, freqScale: 1.02 },
 }
 
 type Cue = 'drumBeat' | 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'

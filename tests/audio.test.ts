@@ -108,6 +108,8 @@ describe('decisive final-round tension percussion', () => {
       const ac = stageFootstepAcoustics[id]
       expect(ac.freqScale).toBeGreaterThan(0.5)
     }
+    expect(stageFootstepAcoustics.canyon.surface).toBe('timber')
+    expect(stageFootstepAcoustics.beacon.splashFreq).toBeGreaterThan(2000)
     expect(stageFootstepAcoustics.harbor.surface).toBe('wetStone')
     expect(stageFootstepAcoustics.harbor.splashFreq).toBeGreaterThan(2000)
     expect(stageFootstepAcoustics.market.surface).toBe('wetStone')

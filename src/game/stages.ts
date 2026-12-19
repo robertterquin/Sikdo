@@ -18,6 +18,16 @@ export const stageNames = {
   canefield: 'Cane Clearing',
 } as const
 
+// Match the playable floor, even when the scenery behind it is different.
+export const stageSurface = {
+  harbor: 'wetStone', market: 'wetStone', beacon: 'wetStone',
+  terraces: 'earth', boatyard: 'earth', saltpans: 'earth', canefield: 'earth',
+  mill: 'timber', canyon: 'timber',
+  plaza: 'cobble', courier: 'cobble', forge: 'cobble', weavery: 'cobble',
+  watchtower: 'cobble', banyan: 'cobble',
+} as const satisfies Record<StageId, string>
+export type Surface = typeof stageSurface[StageId]
+
 export const stageMoods: Record<StageId, string> = {
   harbor: 'Rainy dusk waterfront',
   market: 'Lantern-lit night market',
