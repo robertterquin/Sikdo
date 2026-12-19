@@ -40,7 +40,7 @@ export type Move = {
   /** Pushes a hit or blocked opponent back to reclaim space. */
   pushback?: number
   /** Active counter-stance window (ticks from frame 1): deflects incoming strikes, grants Echo, fires riposte. */
-  counterStance?: { window: number; damage: number; reach: number }
+  counterStance?: { window: number; damage: number; reach: number; sidestep?: number }
   /** Extra damage & hitstun when punishing a rival during attack windup or recovery. */
   counterBonus?: number
   /** Acrobatic leap arc during startup/active frames that hops over lows & ground projectiles. */
@@ -284,8 +284,8 @@ export const fighters: Record<FighterName, {
       antiAir: { name: 'Hook Catch', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 17, reach: 86, damage: 14 },
       ability: {
         name: 'Ronda', guard: 'mid', startup: 14, active: 4, recovery: 28, reach: 138, damage: 16,
-        travel: 78, counterBonus: 6,
-        skillVfx: 'lantern', summary: 'Lunging nightstick · +6 counter/whiff punish',
+        travel: 78, counterBonus: 6, counterStance: { window: 4, damage: 18, reach: 138, sidestep: 9 },
+        skillVfx: 'lantern', summary: 'Mata ng Gabi · catch melee in the first 4 frames for an 18-damage riposte, otherwise lunge',
       },
       special: {
         name: 'Ilaw ng Sereno', guard: 'mid', trajectory: 'antiAir', startup: 11, active: 5, recovery: 23, reach: 108, damage: 13,

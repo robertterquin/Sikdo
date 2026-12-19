@@ -231,3 +231,15 @@ it('sets one delayed thread that catches advances, never standing or jumping riv
   advance(round, 15)
   expect(round.player.field).toBeUndefined()
 })
+
+it.each([4, 5])('checks the edge of Aris’s melee counter on frame %i', frame => {
+  const round = createRound('Aris', true, 'Lira')
+  stepRound(round, idleInput, { ...idleInput, attack: 'light' })
+  advance(round, 5 - frame)
+  stepRound(round, skill)
+  advance(round, frame)
+  expect(round.player.x).toBeLessThan(447)
+  expect(round.player.health).toBe(frame === 4 ? 100 : 93)
+  expect(round.opponent.health).toBe(frame === 4 ? 82 : 100)
+  expect(round.player.charge).toBe(frame === 4)
+})

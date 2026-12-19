@@ -204,3 +204,23 @@ export function drawThread(ctx: CanvasRenderingContext2D, field: NonNullable<Fig
   }
   ctx.restore()
 }
+
+export function drawWatchLight(ctx: CanvasRenderingContext2D, x: number, y: number, age: number, reduced: boolean) {
+  ctx.save()
+  ctx.translate(x, y)
+  const size = reduced ? 22 : 25 + 4 * Math.sin(age * 2)
+  const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, size)
+  glow.addColorStop(0, '#fff2af')
+  glow.addColorStop(1, '#ff961800')
+  ctx.fillStyle = glow
+  ctx.fillRect(-32, -32, 64, 64)
+  ctx.strokeStyle = '#402617'
+  ctx.fillStyle = '#ffe894'
+  ctx.lineWidth = 2
+  ctx.fillRect(-7, -10, 14, 20)
+  ctx.strokeRect(-7, -10, 14, 20)
+  ctx.fillStyle = '#723324'
+  ctx.fillRect(-10, -13, 20, 4)
+  ctx.fillRect(-10, 9, 20, 4)
+  ctx.restore()
+}

@@ -1,4 +1,4 @@
-import { drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
+import { drawWatchLight, drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { contactPoint } from './contact-point'
 import { arenaLights, type ArenaLight } from './arena-light'
 import { backdropShift, cameraPan } from './stage-depth'
@@ -642,6 +642,9 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     if (net) drawKomiksVfxSprite(ctx, 'net', x, endY, net === 'tight' ? 76 : 100, 98, { alpha: .84 })
   }
   if (fighter.name === 'Belen') drawForgeHeat(ctx, fighter, figureScale, reduced)
+  if (cast?.move.counterStance?.sidestep && cast.age <= cast.move.counterStance.window) {
+    drawWatchLight(ctx, guardFront, y, cast.age, reduced)
+  }
   if (cast && phase === 'windup') {
     if (cast.move.beat) {
       drawBeatCue(ctx, cast, fighter.x + fighter.facing * 6 * figureScale, arena.floor - 68 * figureScale, reduced)
@@ -676,7 +679,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       ctx.restore()
     }
     // Counter stance (Mina's Balik-Sikdo) woven hablon diamond sigil during stance window
-    if (move.counterStance && cast.age >= 1 && cast.age <= move.counterStance.window) {
+    if (move.counterStance && !move.counterStance.sidestep && cast.age >= 1 && cast.age <= move.counterStance.window) {
       const pulse = 1 + Math.sin(cast.age * .9) * .12
       const sx = fighter.x + fighter.facing * 26
       const r = 24 * pulse

@@ -156,7 +156,14 @@ export function attackPhase(attack: ActiveStrike | null): AttackPhase | null {
 
 function travelAt(strike: Strike, age: number) {
   const progress = Math.max(0, Math.min(age, strike.move.startup)) / strike.move.startup
-  return (strike.move.travel ?? 0) * strike.facing * progress
+  const stance = strike.move.counterStance
+  const travel = strike.move.travel ?? 0
+  if (stance?.sidestep) {
+    const step = Math.min(1, Math.max(0, age) / stance.window)
+    const thrust = Math.max(0, (Math.min(age, strike.move.startup) - stance.window) / (strike.move.startup - stance.window))
+    return strike.facing * (-stance.sidestep * step + (travel + stance.sidestep) * thrust)
+  }
+  return travel * strike.facing * progress
 }
 
 function withinArena(name: FighterName, x: number, wallInset = 0) {
@@ -691,6 +698,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     contact.kind === 'hit' &&
     !move.throwDistance &&
     stance &&
+    (!stance.sidestep || (contact.strike && !contact.echo)) &&
     defender.attack &&
     defender.attack.age >= 1 &&
     defender.attack.age <= stance.window
