@@ -11,9 +11,10 @@ import {
 } from '../src/net/rollback'
 
 describe('input packing and prediction', () => {
-  it('round-trips every input field losslessly through 11-bit packing', () => {
+  it('round-trips every input field losslessly through 12-bit packing', () => {
     const samples: Input[] = [
       idleInput,
+      { ...idleInput, attack: 'ability', sukdulan: true },
       { move: 1, dash: 0, jump: true, crouch: false, guard: false, guardPressed: false, attack: 'light', echo: false },
       { move: -1, dash: -1, jump: false, crouch: true, guard: true, guardPressed: true, attack: 'heavy', echo: true },
       { move: 0, dash: 1, jump: false, crouch: false, guard: true, guardPressed: false, attack: 'ability', echo: false },
@@ -33,6 +34,7 @@ describe('input packing and prediction', () => {
       guardPressed: true,
       attack: 'heavy',
       echo: true,
+      sukdulan: true,
     })
     const predicted = unpackInput(predictRemoteInput(packed))
     expect(predicted).toEqual({

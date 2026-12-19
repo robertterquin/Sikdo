@@ -58,6 +58,7 @@ export function packInput(input: Input): number {
   if (input.guardPressed) bits |= 1 << 7
   if (input.attack) bits |= ATTACK_TO_BITS[input.attack] << 8
   if (input.echo) bits |= 1 << 10
+  if (input.sukdulan) bits |= 1 << 11
   return bits
 }
 
@@ -71,6 +72,7 @@ export function unpackInput(bits: number): Input {
     guard: Boolean(bits & (1 << 6)),
     guardPressed: Boolean(bits & (1 << 7)),
     attack: BITS_TO_ATTACK[(bits >> 8) & 0b11] ?? null,
+    ...(bits & (1 << 11) ? { sukdulan: true } : {}),
     echo: Boolean(bits & (1 << 10)),
   }
 }
@@ -211,7 +213,7 @@ export class RollbackSession {
       const f = bundle.frame - offset
       if (f < 0 || f <= this.confirmedFrame) break
       if (this.remoteInputs.has(f)) continue
-      const packed = bundle.bits[offset] & 0x7ff
+      const packed = bundle.bits[offset] & 0xfff
       this.remoteInputs.set(f, packed)
       if (f < this.frame) {
         const predicted = this.predictedRemoteInputs.get(f)
