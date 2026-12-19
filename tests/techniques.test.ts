@@ -281,3 +281,17 @@ it('slows only grounded rival movement where the salt wave lands, then clears', 
   advance(round, 120)
   expect(round.player.field).toBeUndefined()
 })
+
+it.each([1, -1] as const)('lets Dalisay choose which end moves when facing %i', side => {
+  for (const guard of [true, false]) {
+    const round = createRound('Dalisay')
+    round.player.x = 500
+    round.opponent.x = 500 + side * 180
+    const defense = { ...idleInput, guard }
+    stepRound(round, { ...skill, move: side }, defense)
+    advance(round, 30, defense)
+    expect(round.player.x).toBe(500 + side * (guard ? 0 : 96))
+    expect(round.opponent.x).toBe(500 + side * 180)
+    expect(round.player.latestStrike).not.toHaveProperty('selfPull')
+  }
+})

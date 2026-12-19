@@ -654,6 +654,15 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     if (net) drawKomiksVfxSprite(ctx, 'net', x, endY, net === 'tight' ? 76 : 100, 98, { alpha: .84 })
   }
   if (fighter.name === 'Belen') drawForgeHeat(ctx, fighter, figureScale, reduced)
+  if (cast?.move.skillVfx === 'rope' && cast.move.pullDistance) {
+    const t = cast.age - cast.move.startup
+    const linked = cast.contact === 'hit' && source.feedback?.trait === 'pull'
+    if (linked || (t >= -6 && t < 0)) {
+      const end = linked ? source.x : guardFront + fighter.facing * cast.move.reach * (1 + t / 6)
+      const sag = reduced ? 8 : linked ? Math.max(0, t - 6) * 5 : -30 * Math.sin(-t * Math.PI / 6)
+      drawTether(ctx, guardFront, y + 12, end, arena.floor - source.lift - 66 * figureScale, sag, cast.selfPull ? '#ffbb75' : '#e1c6a2')
+    }
+  }
   if (cast?.move.counterStance?.sidestep && cast.age <= cast.move.counterStance.window) {
     drawWatchLight(ctx, guardFront, y, cast.age, reduced)
   }

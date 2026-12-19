@@ -49,7 +49,7 @@ export type Strike = {
   airborne?: { lift: number; velocity: number }
   reverse?: boolean
 }
-type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
+type ActiveStrike = Strike & { age: number; contact: Impact | 'spent' | null; comboQueued: boolean; selfPull?: boolean; reel?: number; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
 export type Projectile = {
   move: Move
   profile: ProjectileProfile
@@ -288,10 +288,12 @@ function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: nu
     fighter.velocity = Math.min(-3, (contactLift - fighter.lift) / ticksToContact + GRAVITY * startup / 2)
     strike.airborne = { lift: fighter.lift, velocity: fighter.velocity }
   }
+  const selfPull = strike.move.skillVfx === 'rope' && strike.move.pullDistance && fighter.bufferedAttack?.toward
   fighter.facing = facing
   fighter.bufferedAttack = null
   if (!strike.move.trap && !strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
   fighter.attack = { ...strike, age: 0, contact: null, comboQueued: false }
+  if (selfPull) fighter.attack.selfPull = true
   if (strike.move.signaturePose === 'forge-slam' && fighter.heat) {
     fighter.attack.move = { ...strike.move, damage: strike.move.damage + fighter.heat * 3 }
     fighter.heat = 0
@@ -402,6 +404,13 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
     if (attack.contact === 'hit' && attack.comboQueued && attack.move.combo) {
       beginStrike(fighter, attack.move.combo, toward, tick, attack.move.finisher)
       return
+    }
+    if (attack.reel) {
+      const span = (data.width + fighters[(round.player === fighter ? round.opponent : round.player).name].width) / 2
+      const distance = Math.min(Math.abs(attack.reel), Math.max(0, Math.abs(opponentX - fighter.x) - span))
+      const step = Math.min(distance, 13)
+      fighter.x = withinArena(fighter.name, fighter.x + toward * step, twist.wallInset)
+      attack.reel = distance - step
     }
     const oldTravel = travelAt(attack, attack.age)
     const active = tickStrike(attack)
@@ -854,7 +863,9 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     const minSpan = (fighters[attacker.name].width + fighters[defender.name].width) / 2 + 12
     const available = Math.max(0, Math.abs(attacker.x - defender.x) - minSpan)
     const pull = Math.min(move.pullDistance, available)
-    if (pull > 4) {
+    if (contact.strike?.selfPull) {
+      contact.strike.reel = Math.min(96, available)
+    } else if (pull > 4) {
       defender.thrown = { speed: towardAttacker * pull / 8, ticks: 8 }
       defender.velocity = 2.5
     }

@@ -354,7 +354,7 @@ export const fighters: Record<FighterName, {
       ability: {
         name: 'Hila ng Bangin', guard: 'mid', startup: 14, active: 4, recovery: 25, reach: 142, damage: 12,
         pullDistance: 62,
-        skillVfx: 'rope', signaturePose: 'rope-lash', summary: 'Long weighted-rope crack · reels rival into whip range',
+        skillVfx: 'rope', signaturePose: 'rope-lash', summary: 'Kapit ng Bangin · reel them in, or hold Toward to pull yourself in',
       },
       special: {
         name: 'Ligtas-Lubid', guard: 'mid', startup: 13, active: 4, recovery: 23, reach: 118, damage: 12,
@@ -493,6 +493,7 @@ export function buildFighterCommandList(
 }
 
 export function techniqueHint(move: Move, keys: Record<MoveId, string>) {
+  if (move.skillVfx === 'rope' && move.pullDistance) return 'Use ' + keys.ability + ' to reel them in, or Toward + ' + keys.ability + ' to pull yourself in on hit.'
   if (move.airStartup) return 'Jump again with a direction to redirect once. Press ' + keys.ability + ' in the air to dive.'
   if (move.towardSkill?.trap) return 'Counter a strike, or hold Toward + ' + keys.ability + ' to set a thread against grounded advances.'
   if (move.skillVfx === 'net') return 'Tap ' + keys.ability + ' again while the rival is caught to reel them closer.'
