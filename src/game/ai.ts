@@ -1,5 +1,6 @@
 import {
   activeTwist,
+  SALT_RADIUS,
   arena,
   ATTACK_PATTERN_TICKS,
   attackPhase,
@@ -15,6 +16,7 @@ import {
   type Input,
   type Round,
 } from './combat'
+import { sukdulan, sukdulanReady } from './sukdulan'
 import { fighters, type FighterName, type Move, type MoveId } from './moves'
 
 export type Difficulty = 'easy' | 'normal' | 'fierce'
@@ -190,8 +192,8 @@ export const archetypes: Record<FighterName, Archetype> = {
   },
   // Tomas: salt-pan space controller zoning ground lanes with Hila ng Asinan and wide rake sweeps.
   Tomas: {
-    idealMin: 92,
-    idealMax: 142,
+    idealMin: 135,
+    idealMax: 180,
     neutralPool: ['light', 'low', 'heavy', 'special', 'forward', 'back'],
     punishMove: 'light',
     aggression: .60,
@@ -283,6 +285,19 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     && round.elapsed - pattern.startedAt <= ATTACK_PATTERN_TICKS
     ? fighters[player.name].moves[pattern.move].name : null
 
+  // Reel a distant catch into paddle range. Do not waste the net's
+  // short damage bonus waiting for the next neutral attack interval.
+  if (cpu.name === 'Kiko' && cpu.passiveTicks && cpu.stun === 0 && !cpu.dash &&
+      !cpu.lift && !player.guarding && difficulty !== 'easy') {
+    if (player.feedback?.net === 'caught' && distance > style.idealMax) {
+      return inputForMove('ability', toward)
+    }
+    if (!cpu.attack && !player.attack && !player.lift) {
+      if (distance < moveReach(cpu, player, data.moves.light)) return inputForMove('light', toward)
+      if (distance < moveReach(cpu, player, data.moves.forward)) return inputForMove('forward', toward)
+    }
+  }
+
   // Decide once per drum performance. A missed beat stays missed.
   if (cpu.attack && beatWindow(cpu.attack) === 'onBeat' &&
       cpu.attack.age === cpu.attack.move.beat!.open + 5 &&
@@ -331,6 +346,13 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     const reaction = Math.min(config.reactionTicks, Math.max(4, threat.move.startup - 2))
     const reactAt = recognized ? Math.max(1, reaction - 3) : reaction
     if (distance <= threatReach && threat.age >= reactAt) {
+      // Read the visible tell once. A retreating CPU can clear a late low
+      // shockwave by jumping, but cannot jump out of a confirmed chain.
+      if (threat.move.sukdulan === 0 && threat.move.guard === 'low' &&
+          threat.age === reactAt && threat.move.startup - reactAt >= 6 &&
+          !cpu.dash && !cpu.stun && roll(threat.x + threat.move.startup) < config.antiAirRate) {
+        return { ...idleInput, jump: true, move: toward }
+      }
       const defendSeed = Math.round(threat.x) * 11 + threat.move.startup * 37 + (pattern?.startedAt ?? 0) * 13
       if (roll(defendSeed) < (recognized ? config.patternGuardRate : config.guardRate)) {
         const nearImpact = threat.age === Math.max(reactAt, threat.move.startup - 2)
@@ -357,6 +379,25 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
       && hitZone.y < target.y + target.height && hitZone.y + hitZone.height > target.y
     const bodyGap = (data.width + fighters[player.name].width) / 2
     return { ...idleInput, move: distance > bodyGap + 12 ? toward : 0, attack: canHit ? 'heavy' : null }
+  }
+
+  // Commit the single attempt only in range. Punish a long recovery or
+  // test an open guard on a decision beat. Never spend it into a visible
+  // projectile, a matching block, an airborne target or an incoming Echo.
+  if (!cpu.attack && !cpu.dash && !cpu.stun && !cpu.thrown && !cpu.parry && !cpu.lift &&
+      !player.lift && !player.thrown && !player.echo && !incomingProjectile &&
+      sukdulanReady(cpu, round.practice)) {
+    const opener = sukdulan[cpu.name].strikes[0]
+    const open = !player.guarding || (opener.guard === 'low' && !player.crouching) ||
+      (opener.guard === 'overhead' && player.crouching)
+    const recovery = threat && attackPhase(threat) === 'recovery'
+      ? threat.move.startup + threat.move.active + threat.move.recovery - threat.age : 0
+    const punish = recovery >= opener.startup + 1
+    const neutral = !threat && round.elapsed % config.attackInterval === 0
+    if (open && distance < moveReach(cpu, player, opener) && (punish || neutral) &&
+        roll(decisionSeed + 103) < (punish ? config.punishRate : config.comboRate)) {
+      return { ...idleInput, sukdulan: true }
+    }
   }
 
   // 3. Smart Alingawngaw (Echo) trigger when the player steps into the recorded strike zone.
@@ -398,6 +439,15 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     if (recognized && roomToRetreat && distance <= moveReach(player, cpu, threat.move)) {
       return { ...idleInput, move: away }
     }
+  }
+
+  // Tomas can close on a rival slowed by his salt. Avoid starting a
+  // second slow attack when the opponent is already swinging.
+  if (cpu.field?.kind === 'salt' && Math.abs(player.x - cpu.field.x) <= SALT_RADIUS &&
+      !cpu.attack && !cpu.dash && !cpu.lift && !player.lift && !threat && !player.guarding &&
+      difficulty !== 'easy' && round.elapsed % 12 === 0) {
+    if (distance < moveReach(cpu, player, data.moves.light)) return inputForMove('light', toward)
+    if (distance < moveReach(cpu, player, data.moves.forward)) return inputForMove('forward', toward)
   }
 
   // 6. Ranged ability poke (for projectile fighters like Lira & Dangal when spaced out).

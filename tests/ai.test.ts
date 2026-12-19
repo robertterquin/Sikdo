@@ -266,3 +266,38 @@ describe('CPU reads repeated player attacks', () => {
     }
   })
 })
+
+describe('CPU Sukdulan decisions', () => {
+  it.each(roster)('%s waits for a legal opening at low health', name => {
+    const r = createRound(name === 'Lira' ? 'Dangal' : 'Lira', false, name)
+    const cpu = r.opponent
+    cpu.x = r.player.x + 95
+    const attempts = () => {
+      for (let t = 0; t < 520; t++) {
+        r.elapsed = t
+        if (computeCpuInput(r, 'fierce').sukdulan) return true
+      }
+      return false
+    }
+    expect(attempts()).toBe(false)
+    cpu.health = 40
+    expect(attempts()).toBe(true)
+    cpu.x = r.player.x + 420
+    expect(attempts()).toBe(false)
+    cpu.x = r.player.x + 95
+    cpu.sukdulanSpent = true
+    expect(attempts()).toBe(false)
+  })
+})
+
+it('uses an earned net catch and salt slowdown to close with a paddle or rake', () => {
+  for (const name of ['Kiko', 'Tomas'] as const) {
+    const r = createRound('Lira', false, name)
+    const cpu = r.opponent
+    cpu.x = r.player.x + 110
+    r.elapsed = 12
+    if (name === 'Kiko') cpu.passiveTicks = 25
+    else cpu.field = { kind: 'salt', x: r.player.x, age: 8, duration: 120, facing: -1 }
+    expect(computeCpuInput(r, 'normal').attack).toBe('light')
+  }
+})
