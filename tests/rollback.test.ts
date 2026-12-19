@@ -185,3 +185,13 @@ describe('RollbackSession determinism under latency and packet loss', () => {
     expect(stalled).toBe(true)
   })
 })
+
+it('preserves one late Sukdulan across resends without rewriting sent frames', () => {
+  const session = new RollbackSession(createRound('Mina'), 0)
+  const original = session.submitLocalInput(idleInput)
+  expect(session.submitLocalInput({ ...idleInput, sukdulan: true })).toEqual(original)
+  session.step()
+  expect(unpackInput(session.submitLocalInput(idleInput).bits[0]).sukdulan).toBe(true)
+  session.step()
+  expect(unpackInput(session.submitLocalInput(idleInput).bits[0]).sukdulan).toBeFalsy()
+})

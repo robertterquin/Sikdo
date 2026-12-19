@@ -144,6 +144,7 @@ export class RollbackSession {
   remoteLatestFrame = -1
   totalRollbacks = 0
 
+  private stalledChord = false
   private confirmedFrame = -1
   private peerAck = -1
   private readonly recoverySize: number
@@ -174,7 +175,15 @@ export class RollbackSession {
   submitLocalInput(input: Input): InputBundle {
     const targetFrame = this.frame + this.inputDelay
     // Repeated sends while stalled must agree with the first copy the peer saw.
-    if (!this.localInputs.has(targetFrame)) this.localInputs.set(targetFrame, packInput(input))
+    const submitted = this.localInputs.get(targetFrame)
+    if (submitted === undefined) {
+      const next = this.stalledChord ? { ...input, sukdulan: true } : input
+      this.localInputs.set(targetFrame, packInput(next))
+      this.stalledChord = false
+    } else if (input.sukdulan && !(submitted & (1 << 11))) {
+      // Keep confirmed data immutable. Carry a late edge to the first unsent frame.
+      this.stalledChord = true
+    }
     this.localInputs.delete(targetFrame - this.recoverySize - 1)
     return this.buildBundle(targetFrame)
   }

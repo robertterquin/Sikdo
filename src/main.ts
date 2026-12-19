@@ -3204,6 +3204,8 @@ function step() {
     return
   }
   const activeOnline = online?.rollback && online.room.state === 'connected' ? online : null
+  // Pace before consuming input edges. A skipped network tick must not swallow a chord.
+  if (activeOnline?.rollback && activeOnline.rollback.frameAdvantage() > 2 && ++activeOnline.driftTick % 8 === 0) return
   const localInteractive = screen === 'playing'
   const pads = activeGamepads()
   const pad1 = localInteractive ? sampleGamepad(pads[0], gamepadEdges[0]) : { input: idleInput, pausePressed: false }
@@ -3261,10 +3263,6 @@ function step() {
     replayProgressFillEl.style.transform = `scaleX(${replayProgress(replayPlayback).toFixed(4)})`
   } else if (activeOnline && activeOnline.rollback && match) {
     const rb = activeOnline.rollback
-    // Gentle drift pacing if local simulation is running ahead of the peer.
-    if (rb.frameAdvantage() > 2 && ++activeOnline.driftTick % 8 === 0) {
-      return
-    }
     const bundle = rb.submitLocalInput(input)
     activeOnline.room.send({ t: 'in', matchId: activeOnline.startedMatchId, attempt: match.roundAttempt, f: bundle.frame, bits: bundle.bits, ack: bundle.ack })
     const stepped = rb.step()
@@ -3300,13 +3298,11 @@ function step() {
       updateDummyBanner()
       stepRound(round, idleInput, dummyInp)
     } else {
-      const opponent = frozen ? idleInput : humanP2
-        ? humanP2
-        : !round.practice
+      const opponent = humanP2 ?? (frozen ? idleInput : !round.practice
           ? sparringInput(round, cpuTier)
           : dummyRec.mode === 'playing'
             ? sampleDummyPlayback(dummyRec)
-            : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId)
+            : training === 'guided' ? practiceInput(round, drill) : freePracticeInput(round, training, practiceMove.value as MoveId))
       if (activeReplay && !round.practice) recordReplayTick(activeReplay, input, opponent)
       stepRound(round, input, opponent)
     }
