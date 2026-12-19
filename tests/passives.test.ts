@@ -206,3 +206,18 @@ it.each(roster)('assigns %s one recordable Echo+ and keeps damage unchanged', na
   expect(r.opponent.health).toBe(100 - Math.round(m.damage * .55))
   expect(r.player.charge).toBe(false)
 })
+
+it('keeps an earned follow-up through blocks and Echo hits', () => {
+  const r = createRound('Kiko', true)
+  const f = r.player
+  f.passiveTicks = 100
+  stepRound(r, light)
+  for (let i = 0; i < 30; i++) stepRound(r, idleInput, { ...idleInput, guard: true })
+  expect(r.opponent.health).toBe(100)
+  expect(f.passiveTicks).toBe(69)
+  f.charge = true
+  stepRound(r, { ...idleInput, echo: true })
+  advance(r, 15)
+  expect(r.opponent.health).toBe(96)
+  expect(f.passiveTicks).toBe(53)
+})

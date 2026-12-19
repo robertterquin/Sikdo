@@ -372,3 +372,32 @@ it('teaches the guarding dummy to switch to low guard for the second toll', () =
   expect(round.opponent.health).toBe(100)
   expect(round.opponent.feedback).toBeNull()
 })
+
+it('rolls back a late Echo tap during bell recovery and replays the same release', () => {
+  const round = createRound('Nardo')
+  const peer = new RollbackSession(round, 1, { inputDelay: 0 })
+  const replay = createRoundReplay(round, 'beacon')
+  const inputs: Input[] = []
+  let queued = false
+  let live = false
+  for (let tick = 0; tick < 160; tick++) {
+    const { attack, charge } = round.player
+    const request = attack && charge && attack.age === 43 && !round.hitstop
+    const input: Input = tick < 56 ? { ...idleInput, move: 1 } : tick === 56 ? skill
+      : request ? { ...idleInput, echo: true } : idleInput
+    inputs.push(input)
+    recordReplayTick(replay, input, idleInput)
+    stepRound(round, input)
+    queued ||= round.player.echoQueuedUntil !== undefined
+    live ||= !!round.player.echo
+    peer.submitLocalInput(idleInput)
+    if (tick >= 4) peer.receiveRemoteBundle({ frame: tick - 4, ack: tick - 4, bits: [packInput(inputs[tick - 4])] })
+    expect(peer.step().advanced).toBe(true)
+  }
+  expect(queued && live).toBe(true)
+  expect(peer.totalRollbacks).toBeGreaterThan(0)
+  expect(peer.round).toEqual(round)
+  const playback = createReplayPlayback(replay, 'roundResult')
+  for (const _ of inputs) stepReplayPlayback(playback)
+  expect(playback.round).toEqual(round)
+})
