@@ -490,11 +490,14 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
   }
   ctx.restore()
 
-  // Warm interior lamp glow in the left brick building's capiz window
+  // Warm interior lamp glow in the left brick building's capiz window + matching warm cobblestone spill
+  const millWindowGlow = .1 + .045 * Math.sin(time * 2.6) + .025 * Math.sin(time * 5.9)
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
-  ctx.globalAlpha = (.1 + .045 * Math.sin(time * 2.6) + .025 * Math.sin(time * 5.9)) * 1.5
+  ctx.globalAlpha = millWindowGlow * 1.5
   ctx.drawImage(warmLampGlow(), 88 - 74, 240 - 74, 148, 148)
+  ctx.globalAlpha = millWindowGlow * .95
+  ctx.drawImage(warmLampGlow(), 48, 448, 186, 62)
   ctx.restore()
 
   // Swaying skyline palm crowns
@@ -629,8 +632,14 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
   }
   ctx.restore()
 
-  // Swirling golden bagasse dust motes caught in the light shafts
+  // Swirling golden bagasse dust motes + soft backlit roller haze visible even before the camera pans to the flywheel
   ctx.save()
+  const millHaze = mistLight()
+  for (let hi = 0; hi < (compact ? 1 : 2); hi++) {
+    const drift = wrap(time * (.052 + hi * .014) + hi * .48, 1)
+    ctx.globalAlpha = .16 * driftOpacity(drift)
+    ctx.drawImage(millHaze, 665 - drift * 155, 292 + hi * 42, 165, 52)
+  }
   ctx.fillStyle = '#ffe6aa'
   for (let pi = 0; pi < millDust.length; pi += compact ? 2 : 1) {
     const p = millDust[pi]
@@ -758,11 +767,13 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
     }
   }
 
-  // Living dappled sunlight and moving acacia leaf shadows across flagstones
+  // Living dappled sunlight and moving acacia leaf shadows coupled directly to the overhead canopy gust phase
   for (let i = 0; i < 18; i += compact ? 2 : 1) {
-    const sx0 = 35 + i * 24 + Math.sin(time * 1.05 + i * .9) * 14 * gust
-    const sy0 = 424 + (i * 23) % 108 + Math.cos(time * .9 + i * 1.3) * 5 * gust
-    ctx.fillStyle = `rgba(28,36,34,${.08 + .03 * Math.sin(time * 1.2 + i)})`
+    const baseX = 35 + i * 24
+    const canopySway = Math.sin(time * 1.05 - baseX / 210 + (i % 3) * .25)
+    const sx0 = baseX + canopySway * 13 * gust
+    const sy0 = 424 + (i * 23) % 108 + Math.cos(time * 1.05 - baseX / 210) * 4 * gust
+    ctx.fillStyle = `rgba(28,36,34,${.075 + .028 * canopySway})`
     ctx.beginPath()
     ctx.ellipse(sx0, sy0, 22 + (i % 4) * 11, 4.5 + (i % 3) * 2, -.06, 0, TAU)
     ctx.fill()
@@ -770,11 +781,13 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
   for (let i = 0; i < 12; i += compact ? 2 : 1) {
-    const lx = 85 + i * 38 + Math.sin(time * 1.05 + i * 1.1) * 13 * gust
-    const ly = 432 + (i * 31) % 98 + Math.cos(time * .85 + i) * 4 * gust
+    const baseX = 85 + i * 38
+    const canopySway = Math.sin(time * 1.05 - baseX / 210 + (i % 2) * .2)
+    const lx = baseX + canopySway * 13 * gust
+    const ly = 432 + (i * 31) % 98 + Math.cos(time * 1.05 - baseX / 210) * 3.5 * gust
     const rx = 28 + (i % 3) * 9
     const ry = 8 + (i % 2) * 3
-    ctx.globalAlpha = .12 + .04 * Math.sin(time * 1.3 + i)
+    ctx.globalAlpha = .11 + .045 * canopySway
     ctx.drawImage(lampGlow, lx - rx, ly - ry, rx * 2, ry * 2)
   }
   ctx.restore()
