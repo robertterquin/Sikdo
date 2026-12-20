@@ -57,20 +57,25 @@ function drawLantern(ctx: CanvasRenderingContext2D, time: number, strength: numb
   // glass, while the nearby sweep foreshortens into the glow of the lens.
   const reach = side * 760
   if (Math.abs(reach) > 1) {
-    const beam = ctx.createLinearGradient(lampX, lampY, lampX + reach, lampY)
-    beam.addColorStop(0, '#ffe6b3')
-    beam.addColorStop(.45, 'rgba(255,223,165,.56)')
-    beam.addColorStop(1, 'rgba(254,212,155,0)')
-    ctx.fillStyle = beam
-    ctx.globalAlpha = strength * Math.abs(side) * (.009 + .034 * front)
     const endY = lampY + Math.abs(side) * (56 + 103 * toward)
-    for (let i = 0; i < 10; i++) {
-      const spread = (24 + i * 6) * Math.abs(side)
+    // Five-stop atmospheric falloff softens the lighthouse beam naturally as it enters storm clouds.
+    const beam = ctx.createLinearGradient(lampX, lampY, lampX + reach, endY)
+    beam.addColorStop(0, '#ffe8b8')
+    beam.addColorStop(.18, 'rgba(255,228,176,.62)')
+    beam.addColorStop(.46, 'rgba(255,220,162,.28)')
+    beam.addColorStop(.74, 'rgba(232,212,174,.08)')
+    beam.addColorStop(1, 'rgba(220,206,180,0)')
+    ctx.fillStyle = beam
+    const baseAlpha = strength * Math.abs(side) * (.012 + .044 * front)
+    for (let i = 0; i < 12; i++) {
+      const frac = i / 11
+      const spread = (18 + frac * frac * 78) * Math.abs(side)
+      ctx.globalAlpha = baseAlpha * Math.exp(-frac * frac * 1.9)
       ctx.beginPath()
-      ctx.moveTo(lampX, lampY - 3)
+      ctx.moveTo(lampX, lampY - 2.5)
       ctx.lineTo(lampX + reach, endY - spread)
       ctx.lineTo(lampX + reach, endY + spread)
-      ctx.lineTo(lampX, lampY + 3)
+      ctx.lineTo(lampX, lampY + 2.5)
       ctx.closePath()
       ctx.fill()
     }
@@ -129,20 +134,44 @@ function drawBreaker(ctx: CanvasRenderingContext2D, time: number, x: number, y: 
     }
   }
 
-  if (impact <= 0 || impact >= 1.8) return
-  // The foam fans out before the finer spray is swept back out to sea.
-  const foam = Math.min(1, impact * 6) * Math.exp(-impact * 2.4)
-  for (let i = 0; i < 7; i++) {
-    const age = Math.min(1, impact * 1.6)
-    const dx = (i - 3) * age * 12
-    const rise = (27 + Math.cos(i * 5) * 9) * (2 * age - age * age) - Math.abs(dx) * .4
-    ctx.globalAlpha = strength * foam * .88
-    ctx.drawImage(mistLight(), x + dx - 18 - 17 * age, y - rise - 15, 34, 28)
-  }
-  const bloom = Math.sin(Math.PI * impact / 1.8) ** 2
+  if (impact <= 0 || impact >= 2.2) return
+  // Layered rock-collision foam puffs + lacy receding backwash clinging to the basalt shelf (kept above y=435).
   const mist = mistLight()
-  ctx.globalAlpha = strength * bloom * .68
-  ctx.drawImage(mist, x - 40 - impact * 26, y - 25 - impact * 17, 88, 40)
+  if (impact < 1.8) {
+    const foam = Math.min(1, impact * 6.5) * Math.exp(-impact * 2.15)
+    const puffStep = compact ? 2 : 1
+    for (let i = 0; i < 8; i += puffStep) {
+      const age = Math.min(1, impact * (1.45 + (i % 3) * .18))
+      const dx = (i - 3.5) * age * 11.5 - 15 * age
+      const rise = (23 + Math.cos(i * 4.3) * 10) * (2 * age - age * age) - Math.abs(dx) * .28
+      const pw = 24 + (i % 3) * 9 + age * 12
+      const ph = 18 + (i % 2) * 7 + age * 8
+      const top = Math.min(434 - ph, y - rise - ph * .55)
+      ctx.globalAlpha = strength * foam * (.72 - (i % 3) * .12)
+      ctx.drawImage(mist, x + dx - pw * .5, top, pw, ph)
+    }
+    const bloom = Math.sin(Math.PI * impact / 1.8) ** 2
+    const bloomH = 36
+    ctx.globalAlpha = strength * bloom * .58
+    ctx.drawImage(mist, x - 44 - impact * 24, Math.min(434 - bloomH, y - 24 - impact * 15), 92, bloomH)
+  }
+
+  // Lacy foam backwash ribbons trailing down off the rocks as the wave withdraws.
+  const washEnv = Math.min(1, impact * 3.2) * Math.exp(-impact * 1.15)
+  ctx.strokeStyle = 'rgba(232, 248, 250, 0.72)'
+  for (let r = 0; r < (compact ? 2 : 4); r++) {
+    const drift = impact * (14 + r * 5)
+    const ry = Math.min(431, y - 6 + r * 6 + impact * 4)
+    const span = 22 + r * 11 + impact * 10
+    ctx.globalAlpha = strength * washEnv * (.44 - r * .07)
+    ctx.lineWidth = 1.25 - r * .18
+    ctx.beginPath()
+    ctx.moveTo(x - drift - span, ry)
+    ctx.quadraticCurveTo(x - drift - span * .45, ry - 2.4 + Math.sin(time * 3 + r) * 1.6, x - drift + 6, ry + 1.5)
+    ctx.stroke()
+  }
+
+  if (impact >= 1.8) return
   ctx.fillStyle = '#e1f2f4'
   for (let i = 0; i < spray.length; i += compact ? 2 : 1) {
     const drop = spray[i]
@@ -150,8 +179,8 @@ function drawBreaker(ctx: CanvasRenderingContext2D, time: number, x: number, y: 
     const flight = age * 96 / drop.vy
     if (flight <= 0 || flight >= 1) continue
     const px = x + drop.vx * age - 43 * age * age
-    const py = y - (drop.vy - 96 * age) * age
-    ctx.globalAlpha = strength * Math.sin(Math.PI * flight) * .72
+    const py = Math.min(432, y - (drop.vy - 96 * age) * age)
+    ctx.globalAlpha = strength * Math.sin(Math.PI * flight) * .68
     ctx.beginPath()
     ctx.ellipse(px, py, drop.radius, drop.radius * 1.55, .3, 0, TAU)
     ctx.fill()
