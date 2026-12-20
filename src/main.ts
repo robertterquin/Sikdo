@@ -233,7 +233,8 @@ function resizeArena() {
     : camera.height
   const scene = screen === 'settings' ? settingsFrom : screen
   const duel = ['practice', 'countdown', 'playing', 'replay', 'paused', 'roundResult'].includes(scene)
-  portraitHeight = duel ? portraitDuelHeight(cssWidth, cssHeight) : undefined
+  // Portrait duels use clearRect + destination-out edge fading, which turns solid black on opaque desktop contexts.
+  portraitHeight = duel && needsCanvasAlpha ? portraitDuelHeight(cssWidth, cssHeight) : undefined
   const crop = compactMobile && cover && menuWidth < 1 && (scene === 'title' || scene === 'home')
     ? mobileMenuCrop(cssWidth, cssHeight, pixelRatio) : undefined
   const qualityScale = arenaDetail.value === 'performance' && duel ? .75
