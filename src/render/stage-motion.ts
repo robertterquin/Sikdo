@@ -718,12 +718,34 @@ function driftOpacity(progress: number) {
 
 const bananaCrown: Region = [690, 70, 185, 74]
 const roadsideTrees: Region = [344, 252, 110, 65]
+// Roadside grasses and far-left shrub visible inside the fight crop (stone walls, road edges, and house stay fixed).
+const courierLeftShrub: Region = [2, 238, 72, 106]
+const courierLeftGrass: Region = [22, 326, 168, 30]
+const courierMidGrass: Region = [272, 314, 158, 28]
 
-function drawCourier(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+function drawCourier(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
-  drawMaterialSway(ctx, art, bananaCrown, time, 7.4 * gust, 1.18, .35, 'bottom')
-  drawMaterialSway(ctx, art, roadsideTrees, time, 4.6 * gust, .85, 1.7, 'bottom')
+  drawMaterialSway(ctx, art, bananaCrown, time, 6.2 * gust, 1.18, .35, 'bottom', compact)
+  drawMaterialSway(ctx, art, roadsideTrees, time - .2, 4.2 * gust, .92, 1.7, 'bottom', compact)
+  drawMaterialSway(ctx, art, courierLeftShrub, time - .45, 3.6 * gust, 1.08, .8, 'bottom', compact)
+  // Staggered roadside grass wave traveling left-to-right across the fields beside the dirt track.
+  const leftTime = time - .32
+  drawMaterialSway(ctx, art, courierLeftGrass, leftTime, 3.1 * windGust(leftTime), 1.95, .4, 'bottom', compact)
+  const midTime = time - .78
+  drawMaterialSway(ctx, art, courierMidGrass, midTime, 2.7 * windGust(midTime), 1.85, 1.6, 'bottom', compact)
+
+  // Soft cloud shadows gliding slowly over the distant mountain slopes.
+  const shade = cloudDark()
+  for (let i = 0; i < (compact ? 2 : 3); i++) {
+    const travel = wrap(time * (.022 + i * .005) + i * .34, 1)
+    const sw = 210 - i * 24
+    const sh = 46 - i * 5
+    const sx = 24 + i * 32 + travel * (310 - i * 30)
+    const sy = 192 + i * 32
+    ctx.globalAlpha = alpha * (.22 - i * .03) * driftOpacity(travel)
+    ctx.drawImage(shade, sx, sy, sw, sh)
+  }
 
   const mist = mistDawn()
   for (let i = 0; i < 3; i++) {
@@ -1014,7 +1036,7 @@ export function drawStageMotion(
     case 'terraces': drawTerraces(ctx, art, time); break
     case 'mill': drawMill(ctx, art, time); break
     case 'plaza': drawPlaza(ctx, art, time, compact); break
-    case 'courier': drawCourier(ctx, art, time); break
+    case 'courier': drawCourier(ctx, art, time, compact); break
     case 'boatyard': drawBoatyard(ctx, art, time); break
     case 'forge': drawForge(ctx, art, time, climax); break
     case 'weavery': drawWeavery(ctx, art, time, compact); break
