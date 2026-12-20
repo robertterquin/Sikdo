@@ -1722,6 +1722,7 @@ function openMoveList() {
 }
 
 function showSettingsCategory(active: HTMLButtonElement) {
+  settingsPanel.scrollTop = 0
   for (const category of categories) {
     const current = category === active
     category.setAttribute('aria-pressed', String(current))
@@ -2735,7 +2736,7 @@ function handleMenuNav(event: MenuNavEvent) {
     const navBtns = visibleButtons(get('settings-nav'))
     if (navBtns.length === 0) return
     const curIdx = active ? navBtns.indexOf(active) : navBtns.findIndex(b => b.getAttribute('aria-pressed') === 'true')
-    const nextIdx = stepGridIndex(curIdx, navBtns.length, 1, dir === 'left' ? 'up' : dir === 'right' ? 'down' : dir)
+    const nextIdx = stepActionIndex(curIdx, navBtns.map(button => button.offsetTop), dir)
     const next = navBtns[nextIdx]
     if (next) {
       next.click()
