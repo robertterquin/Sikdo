@@ -1057,10 +1057,66 @@ function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time:
 }
 
 const watchtowerPalm: Region = [504, 213, 83, 70]
+const watchtowerCobbleGlints = [
+  { x: 518, y: 462, w: 22, phase: .3 },
+  { x: 586, y: 478, w: 28, phase: 1.4 },
+  { x: 648, y: 466, w: 24, phase: 2.2 },
+  { x: 716, y: 486, w: 30, phase: .9 },
+  { x: 782, y: 470, w: 26, phase: 3.1 },
+  { x: 848, y: 492, w: 32, phase: 1.8 },
+  { x: 554, y: 506, w: 34, phase: 2.7 },
+  { x: 678, y: 514, w: 36, phase: .5 },
+  { x: 756, y: 522, w: 32, phase: 2.1 },
+  { x: 826, y: 454, w: 20, phase: 1.1 },
+] as const
 
 function drawWatchtower(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
+  // Quiet, slow (~26s) break in the night cloud cover that softly brightens the moon, stone path, and wet cobbles.
+  const moonBreak = .5 + .5 * Math.sin(time * .24 - .55)
+  const cloud = cloudDark()
+  const moonMist = mistDawn()
+
+  // Slow drifting night cloud deck across the upper sky without breaking the calm mood.
+  for (let i = 0; i < (compact ? 2 : 3); i++) {
+    const travel = wrap(time * (.016 + i * .004) + i * .34, 1)
+    const cw = 250 - i * 18
+    const ch = 58 - i * 4
+    const cx = 420 + travel * (565 - cw)
+    const cy = 12 + i * 32 + Math.sin(time * .2 + i) * 3
+    ctx.globalAlpha = alpha * (.24 - moonBreak * .08) * driftOpacity(travel)
+    ctx.drawImage(cloud, cx, cy, cw, ch)
+  }
+
+  // Cool silver-blue moonlight opening in the upper-right sky + matching light on the hillside path & wet flagstones.
+  ctx.save()
+  ctx.globalCompositeOperation = 'screen'
+  ctx.globalAlpha = alpha * (.14 + moonBreak * .28)
+  ctx.drawImage(moonMist, 796, 8, 192, 96)
+  ctx.globalAlpha = alpha * (.06 + moonBreak * .16)
+  ctx.drawImage(moonMist, 766, 334, 196, 74)
+  ctx.globalAlpha = alpha * (.05 + moonBreak * .14)
+  ctx.drawImage(moonMist, 490, 444, 390, 78)
+  ctx.restore()
+
+  // Subtle cool moonlight sheen rippling softly across the wet courtyard cobblestones as the clouds clear.
+  ctx.save()
+  ctx.strokeStyle = 'rgba(184, 212, 232, 0.85)'
+  ctx.lineWidth = 1.05
+  for (let i = 0; i < watchtowerCobbleGlints.length; i += compact ? 2 : 1) {
+    const g = watchtowerCobbleGlints[i]
+    const shimmer = .55 + .45 * Math.sin(time * 1.15 + g.phase)
+    const shift = Math.sin(time * .65 + g.phase) * 3.5
+    ctx.globalAlpha = alpha * (.05 + moonBreak * .22) * shimmer
+    ctx.beginPath()
+    ctx.moveTo(g.x + shift - g.w * .5, g.y)
+    ctx.lineTo(g.x + shift + g.w * .5, g.y)
+    ctx.stroke()
+  }
+  ctx.restore()
+  ctx.globalAlpha = alpha
+
   drawMaterialSway(ctx, art, watchtowerPalm, time, 7.8 * gust, .96, .6, 'bottom', compact)
   const mist = mistLight()
   for (let i = 0; i < 3; i += compact ? 2 : 1) {

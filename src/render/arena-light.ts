@@ -23,10 +23,14 @@ export function arenaLights(stage: StageId, time: number | undefined, shift: num
     case 'forge': return [light(747, 192, .08 + .14 * forgeHeat(time))]
     case 'market': return [light(133, 158, lanternGlow(time, .2) * .62), light(921, 136, lanternGlow(time, 1.4) * .55)]
     case 'beacon': return [light(751, 200, .02 + .14 * Math.max(0, Math.sin(time * Math.PI / 5)) ** 8)]
-    case 'watchtower': return [
-      light(363, 128, .095 + .026 * Math.sin(time * 3.6) + .016 * Math.sin(time * 7.3 + .6)),
-      light(872, 92, .054 + .016 * Math.sin(time * 3.1 + 1.9)),
-    ]
+    case 'watchtower': {
+      const moonBreak = .5 + .5 * Math.sin(time * .24 - .55)
+      return [
+        light(363, 128, .095 + .026 * Math.sin(time * 3.6) + .016 * Math.sin(time * 7.3 + .6)),
+        light(685, 220, .025 + .065 * moonBreak),
+        light(872, 92, .054 + .016 * Math.sin(time * 3.1 + 1.9)),
+      ]
+    }
     case 'harbor': return [light(125, 155, .078 + .015 * Math.sin(time * 2.3))]
     default: {
       const center = daylight[stage]
