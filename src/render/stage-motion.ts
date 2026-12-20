@@ -220,6 +220,25 @@ const paddyRipples: readonly [number, number][] = [
   [147, 294], [202, 326], [238, 362], [312, 385], [412, 405], [486, 419], [681, 398], [748, 382], [872, 408],
 ]
 
+// Narrow interior paddy rice-shoot bands clear of the curved stone banks and earthen dikes.
+const terraceRicePockets: readonly Region[] = [
+  [112, 312, 118, 22],
+  [156, 344, 134, 24],
+  [218, 376, 152, 24],
+  [308, 400, 146, 20],
+  [656, 386, 128, 22],
+  [738, 364, 156, 22],
+]
+
+const terraceShootRows = [
+  { x0: 118, x1: 238, y: 325, step: 11 },
+  { x0: 158, x1: 298, y: 356, step: 11 },
+  { x0: 214, x1: 382, y: 389, step: 12 },
+  { x0: 304, x1: 454, y: 410, step: 12 },
+  { x0: 662, x1: 806, y: 398, step: 12 },
+  { x0: 742, x1: 912, y: 376, step: 12 },
+] as const
+
 const rngTerraces = makeRng(613)
 const terraceDew = Array.from({ length: 14 }, () => ({
   x0: 70 + rngTerraces() * 860,
@@ -264,23 +283,41 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
   }
   ctx.restore()
 
-  // Rice-stalk ripples, foreground edge grass, and flexing banana fronds
-  drawWaveRegion(ctx, art, [95, 290, 385, 135], time * 1.4, 2.4 * gust, .5, .08, 2.3, true, true)
-  drawWaveRegion(ctx, art, [615, 345, 340, 82], time * 1.4, 2.1 * gust, .4, .08, 2.1, true, true)
-  drawCanopySway(ctx, art, [120, 415, 860, 22], time * 1.6, 3.0 * gust, .9, 'bottom')
-  drawCanopySway(ctx, art, [0, 152, 72, 120], time * 1.15, 7.5 * gust, .1, 'bottom')
-  drawCanopySway(ctx, art, [0, 232, 112, 132], time * 1.05, 5.5 * gust, 1.4, 'bottom')
+  // Keep earthen paddy walls and stone banks strictly rigid; sway only interior rice tips with a traveling breeze.
+  for (let i = 0; i < terraceRicePockets.length; i++) {
+    const pocket = terraceRicePockets[i]
+    const localTime = time - pocket[0] / 210
+    drawMaterialSway(ctx, art, pocket, localTime, 1.85 * windGust(localTime, WIND_STRENGTH), 2.1, i * .9, 'bottom')
+  }
+  drawCanopySway(ctx, art, [120, 415, 860, 22], time * 1.45, 2.6 * gust, .9, 'bottom')
+  drawCanopySway(ctx, art, [0, 152, 72, 120], time * 1.1, 6.2 * gust, .1, 'bottom')
+  drawCanopySway(ctx, art, [0, 232, 112, 132], time * 1.0, 4.6 * gust, 1.4, 'bottom')
 
-  // Traveling wind-shimmer gust across flooded terraces
+  // Traveling breeze wave bending sunlit rice tips across the flooded tiers without shifting the banks.
   const waveFront = wrap(time * 115 * WIND_STRENGTH, 1250) - 125
   ctx.save()
+  ctx.strokeStyle = 'rgba(206, 224, 184, 0.34)'
+  ctx.lineWidth = 1.0
+  ctx.beginPath()
+  for (const row of terraceShootRows) {
+    for (let x = row.x0; x <= row.x1; x += row.step) {
+      const dist = Math.abs(x - waveFront)
+      if (dist > 135) continue
+      const push = (1 - dist / 135) ** 2
+      const lean = (2.6 + 4.4 * push) * gust
+      const tipY = row.y - 6.5 + push * 1.8
+      ctx.moveTo(x, row.y)
+      ctx.quadraticCurveTo(x + lean * .45, row.y - 3.5, x + lean, tipY)
+    }
+  }
+  ctx.stroke()
   ctx.globalCompositeOperation = 'screen'
-  const wg = ctx.createLinearGradient(waveFront - 90, 0, waveFront + 90, 0)
+  const wg = ctx.createLinearGradient(waveFront - 85, 0, waveFront + 85, 0)
   wg.addColorStop(0, 'rgba(205,228,236,0)')
-  wg.addColorStop(.5, 'rgba(205,228,236,0.115)')
+  wg.addColorStop(.5, 'rgba(205,228,236,0.095)')
   wg.addColorStop(1, 'rgba(205,228,236,0)')
   ctx.fillStyle = wg
-  ctx.fillRect(60, 290, 890, 140)
+  ctx.fillRect(95, 305, 845, 118)
   ctx.restore()
 
   // Concentric flooded paddy water ripples
