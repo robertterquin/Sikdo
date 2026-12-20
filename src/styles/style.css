@@ -1024,12 +1024,23 @@ kbd {
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-4);
+  max-width: calc(100vw - var(--gutter) * 2);
   padding: 6px var(--space-4);
   background: #102329d9;
   border-block: 1px solid #a093776b;
-  font-size: clamp(.74rem, .95vw, .875rem);
+  font-size: clamp(.72rem, .95vw, .875rem);
   white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .arcade-ladder, .online-bar {
+    gap: var(--space-2);
+    padding: 5px var(--space-2);
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+  .arcade-steps li + li::before { width: 7px; }
 }
 #online-room-tag { color: var(--gold); font-weight: 750; letter-spacing: .04em; }
 #online-matchup-tag { color: var(--paper); font-weight: 600; }

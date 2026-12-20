@@ -569,12 +569,18 @@ function resetHudEffects() {
   opponentMeter.bar.style.setProperty('--trail', round.opponent.health + '%')
 }
 
-function resetInput() {
-  held.clear()
+function resetInput(preserveHeld = false) {
+  if (!preserveHeld) {
+    held.clear()
+    releaseAllTouches()
+  } else {
+    touchPad.pressed.clear()
+    touchPad.dashRequest = 0
+    touchPad.dashFallback = false
+  }
   pressed.clear()
   dashRequest = 0
   p2DashRequest = 0
-  releaseAllTouches()
   // Never mutate the live rollback simulation locally when opening or closing online in-match menus.
   if (!online?.rollback) {
     round.player.bufferedAttack = null
@@ -1069,6 +1075,7 @@ function renderOnlineScreen() {
 function refreshOnlineSelectTiles() {
   if (!online) return
   view.dataset.onlineLocked = String(online.localLocked)
+  randomFighterBtn.disabled = online.localLocked || Boolean(online.pendingStart)
   const localSlotLabel = online.room.role === 'host' ? 'P1' : 'P2'
   const remoteSlotLabel = online.room.role === 'host' ? 'P2' : 'P1'
   for (const choice of chooser.querySelectorAll<HTMLButtonElement>('button')) {
@@ -1113,6 +1120,9 @@ function refreshOnlineSelectTiles() {
       }], ['Leave room', openMenu]]
     : []
   showMessage(selectHeading, selectDetail, onlineActions)
+  if (online.localLocked) {
+    actions.querySelector<HTMLButtonElement>('button')?.focus()
+  }
 }
 
 const localSetup = get<HTMLDialogElement>('local-setup')
@@ -1285,6 +1295,14 @@ function chooseOpponent() {
 
 function backFromSelection() {
   if (online) {
+    if (online.localLocked && !online.pendingStart) {
+      online.localLocked = false
+      online.note = ''
+      broadcastOnlineLobby()
+      refreshOnlineSelectTiles()
+      renderOnlineBar()
+      return
+    }
     openMenu()
   } else if (choosingOpponent && !stagePick) {
     chooseFighter()
@@ -2087,7 +2105,7 @@ function closeEpilogue() {
   showScreen(epilogueReturn)
 }
 
-function showScreen(next: Screen, focus = true) {
+function showScreen(next: Screen, focus = true, preserveHeld = false) {
   const changed = next !== screen
   if (next !== 'settings' && rebindingAction) {
     rebindingAction = null
@@ -2096,7 +2114,7 @@ function showScreen(next: Screen, focus = true) {
   if (next === 'select' || changed) overlay.scrollTop = 0
   if (changed) needsResize = true
   screen = next
-  resetInput()
+  resetInput(preserveHeld)
   if (changed && next !== 'playing' && next !== 'countdown' && !preferences.reduced.checked) {
     cardEnterParity = !cardEnterParity
     roundCard.classList.remove('card-enter-a', 'card-enter-b')
@@ -2732,6 +2750,15 @@ function handleMenuNav(event: MenuNavEvent) {
 
   const dir: MenuDirection = event
   if (screen === 'select') {
+    if (online?.localLocked) {
+      const actionBtns = visibleButtons(actions)
+      if (actionBtns.length) {
+        const idx = active ? actionBtns.indexOf(active) : -1
+        const next = idx < 0 ? 0 : (idx + (dir === 'right' || dir === 'down' ? 1 : -1) + actionBtns.length) % actionBtns.length
+        actionBtns[next]?.focus()
+      }
+      return
+    }
     const tiles = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button:not([hidden])'))
     const available = tiles.filter(button => !button.disabled)
     const arenas = arenaPicker.hidden ? [] : arenaOpen.offsetWidth ? [arenaOpen] : visibleButtons(arenaOptions)
@@ -3149,14 +3176,15 @@ window.addEventListener('keydown', (event) => {
     return
   }
   const activeKey = gameKeys.has(event.code) || (localVersus && p2GameKeys.has(event.code))
-  if (screen !== 'playing' || event.altKey || event.ctrlKey || event.metaKey || !activeKey) return
+  if ((screen !== 'playing' && screen !== 'countdown') || event.altKey || event.ctrlKey || event.metaKey || !activeKey) return
   const target = event.target as HTMLElement
   if (target.matches('select') || (event.code === 'Space' && target.matches('button, input, summary'))) return
   event.preventDefault()
-  if (!event.repeat && !held.has(event.code)) {
+  if (screen === 'playing' && !event.repeat && !held.has(event.code)) {
     pressed.add(event.code)
     const moving = event.code === keybinds.left ? -1 : event.code === keybinds.right ? 1 : 0
-    if (event.shiftKey && moving) dashRequest = moving
+    const p1DashHeld = held.has('ShiftLeft') || (!localVersus && held.has('ShiftRight'))
+    if (p1DashHeld && moving) dashRequest = moving
     if (event.code === 'ShiftLeft' || (!localVersus && event.code === 'ShiftRight')) {
       if (held.has(keybinds.left) !== held.has(keybinds.right)) dashRequest = held.has(keybinds.left) ? -1 : 1
     }
@@ -3226,10 +3254,7 @@ function step() {
         pausedFrom = 'playing'
         return
       }
-      touchPad.pressed.clear()
-      touchPad.dashRequest = 0
-      touchPad.dashFallback = false
-      showScreen('playing')
+      showScreen('playing', true, true)
       if (!preferences.reduced.checked) {
         fightBannerUntil = performance.now() + 650
         koBanner.textContent = 'LABAN!'
@@ -3267,7 +3292,7 @@ function step() {
     : idleInput
   const frozen = round.hitstop > 0
   const localFacing = (online?.room.slot === 1 ? round.opponent : round.player).facing
-  const touchInput = localInteractive ? consumeTouchInput(touchPad, frozen, localFacing) : idleInput
+  const touchInput = localInteractive ? consumeTouchInput(touchPad, frozen && !activeOnline, localFacing) : idleInput
   const input = localInteractive ? mergeInputs(mergeInputs(kbInput, pad1.input), touchInput) : idleInput
   const p2KbInput = localInteractive && localVersus ? readP2KeyboardInput(held, pressed, p2DashRequest) : idleInput
   if (frozen && !activeOnline) {
@@ -3935,9 +3960,15 @@ function fadeCoveredControls(matrix: DOMMatrix, scale: number) {
 }
 let stickOffsetX = 0
 let stickOffsetY = 0
+let stickCenterX = 0
+let stickCenterY = 0
+let stickRadius = 0
 let stickTravel = 0
 
 function resetStickPosition() {
+  stickCenterX = 0
+  stickCenterY = 0
+  stickRadius = 0
   if (stickOffsetX !== 0 || stickOffsetY !== 0) {
     stickOffsetX = 0
     stickOffsetY = 0
@@ -3975,32 +4006,42 @@ function releaseAllTouches() {
 }
 
 function positionFloatingStick(event: PointerEvent) {
+  // Disable the return CSS transition before measuring so getBoundingClientRect never reads a mid-transition frame.
+  touchStickEl.dataset.active = 'true'
   resetStickPosition()
   const stickRect = touchStickEl.getBoundingClientRect()
   const zoneRect = touchStickZone.getBoundingClientRect()
   if (!stickRect.width || !zoneRect.width) return
   const restCx = stickRect.left + stickRect.width * .5
   const restCy = stickRect.top + stickRect.height * .5
+  stickRadius = Math.min(stickRect.width, stickRect.height) * .42
   const dx = event.clientX - restCx
   const dy = event.clientY - restCy
   // If touching inside the resting ring, keep the base anchored so edge taps respond on frame 1.
   // If touching outside in the wider bottom-left zone, float the stick base right to the thumb.
-  if (Math.hypot(dx, dy) <= stickRect.width * .55) return
-  const minX = zoneRect.left - stickRect.left + 4
-  const maxX = zoneRect.right - stickRect.right - 4
-  const minY = zoneRect.top - stickRect.top + 4
-  const maxY = zoneRect.bottom - stickRect.bottom - 4
-  stickOffsetX = Math.max(minX, Math.min(maxX, dx))
-  stickOffsetY = Math.max(minY, Math.min(maxY, dy))
-  touchStickEl.style.transform = `translate3d(${stickOffsetX.toFixed(1)}px, ${stickOffsetY.toFixed(1)}px, 0)`
+  if (Math.hypot(dx, dy) > stickRect.width * .55) {
+    const minX = zoneRect.left - stickRect.left + 4
+    const maxX = zoneRect.right - stickRect.right - 4
+    const minY = zoneRect.top - stickRect.top + 4
+    const maxY = zoneRect.bottom - stickRect.bottom - 4
+    stickOffsetX = Math.max(minX, Math.min(maxX, dx))
+    stickOffsetY = Math.max(minY, Math.min(maxY, dy))
+    touchStickEl.style.transform = `translate3d(${stickOffsetX.toFixed(1)}px, ${stickOffsetY.toFixed(1)}px, 0)`
+  }
+  stickCenterX = restCx + stickOffsetX
+  stickCenterY = restCy + stickOffsetY
 }
 
 function trackStick(event: PointerEvent) {
-  const rect = touchStickEl.getBoundingClientRect()
-  if (!rect.width || !rect.height) return
-  const radius = Math.min(rect.width, rect.height) * .42
-  const nx = (event.clientX - (rect.left + rect.width * .5)) / radius
-  const ny = (event.clientY - (rect.top + rect.height * .5)) / radius
+  if (!stickRadius) {
+    const rect = touchStickEl.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    stickCenterX = rect.left + rect.width * .5
+    stickCenterY = rect.top + rect.height * .5
+    stickRadius = Math.min(rect.width, rect.height) * .42
+  }
+  const nx = (event.clientX - stickCenterX) / stickRadius
+  const ny = (event.clientY - stickCenterY) / stickRadius
   moveTouchStick(touchPad, event.pointerId, nx, ny, event.timeStamp)
   syncTouchVisuals()
 }
