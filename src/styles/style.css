@@ -800,6 +800,32 @@ kbd {
   box-shadow: 5.5px 5.5px 0 var(--ink-deep);
 }
 
+/* Keep paired actions aligned with the score and stats, even when the
+   first action changes or a replay is unavailable. */
+:is([data-screen="matchResult"], [data-screen="roundResult"], [data-screen="practice"],
+    [data-screen="guide"], [data-screen="epilogue"], [data-screen="online"]) .round-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  width: min(100%, 515px);
+}
+[data-screen="online"] .round-actions { max-width: 430px; }
+.round-actions > button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.round-actions > button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  scroll-margin-block: 10px;
+}
+:is([data-screen="matchResult"], [data-screen="roundResult"], [data-screen="practice"]) .round-actions button {
+  min-block-size: 46px;
+  padding-inline: clamp(6px, 2vw, 16px);
+}
+@media (max-width: 440px) {
+  .round-actions { gap: 8px; margin-top: 16px; }
+  .round-actions > button + button { font-size: .86rem; padding-inline: 6px; }
+}
+
 [data-screen="title"] .round-overlay {
   padding-bottom: calc(var(--frame-top) + var(--edge-y) + 3.25rem);
   background: linear-gradient(96deg, #04191ef5, #061b22dc 27%, #061b2299 35%, transparent 52%),
@@ -2127,6 +2153,16 @@ kbd {
   background: linear-gradient(270deg, #10232bf7, #13262dea 29%, #13262d55 52%, transparent 76%);
 }
 [data-screen="matchResult"] .round-card { width: min(100%, 515px); }
+@media (max-height: 700px) {
+  :is([data-screen="matchResult"], [data-screen="roundResult"], [data-screen="practice"], [data-screen="paused"]) .round-overlay {
+    padding-block: var(--edge-y) max(14px, env(safe-area-inset-bottom));
+  }
+  [data-screen="matchResult"] #round-title { font-size: clamp(30px, 6vh, 40px); }
+  [data-screen="matchResult"] .result-score { margin-top: 8px; padding-block: 4px; }
+  [data-screen="matchResult"] .result-quote { margin-top: 8px; padding: 6px 10px; font-size: .82rem; }
+  [data-screen="matchResult"] .result-stats { margin-top: 8px; gap: 2px; padding-bottom: 8px; }
+  [data-screen="matchResult"] .round-actions { margin-top: 12px; gap: 8px; }
+}
 .result-score {
   display: flex;
   justify-content: space-between;
@@ -2874,7 +2910,7 @@ kbd {
   [data-screen="select"] .round-overlay {
     background: linear-gradient(0deg, #10232bf7, #10232bd9 27%, transparent 65%);
   }
-  [data-screen="matchResult"] .round-overlay { background: linear-gradient(0deg, #10232bf7, #10232bd9 30%, transparent 65%); }
+  [data-screen="matchResult"] .round-overlay { background: linear-gradient(0deg, #10232bf7, #10232bd9 35%, #10232b88 70%, transparent); }
   .faceoff-lines span { display: none; }
   [data-screen="faceoff"] .round-overlay { padding-bottom: max(var(--edge-y), calc(var(--arena-top, 0px) - 12px)); }
 }
@@ -3341,8 +3377,8 @@ kbd {
   [data-screen="matchResult"] .result-score strong { font-size: clamp(20px, 5.5dvh, 28px); }
   [data-screen="matchResult"] .result-quote { margin-top: 4px; padding: 3px 8px; font-size: .74rem; line-height: 1.22; }
   [data-screen="matchResult"] .result-stats { margin-top: 4px; padding-bottom: 4px; gap: 1px; font-size: .72rem; }
-  [data-screen="matchResult"] .round-actions { margin-top: 6px; gap: 5px; }
-  [data-screen="matchResult"] .round-actions button { min-block-size: 44px; padding: 4px 8px; font-size: .76rem; flex: 1 1 auto; }
+  [data-screen="matchResult"] .round-actions { margin-top: 8px; gap: 7px; }
+  [data-screen="matchResult"] .round-actions button { min-block-size: 44px; padding: 4px 8px; font-size: .76rem; }
   :is([data-screen="roundResult"], [data-screen="practice"]) .round-overlay {
     align-items: safe center;
     padding: max(12px, var(--edge-y)) max(18px, var(--cutout)) max(14px, env(safe-area-inset-bottom));
@@ -3362,6 +3398,16 @@ kbd {
     padding: calc(var(--edge-y) + var(--control-height) + 4px) max(18px, var(--cutout)) max(16px, env(safe-area-inset-bottom));
   }
   :is([data-screen="dossier"], [data-screen="guide"], [data-screen="epilogue"]) #round-title { font-size: clamp(22px, 6.8dvh, 32px); }
+}
+@media (orientation: landscape) and (max-height: 410px) {
+  [data-screen="matchResult"] .round-card { width: clamp(360px, 58vw, 440px); }
+  [data-screen="matchResult"] .result-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+  .result-stat-row { gap: 4px; }
+  .result-stat-row dt { font-size: .66rem; letter-spacing: .03em; }
+  [data-screen="matchResult"] .round-actions { gap: 6px; }
 }
 @media (max-height: 540px), (max-height: 740px) and (max-width: 640px) {
   [data-screen="home"] .round-actions {

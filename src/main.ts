@@ -9,6 +9,7 @@ import { createGamepadEdgeState, mergeInputs, sampleGamepad } from './game/gamep
 import {
   createGamepadMenuState,
   sampleGamepadMenu,
+  stepActionIndex,
   stepGridIndex,
   type MenuDirection,
   type MenuNavEvent,
@@ -2745,10 +2746,9 @@ function handleMenuNav(event: MenuNavEvent) {
 
   const btns = visibleButtons(actions)
   if (btns.length === 0) return
-  const cols = screen === 'home' ? liveGridColumns(actions) : (dir === 'left' || dir === 'right' ? btns.length : 1)
   const curIdx = active ? btns.indexOf(active) : 0
-  const nextIdx = stepGridIndex(curIdx, btns.length, cols, dir)
-  btns[nextIdx]?.focus({ preventScroll: true })
+  const nextIdx = stepActionIndex(curIdx, btns.map(button => button.offsetTop), dir)
+  btns[nextIdx]?.focus()
 }
 
 function togglePause(focus = true) {
@@ -3105,7 +3105,7 @@ window.addEventListener('keydown', (event) => {
         [keybinds.left]: 'left', [keybinds.right]: 'right', [keybinds.jump]: 'up', [keybinds.crouch]: 'down',
       }
       const navDir = dirMap[event.code]
-      if (navDir && (screen === 'select' || screen === 'home' || screen === 'paused' || screen === 'roundResult' || screen === 'matchResult' || screen === 'faceoff' || screen === 'title')) {
+      if (navDir && (screen === 'select' || screen === 'home' || screen === 'paused' || screen === 'practice' || screen === 'roundResult' || screen === 'matchResult' || screen === 'faceoff' || screen === 'title')) {
         event.preventDefault()
         handleMenuNav(navDir)
         return

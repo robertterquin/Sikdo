@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GamepadLike } from '../src/game/gamepad'
-import { createGamepadMenuState, sampleGamepadMenu, stepGridIndex } from '../src/game/menu-nav'
+import { createGamepadMenuState, sampleGamepadMenu, stepActionIndex, stepGridIndex } from '../src/game/menu-nav'
 
 function padWith(pressed: number[] = [], axes: number[] = [0, 0]): GamepadLike {
   const buttons = Array.from({ length: 16 }, (_, i) => ({
@@ -38,4 +38,17 @@ describe('2D keyboard & gamepad menu navigation', () => {
     expect(sampleGamepadMenu(padWith([1]), state, 16)).toBe('back')
     expect(sampleGamepadMenu(padWith([1]), state, 16)).toBeNull()
   })
+})
+
+it('keeps vertical focus in the same column after resize and across spanning actions', () => {
+  expect(stepActionIndex(0, [0, 0, 52, 52], 'down')).toBe(2)
+  expect(stepActionIndex(1, [0, 0, 52, 52], 'down')).toBe(3)
+  expect(stepActionIndex(1, [0, 52, 104, 156], 'down')).toBe(2)
+  const arcade = [0, 52, 52, 104, 104]
+  expect(stepActionIndex(0, arcade, 'down')).toBe(1)
+  expect(stepActionIndex(2, arcade, 'down')).toBe(4)
+  expect(stepActionIndex(4, arcade, 'down')).toBe(0)
+  expect(stepActionIndex(2, arcade, 'up')).toBe(0)
+  expect(stepActionIndex(2, [0, 0, 0], 'down')).toBe(0)
+  expect(stepActionIndex(0, [0, 52, 52], 'left')).toBe(2)
 })

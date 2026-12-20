@@ -52,6 +52,20 @@ export function stepGridIndex(
   return Math.min(total - 1, lastRowStart + col)
 }
 
+/** Move vertically by rendered row, including a full-width primary action.
+ * Keep sequential navigation on one-row menus and for left/right. */
+export function stepActionIndex(current: number, tops: number[], direction: MenuDirection): number {
+  const rows = [...new Set(tops)]
+  if (rows.length < 2 || direction === 'left' || direction === 'right') {
+    return stepGridIndex(current, tops.length, 1, direction)
+  }
+  const index = Math.max(0, current)
+  const column = index - tops.indexOf(tops[index])
+  const nextRow = stepGridIndex(rows.indexOf(tops[index]), rows.length, 1, direction)
+  const top = rows[nextRow]
+  return Math.min(tops.indexOf(top) + column, tops.lastIndexOf(top))
+}
+
 function padBtn(pad: GamepadLike, index: number): boolean {
   const b = pad.buttons[index]
   return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > 0.5)))
