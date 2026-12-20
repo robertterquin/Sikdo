@@ -1,4 +1,15 @@
 import { drawDistantBird, drawMaterialSway, mistDawn, type Region, warmLampGlow, windGust, wrap } from './motion-helpers'
+import { camera } from './resolution'
+
+// Solid split-bamboo fence rails and posts directly in front of the glowing hearth pile,
+// overpainted from the original art so rising smoke passes continuously behind real bamboo poles.
+const fenceOcclusionPoles: readonly Region[] = [
+  [592, 323, 96, 8],   // Top horizontal bamboo rail
+  [592, 353, 96, 9],   // Middle horizontal bamboo rail
+  [592, 381, 96, 9],   // Lower horizontal bamboo rail
+  [598, 309, 10, 94],  // Center vertical bamboo post
+  [670, 309, 10, 94],  // Right vertical bamboo post beside cart
+]
 
 // Non-overlapping varied cane segments across the full field (above the rigid fence and loaded cart),
 // each with its own natural frequency and stiffness so neighboring stalks respond organically without double overdraw.
@@ -28,13 +39,8 @@ export function drawCanefield(ctx: CanvasRenderingContext2D, art: HTMLImageEleme
   const heat = .26 + Math.sin(time * 5) * .06 + Math.sin(time * 8.1) * .04
   ctx.globalAlpha = alpha * heat
   ctx.drawImage(warmLampGlow(), 614, 363, 43, 18)
-  ctx.save()
-  ctx.beginPath()
-  // Only the gaps between the bamboo rails and the open air above them.
-  ctx.rect(608, 364, 61, 19)
-  ctx.rect(608, 331, 61, 22)
-  ctx.rect(570, 102, 258, 219)
-  ctx.clip()
+
+  // Let hearth smoke rise smoothly without boxy mid-fence seams, then restore only the solid bamboo poles from art.
   const puff = mistDawn()
   for (let i = 0; i < 24; i += compact ? 2 : 1) {
     const age = wrap(time / 5.6 + i / 24, 1)
@@ -46,7 +52,12 @@ export function drawCanefield(ctx: CanvasRenderingContext2D, art: HTMLImageEleme
     ctx.globalAlpha = alpha * (compact ? 1.65 : 1) * (climax ? .46 : .34) * Math.min(1, age * 12) * (1 - age)
     ctx.drawImage(puff, x - radius, y - radius, radius * 2, radius * 2)
   }
-  ctx.restore()
+  const sx = art.naturalWidth / camera.width
+  const sy = art.naturalHeight / camera.height
+  ctx.globalAlpha = alpha
+  for (const [fx, fy, fw, fh] of fenceOcclusionPoles) {
+    ctx.drawImage(art, fx * sx, fy * sy, fw * sx, fh * sy, fx, fy, fw, fh)
+  }
 
   ctx.globalAlpha = alpha
   ctx.strokeStyle = 'rgba(72,54,58,.46)'

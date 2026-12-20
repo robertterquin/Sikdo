@@ -233,7 +233,7 @@ describe('revised arena motion', () => {
     recordMaterialLayers()
     const { ctx, draws } = recordCanvas()
     drawStageMotion(ctx, 'canefield', art, 2.4)
-    const crowns = draws.filter(({ coords: [, , width] }) => width >= 100)
+    const crowns = draws.filter(({ coords }) => coords.length === 4 && coords[2] >= 100)
     expect(crowns.length).toBeGreaterThan(4)
     for (const { coords: [x, y, w, h] } of crowns) {
       expect(y + h).toBeLessThanOrEqual(x + w > 700 ? 273 : 303)
