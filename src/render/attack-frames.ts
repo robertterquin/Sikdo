@@ -42,12 +42,14 @@ export function transitionDrawing(fighter: Fighter, pose: Pose): Drawing | undef
   if (pose === 'windup') {
     // Short checks start directly on their tell. For a run-in, spend the
     // opening part of travel on the leading foot before planting to strike.
-    if (move.signaturePose || move.startup < 10 || age >= Math.round(move.startup * .26)) return
+    if (move.signaturePose || move.trap || (move.skillVfx === 'wave' && move.projectile) || move.startup < 10 || age >= Math.round(move.startup * .26)) return
     if (move.guard === 'low') return 'crouch'
     if ((move.travel ?? 0) >= 30) return 'step'
     return keys.prepare
   }
   if (pose !== 'recover') return
+  // Bespoke signature and full-technique skills already return cleanly to the showcase stance.
+  if (move.signaturePose || move.trap || (move.skillVfx === 'wave' && move.projectile)) return
   const progress = (age - move.startup - move.active) / move.recovery
   if (progress < .25 || progress >= .82) return
   // Descending weapons must finish below the waist before the fighter rises.

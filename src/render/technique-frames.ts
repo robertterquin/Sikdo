@@ -117,8 +117,8 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
   const until = move.startup - age
   const recovery = age - move.startup - move.active
   if (move.skillVfx === 'salt' && move.projectile) {
-    if (pose === 'windup' && age >= 5) return first
-    if (pose === 'strike' || (pose === 'recover' && recovery < 9)) return second
+    if (pose === 'windup' && age >= 2) return first
+    if (pose === 'strike' || (pose === 'recover' && recovery < 14)) return second
   }
   if (move.aftershock) {
     if (pose === 'windup' && until <= 5) return first
@@ -134,9 +134,9 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
     if (pose === 'recover' && recovery < 6) return first
   }
   if (move.trap) {
-    if (pose === 'windup' && age >= 3) return first
+    if (pose === 'windup') return first
     if (pose === 'strike' || (pose === 'recover' && recovery < 7)) return second
-    if (pose === 'recover' && recovery < 14) return first
+    if (pose === 'recover' && recovery < move.recovery - 4) return first
   }
   if (move.counterStance?.sidestep) {
     if (pose === 'windup' && age <= move.counterStance.window + 3) return first
@@ -156,8 +156,8 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
   }
   if (move.finisher?.rising || move.rising) {
     // Carry the low drawing into the confirmed branch before the mallet rises.
-    if (pose === 'windup' && (move.rising || until <= 4)) return first
-    if (pose === 'strike' || (pose === 'recover' && recovery < 6)) return move.rising ? second : first
+    if (pose === 'windup' && (move.rising || until <= 10)) return first
+    if (pose === 'strike' || (pose === 'recover' && recovery < 12)) return move.rising ? second : first
   }
   if (move.signaturePose === 'courier-cast') {
     if (pose === 'windup' && until <= 5) return first
@@ -165,8 +165,8 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
     if (pose === 'recover' && recovery >= 3 && recovery < 19) return second
   }
   if (move.skillVfx === 'wave' && move.projectile) {
-    if (pose === 'windup' && age >= 5) return first
-    if (pose === 'strike' || (pose === 'recover' && recovery < 12)) return second
+    if (pose === 'windup') return first
+    if (pose === 'strike' || (pose === 'recover' && recovery < move.recovery - 4)) return second
   }
   if (move.beat) {
     if (pose === 'windup' && age >= move.beat.open) return first

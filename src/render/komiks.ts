@@ -785,6 +785,9 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
     const progress = (age - move.startup - move.active) / move.recovery
     if (move.signaturePose && move.vault && progress < .57) return 'crouch'
     if (progress < .25) return contact
+    // Grounded signature and full-technique skills recover directly to the high-resolution
+    // showcase stance instead of flashing a lower-resolution combat grid frame mid-recovery.
+    if (move.signaturePose || move.trap || (move.skillVfx === 'wave' && move.projectile)) return 'ready'
     if (progress < .57) return move.guard === 'low' ? 'crouch' : 'guard'
     return 'ready'
   }

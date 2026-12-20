@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import type { FighterName } from '../src/game/moves'
+import { transitionDrawing } from '../src/render/attack-frames'
 import { combatPose } from '../src/render/fighter-motion'
+import { signatureFrameFor, spriteFor } from '../src/render/komiks'
 import { techniqueFrameFor, techniqueSheets } from '../src/render/technique-frames'
 
 it.each([
@@ -138,4 +140,27 @@ it('brings the hammer forward before contact and recoils only after impact', () 
   expect(sample('Belen', 19)).toBeUndefined()
   expect(sample('Belen', 30)).toBe(sheet.second)
   expect(sample('Belen', 46)).toBeUndefined()
+})
+
+it('keeps Dangal and Mina skills on dedicated high-res sheets without flashing low-res combat grid poses', () => {
+  const cases = [
+    ['Dangal', { ...idleInput, attack: 'ability' as const }],
+    ['Dangal', { ...idleInput, attack: 'ability' as const, crouch: true }],
+    ['Mina', { ...idleInput, attack: 'ability' as const, move: 1 as const }],
+  ] as const
+  for (const [name, input] of cases) {
+    const round = createRound(name, true)
+    stepRound(round, input)
+    for (let tick = 0; tick < 70 && round.player.attack; tick++) {
+      const f = round.player
+      const pose = combatPose(f) ?? 'ready'
+      const usingTechnique = Boolean(techniqueFrameFor(f, pose))
+      const usingSignature = Boolean(signatureFrameFor(f, pose))
+      if (!usingTechnique && !usingSignature) {
+        const fallback = transitionDrawing(f, pose) ?? spriteFor(f, pose)
+        expect(fallback, `${name} tick ${tick} (${pose})`).toBe('ready')
+      }
+      stepRound(round, idleInput)
+    }
+  }
 })
