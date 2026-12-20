@@ -3040,7 +3040,7 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 40px;
+  min-block-size: 44px;
   min-width: 68px;
   padding: 6px 14px;
   border-radius: 999px;
@@ -3057,6 +3057,24 @@ kbd {
   color: #ead8ff;
 }
 [data-touch-ui="true"] .practice-quickbar kbd { display: none; }
+/* Leave room for the raised, large thumb controls and their expanded hit areas. */
+@media (max-width: 639px) {
+  [data-touch-ui="true"] .practice-quickbar {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 178px);
+  }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 639px) {
+  [data-touch-ui="true"] .practice-quickbar {
+    left: calc(50% - 38px);
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  [data-touch-ui="true"] .practice-quickbar :is(#pq-echo, #pq-reset) {
+    padding-inline: 5px;
+    min-width: 54px;
+    font-size: .67rem;
+  }
+}
 .practice-quickbar button {
   min-block-size: var(--control-height);
   padding: 4px 9px;
@@ -3072,6 +3090,7 @@ kbd {
 }
 @media (max-width: 1120px) {
   .practice-quickbar {
+    max-width: calc(100% - 2 * var(--gutter));
     right: var(--gutter);
     bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + var(--space-2));
     flex-wrap: wrap;
@@ -3209,6 +3228,23 @@ kbd {
   background: rgba(16, 35, 41, .92);
   color: var(--paper);
   box-shadow: 4px 4px 0 rgba(16, 35, 41, .45);
+}
+@media (max-width: 1120px) {
+  .trial-hud {
+    bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + 48px);
+  }
+}
+@media (max-width: 940px), (min-aspect-ratio: 2/1) {
+  .practice-quickbar kbd { display: none; }
+}
+@media (max-width: 720px) {
+  [data-touch-ui="false"] .practice-quickbar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(100% - 2 * var(--gutter), 460px);
+  }
+  .practice-quickbar button { padding-inline: 3px; white-space: normal; }
+  .trial-hud { bottom: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + 94px); }
 }
 .trial-hud[hidden] { display: none; }
 [data-touch-ui="true"] .trial-hud { display: none; }
