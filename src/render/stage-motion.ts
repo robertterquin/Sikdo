@@ -34,16 +34,26 @@ const { width, height } = camera
 const WIND_STRENGTH = 1.15
 
 // ==================== PAMILIHAN SA GABI (NIGHT MARKET) ====================
+// Tight shade-only crops pinned strictly below each fixed eave hook so plaster walls and beams never rock.
 const marketLanterns = [
-  { x: 98, y: 128, w: 70, h: 64, phase: .2, maxAng: .095, big: true },
-  { x: 235, y: 248, w: 48, h: 38, phase: 1.4, maxAng: .075, big: false },
-  { x: 394, y: 290, w: 34, h: 28, phase: 2.3, maxAng: .065, big: false },
-  { x: 525, y: 292, w: 32, h: 26, phase: 3.1, maxAng: .065, big: false },
-  { x: 886, y: 162, w: 70, h: 62, phase: .9, maxAng: .09, big: true },
-  { x: 929, y: 248, w: 42, h: 36, phase: 2.0, maxAng: .07, big: false },
-]
+  { x: 103, y: 141, w: 58, h: 43, hookX: 132, hookY: 131, phase: .2, maxAng: .075, big: true },
+  { x: 242, y: 256, w: 36, h: 25, hookX: 260, hookY: 250, phase: 1.4, maxAng: .062, big: false },
+  { x: 399, y: 295, w: 24, h: 19, hookX: 411, hookY: 290, phase: 2.3, maxAng: .054, big: false },
+  { x: 529, y: 297, w: 23, h: 18, hookX: 540, hookY: 292, phase: 3.1, maxAng: .054, big: false },
+  { x: 891, y: 174, w: 56, h: 43, hookX: 918, hookY: 164, phase: .9, maxAng: .072, big: true },
+  { x: 934, y: 254, w: 32, h: 24, hookX: 950, hookY: 248, phase: 2.0, maxAng: .058, big: false },
+] as const
 
-const marketReflectionColumns = [85, 132, 242, 412, 540, 735, 916]
+// Pair each wet cobblestone reflection column with its overhead lantern index so reflections track exact swing & flicker.
+const marketReflectionColumns: ReadonlyArray<{ x: number; lamp: number; lever: number }> = [
+  { x: 88, lamp: 0, lever: 52 },
+  { x: 132, lamp: 0, lever: 86 },
+  { x: 254, lamp: 1, lever: 62 },
+  { x: 411, lamp: 2, lever: 46 },
+  { x: 540, lamp: 3, lever: 46 },
+  { x: 742, lamp: 3, lever: 34 },
+  { x: 918, lamp: 4, lever: 84 },
+]
 
 const rngMarket = makeRng(902)
 const marketMoths = Array.from({ length: 10 }, (_, i) => ({
@@ -115,18 +125,26 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
   const boatBob = Math.sin(time * 1.5) * 1.5
   drawFeatheredPatch(ctx, art, 600, 314, 196, 46, 600, 314 + boatBob, 196, 46, Math.cos(time * 1.5) * .012, .5, .7, .16)
 
-  // True pendulum-swinging hanging lanterns with cached patches & pre-baked warm halos
-  const swingShifts: number[] = []
+  // Independent pendulum-swinging lantern shades below fixed eave hooks + synchronized warm halos
+  const lampState: { angle: number; glow: number; cx: number; cy: number }[] = []
   const lampGlow = warmLampGlow()
   for (const l of marketLanterns) {
-    const ang = (Math.sin(time * 1.65 + l.phase) + .35 * Math.sin(time * 2.9 + l.phase)) * l.maxAng * Math.min(1.5, .65 + gust * .65)
-    swingShifts.push(ang * 90)
-    drawFeatheredPatch(ctx, art, l.x, l.y, l.w, l.h, l.x, l.y, l.w, l.h, ang, .5, .05, .16)
+    const ang = (Math.sin(time * 1.65 + l.phase) + .35 * Math.sin(time * 2.9 + l.phase)) * l.maxAng * Math.min(1.45, .65 + gust * .62)
+    // Fixed iron hook anchored to the wooden eave so the attachment stays 100% still while the shade swings below.
+    ctx.strokeStyle = 'rgba(26, 20, 18, 0.84)'
+    ctx.lineWidth = l.big ? 1.8 : 1.2
+    ctx.beginPath()
+    ctx.moveTo(l.hookX, l.hookY)
+    ctx.lineTo(l.x + l.w * .5, l.y + 2)
+    ctx.stroke()
 
-    const cx = l.x + l.w * .5 - Math.sin(ang) * l.h * .65
-    const cy = l.y + l.h * .62
+    drawFeatheredPatch(ctx, art, l.x, l.y, l.w, l.h, l.x, l.y, l.w, l.h, ang, .5, .04, .10)
+
+    const cx = l.x + l.w * .5 - Math.sin(ang) * l.h * .72
+    const cy = l.y + l.h * .64
     const flicker = lanternGlow(time, l.phase)
-    const r = l.big ? 92 : 46
+    lampState.push({ angle: ang, glow: flicker, cx, cy })
+    const r = l.big ? 88 : 44
     ctx.save()
     ctx.globalCompositeOperation = 'screen'
     ctx.globalAlpha = flicker * 1.35
@@ -134,10 +152,10 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
     ctx.restore()
   }
 
-  // Orbiting moths around the two foreground hanging lanterns
+  // Orbiting moths around the two foreground hanging lanterns (tracking the true swung shade centers)
   const lampCenters: readonly [number, number][] = [
-    [133 - swingShifts[0] * .35, 174],
-    [920 - swingShifts[4] * .35, 204],
+    [lampState[0].cx, lampState[0].cy + 4],
+    [lampState[4].cx, lampState[4].cy + 4],
   ]
   ctx.fillStyle = 'rgba(255,232,175,0.78)'
   for (const m of marketMoths) {
@@ -149,20 +167,23 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
     ctx.fill()
   }
 
-  // Swinging golden lantern reflections across the wet market stones
+  // Swinging golden lantern reflections across the wet market stones locked directly to each lantern's angle & flicker
   ctx.lineWidth = 1.25
-  for (const [idx, x] of marketReflectionColumns.entries()) {
-    const swing = (swingShifts[idx % swingShifts.length] ?? 0) * .8
+  for (const [idx, col] of marketReflectionColumns.entries()) {
+    const source = lampState[col.lamp]
+    const swing = -Math.sin(source.angle) * col.lever
+    const glowScale = .68 + source.glow * 2.1
     ctx.beginPath()
     for (let i = 0; i < 8; i++) {
       const ph = time * 2.3 + i * 1.5 + idx
-      const y = 445 + i * 13 + Math.sin(ph) * 2.2
-      const sh = swing + Math.sin(ph * .7) * 8
-      const half = 5 + (1 + Math.sin(ph)) * (5 + i * 1.1)
-      ctx.moveTo(x + sh - half, y)
-      ctx.lineTo(x + sh + half, y)
+      const depth = (i + 1) / 8
+      const y = 445 + i * 13 + Math.sin(ph) * 2.1
+      const sh = swing * (.55 + depth * .75) + Math.sin(ph * .7) * (5 + depth * 3.5)
+      const half = 5 + (1 + Math.sin(ph)) * (4.5 + i * 1.05)
+      ctx.moveTo(col.x + sh - half, y)
+      ctx.lineTo(col.x + sh + half, y)
     }
-    ctx.strokeStyle = `rgba(255,205,130,${.14 + .06 * Math.sin(time * 1.8 + idx)})`
+    ctx.strokeStyle = `rgba(255,205,130,${Math.min(.26, .12 * glowScale)})`
     ctx.stroke()
   }
 
