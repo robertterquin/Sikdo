@@ -174,7 +174,9 @@ iosInstallTip.addEventListener('click', () => {
 const faceoffLines = get('faceoff-lines')
 const faceoffControls = get('faceoff-controls')
 const arena = get<HTMLCanvasElement>('arena')
-const context = arena.getContext('2d')
+// Desktop arenas paint every pixel opaquely; skip CoreAnimation/Metal alpha compositing on Retina displays.
+const needsCanvasAlpha = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+const context = arena.getContext('2d', { alpha: needsCanvasAlpha }) ?? arena.getContext('2d')
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
 const canvas = context
 let needsResize = true
@@ -233,7 +235,8 @@ function resizeArena() {
   portraitHeight = duel ? portraitDuelHeight(cssWidth, cssHeight) : undefined
   const crop = compactMobile && cover && menuWidth < 1 && (scene === 'title' || scene === 'home')
     ? mobileMenuCrop(cssWidth, cssHeight, pixelRatio) : undefined
-  const qualityScale = arenaDetail.value === 'auto' && duel ? adaptiveQuality.scale : 1
+  const qualityScale = arenaDetail.value === 'performance' && duel ? .75
+    : arenaDetail.value === 'auto' && duel ? adaptiveQuality.scale : 1
   const { width, height: wideHeight } = crop ?? realtimeBackingSize(cssWidth, cssHeight, pixelRatio, qualityScale, cover, compactMobile, arenaDetail.value)
   const height = portraitHeight ? Math.round(width * portraitHeight / camera.width) : wideHeight
   if (arena.width !== width) arena.width = width

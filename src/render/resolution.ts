@@ -116,14 +116,15 @@ export function arenaDetailFor(preset: string, mobile: boolean, scale: number) {
   return { compact: mobile || scale < 1, stillBackdrop: scale <= .75 }
 }
 
-// Allow isolated slow frames without changing the arena mid-strike.
+// Allow isolated slow frames without changing the arena mid-strike, while
+// still catching recurring 60 Hz VSync stutter (e.g. alternating 33 ms / 16.6 ms frames).
 export function stepAdaptiveQuality(state: AdaptiveQualityState, frameMs: number): boolean {
   // Ignore tab-switch spikes or paused frames
   if (!Number.isFinite(frameMs) || frameMs <= 0 || frameMs > 120) return false
-  if (frameMs > 23) {
-    state.slowFrames += 1
+  if (frameMs > 21) {
+    state.slowFrames += 2
     state.fastFrames = Math.max(0, state.fastFrames - 12)
-    if (state.slowFrames >= 24 && state.scale > .75) {
+    if (state.slowFrames >= 48 && state.scale > .75) {
       state.scale = state.scale > .88 ? .85 : .75
       state.slowFrames = 0
       state.fastFrames = 0
@@ -131,9 +132,9 @@ export function stepAdaptiveQuality(state: AdaptiveQualityState, frameMs: number
     }
   } else if (frameMs <= 18) {
     // A 60 Hz display delivers 16.67 ms frames. Allow normal scheduling jitter,
-    // but require sustained headroom before restoring motion.
+    // decay prior slow debt gradually, and require sustained headroom before restoring motion.
     state.fastFrames = state.scale < 1 ? state.fastFrames + 1 : 0
-    state.slowFrames = 0
+    state.slowFrames = Math.max(0, state.slowFrames - 1)
     if (state.fastFrames >= 120 && state.scale < 1) {
       state.scale = state.scale < .82 ? .85 : 1
       state.fastFrames = 0

@@ -169,6 +169,14 @@ it('holds resolution on unstable frame pacing and ignores background gaps', () =
   expect(state.scale).toBe(.85)
 })
 
+it('steps down under alternating 60 Hz VSync stutter instead of staying locked at full resolution', () => {
+  const state = createAdaptiveQuality()
+  for (let i = 0; i < 96; i++) stepAdaptiveQuality(state, i % 2 === 0 ? 33.3 : 16.6)
+  expect(state.scale).toBe(.85)
+  for (let i = 0; i < 96; i++) stepAdaptiveQuality(state, i % 2 === 0 ? 33.3 : 16.6)
+  expect(state.scale).toBe(.75)
+})
+
 it('spends the portrait menu buffer on visible pixels while keeping the painting centered', () => {
   const phone = mobileMenuCrop(390, 844, 3)
   const wide = realtimeBackingSize(390, 844, 3, 1, true, true)
