@@ -1438,6 +1438,12 @@ export function drawStageForeground(
       }
       ctx.fill()
     }
+    if (stage === 'boatyard' && !compact) {
+      const mist = mistLight()
+      const drift = wrap(time * .045, 1)
+      ctx.globalAlpha = opacity * .07 * driftOpacity(drift)
+      ctx.drawImage(mist, 40 + drift * 580, height - 132, 340, 68)
+    }
   } else if (stage === 'saltpans') {
     const count = scaleCount(climax ? 9 : 5)
     const alpha = ctx.globalAlpha
@@ -1469,8 +1475,20 @@ export function drawStageForeground(
       ctx.ellipse(x, y, m.size * 1.35, m.size * .48, time + m.phase, 0, TAU)
       ctx.fill()
     }
+    if (!compact) {
+      const mist = mistLight()
+      const wisp = wrap(time * .055 + .22, 1)
+      ctx.globalAlpha = opacity * .09 * driftOpacity(wisp)
+      ctx.drawImage(mist, 40 + wisp * 580, height - 122, 340, 64)
+    }
   } else if (stage === 'beacon') {
     drawBeaconRain(ctx, time, climax, true, compact)
+    if (!compact) {
+      const mist = mistLight()
+      const wisp = wrap(1 - time * .068, 1)
+      ctx.globalAlpha = opacity * (climax ? .13 : .08) * driftOpacity(wisp)
+      ctx.drawImage(mist, 30 + wisp * 590, height - 118, 340, 66)
+    }
   } else if (stage === 'banyan') {
     const count = scaleCount(climax ? 10 : 6)
     const alpha = ctx.globalAlpha
