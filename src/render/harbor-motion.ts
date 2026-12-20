@@ -81,12 +81,13 @@ export function drawHarborMotion(
   harbor: HTMLImageElement,
   seconds: number,
   climax = false,
-  _compact = false,
+  compact = false,
 ) {
   const sx = harbor.naturalWidth / width
   const sy = harbor.naturalHeight / height
   const windBoost = climax ? 1.45 : 1
   const gust = windGust(seconds, WIND_STRENGTH * windBoost)
+  const step = compact ? 2 : 1
 
   ctx.save()
 
@@ -153,10 +154,11 @@ export function drawHarborMotion(
   ctx.save()
   ctx.clip(fullWaterClip)
   ctx.globalAlpha = .46
-  for (let y = 340; y < 405; y += 5) {
+  const upperBand = compact ? 10 : 5
+  for (let y = 340; y < 405; y += upperBand) {
     const p = (y - 340) / 65
     const shift = Math.sin(y * .45 - seconds * 2.4) * (.55 + p * 1.05) + Math.sin(y * .19 + seconds * 1.35) * .42
-    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 714 * sx, 5 * sy, 286, y, 714, 5)
+    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 714 * sx, upperBand * sy, 286, y, 714, upperBand)
   }
   ctx.restore()
 
@@ -201,16 +203,18 @@ export function drawHarborMotion(
   // Lower river cross-swell (below the outriggers so moving water stays cleanly separated from the hulls)
   ctx.save()
   ctx.clip(lowerWaterClip)
-  for (let y = 408; y < 454; y += 5) {
+  const lowerBand = compact ? 10 : 5
+  for (let y = 408; y < 454; y += lowerBand) {
     const depth = (y - 408) / 46
     const shift = Math.sin(y * .36 - seconds * 2.9) * (1.2 + depth * 2.3) + Math.cos(y * .21 + seconds * 1.8) * (.6 + depth * .9)
     ctx.globalAlpha = .58 + depth * .24
-    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 620 * sx, 5 * sy, 286, y, 620, 5)
+    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 620 * sx, lowerBand * sy, 286, y, 620, lowerBand)
   }
   ctx.restore()
 
   // Expanding raindrop rings across the river surface
-  for (const ripple of waterRipples) {
+  for (let ri = 0; ri < waterRipples.length; ri += step) {
+    const ripple = waterRipples[ri]
     const p = (seconds * ripple.rate + ripple.phase) % 1
     const rad = 1.5 + p * 11
     ctx.beginPath()
@@ -247,7 +251,8 @@ export function drawHarborMotion(
   ctx.restore()
 
   // Water droplets dripping from the corrugated roof overhang and splashing on the quay
-  for (const drip of eaveDrips) {
+  for (let di = 0; di < eaveDrips.length; di += step) {
+    const drip = eaveDrips[di]
     const p = (seconds * drip.rate + drip.phase) % 1
     if (p < .78) {
       const f = p / .78
@@ -278,7 +283,8 @@ export function drawHarborMotion(
     ctx.beginPath()
     ctx.lineWidth = layer.width
     ctx.strokeStyle = layer.color
-    for (const drop of layer.drops) {
+    for (let i = 0; i < layer.drops.length; i += step) {
+      const drop = layer.drops[i]
       const x = wrap(drop.x - drop.speed * drift, width + 120) - 60
       const y = wrap(drop.y + seconds * drop.speed, height + 60) - 30
       ctx.moveTo(x, y)
@@ -288,7 +294,8 @@ export function drawHarborMotion(
   }
 
   // Cobblestone rain crown splashes
-  for (const sp of stoneSplashes) {
+  for (let si = 0; si < stoneSplashes.length; si += step) {
+    const sp = stoneSplashes[si]
     const p = (seconds * sp.rate + sp.phase) % 1
     const r = 1 + p * 5.5
     ctx.strokeStyle = `rgba(222,238,242,${(1 - p) * .45})`

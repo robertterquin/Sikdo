@@ -133,7 +133,7 @@ describe('revised arena motion', () => {
     expect(frames[1]).not.toEqual(frames[2])
   })
 
-  it.each(['canyon', 'banyan', 'saltpans', 'canefield', 'beacon'] as const)(
+  it.each(['courier', 'boatyard', 'forge', 'watchtower', 'canyon', 'banyan', 'saltpans', 'canefield', 'beacon'] as const)(
     'reduces %s background drawing on compact screens without freezing it', stage => {
       recordMaterialLayers()
       const measure = (compact: boolean, time: number) => {

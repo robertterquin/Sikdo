@@ -233,7 +233,8 @@ function resizeArena() {
   portraitHeight = duel ? portraitDuelHeight(cssWidth, cssHeight) : undefined
   const crop = compactMobile && cover && menuWidth < 1 && (scene === 'title' || scene === 'home')
     ? mobileMenuCrop(cssWidth, cssHeight, pixelRatio) : undefined
-  const { width, height: wideHeight } = crop ?? realtimeBackingSize(cssWidth, cssHeight, pixelRatio, 1, cover, compactMobile, arenaDetail.value)
+  const qualityScale = arenaDetail.value === 'auto' && duel ? adaptiveQuality.scale : 1
+  const { width, height: wideHeight } = crop ?? realtimeBackingSize(cssWidth, cssHeight, pixelRatio, qualityScale, cover, compactMobile, arenaDetail.value)
   const height = portraitHeight ? Math.round(width * portraitHeight / camera.width) : wideHeight
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
@@ -3653,7 +3654,7 @@ function frame(now: number) {
   }
   const liveGraphics = screen === 'playing' || (screen === 'replay' && !replayPlayback?.paused)
   if (liveGraphics && !needsResize && lastWeatherFrame !== null && arenaDetail.value === 'auto' && !preferences.reduced.checked) {
-    stepAdaptiveQuality(adaptiveQuality, now - lastWeatherFrame)
+    if (stepAdaptiveQuality(adaptiveQuality, now - lastWeatherFrame)) needsResize = true
   }
   if (needsResize || pixelRatio !== (window.devicePixelRatio || 1)) resizeArena()
   const rawDt = lastWeatherFrame === null ? 1 / 60 : Math.min(50, now - lastWeatherFrame) / 1000

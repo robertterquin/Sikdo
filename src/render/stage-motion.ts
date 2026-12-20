@@ -71,10 +71,11 @@ const marketFireflies = Array.from({ length: 8 }, () => ({
   phase: rngMarket() * TAU,
 }))
 
-function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const sx = art.naturalWidth / width
   const sy = art.naturalHeight / height
   const gust = windGust(time, WIND_STRENGTH)
+  const step = compact ? 2 : 1
 
   // Drifting night storm clouds
   ctx.save()
@@ -105,9 +106,10 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
   ctx.rect(592, 294, 242, 82)
   ctx.clip()
   ctx.globalAlpha = .65
-  for (let y = 296; y < 375; y += 6) {
+  const riverBand = compact ? 12 : 6
+  for (let y = 296; y < 375; y += riverBand) {
     const shift = Math.sin(y * .42 - time * 2.8) * 1.8
-    ctx.drawImage(art, (592 - shift) * sx, y * sy, 242 * sx, 6 * sy, 592, y, 242, 6)
+    ctx.drawImage(art, (592 - shift) * sx, y * sy, 242 * sx, riverBand * sy, 592, y, 242, riverBand)
   }
   ctx.restore()
   const boatBob = Math.sin(time * 1.5) * 1.5
@@ -173,7 +175,8 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
     ctx.beginPath()
     ctx.lineWidth = layer.width
     ctx.strokeStyle = li ? 'rgba(202,216,214,0.34)' : 'rgba(164,182,188,0.20)'
-    for (const drop of layer.drops) {
+    for (let i = 0; i < layer.drops.length; i += step) {
+      const drop = layer.drops[i]
       const x = wrap(drop.x - drop.speed * drift, width + 120) - 60
       const y = wrap(drop.y + time * drop.speed, height + 60) - 30
       ctx.moveTo(x, y)
@@ -181,7 +184,8 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
     }
     ctx.stroke()
   }
-  for (const sp of marketSplashes) {
+  for (let si = 0; si < marketSplashes.length; si += step) {
+    const sp = marketSplashes[si]
     const p = (time * sp.rate + sp.phase) % 1
     const r = 1.2 + p * 5.2
     ctx.strokeStyle = `rgba(236,220,196,${(1 - p) * .36})`
@@ -249,10 +253,11 @@ const terraceDew = Array.from({ length: 14 }, () => ({
   phase: rngTerraces() * TAU,
 }))
 
-function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const gust = windGust(time, WIND_STRENGTH)
   const dawnPuff = mistDawn()
   const warmPuff = cloudWarm()
+  const step = compact ? 2 : 1
 
   // Drifting highland dawn clouds
   ctx.save()
@@ -284,10 +289,10 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
   ctx.restore()
 
   // Keep earthen paddy walls and stone banks strictly rigid; sway only interior rice tips with a traveling breeze.
-  for (let i = 0; i < terraceRicePockets.length; i++) {
+  for (let i = 0; i < terraceRicePockets.length; i += step) {
     const pocket = terraceRicePockets[i]
     const localTime = time - pocket[0] / 210
-    drawMaterialSway(ctx, art, pocket, localTime, 1.85 * windGust(localTime, WIND_STRENGTH), 2.1, i * .9, 'bottom')
+    drawMaterialSway(ctx, art, pocket, localTime, 1.85 * windGust(localTime, WIND_STRENGTH), 2.1, i * .9, 'bottom', compact)
   }
   drawCanopySway(ctx, art, [120, 415, 860, 22], time * 1.45, 2.6 * gust, .9, 'bottom')
   drawCanopySway(ctx, art, [0, 152, 72, 120], time * 1.1, 6.2 * gust, .1, 'bottom')
@@ -344,7 +349,8 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
   // Rising sunrise morning-dew motes above the flooded terraces
   ctx.save()
   ctx.fillStyle = '#f6ebd0'
-  for (const dew of terraceDew) {
+  for (let di = 0; di < terraceDew.length; di += step) {
+    const dew = terraceDew[di]
     const cycle = (time * dew.speed + dew.phase / TAU) % 1
     const dx = dew.x0 + Math.sin(time * .8 + dew.phase) * dew.drift
     const dy = dew.y0 - cycle * dew.rise * 2.4
@@ -383,7 +389,7 @@ const millEmbers = Array.from({ length: 10 }, () => ({
   size: .9 + rngMill() * 1.1,
 }))
 
-function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const gust = windGust(time, WIND_STRENGTH)
 
   // Drifting twilight clouds
@@ -518,7 +524,8 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
   // Swirling golden bagasse dust motes caught in the light shafts
   ctx.save()
   ctx.fillStyle = '#ffe6aa'
-  for (const p of millDust) {
+  for (let pi = 0; pi < millDust.length; pi += compact ? 2 : 1) {
+    const p = millDust[pi]
     const age = (time * p.speed + p.u) % 1
     const x = 695 - age * 125 + (p.depth - .5) * (58 + age * 65) + Math.sin(time * p.swirl + p.phase) * 11 * WIND_STRENGTH
     const y = 192 + age * 185 + Math.cos(time * p.swirl * .8 + p.phase) * 6
@@ -771,21 +778,21 @@ const boatyardSail: Region = [715, 273, 57, 37]
 const boatyardLooseRope: Region = [905, 354, 30, 56]
 const boatyardPostRope: Region = [176, 260, 28, 56]
 
-function drawBoatyard(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+function drawBoatyard(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
   // Staggered horizontal current strips keep the bay moving continuously while the wooden hull and slipway timbers stay fixed.
-  drawMaterialSway(ctx, art, boatyardChannel, time, 3.2, 1.35, 0.2, 'both')
-  drawMaterialSway(ctx, art, boatyardMidWater, time, 4.4, 1.75, 1.4, 'both')
-  drawMaterialSway(ctx, art, boatyardShoreWater, time, 3.8, 2.05, 2.6, 'both')
+  drawMaterialSway(ctx, art, boatyardChannel, time, 3.2, 1.35, 0.2, 'both', compact)
+  drawMaterialSway(ctx, art, boatyardMidWater, time, 4.4, 1.75, 1.4, 'both', compact)
+  if (!compact) drawMaterialSway(ctx, art, boatyardShoreWater, time, 3.8, 2.05, 2.6, 'both', compact)
   // Restrained distant sail gust (pinned at hull) and gentle breeze in the loose coiled ropes.
-  drawMaterialSway(ctx, art, boatyardSail, time, 3.1 * gust, 1.85, 0, 'bottom')
-  drawMaterialSway(ctx, art, boatyardLooseRope, time, 2.2 * gust, 1.7, 1.1, 'top')
-  drawMaterialSway(ctx, art, boatyardPostRope, time, 1.6 * gust, 1.45, 2.3, 'top')
+  drawMaterialSway(ctx, art, boatyardSail, time, 3.1 * gust, 1.85, 0, 'bottom', compact)
+  drawMaterialSway(ctx, art, boatyardLooseRope, time, 2.2 * gust, 1.7, 1.1, 'top', compact)
+  if (!compact) drawMaterialSway(ctx, art, boatyardPostRope, time, 1.6 * gust, 1.45, 2.3, 'top', compact)
 
   // Continuous tide-current ribbons and drifting water glints across the open bay channel.
   const glint = mistLight()
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 20; i += compact ? 2 : 1) {
     const depth = (i + .5) / 20
     const cycle = wrap(time * (.095 + .115 * depth) + i * .382, 1)
     const span = 12 + depth * 36 + (i % 3) * 4
@@ -819,15 +826,15 @@ function drawStageGlow(
 const forgeFlame: Region = [706, 294, 79, 57]
 const forgePlume: Region = [747, 5, 182, 76]
 
-function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean) {
+function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean, compact = false) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
   const breath = forgeHeat(time)
-  drawMaterialSway(ctx, art, forgePlume, time, 9 * gust, 1.45, 2, 'bottom')
-  drawMaterialSway(ctx, art, forgeFlame, time, 6.2 + breath * 3.2, 5.5, .7, 'bottom')
+  drawMaterialSway(ctx, art, forgePlume, time, 9 * gust, 1.45, 2, 'bottom', compact)
+  drawMaterialSway(ctx, art, forgeFlame, time, 6.2 + breath * 3.2, 5.5, .7, 'bottom', compact)
 
   const smoke = cloudDark()
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 5; i += compact ? 2 : 1) {
     const rise = wrap(time * .182 + i / 5, 1)
     const spread = 28 + rise * 96
     const x = 769 + 106 * rise ** 1.35 + Math.sin(time * 1.1 + i) * rise * 9
@@ -840,7 +847,7 @@ function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   drawStageGlow(ctx, 747, 336, 47, warmth, 40)
   drawStageGlow(ctx, 748, 425, 94, warmth * .76, 22)
 
-  for (let i = 0; i < (climax ? 14 : 10); i++) {
+  for (let i = 0; i < (climax ? 14 : 10); i += compact ? 2 : 1) {
     const rise = wrap(time * (.52 + i * .041) + i * .37, 1)
     const x = 746 + ((i * 7) % 19 - 9) + rise * (9 + i * 1.5) * Math.sin(time * 1.3 + i * 2)
     const y = 348 - rise * (83 + (i % 4) * 11)
@@ -892,12 +899,12 @@ function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time:
 
 const watchtowerPalm: Region = [504, 213, 83, 70]
 
-function drawWatchtower(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+function drawWatchtower(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
-  drawMaterialSway(ctx, art, watchtowerPalm, time, 7.8 * gust, .96, .6, 'bottom')
+  drawMaterialSway(ctx, art, watchtowerPalm, time, 7.8 * gust, .96, .6, 'bottom', compact)
   const mist = mistLight()
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 3; i += compact ? 2 : 1) {
     const drift = wrap(time * (.033 + i * .009) + i * .38, 1)
     ctx.globalAlpha = alpha * (.36 - i * .037) * driftOpacity(drift)
     ctx.drawImage(mist, 422 + i * 30 + drift * 218, 178 + i * 27, 284 - i * 21, 55 - i * 6)
@@ -1029,15 +1036,15 @@ export function drawStageMotion(
 ) {
   ctx.save()
   switch (stage) {
-    case 'market': drawMarket(ctx, art, time); break
-    case 'terraces': drawTerraces(ctx, art, time); break
-    case 'mill': drawMill(ctx, art, time); break
+    case 'market': drawMarket(ctx, art, time, compact); break
+    case 'terraces': drawTerraces(ctx, art, time, compact); break
+    case 'mill': drawMill(ctx, art, time, compact); break
     case 'plaza': drawPlaza(ctx, art, time, compact); break
     case 'courier': drawCourier(ctx, art, time, compact); break
-    case 'boatyard': drawBoatyard(ctx, art, time); break
-    case 'forge': drawForge(ctx, art, time, climax); break
+    case 'boatyard': drawBoatyard(ctx, art, time, compact); break
+    case 'forge': drawForge(ctx, art, time, climax, compact); break
     case 'weavery': drawWeavery(ctx, art, time, compact); break
-    case 'watchtower': drawWatchtower(ctx, art, time); break
+    case 'watchtower': drawWatchtower(ctx, art, time, compact); break
     case 'saltpans': drawSaltpans(ctx, art, time, compact); break
     case 'canyon': drawCanyon(ctx, art, time, compact); break
     case 'beacon': drawBeacon(ctx, time, climax, compact); break
