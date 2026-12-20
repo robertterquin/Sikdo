@@ -363,8 +363,71 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
 }
 
 // ==================== BAKURAN NG GILINGAN (SUGAR MILL) ====================
+const MILL_WHEEL_X = 944
+const MILL_WHEEL_Y = 319
+const MILL_WHEEL_RADIUS = 54
+const MILL_WHEEL_SQUASH = .66
+const MILL_WHEEL_OMEGA = 1.05
+const MILL_PULLEY_X = 835
+const MILL_PULLEY_Y = 214
+const MILL_PULLEY_RADIUS = 17
+const MILL_PULLEY_SQUASH = .62
+
 const millWheelClip = new Path2D()
-millWheelClip.ellipse(944, 319, 44, 62, -.04, 0, TAU)
+millWheelClip.ellipse(MILL_WHEEL_X, MILL_WHEEL_Y, 42, 60, -.04, 0, TAU)
+
+const millPulleyClip = new Path2D()
+millPulleyClip.ellipse(MILL_PULLEY_X, MILL_PULLEY_Y, 12, 18, 0, 0, TAU)
+
+// Upper taut leather belt + lower return belt polygons strictly matching the painted belt edges.
+const millBeltClip = new Path2D('M843 198 L963 261 L958 271 L838 207 Z M837 221 L909 323 L901 329 L829 227 Z')
+
+const millWheelCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>()
+
+/** Extracts the painted wooden flywheel rim and grain once into an un-foreshortened rotating sprite. */
+function getMillWheelTexture(art: HTMLImageElement): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null
+  const existing = millWheelCache.get(art)
+  if (existing) return existing
+  const size = 148
+  const half = size / 2
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const wctx = canvas.getContext('2d')
+  if (!wctx) return null
+  const sx = art.naturalWidth / width
+  const sy = art.naturalHeight / height
+  const srcHalfW = MILL_WHEEL_RADIUS * MILL_WHEEL_SQUASH * 1.12
+  const srcHalfH = MILL_WHEEL_RADIUS * 1.12
+  wctx.save()
+  wctx.beginPath()
+  wctx.arc(half, half, half - 4, 0, TAU)
+  wctx.clip()
+  // Un-foreshorten the painted ellipse back into a true circle so the wood grain rotates cleanly on the axle.
+  wctx.drawImage(
+    art,
+    (MILL_WHEEL_X - srcHalfW) * sx,
+    (MILL_WHEEL_Y - srcHalfH) * sy,
+    srcHalfW * 2 * sx,
+    srcHalfH * 2 * sy,
+    0,
+    0,
+    size,
+    size,
+  )
+  // Soft radial edge feather so the rotating wooden rim sits cleanly inside the painted housing.
+  wctx.globalCompositeOperation = 'destination-in'
+  const mask = wctx.createRadialGradient(half, half, half * .72, half, half, half - 2)
+  mask.addColorStop(0, 'rgba(0,0,0,1)')
+  mask.addColorStop(.86, 'rgba(0,0,0,0.92)')
+  mask.addColorStop(1, 'rgba(0,0,0,0)')
+  wctx.fillStyle = mask
+  wctx.fillRect(0, 0, size, size)
+  wctx.restore()
+  millWheelCache.set(art, canvas)
+  return canvas
+}
 
 const millDrums = [
   { x: 690, y: 263, w: 146, h: 42, dir: 1 },
@@ -418,80 +481,104 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
   drawCanopySway(ctx, art, [284, 210, 52, 54], time * 1.1, 4.2 * gust, 1.5, 'bottom')
   drawCanopySway(ctx, art, [328, 230, 44, 46], time * 1.25, 3.6 * gust, 2.7, 'bottom')
 
-  // Continuously rotating perspective-foreshortened flywheel
-  const theta = time * 1.05
+  // Continuously rotating perspective-foreshortened flywheel using the painted wood-grain texture on the exact axle.
+  const theta = time * MILL_WHEEL_OMEGA
+  const wheelTex = getMillWheelTexture(art)
   ctx.save()
   ctx.clip(millWheelClip)
-  ctx.translate(944, 319)
-  ctx.scale(.66, 1)
-  ctx.drawImage(millWheelShadow(), -56, -56, 112, 112)
-
+  ctx.translate(MILL_WHEEL_X, MILL_WHEEL_Y)
+  ctx.scale(MILL_WHEEL_SQUASH, 1)
+  ctx.drawImage(millWheelShadow(), -58, -58, 116, 116)
   ctx.rotate(theta)
-  for (let s = 0; s < 6; s++) {
-    ctx.save()
-    ctx.rotate((s / 6) * TAU)
-    ctx.fillStyle = '#4a3222'
-    ctx.fillRect(-5, -54, 10, 54)
-    ctx.fillStyle = 'rgba(186,132,84,0.45)'
-    ctx.fillRect(-4.5, -54, 3, 52)
-    ctx.restore()
+  if (wheelTex) {
+    ctx.drawImage(wheelTex, -60, -60, 120, 120)
   }
-  ctx.strokeStyle = 'rgba(168,118,76,0.52)'
-  ctx.lineWidth = 5
+  // Subtle wood-grain spoke relief & bevel highlights aligned with the rotating painted grain.
+  for (let s = 0; s < 6; s++) {
+    const a = (s / 6) * TAU
+    const c = Math.cos(a)
+    const sn = Math.sin(a)
+    ctx.strokeStyle = 'rgba(46, 28, 18, 0.34)'
+    ctx.lineWidth = 4.6
+    ctx.beginPath()
+    ctx.moveTo(c * 10, sn * 10)
+    ctx.lineTo(c * 49, sn * 49)
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(204, 152, 98, 0.24)'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(c * 11 - sn * 1.4, sn * 11 + c * 1.4)
+    ctx.lineTo(c * 48 - sn * 1.4, sn * 48 + c * 1.4)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = 'rgba(182, 132, 84, 0.26)'
+  ctx.lineWidth = 3.2
   ctx.beginPath()
-  ctx.arc(0, 0, 53, 0, TAU)
+  ctx.arc(0, 0, 52, 0, TAU)
   ctx.stroke()
-  ctx.fillStyle = '#5c3f2c'
+  // Iron axle hub & subtle specular pin
+  ctx.fillStyle = 'rgba(64, 42, 28, 0.72)'
   ctx.beginPath()
-  ctx.arc(0, 0, 12, 0, TAU)
+  ctx.arc(0, 0, 11, 0, TAU)
   ctx.fill()
-  ctx.fillStyle = '#9e704c'
+  ctx.fillStyle = 'rgba(176, 128, 84, 0.56)'
   ctx.beginPath()
-  ctx.arc(-2, -2, 4.5, 0, TAU)
+  ctx.arc(-2, -2, 3.8, 0, TAU)
   ctx.fill()
   ctx.restore()
 
-  // Spinning upper pulley wheel
+  // Spinning upper pulley wheel strictly synchronized by radius ratio (R_wheel / R_pulley) inside its painted rim.
+  const pulleyTheta = theta * (MILL_WHEEL_RADIUS / MILL_PULLEY_RADIUS)
   ctx.save()
-  ctx.translate(835, 214)
-  ctx.scale(.62, 1)
-  ctx.rotate(theta * 2.1)
-  ctx.strokeStyle = 'rgba(176,126,80,0.45)'
-  ctx.lineWidth = 2.2
+  ctx.clip(millPulleyClip)
+  ctx.translate(MILL_PULLEY_X, MILL_PULLEY_Y)
+  ctx.scale(MILL_PULLEY_SQUASH, 1)
+  ctx.rotate(pulleyTheta)
+  ctx.strokeStyle = 'rgba(176,126,80,0.44)'
+  ctx.lineWidth = 2.0
   for (let s = 0; s < 4; s++) {
     const a = (s / 4) * TAU
     ctx.beginPath()
     ctx.moveTo(0, 0)
-    ctx.lineTo(Math.cos(a) * 18, Math.sin(a) * 18)
+    ctx.lineTo(Math.cos(a) * MILL_PULLEY_RADIUS, Math.sin(a) * MILL_PULLEY_RADIUS)
     ctx.stroke()
   }
+  ctx.strokeStyle = 'rgba(42,26,18,0.38)'
+  ctx.lineWidth = 2.4
+  ctx.beginPath()
+  ctx.arc(0, 0, MILL_PULLEY_RADIUS - 2, 0, TAU)
+  ctx.stroke()
   ctx.restore()
 
-  // Sliding drive belt grain bands synced to flywheel speed
+  // Drive belt grain clipped strictly to the painted leather belt edges and synced to flywheel rim linear speed.
+  const beltSpeed = MILL_WHEEL_OMEGA * MILL_WHEEL_RADIUS
   ctx.save()
-  ctx.lineWidth = 7
-  ctx.strokeStyle = 'rgba(185,134,84,0.28)'
-  ctx.setLineDash([7, 13])
-  ctx.lineDashOffset = -time * 48
+  ctx.clip(millBeltClip)
+  ctx.lineWidth = 6.5
+  ctx.strokeStyle = 'rgba(196,144,92,0.28)'
+  ctx.setLineDash([6, 14])
+  ctx.lineDashOffset = -time * beltSpeed
   ctx.beginPath()
-  ctx.moveTo(845, 204)
-  ctx.lineTo(962, 268)
+  ctx.moveTo(841, 202)
+  ctx.lineTo(961, 266)
   ctx.stroke()
-  ctx.lineDashOffset = time * 48
+  ctx.lineDashOffset = time * beltSpeed
   ctx.beginPath()
-  ctx.moveTo(838, 224)
-  ctx.lineTo(906, 326)
+  ctx.moveTo(833, 224)
+  ctx.lineTo(905, 326)
   ctx.stroke()
+  ctx.setLineDash([])
   ctx.restore()
 
-  // Rotating highlight bands rolling across the twin cane crushing drums
+  // Rotating highlight bands rolling across the twin cane crushing drums synced to the same mechanical drive.
+  const drumCyclesPerSec = MILL_WHEEL_OMEGA / (TAU * .42)
   for (const d of millDrums) {
     ctx.save()
     ctx.beginPath()
     ctx.rect(d.x, d.y, d.w, d.h)
     ctx.clip()
     for (let band = 0; band < 4; band++) {
-      const p = wrap(time * .42 * d.dir + band * .25, 1)
+      const p = wrap(time * drumCyclesPerSec * d.dir + band * .25, 1)
       const y = d.y + p * d.h
       const alpha = Math.sin(p * Math.PI) * .16
       ctx.fillStyle = band % 2 === 0 ? `rgba(240,192,126,${alpha})` : `rgba(28,18,12,${alpha * 1.1})`
