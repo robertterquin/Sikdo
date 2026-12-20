@@ -396,15 +396,27 @@ export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   canefield: { kind: 'chaff', groundOnly: true, colors: ['#e0b571', '#b98650', '#f7d492'], ripple: false, gravity: 345 },
 }
 
+const atmosphereCache = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>()
+
 // Atmospheric perspective belongs behind the actors. Ease off at the
 // skyline and before the floor so the painted contact shadows stay crisp.
 export function drawFightAtmosphere(ctx: CanvasRenderingContext2D, stage: StageId, width: number, floor: number) {
-  const profile = stageLightingProfiles[stage]
-  const band = ctx.createLinearGradient(0, floor - 380, 0, floor)
-  band.addColorStop(0, 'transparent')
-  band.addColorStop(.38, profile.hazeTint)
-  band.addColorStop(.78, profile.hazeTint)
-  band.addColorStop(1, 'transparent')
+  let byStage = atmosphereCache.get(ctx)
+  if (!byStage) {
+    byStage = new Map()
+    atmosphereCache.set(ctx, byStage)
+  }
+  const key = `${stage}:${floor}`
+  let band = byStage.get(key)
+  if (!band) {
+    const profile = stageLightingProfiles[stage]
+    band = ctx.createLinearGradient(0, floor - 380, 0, floor)
+    band.addColorStop(0, 'transparent')
+    band.addColorStop(.38, profile.hazeTint)
+    band.addColorStop(.78, profile.hazeTint)
+    band.addColorStop(1, 'transparent')
+    byStage.set(key, band)
+  }
   ctx.save()
   ctx.fillStyle = band
   ctx.fillRect(0, floor - 380, width, 380)

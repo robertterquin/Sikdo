@@ -263,7 +263,15 @@ export function drawCanopySway(
   })
 }
 
-const materialPatches = new WeakMap<Region, { patch: HTMLCanvasElement; mask: HTMLCanvasElement }>()
+type MaterialLayer = {
+  patch: HTMLCanvasElement
+  patchCtx: CanvasRenderingContext2D
+  mask: HTMLCanvasElement
+  stagger: number
+  bucket: number
+  compact: boolean
+}
+const materialPatches = new WeakMap<Region, MaterialLayer>()
 
 /** Deform a small patch of the painting with joined bands. The edge mask blends it into the original plate. */
 export function drawMaterialSway(
@@ -291,9 +299,9 @@ export function drawMaterialSway(
     const mask = document.createElement('canvas')
     patch.width = mask.width = pixels
     patch.height = mask.height = Math.ceil(height * density)
-    const patchInit = patch.getContext('2d')!
-    patchInit.imageSmoothingEnabled = true
-    patchInit.imageSmoothingQuality = 'low'
+    const patchCtx = patch.getContext('2d')!
+    patchCtx.imageSmoothingEnabled = true
+    patchCtx.imageSmoothingQuality = 'low'
     const maskCtx = mask.getContext('2d')!
     const horizontal = maskCtx.createLinearGradient(0, 0, mask.width, 0)
     const vertical = maskCtx.createLinearGradient(0, 0, 0, mask.height)
@@ -306,12 +314,21 @@ export function drawMaterialSway(
       maskCtx.fillRect(0, 0, mask.width, mask.height)
       maskCtx.globalCompositeOperation = 'destination-in'
     }
-    layer = { patch, mask }
+    // Stagger offscreen updates across patches so Metal/Skia render-target flushes stay flat frame to frame.
+    const stagger = (((Math.round(x) * 31 + Math.round(y) * 17) >>> 0) % 4) / 4
+    layer = { patch, patchCtx, mask, stagger, bucket: NaN, compact }
     materialPatches.set(region, layer)
   }
 
-  const { patch, mask } = layer
-  const patchCtx = patch.getContext('2d')!
+  const { patch, patchCtx, mask } = layer
+  const hz = compact ? 20 : 30
+  const bucket = Math.floor(time * hz + layer.stagger)
+  if (layer.bucket === bucket && layer.compact === compact) {
+    ctx.drawImage(patch, x, y, width, height)
+    return
+  }
+  layer.bucket = bucket
+  layer.compact = compact
   const scaleX = patch.width / width
   const scaleY = patch.height / height
   const sourceX = art.naturalWidth / camera.width

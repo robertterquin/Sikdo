@@ -318,6 +318,24 @@ describe('revised arena motion', () => {
     assertRestored()
   })
 
+  it('reuses the cached offscreen sway patch within one throttle bucket before redrawing bands', () => {
+    const layers = recordMaterialLayers()
+    const { ctx, draws, assertRestored } = recordCanvas()
+    const region: Region = [220, 300, 68, 36]
+    drawMaterialSway(ctx, art, region, 1.0, 5, 1.4, .2, 'top')
+    const firstBandCount = layers[0].length
+    expect(firstBandCount).toBeGreaterThan(0)
+    // A 60 Hz micro-step inside the same 30 Hz bucket blits the cached patch without offscreen redraws.
+    drawMaterialSway(ctx, art, region, 1.004, 5, 1.4, .2, 'top')
+    expect(layers[0]).toHaveLength(firstBandCount)
+    expect(draws).toHaveLength(2)
+    // Advancing past one 30 Hz step redraws the bands cleanly.
+    drawMaterialSway(ctx, art, region, 1.05, 5, 1.4, .2, 'top')
+    expect(layers[0].length).toBe(firstBandCount * 2)
+    expect(draws).toHaveLength(3)
+    assertRestored()
+  })
+
   it('skips off-camera drawMaterialSway patches when a duel motion viewport is active', () => {
     const layers = recordMaterialLayers()
     const { ctx, draws, assertRestored } = recordCanvas()

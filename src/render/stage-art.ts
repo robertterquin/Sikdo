@@ -116,11 +116,7 @@ export function drawStage(
     return true
   }
 
-  // Filter enlarged static scenery cleanly, then restore medium smoothing before animated motion passes.
-  const quality = ctx.imageSmoothingQuality
-  if (ctx.canvas.width > image.naturalWidth) ctx.imageSmoothingQuality = 'high'
   const shift = paintBackdrop(ctx, stage, image, pan)
-  ctx.imageSmoothingQuality = quality
   if (seconds !== undefined) {
     // Reflections, window light and foliage must track their painted sources.
     if (shift) {
