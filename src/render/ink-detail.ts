@@ -1,6 +1,6 @@
 // Increase local ink definition before enlargement. Leave transparent edges, flat
 // color and the original alpha alone. A single luminance delta preserves hue.
-export function resolveInk(pixels: Uint8ClampedArray, width: number, height: number) {
+export function resolveInk(pixels: Uint8ClampedArray, width: number, height: number, gain = .55, maxDelta = 14) {
   const stride = width * 4
   const luma = new Uint8Array(width * height)
   for (let p = 0; p < luma.length; p++) {
@@ -14,7 +14,7 @@ export function resolveInk(pixels: Uint8ClampedArray, width: number, height: num
           pixels[i - stride + 3] !== 255 || pixels[i + stride + 3] !== 255) continue
       const detail = luma[p] - .25 * (luma[p - 1] + luma[p + 1] + luma[p - width] + luma[p + width])
       if (Math.abs(detail) < 4) continue
-      const delta = Math.max(-14, Math.min(14, Math.round(detail * .55)))
+      const delta = Math.max(-maxDelta, Math.min(maxDelta, Math.round(detail * gain)))
       pixels[i] += delta
       pixels[i + 1] += delta
       pixels[i + 2] += delta
@@ -24,8 +24,10 @@ export function resolveInk(pixels: Uint8ClampedArray, width: number, height: num
 
 let inkScratch: HTMLCanvasElement | undefined
 
-/** CPU-backed, one small read per uncached compact pose. Never read the arena canvas. */
-export function inkSource(sheet: HTMLImageElement, x: number, y: number, width: number, height: number) {
+/** CPU-backed, one small read per uncached combat/walk pose. Never read the arena canvas. */
+export function inkSource(
+  sheet: HTMLImageElement, x: number, y: number, width: number, height: number, gain = .55, maxDelta = 14,
+) {
   const canvas = inkScratch ??= document.createElement('canvas')
   if (canvas.width < width) canvas.width = width
   if (canvas.height < height) canvas.height = height
@@ -34,7 +36,7 @@ export function inkSource(sheet: HTMLImageElement, x: number, y: number, width: 
   ctx.clearRect(0, 0, width, height)
   ctx.drawImage(sheet, x, y, width, height, 0, 0, width, height)
   const crop = ctx.getImageData(0, 0, width, height)
-  resolveInk(crop.data, width, height)
+  resolveInk(crop.data, width, height, gain, maxDelta)
   ctx.putImageData(crop, 0, 0)
   return canvas
 }

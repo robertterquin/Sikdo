@@ -121,6 +121,12 @@ it('resolves ink without touching paper tone, transparent edges, or the alpha ma
   resolveInk(pixels, 5, 5)
   expect([...pixels.slice(center, center + 4)]).toEqual([66, 51, 26, 255])
   expect(pixels.filter((_, i) => i % 4 === 3)).toEqual(flat.filter((_, i) => i % 4 === 3))
+  // Higher gain for soft Wave 3 strokes deepens interior ink cleanly up to maxDelta without touching flat tone.
+  const boosted = flat.slice()
+  boosted.set([80, 65, 40, 255], center)
+  resolveInk(boosted, 5, 5, .75, 18)
+  expect([...boosted.slice(center, center + 4)]).toEqual([62, 47, 22, 255])
+  expect(boosted.slice(0, 4)).toEqual(flat.slice(0, 4))
 })
 
 it.each(roster)('keeps %s hip travel in body units when the drawing changes', name => {

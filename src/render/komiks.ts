@@ -886,6 +886,18 @@ function buildCombatFlashCanvas(
   return { canvas: flashScratch, w: tw, h: th }
 }
 
+// Wave 3 combat & walk sheets have noticeably softer raw strokes than their showcase/keys sheets.
+const softStrokeFighters = new Set<FighterName>(['Tomas', 'Dalisay', 'Nardo', 'Pilar', 'Ramon'])
+
+function inkTuningFor(sheet: HTMLImageElement, fighterName: FighterName, density: number): readonly [gain: number, maxDelta: number] | null {
+  if (density === 2) return [.55, 14]
+  const isCombat = sheet === images.get(sheets[fighterName])
+  const walkUrl = multiFrameClips[fighterName]?.walk?.url
+  const isWalk = Boolean(walkUrl && sheet === images.get(walkUrl))
+  if (!isCombat && !isWalk) return null
+  return softStrokeFighters.has(fighterName) ? [.75, 18] : [.42, 12]
+}
+
 /**
  * Composites and caches a stage-lit komiks fighter frame:
  * 1) Crisp hand-inked artwork (+ optional mirror-match P2 ink-wash colorway).
@@ -939,9 +951,11 @@ function shadeStageSprite(
   fxCtx.imageSmoothingQuality = density === 2 ? 'high' : 'low'
 
   // 1. Resolve fine ink only on cache misses, before lighting and palette changes.
+  //    Matches line crispness across showcase, walk, and combat sheets at zero per-frame cost.
   outCtx.globalCompositeOperation = 'source-over'
   outCtx.globalAlpha = 1
-  const ink = density === 2 ? inkSource(sheet, sx, sy, w, h) : null
+  const inkTuning = inkTuningFor(sheet, fighterName, density)
+  const ink = inkTuning ? inkSource(sheet, sx, sy, w, h, inkTuning[0], inkTuning[1]) : null
   if (ink) outCtx.drawImage(ink, 0, 0, w, h, 0, 0, outW, outH)
   else outCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
 
