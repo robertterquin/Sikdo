@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import { createRound } from '../src/game/combat'
 import { fighters } from '../src/game/moves'
+import { sukdulan } from '../src/game/sukdulan'
 import { contactPoint } from '../src/render/contact-point'
 
 it('places a sweep below the torso and flips the fan after a side switch', () => {
@@ -51,4 +52,21 @@ it('aims impact marks along the recorded return and the actual branch', () => {
   expect(low.direction).toBe(-1)
   opponent.feedback.moveName = branches.heavy.name
   expect(contactPoint(opponent, player, 1.5).y).toBeLessThan(low.y)
+})
+
+it('resolves low, overhead, and rising heights for Sukdulan beats', () => {
+  const { player, opponent } = createRound('Ramon')
+  const name = sukdulan.Ramon.name
+  // Ramon's Sukdulan beats: 0=mid, 1=low, 2=overhead, 3=mid (all share the sequence name).
+  opponent.feedback = { kind: 'hit', ticks: 12, heavy: true, moveName: name, sukdulanBeat: 1 }
+  const lowPt = contactPoint(opponent, player, 1.5)
+  opponent.feedback = { kind: 'hit', ticks: 12, heavy: true, moveName: name, sukdulanBeat: 2 }
+  const highPt = contactPoint(opponent, player, 1.5)
+  expect(highPt.y).toBeLessThan(lowPt.y)
+  expect(highPt.rise).toBeGreaterThan(lowPt.rise)
+  // On block/parry (no sukdulanBeat), match the live strike beat height cleanly.
+  const lowStrike = sukdulan.Ramon.strikes[1]
+  player.attack = { move: lowStrike, age: lowStrike.startup, facing: 1, x: player.x, contact: 'block', comboQueued: false }
+  opponent.feedback = { kind: 'block', ticks: 12, heavy: false, moveName: name }
+  expect(contactPoint(opponent, player, 1.5).y).toBe(lowPt.y)
 })

@@ -24,3 +24,17 @@ it('keeps simultaneous activations in one caption lane', () => {
   stepRound(r, input, input)
   expect(sukdulanFocus(r)?.rival).toBe(r.opponent)
 })
+
+it('falls through to opponent Sukdulan when player Sukdulan has faded into late recovery', () => {
+  const r = createRound('Ines', true, 'Tala')
+  r.player.x = 220
+  r.opponent.x = 780
+  stepRound(r, { ...idleInput, sukdulan: true }, idleInput)
+  // Advance P1 past startup + active + 11f tail into late whiff recovery.
+  const fadeTicks = r.player.attack!.move.startup + r.player.attack!.move.active + 12
+  for (let i = 0; i < fadeTicks; i++) stepRound(r, idleInput, idleInput)
+  expect(r.player.attack?.move.sukdulan).toBe(0)
+  expect(sukdulanFocus(r)).toBeNull()
+  stepRound(r, idleInput, { ...idleInput, sukdulan: true })
+  expect(sukdulanFocus(r)?.fighter).toBe(r.opponent)
+})

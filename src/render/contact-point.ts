@@ -1,5 +1,6 @@
 import { arena, type Direction, type Fighter } from '../game/combat'
 import { fighters, roster, type FighterName, type Move } from '../game/moves'
+import { sukdulan } from '../game/sukdulan'
 
 const contactMoves = Object.fromEntries(roster.map(name => {
   const index = new Map<string, Move>()
@@ -8,6 +9,7 @@ const contactMoves = Object.fromEntries(roster.map(name => {
       if (part) index.set(part.name, part)
     }
   }
+  for (const beat of sukdulan[name].strikes) index.set(beat.name, beat)
   return [name, index]
 })) as Record<FighterName, Map<string, Move>>
 
@@ -16,9 +18,11 @@ const contactMoves = Object.fromEntries(roster.map(name => {
 export function contactPoint(target: Fighter, source: Fighter, scale: number) {
   const feedback = target.feedback
   const strike = feedback?.echo ? source.echo : source.attack
-  const move = feedback?.moveName
-    ? contactMoves[source.name].get(feedback.moveName)
-    : strike?.move
+  const sukdulanMove = feedback?.sukdulanBeat !== undefined
+    ? sukdulan[source.name].strikes[feedback.sukdulanBeat]
+    : undefined
+  const activeMatch = feedback?.moveName && strike?.move.name === feedback.moveName ? strike.move : undefined
+  const move = sukdulanMove ?? activeMatch ?? (feedback?.moveName ? contactMoves[source.name].get(feedback.moveName) : undefined) ?? strike?.move
   const direction: Direction = feedback?.incoming ?? (feedback?.echo && source.echo ? source.echo.facing
     : source.x === target.x ? target.facing === 1 ? -1 : 1 : source.x < target.x ? 1 : -1)
   const { height, width } = fighters[target.name]

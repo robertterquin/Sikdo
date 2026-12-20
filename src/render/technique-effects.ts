@@ -144,12 +144,13 @@ export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, s
     if (swinging) ctx.translate(49, -135)
     else ctx.translate(age < 0 ? -26 : 58, age < 0 ? -135 : -43)
     ctx.globalAlpha *= fade * (age < 0 ? .5 + .5 * cast.age / cast.move.startup : 1)
-    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 18 + heat * 7)
+    const radius = 18 + heat * 7
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
     glow.addColorStop(0, '#ffe69b')
     glow.addColorStop(.35, '#ff842d9c')
     glow.addColorStop(1, '#f1461100')
     ctx.fillStyle = glow
-    ctx.fillRect(-34, -34, 68, 68)
+    ctx.fillRect(-radius, -radius, radius * 2, radius * 2)
     if (!reduced) {
       for (let i = 0; i < heat * 7; i++) {
         const t = age < 0 ? (cast.age / 21 + i * .37) % 1 : 1 - fade

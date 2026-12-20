@@ -780,8 +780,8 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       }
       ctx.restore()
     }
-    // Signature active skill flourishes (tailored per fighter craft identity)
-    if (phase === 'active' && !move.throwDistance && !move.trap && move.skillVfx && move.signaturePose !== 'net-cast') {
+    // Signature active skill flourishes (tailored per fighter craft identity; skip only Kiko's projectile net which renders in drawProjectiles)
+    if (phase === 'active' && !move.throwDistance && !move.trap && move.skillVfx && !(move.signaturePose === 'net-cast' && move.projectile)) {
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const origin = cast.move.signaturePose === 'forge-slam'
@@ -1114,7 +1114,7 @@ function drawWideScene(
     for (const [index, [fighter, position]] of ([[round.player, .21], [round.opponent, .79]] as const).entries()) {
       drawShowcase(ctx, {
         ...fighter, x: arena.width * position, lift: -198, guarding: fighter.name === 'Lira',
-      }, fighter.name === 'Lira' ? 4.25 : 4.05, false, animTime, options.reduced, index * 1.9, options.stage)
+      }, fighter.name === 'Lira' ? 4.25 : 4.05, false, animTime, options.reduced, index * 1.9, options.stage, undefined, mirror && index === 1)
     }
     if (!options.reduced && options.weatherTime !== undefined) {
       drawPreviewWeather(ctx, options, options.weatherTime, cameraOffset)
@@ -1266,9 +1266,10 @@ function drawShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, scale: number, ghost = false,
   timeSeconds = 0, reduced = false, phaseOffset = 0, stage?: StageId,
   rig = reduced || ghost ? ZERO_RIG : computeNaturalStance(fighter.name, timeSeconds, phaseOffset, .7),
+  alternatePalette = false,
 ) {
-  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig, stage, reduced ? undefined : timeSeconds)) {
-    drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset, 'p', 1 / 60, stage)
+  if (!drawKomiksShowcase(ctx, fighter, scale, ghost, rig, stage, reduced ? undefined : timeSeconds, alternatePalette)) {
+    drawCharacter(ctx, fighter, ghost, scale, 1, reduced, timeSeconds, 0, phaseOffset, 'p', 1 / 60, stage, alternatePalette)
   }
 }
 
@@ -1428,7 +1429,7 @@ function drawCombatants(
       ctx.save()
       ctx.globalAlpha *= .72 * Math.min(1, (smoke.duration - smoke.age) / 20)
       const decoy = { ...fighter, x: smoke.x, facing: smoke.facing, lift: 0, attack: null, feedback: null, parry: 0, dash: null, footwork: null }
-      drawKomiksFighter(ctx, decoy, 'ready', false, figureScale, 0, 1, 1, 0, 0, 0, timeSeconds, 0, true, undefined, options.stage)
+      drawKomiksFighter(ctx, decoy, 'ready', false, figureScale, 0, 1, 1, 0, 0, 0, timeSeconds, 0, true, undefined, options.stage, mirrorMatch && slot !== 'p')
       drawIncense(ctx, smoke, figureScale, options.reduced)
       ctx.restore()
     }

@@ -1246,7 +1246,7 @@ function drawRiggedSprite(
 
 export function drawKomiksShowcase(
   ctx: CanvasRenderingContext2D, fighter: Fighter, figureScale: number, ghost: boolean,
-  rig: StanceRig = ZERO_RIG, stage?: StageId, seconds?: number,
+  rig: StanceRig = ZERO_RIG, stage?: StageId, seconds?: number, alternatePalette = false,
 ) {
   const { url, frame, anchorX, anchorY } = ghost ? showcaseEcho : showcase[fighter.name]
   const image = loadArt(url)
@@ -1260,7 +1260,7 @@ export function drawKomiksShowcase(
   const height = fighters[fighter.name].height * (frame[3] - frame[1]) / (ready[3] - ready[1]) * figureScale
   const width = height * image.naturalWidth / image.naturalHeight
   const lit = !ghost && stage
-    ? shadeStageSprite(image, fighter.name, stage, fighter.facing, 0, 0, image.naturalWidth, image.naturalHeight, false)
+    ? shadeStageSprite(image, fighter.name, stage, fighter.facing, 0, 0, image.naturalWidth, image.naturalHeight, alternatePalette)
     : null
   const source: CanvasImageSource = ghost
     ? tintEcho(image, image, 0, 0, image.naturalWidth, image.naturalHeight) ?? image

@@ -58,7 +58,7 @@ it.each(roster)('keeps %s on the painted showcase through the entire picker fein
       randomArenaPreview: true, reduced: false, weatherTime, featured: name,
     })
     expect(drawKomiksShowcase).toHaveBeenLastCalledWith(
-      ctx, expect.objectContaining({ name, attack: null }), 2.9, false, expect.any(Object), 'courier', weatherTime,
+      ctx, expect.objectContaining({ name, attack: null }), 2.9, false, expect.any(Object), 'courier', weatherTime, false,
     )
   }
   expect(drawKomiksShowcase).toHaveBeenCalledTimes(7)

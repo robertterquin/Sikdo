@@ -3,25 +3,28 @@ import { fighters } from '../game/moves'
 import { sukdulan } from '../game/sukdulan'
 import { camera } from './resolution'
 
+function fighterFocus(fighter: Round['player']) {
+  const cast = fighter.attack
+  if (cast?.move.sukdulan === undefined) return null
+  const profile = sukdulan[fighter.name]
+  const rise = cast.move.sukdulan === 0 ? Math.min(1, (cast.age + 1) / 9) : 1
+  const continues = cast.contact === 'hit' && cast.move.sukdulan + 1 < profile.strikes.length
+  const tail = continues ? 0 : Math.max(0, cast.age - cast.move.startup - cast.move.active)
+  const strength = rise * (1 - Math.min(1, tail / 11))
+  if (strength <= 0) return null
+  return { fighter, strength, zoom: profile.zoom * strength }
+}
+
 // Sample the simulation rather than a wall clock. Hitstop, pausing, replays
 // and a corrected online frame all show the same panel and camera envelope.
 export function sukdulanFocus(round: Round) {
-  const a = round.player.attack
-  const b = round.opponent.attack
-  const first = a?.move.sukdulan !== undefined
-  const second = b?.move.sukdulan !== undefined
-  if (!first && !second) return null
-  const fighter = first ? round.player : round.opponent
-  const { age, move, contact } = fighter.attack!
-  const profile = sukdulan[fighter.name]
-  const rise = move.sukdulan === 0 ? Math.min(1, (age + 1) / 9) : 1
-  const continues = contact === 'hit' && move.sukdulan! + 1 < profile.strikes.length
-  const tail = continues ? 0 : Math.max(0, age - move.startup - move.active)
-  const strength = rise * (1 - Math.min(1, tail / 11))
-  if (strength <= 0) return null
+  const p1 = fighterFocus(round.player)
+  const p2 = fighterFocus(round.opponent)
+  if (!p1 && !p2) return null
+  const primary = p1 ?? p2!
   return {
-    fighter, strength, zoom: profile.zoom * strength,
-    rival: first && second ? round.opponent : null,
+    ...primary,
+    rival: p1 && p2 ? round.opponent : null,
   }
 }
 
