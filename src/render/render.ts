@@ -35,6 +35,7 @@ import {
   resolveAttackTelegraph,
 } from './skill-vfx'
 import { drawStage } from './stage-art'
+import { setMotionViewport, type MotionViewport } from './motion-helpers'
 import { computeFighterShadow, drawFightAtmosphere, stageLightingProfiles } from './stage-lighting'
 import { drawStageForeground, updateAndDrawReactiveStageProps } from './stage-motion'
 import type { StageId, StageTwist } from '../game/stages'
@@ -1009,6 +1010,7 @@ function drawWideScene(
     (round.clash?.y ?? contact?.y ?? arena.floor - 105)
   let screenX = focusX
   let screenY = focusY
+  let motionViewport: MotionViewport | null = null
   if (roster && options.portraitHeight) {
     ctx.clearRect(0, 0, camera.width, height)
     const inset = activeTwist(round).wallInset
@@ -1020,6 +1022,8 @@ function drawWideScene(
     portraitView = options.reduced ? { zoom: 1, left: 0 } : portraitCamera(subjects, height, portraitView, dt)
     const { zoom, left } = portraitView
     pan = cameraPan(left, zoom)
+    const shift = backdropShift(options.stage, pan)
+    motionViewport = [left - shift, 0, left - shift + camera.width / zoom, camera.height]
     screenX = (focusX - left) * zoom
     screenY = (height - camera.height * zoom) / 2 + focusY * zoom
     ctx.translate(0, (height - camera.height * zoom) / 2)
@@ -1044,6 +1048,13 @@ function drawWideScene(
     pan = cameraPan(base.left, base.zoom)
     const shift = backdropShift(options.stage, pan)
     const { zoom, left, top } = impactView(base, boost, focusX, focusY, shake, shift)
+    const cropTop = Math.max(0, camera.height - (options.visibleHeight ?? camera.height))
+    motionViewport = [
+      left - shift,
+      top + cropTop / zoom,
+      left - shift + camera.width / zoom,
+      top + camera.height / zoom,
+    ]
     screenX = (focusX - left) * zoom
     screenY = (focusY - top) * zoom
     ctx.scale(zoom, zoom)
@@ -1062,18 +1073,28 @@ function drawWideScene(
   const beaconInset = roster && options.stage === 'beacon' && !options.portraitHeight
     ? Math.min(24, Math.max(0, camera.height - (options.visibleHeight ?? camera.height)) * .26)
     : 0
-  if (beaconInset) ctx.translate(0, beaconInset)
-  if (options.randomArenaPreview) {
-    const glow = ctx.createRadialGradient(camera.width * .7, camera.height * .54, 0,
-      camera.width * .7, camera.height * .54, camera.width * .65)
-    glow.addColorStop(0, '#3b5155')
-    glow.addColorStop(1, '#12252d')
-    ctx.fillStyle = glow
-    ctx.fillRect(0, 0, camera.width, camera.height)
-  } else if (!drawStage(ctx, options.stage, options.stillBackdrop ? undefined : options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced), options.compact, pan)) {
-    ctx.fillStyle = '#b7aa8b'
-    ctx.fillRect(0, 0, camera.width, camera.height)
-    ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
+  if (beaconInset) {
+    ctx.translate(0, beaconInset)
+    if (motionViewport) {
+      motionViewport = [motionViewport[0], motionViewport[1] - beaconInset, motionViewport[2], motionViewport[3] - beaconInset]
+    }
+  }
+  setMotionViewport(motionViewport)
+  try {
+    if (options.randomArenaPreview) {
+      const glow = ctx.createRadialGradient(camera.width * .7, camera.height * .54, 0,
+        camera.width * .7, camera.height * .54, camera.width * .65)
+      glow.addColorStop(0, '#3b5155')
+      glow.addColorStop(1, '#12252d')
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, camera.width, camera.height)
+    } else if (!drawStage(ctx, options.stage, options.stillBackdrop ? undefined : options.weatherTime, options.stageReveal, options.previousStage, Boolean(options.climax && !options.reduced), options.compact, pan)) {
+      ctx.fillStyle = '#b7aa8b'
+      ctx.fillRect(0, 0, camera.width, camera.height)
+      ctx.drawImage(fallbackArt(ctx).harbor, 0, cameraOffset, arena.width, arena.height)
+    }
+  } finally {
+    setMotionViewport(null)
   }
 
   if (beaconInset) ctx.translate(0, -beaconInset)

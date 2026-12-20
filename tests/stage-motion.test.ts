@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { drawStageForeground, drawStageMotion, updateAndDrawReactiveStageProps } from '../src/render/stage-motion'
 import { createRound } from '../src/game/combat'
-import { drawCanopySway, drawFeatheredPatch, drawMaterialSway, drawWaveRegion, rainWind, type Region } from '../src/render/motion-helpers'
+import { drawCanopySway, drawFeatheredPatch, drawMaterialSway, drawWaveRegion, rainWind, setMotionViewport, type Region } from '../src/render/motion-helpers'
 import { beaconWind } from '../src/render/beacon-motion'
 import { camera } from '../src/render/resolution'
 
@@ -315,6 +315,24 @@ describe('revised arena motion', () => {
       }
     }
     expect(bands[1]).not.toEqual(bands[4])
+    assertRestored()
+  })
+
+  it('skips off-camera drawMaterialSway patches when a duel motion viewport is active', () => {
+    const layers = recordMaterialLayers()
+    const { ctx, draws, assertRestored } = recordCanvas()
+    const offscreen: Region = [850, 20, 80, 60]
+    const onscreen: Region = [320, 240, 80, 60]
+    setMotionViewport([200, 140, 700, 560])
+    try {
+      drawMaterialSway(ctx, art, offscreen, 1.0, 4, 1.4, 0, 'top')
+      expect(draws).toHaveLength(0)
+      expect(layers).toHaveLength(0)
+      drawMaterialSway(ctx, art, onscreen, 1.0, 4, 1.4, 0, 'top')
+      expect(draws).toHaveLength(1)
+    } finally {
+      setMotionViewport(null)
+    }
     assertRestored()
   })
 

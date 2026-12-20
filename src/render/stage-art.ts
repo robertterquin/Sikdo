@@ -116,20 +116,20 @@ export function drawStage(
     return true
   }
 
-  // Filter enlarged scenery independently of sprites, HUD and effects.
+  // Filter enlarged static scenery cleanly, then restore medium smoothing before animated motion passes.
   const quality = ctx.imageSmoothingQuality
   if (ctx.canvas.width > image.naturalWidth) ctx.imageSmoothingQuality = 'high'
   const shift = paintBackdrop(ctx, stage, image, pan)
+  ctx.imageSmoothingQuality = quality
   if (seconds !== undefined) {
     // Reflections, window light and foliage must track their painted sources.
     if (shift) {
       ctx.save()
       ctx.translate(shift, 0)
     }
-    if (stage === DEFAULT_STAGE) drawHarborMotion(ctx, image, seconds, climax)
+    if (stage === DEFAULT_STAGE) drawHarborMotion(ctx, image, seconds, climax, compact)
     else drawStageMotion(ctx, stage, image, seconds, climax, compact)
     if (shift) ctx.restore()
   }
-  ctx.imageSmoothingQuality = quality
   return true
 }

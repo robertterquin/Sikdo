@@ -76,7 +76,13 @@ const eaveDrips = Array.from({ length: 14 }, (_, i) => {
   }
 })
 
-export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImageElement, seconds: number, climax = false) {
+export function drawHarborMotion(
+  ctx: CanvasRenderingContext2D,
+  harbor: HTMLImageElement,
+  seconds: number,
+  climax = false,
+  _compact = false,
+) {
   const sx = harbor.naturalWidth / width
   const sy = harbor.naturalHeight / height
   const windBoost = climax ? 1.45 : 1

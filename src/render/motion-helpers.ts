@@ -2,6 +2,22 @@ import { camera } from './resolution'
 
 export const TAU = Math.PI * 2
 export type Region = readonly [x: number, y: number, width: number, height: number]
+export type MotionViewport = readonly [left: number, top: number, right: number, bottom: number]
+
+let activeViewport: MotionViewport | null = null
+
+export function setMotionViewport(viewport: MotionViewport | null) {
+  activeViewport = viewport
+}
+
+export function isRegionVisible(region: Region, margin = 16): boolean {
+  if (!activeViewport) return true
+  const [x, y, w, h] = region
+  return x + w + margin >= activeViewport[0]
+    && x - margin <= activeViewport[2]
+    && y + h + margin >= activeViewport[1]
+    && y - margin <= activeViewport[3]
+}
 
 export function wrap(value: number, size: number) {
   return ((value % size) + size) % size
@@ -171,6 +187,7 @@ function drawJoinedBands(
   ctx: CanvasRenderingContext2D, img: HTMLImageElement, region: Region,
   bands: number, margin: number, shift: (offset: number, progress: number) => [number, number],
 ) {
+  if (!isRegionVisible(region, Math.abs(margin) + 8)) return
   const [x, y, w, h] = region
   const rx = img.naturalWidth / camera.width
   const ry = img.naturalHeight / camera.height
@@ -260,9 +277,13 @@ export function drawMaterialSway(
   anchor: 'top' | 'bottom' | 'both',
   compact = false,
 ) {
+  if (!isRegionVisible(region, Math.abs(amplitude) + 8)) return
   const [x, y, width, height] = region
-  // Keep the fine weave at display density while limiting cached surfaces on phones.
-  const density = Math.max(1.7, Math.min(2.56, ctx.canvas.width / camera.width))
+  // Match source artwork density without wasting 6.5x offscreen pixels on UHD/Retina displays.
+  const canvasDensity = ctx.canvas.width / camera.width
+  const density = compact
+    ? Math.max(1.0, Math.min(1.35, canvasDensity))
+    : Math.max(1.35, Math.min(1.9, canvasDensity))
   const pixels = Math.ceil(width * density)
   let layer = materialPatches.get(region)
   if (!layer || layer.patch.width !== pixels) {
@@ -270,6 +291,9 @@ export function drawMaterialSway(
     const mask = document.createElement('canvas')
     patch.width = mask.width = pixels
     patch.height = mask.height = Math.ceil(height * density)
+    const patchInit = patch.getContext('2d')!
+    patchInit.imageSmoothingEnabled = true
+    patchInit.imageSmoothingQuality = 'low'
     const maskCtx = mask.getContext('2d')!
     const horizontal = maskCtx.createLinearGradient(0, 0, mask.width, 0)
     const vertical = maskCtx.createLinearGradient(0, 0, 0, mask.height)
