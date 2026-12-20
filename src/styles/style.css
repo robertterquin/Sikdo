@@ -116,8 +116,8 @@ kbd {
   --frame: 100vw;
   --frame-top: 0px;
 }
-/* Extend the arena with its small, static preview outside the live playfield. */
-@media (max-width: 1024px), (pointer: coarse) {
+/* Extend the arena with its small, static preview outside the portrait playfield. */
+@media (orientation: portrait) and (max-width: 1024px), (orientation: portrait) and (pointer: coarse) {
   :is([data-screen="faceoff"], [data-screen="practice"], [data-screen="countdown"],
       [data-screen="playing"], [data-screen="paused"], [data-screen="roundResult"], [data-screen="replay"]) .stage::before {
     content: "";
@@ -507,8 +507,8 @@ kbd {
   50% { transform: rotate(45deg) scale(1.36); opacity: .72; }
 }
 @keyframes criticalPulse {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.22); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: .72; }
 }
 @keyframes komiksCardInA {
   from { opacity: .01; transform: translateY(10px); }
@@ -3064,11 +3064,9 @@ kbd {
   min-width: 68px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(8, 22, 28, .82);
+  background: rgba(8, 22, 28, .92);
   border: 1.5px solid rgba(221, 179, 116, .62);
   box-shadow: 0 4px 12px rgba(2, 10, 14, .55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   pointer-events: auto;
   touch-action: manipulation;
 }

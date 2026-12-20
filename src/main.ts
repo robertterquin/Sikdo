@@ -215,6 +215,7 @@ function resizeArena() {
   pixelRatio = window.devicePixelRatio || 1
   needsResize = false
   touchLayout = undefined
+  stickTravel = 0
   if (cssWidth === 0 || cssHeight === 0) return
   // Menu canvases use object-fit: cover, which crops both sides on narrower displays.
   menuWidth = Math.min(1, cssWidth * camera.height / (cssHeight * camera.width))
@@ -3648,6 +3649,8 @@ function renderFighter(
 
 let lastTapeKey = ''
 let lastFrameDataKey = ''
+let lastFramePlayhead = ''
+let framePlayheadEl: HTMLElement | null = null
 
 function frame(now: number) {
   if (document.hidden) {
@@ -3800,11 +3803,12 @@ function frame(now: number) {
       lastTapeKey = ''
     }
     const fd = practiceFrameData
-    const fdKey = fd ? `${fd.moveName}:${fd.age}:${fd.advantage}:${fd.contact}` : 'empty'
+    const fdKey = fd ? `${fd.moveName}:${fd.startup}:${fd.active}:${fd.recovery}:${fd.advantage}:${fd.contact}` : 'empty'
+    const total = fd ? Math.max(1, fd.startup + fd.active + fd.recovery) : 1
     if (fdKey !== lastFrameDataKey) {
       lastFrameDataKey = fdKey
+      lastFramePlayhead = ''
       if (fd) {
-        const total = Math.max(1, fd.startup + fd.active + fd.recovery)
         frameMoveNameEl.textContent = fd.moveName
         frameCountsEl.textContent = `S ${fd.startup} · A ${fd.active} · R ${fd.recovery}`
         if (fd.advantage !== null && fd.contact) {
@@ -3826,13 +3830,21 @@ function frame(now: number) {
         rSeg.style.width = `${(fd.recovery / total) * 100}%`
         const playhead = document.createElement('i')
         playhead.className = 'frame-playhead'
-        playhead.style.left = `${Math.min(99, (fd.age / total) * 100)}%`
+        framePlayheadEl = playhead
         frameSegmentsEl.replaceChildren(sSeg, aSeg, rSeg, playhead)
       } else {
         frameMoveNameEl.textContent = 'Frame lab'
         frameCountsEl.textContent = 'Strike to inspect Startup · Active · Recovery'
         frameAdvantageEl.hidden = true
+        framePlayheadEl = null
         frameSegmentsEl.replaceChildren()
+      }
+    }
+    if (fd && framePlayheadEl) {
+      const leftPct = `${Math.min(99, (fd.age / total) * 100).toFixed(1)}%`
+      if (leftPct !== lastFramePlayhead) {
+        lastFramePlayhead = leftPct
+        framePlayheadEl.style.left = leftPct
       }
     }
   }
@@ -3852,6 +3864,7 @@ function frame(now: number) {
   if (touchControlsEl.hidden !== hideTouch) {
     touchControlsEl.hidden = hideTouch
     touchLayout = undefined
+    stickTravel = 0
   }
   const standby = String(screen === 'countdown')
   if (!hideTouch && touchControlsEl.dataset.standby !== standby) touchControlsEl.dataset.standby = standby
@@ -3891,6 +3904,7 @@ function fadeCoveredControls(matrix: DOMMatrix, scale: number) {
 }
 let stickOffsetX = 0
 let stickOffsetY = 0
+let stickTravel = 0
 
 function resetStickPosition() {
   if (stickOffsetX !== 0 || stickOffsetY !== 0) {
@@ -3903,15 +3917,22 @@ function resetStickPosition() {
 function syncTouchVisuals() {
   for (const button of touchButtons) {
     const control = button.dataset.touch as TouchControl
-    button.dataset.active = String(isTouchHeld(touchPad, control))
+    const held = String(isTouchHeld(touchPad, control))
+    if (button.dataset.active !== held) button.dataset.active = held
   }
   const { stick } = touchPad
   const active = stick.pointerId !== null
   if (!active) resetStickPosition()
-  touchStickEl.dataset.active = String(active)
-  touchStickEl.dataset.move = stick.move === -1 ? 'left' : stick.move === 1 ? 'right' : ''
-  touchStickEl.dataset.vert = stick.jumpHeld ? 'up' : stick.crouch ? 'down' : ''
-  const travel = Math.max(24, (touchStickEl.clientWidth - touchStickKnob.clientWidth) * .5)
+  const activeStr = String(active)
+  if (touchStickEl.dataset.active !== activeStr) touchStickEl.dataset.active = activeStr
+  const moveStr = stick.move === -1 ? 'left' : stick.move === 1 ? 'right' : ''
+  if (touchStickEl.dataset.move !== moveStr) touchStickEl.dataset.move = moveStr
+  const vertStr = stick.jumpHeld ? 'up' : stick.crouch ? 'down' : ''
+  if (touchStickEl.dataset.vert !== vertStr) touchStickEl.dataset.vert = vertStr
+  if (!stickTravel && touchStickEl.clientWidth > 0) {
+    stickTravel = Math.max(24, (touchStickEl.clientWidth - touchStickKnob.clientWidth) * .5)
+  }
+  const travel = stickTravel || 24
   touchStickKnob.style.transform = active
     ? `translate3d(${(stick.x * travel).toFixed(1)}px, ${(stick.y * travel).toFixed(1)}px, 0)`
     : 'translate3d(0, 0, 0)'
@@ -3997,6 +4018,7 @@ for (const setting of [arenaDetail, ...Array.from(get('touch-layout').querySelec
     touchControlsEl.setAttribute('data-' + setting.id, setting.value)
     autoFade = touchControlsEl.dataset.padOpacity === 'auto' && touchControlsEl.dataset.padFill !== 'solid'
     touchLayout = undefined
+    stickTravel = 0
   }
   apply()
   setting.addEventListener('change', () => {
