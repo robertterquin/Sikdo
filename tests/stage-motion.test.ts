@@ -240,11 +240,13 @@ describe('revised arena motion', () => {
     }
   })
 
-  it('keeps salt pan ripples clear of the boards, rake and foreground salt', () => {
+  it('keeps salt pan ripples and refracted cloud wave fronts clear of the boards, rake and foreground salt', () => {
     for (const time of [0, 1.25, 4.8, 6.49, 6.51, 1800]) {
       const { ctx, draws } = recordCanvas()
       drawStageMotion(ctx, 'saltpans', art, time)
-      for (const { coords: [x, y, w, h] } of draws) {
+      expect(draws.some(d => d.coords.length === 8)).toBe(true)
+      for (const { coords } of draws) {
+        const [x, y, w, h] = coords.slice(-4)
         expect(y + h).toBeLessThan(398)
         if (y > 310) expect(x + w <= 529 || (y >= 384 && x >= 636 && x + w <= 811)).toBe(true)
         else expect(y + h).toBeLessThan(302)
