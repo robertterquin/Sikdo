@@ -1529,13 +1529,17 @@ function toggleReplayPause() {
   replayPlayback.paused = !replayPlayback.paused
   lastFrame = null
   accumulated = 0
+  audio.setActive(!replayPlayback.paused)
   audio.play('uiMove')
   syncReplayBar()
 }
 
 function stepReplayOneFrame() {
   if (!replayPlayback || screen !== 'replay') return
-  if (!replayPlayback.paused) replayPlayback.paused = true
+  if (!replayPlayback.paused) {
+    replayPlayback.paused = true
+    audio.setActive(false)
+  }
   lastFrame = null
   accumulated = 0
   if (!koFinish) step()

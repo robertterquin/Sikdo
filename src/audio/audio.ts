@@ -713,8 +713,9 @@ export class FightAudio {
 
   levels() {
     const context = this.context
-    const shouldPulse = this.ambience && this.active && this.tension
     const shouldPlayMusic = this.music && this.active && this.duelMusicActive
+    // Tension percussion belongs to duel music (not ambience) and only steps in when kulintang BGM is not already playing its intense decisive rhythm.
+    const shouldPulse = this.music && this.active && this.tension && !shouldPlayMusic
     if (context && this.ambienceGain) {
       const profile = ambienceProfiles[this.stage]
       this.ambienceFilter?.frequency.setTargetAtTime(profile.cutoff, context.currentTime, .12)
@@ -903,7 +904,7 @@ export class FightAudio {
     }
     if (this.tensionTimer !== null) return
     const tick = () => {
-      if (!this.ambience || !this.active || !this.tension) {
+      if (!this.music || !this.active || !this.tension || this.duelMusicActive) {
         this.tensionTimer = null
         return
       }
