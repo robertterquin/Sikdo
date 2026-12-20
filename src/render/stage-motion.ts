@@ -555,24 +555,25 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
 }
 
 // ==================== PLASA NG BAYAN (FIESTA TOWN SQUARE) ====================
+// Pennant bodies tucked just below each taut rope so the cords and top corners remain pinned.
 const plazaStrings: readonly (readonly Region[])[] = [
   // Foreground top banderita string
   [
-    [434, 82, 44, 44], [478, 95, 44, 46], [523, 105, 46, 48], [574, 114, 48, 48],
-    [624, 121, 42, 44], [662, 121, 42, 44], [700, 120, 38, 38], [734, 115, 40, 44],
-    [805, 101, 46, 48], [852, 90, 52, 50], [901, 75, 48, 52], [949, 60, 48, 54],
+    [436, 86, 40, 40], [480, 99, 40, 42], [525, 109, 42, 44], [576, 118, 44, 44],
+    [626, 125, 38, 40], [664, 125, 38, 40], [702, 124, 34, 34], [736, 119, 36, 40],
+    [807, 105, 42, 44], [854, 94, 48, 46], [903, 79, 44, 48], [951, 64, 44, 50],
   ],
-  // Midground left-to-kiosk banderita string
+  // Midground lower row across the open square (clearly visible in the fight camera)
   [
-    [172, 158, 36, 36], [208, 174, 36, 36], [244, 192, 36, 36], [280, 208, 38, 36],
-    [314, 224, 38, 34], [352, 238, 36, 34], [392, 250, 36, 32], [430, 260, 36, 30],
-    [468, 268, 36, 30], [508, 276, 36, 28], [548, 282, 36, 28], [588, 286, 36, 26],
-    [628, 288, 36, 26], [668, 286, 38, 26],
+    [174, 162, 32, 32], [210, 178, 32, 32], [246, 196, 32, 32], [282, 212, 34, 32],
+    [316, 228, 34, 30], [354, 242, 32, 30], [394, 254, 32, 28], [432, 264, 32, 26],
+    [470, 272, 32, 26], [510, 280, 32, 24], [550, 286, 32, 24], [590, 290, 32, 22],
+    [630, 292, 32, 22], [670, 290, 34, 22],
   ],
   // Right kiosk-to-house banderita string
   [
-    [784, 252, 34, 32], [818, 240, 34, 34], [852, 224, 36, 36],
-    [888, 206, 38, 38], [924, 186, 40, 40], [960, 166, 40, 42],
+    [786, 256, 30, 28], [820, 244, 30, 30], [854, 228, 32, 32],
+    [890, 210, 34, 34], [926, 190, 36, 36], [962, 170, 36, 38],
   ],
 ]
 
@@ -600,7 +601,7 @@ const fallingLeaves = Array.from({ length: 12 }, () => ({
   color: rngPlaza() > .45 ? '#7c8b47' : '#b28e48',
 }))
 
-function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const gust = windGust(time, WIND_STRENGTH)
 
   // Soft golden-hour cloud drift
@@ -626,20 +627,23 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   }
   ctx.restore()
 
-  // Rustling acacia canopy, swaying distant palms, and courtyard shrubs
-  drawCanopySway(ctx, art, [240, 0, 545, 195], time * 1.1, 5.8 * gust, .2, 'top')
-  drawCanopySway(ctx, art, [160, 120, 330, 145], time * 1.25, 4.5 * gust, 1.4, 'top')
-  drawCanopySway(ctx, art, [656, 212, 50, 58], time * 1.15, 4.2 * gust, .7, 'bottom')
-  drawCanopySway(ctx, art, [702, 202, 54, 62], time * 1.1, 4.6 * gust, 1.9, 'bottom')
+  // Rustling acacia canopy (restrained clear of the upper rope line), swaying distant palms, and courtyard shrubs
+  drawCanopySway(ctx, art, [240, 0, 520, 118], time * 1.05, 4.2 * gust, .2, 'top')
+  drawCanopySway(ctx, art, [160, 120, 240, 112], time * 1.15, 3.2 * gust, 1.4, 'top')
+  drawCanopySway(ctx, art, [656, 212, 50, 58], time * 1.15, 4.0 * gust, .7, 'bottom')
+  drawCanopySway(ctx, art, [702, 202, 54, 62], time * 1.1, 4.4 * gust, 1.9, 'bottom')
   drawCanopySway(ctx, art, [668, 355, 84, 58], time * 1.4, 2.4 * gust, .5, 'bottom')
   drawCanopySway(ctx, art, [902, 354, 78, 58], time * 1.35, 2.4 * gust, 1.7, 'bottom')
 
-  // Traveling wind wave along all three fiesta banderita strings
+  // Continuous traveling breeze along all three banderita strings with pinned ropes & feathered edges
+  // so loose hems bend smoothly from flag to flag without distorting background foliage.
+  const stringAmps = [4.4, 3.8, 3.4] as const
   for (const [sIdx, string] of plazaStrings.entries()) {
-    const amp = sIdx === 0 ? 7.2 : 4.2
+    const baseAmp = stringAmps[sIdx]
     for (const [fIdx, region] of string.entries()) {
-      const waveTime = time * 2.1 - fIdx * .42 - sIdx * .8
-      drawWaveRegion(ctx, art, region, waveTime, amp * gust, 1.5 * gust, .085, 1.65, true, false)
+      const localTime = time - fIdx * .22 - sIdx * .38
+      const localGust = windGust(localTime, WIND_STRENGTH)
+      drawMaterialSway(ctx, art, region, localTime, baseAmp * localGust, 2.45, -fIdx * .52, 'top', compact)
     }
   }
 
@@ -997,7 +1001,7 @@ export function drawStageMotion(
     case 'market': drawMarket(ctx, art, time); break
     case 'terraces': drawTerraces(ctx, art, time); break
     case 'mill': drawMill(ctx, art, time); break
-    case 'plaza': drawPlaza(ctx, art, time); break
+    case 'plaza': drawPlaza(ctx, art, time, compact); break
     case 'courier': drawCourier(ctx, art, time); break
     case 'boatyard': drawBoatyard(ctx, art, time); break
     case 'forge': drawForge(ctx, art, time, climax); break
