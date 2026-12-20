@@ -116,6 +116,9 @@ export function drawStage(
     return true
   }
 
+  // Filter enlarged scenery independently of sprites, HUD and effects.
+  const quality = ctx.imageSmoothingQuality
+  if (ctx.canvas.width > image.naturalWidth) ctx.imageSmoothingQuality = 'high'
   const shift = paintBackdrop(ctx, stage, image, pan)
   if (seconds !== undefined) {
     // Reflections, window light and foliage must track their painted sources.
@@ -127,5 +130,6 @@ export function drawStage(
     else drawStageMotion(ctx, stage, image, seconds, climax, compact)
     if (shift) ctx.restore()
   }
+  ctx.imageSmoothingQuality = quality
   return true
 }

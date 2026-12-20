@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { drawStageForeground, drawStageMotion, updateAndDrawReactiveStageProps } from '../src/render/stage-motion'
 import { createRound } from '../src/game/combat'
-import { drawMaterialSway, rainWind, type Region } from '../src/render/motion-helpers'
+import { drawFeatheredPatch, drawMaterialSway, rainWind, type Region } from '../src/render/motion-helpers'
 import { beaconWind } from '../src/render/beacon-motion'
 import { camera } from '../src/render/resolution'
 
@@ -249,6 +249,27 @@ describe('revised arena motion', () => {
         else expect(y + h).toBeLessThan(302)
       }
     }
+  })
+
+  it('caches full source pixels and aligns fractional edges when moving a harbor boat', () => {
+    const copy = vi.fn()
+    const layer = {
+      drawImage: copy, scale() {}, fillRect() {},
+      createRadialGradient: () => ({ addColorStop() {} }),
+    }
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => layer }) })
+    const { ctx, draws } = recordCanvas()
+    ctx.translate = vi.fn()
+    for (const dx of [312, 312.5]) drawFeatheredPatch(ctx, art, 312, 344, 258, 66, dx, 344, 258, 66)
+    expect(copy).toHaveBeenCalledTimes(1)
+    const [, x, y, w, h] = copy.mock.calls[0]
+    expect([x, y, w, h].every(Number.isInteger)).toBe(true)
+    expect(copy).toHaveBeenCalledWith(art, x, y, w, h, 0, 0, w, h)
+    const [left, top, width, height] = draws[0].coords
+    expect(left + x).toBeCloseTo(312 * art.naturalWidth / camera.width)
+    expect(top + y).toBeCloseTo(344 * art.naturalHeight / camera.height)
+    expect(width).toBeCloseTo(258 * art.naturalWidth / camera.width)
+    expect(height).toBeCloseTo(66 * art.naturalHeight / camera.height)
   })
 
   it('reuses its feathered layer and keeps the moving bands joined at fractional offsets', () => {

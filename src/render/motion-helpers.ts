@@ -103,7 +103,7 @@ export const millWheelShadow = () => (cachedWheelShadow ??= makeRadialGlow([
   [1, 'rgba(28,18,12,0)'],
 ]))
 
-const featheredPatchCache = new Map<string, HTMLCanvasElement>()
+const featheredPatchCache = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>()
 
 /**
  * Draws a transformed slice of stage art with a cached soft elliptical edge feather so moving elements
@@ -125,39 +125,43 @@ export function drawFeatheredPatch(
   pivotY = .5,
   feather = .16,
 ) {
-  const key = `${img.src}:${sx0},${sy0},${sw},${sh},${feather}`
-  let patch = featheredPatchCache.get(key)
+  // Copy whole source pixels once. Keep fractional edges for the final draw
+  // so the boat or lamp starts exactly on top of the painted outline.
+  const rx = img.naturalWidth / camera.width
+  const ry = img.naturalHeight / camera.height
+  const left = Math.floor(sx0 * rx)
+  const top = Math.floor(sy0 * ry)
+  const key = `${sx0},${sy0},${sw},${sh},${feather}`
+  let patches = featheredPatchCache.get(img)
+  if (!patches) {
+    patches = new Map()
+    featheredPatchCache.set(img, patches)
+  }
+  let patch = patches.get(key)
   if (!patch) {
-    const rx = img.naturalWidth / camera.width
-    const ry = img.naturalHeight / camera.height
-    const pw = Math.max(2, Math.ceil(sw * 1.4))
-    const ph = Math.max(2, Math.ceil(sh * 1.4))
+    const pw = Math.ceil((sx0 + sw) * rx) - left
+    const ph = Math.ceil((sy0 + sh) * ry) - top
     patch = document.createElement('canvas')
     patch.width = pw
     patch.height = ph
     const sctx = patch.getContext('2d')!
-    sctx.globalCompositeOperation = 'source-over'
-    sctx.drawImage(img, sx0 * rx, sy0 * ry, sw * rx, sh * ry, 0, 0, pw, ph)
+    sctx.drawImage(img, left, top, pw, ph, 0, 0, pw, ph)
 
     sctx.globalCompositeOperation = 'destination-in'
-    const gr = sctx.createRadialGradient(
-      pw / 2, ph / 2, Math.min(pw, ph) * (.5 - feather),
-      pw / 2, ph / 2, Math.max(pw, ph) * .52,
-    )
+    sctx.scale(pw, ph)
+    const gr = sctx.createRadialGradient(.5, .5, .5 - feather, .5, .5, .5)
     gr.addColorStop(0, 'rgba(0,0,0,1)')
     gr.addColorStop(.78, 'rgba(0,0,0,0.92)')
     gr.addColorStop(1, 'rgba(0,0,0,0)')
     sctx.fillStyle = gr
-    sctx.fillRect(0, 0, pw, ph)
-
-    if (featheredPatchCache.size >= 40) featheredPatchCache.clear()
-    featheredPatchCache.set(key, patch)
+    sctx.fillRect(0, 0, 1, 1)
+    patches.set(key, patch)
   }
 
   ctx.save()
   ctx.translate(dx + dw * pivotX, dy + dh * pivotY)
   if (angle) ctx.rotate(angle)
-  ctx.drawImage(patch, 0, 0, patch.width, patch.height, -dw * pivotX, -dh * pivotY, dw, dh)
+  ctx.drawImage(patch, sx0 * rx - left, sy0 * ry - top, sw * rx, sh * ry, -dw * pivotX, -dh * pivotY, dw, dh)
   ctx.restore()
 }
 
