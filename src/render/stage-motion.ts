@@ -293,10 +293,28 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
   ctx.restore()
 
   // Breathing dawn light warming the central valley notch (pre-baked radial sprite)
+  const baseAlpha = ctx.globalAlpha
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
-  ctx.globalAlpha = (.08 + .045 * Math.sin(time * .45)) * 1.4
+  ctx.globalAlpha = baseAlpha * (.08 + .045 * Math.sin(time * .45)) * 1.4
   ctx.drawImage(dawnSkyGlow(), 575 - 260, 210 - 260, 520, 520)
+  // Signature highland moment: a slow mountain-ridge sunbeam break sweeping sequentially down the flooded terrace tiers.
+  if (!compact) {
+    const sunSweep = wrap(time / 15, 1)
+    const tiers: readonly [number, number, number, number, number][] = [
+      [190, 262, 230, 48, .12],
+      [365, 304, 260, 52, .34],
+      [545, 342, 245, 54, .56],
+    ]
+    const sun = dawnSkyGlow()
+    for (const [tx, ty, tw, th, start] of tiers) {
+      const local = (sunSweep - start) / .38
+      if (local <= 0 || local >= 1) continue
+      const bloom = Math.sin(local * Math.PI) ** 2
+      ctx.globalAlpha = baseAlpha * .15 * bloom
+      ctx.drawImage(sun, tx + local * 26, ty, tw, th)
+    }
+  }
   ctx.restore()
 
   // Multi-layer parallax valley fog rolling between mountain ridges

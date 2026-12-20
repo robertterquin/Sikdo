@@ -52,6 +52,20 @@ export function drawCanefield(ctx: CanvasRenderingContext2D, art: HTMLImageEleme
     ctx.globalAlpha = alpha * (compact ? 1.65 : 1) * (climax ? .46 : .34) * Math.min(1, age * 12) * (1 - age)
     ctx.drawImage(puff, x - radius, y - radius, radius * 2, radius * 2)
   }
+  // Signature clearing moment: warm hearth embers drifting upward behind the split-bamboo fence rails.
+  ctx.fillStyle = '#ffbe66'
+  for (let i = 0; i < 10; i += compact ? 2 : 1) {
+    const age = wrap(time / 3.4 + i / 10 + (i % 3) * .07, 1)
+    const born = time - age * 3.4
+    const drift = 52 + Math.sin(born * 2.1 + i) * 14 + 18 * windGust(born)
+    const ex = 626 + (i % 4) * 7 + drift * age * age + Math.sin(time * 4.5 + i * 2.3) * 4.5
+    const ey = 368 - 144 * age
+    const r = (1.05 + (i % 3) * .35) * (1 - age * .45)
+    ctx.globalAlpha = alpha * Math.sin(age * Math.PI) * (climax ? .78 : .58)
+    ctx.beginPath()
+    ctx.arc(ex, ey, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
   const sx = art.naturalWidth / camera.width
   const sy = art.naturalHeight / camera.height
   ctx.globalAlpha = alpha

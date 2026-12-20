@@ -191,6 +191,22 @@ export function drawBeacon(ctx: CanvasRenderingContext2D, time: number, climax: 
   const alpha = ctx.globalAlpha
   const strength = alpha * (climax ? 1.18 : 1)
   drawLantern(ctx, time, strength)
+  // Signature headland moment: periodic offshore sheet-lightning double pulse glowing behind distant storm clouds.
+  if (!compact) {
+    const cycle = wrap(time, 13.5)
+    const pulse = Math.exp(-(((cycle - 5.6) / .14) ** 2)) + .65 * Math.exp(-(((cycle - 5.95) / .22) ** 2))
+    if (pulse > .02) {
+      const flash = Math.min(1, pulse)
+      const cloudGlow = mistLight()
+      ctx.save()
+      ctx.globalCompositeOperation = 'screen'
+      ctx.globalAlpha = alpha * flash * (climax ? .34 : .24)
+      ctx.drawImage(cloudGlow, 76, 28, 280, 110)
+      ctx.globalAlpha = alpha * flash * (climax ? .22 : .15)
+      ctx.drawImage(cloudGlow, 210, 52, 180, 76)
+      ctx.restore()
+    }
+  }
   // Shorter, slower highlights near the horizon, confined to the sunset path.
   ctx.fillStyle = '#ffd097'
   for (let i = 0; i < sparkles.length; i += compact ? 2 : 1) {
