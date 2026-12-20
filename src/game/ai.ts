@@ -1,6 +1,10 @@
 import {
+  activeBellZone,
   activeTwist,
+  echoLift,
+  echoPosition,
   SALT_RADIUS,
+  THREAD_RADIUS,
   arena,
   ATTACK_PATTERN_TICKS,
   attackPhase,
@@ -311,10 +315,22 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     return { ...idleInput, attack: 'ability' }
   }
 
-  // Decide once per hit. A neutral attack must not accidentally queue a declined combo.
-  if (cpu.attack?.contact === 'hit' && cpu.attack.move.combo && !cpu.attack.comboQueued && inComboWindow(cpu.attack)) {
+  // Decide once per hit/block. Support target combos, Ramon's Sinawali branches, and 3rd-hit weave follow-ups.
+  if (cpu.attack && !cpu.attack.comboQueued && inComboWindow(cpu.attack)) {
     const start = cpu.attackPattern?.startedAt ?? round.elapsed - cpu.attack.age
-    return roll(start * 17 + 5) < config.comboRate ? inputForMove(cpu.attack.move.combo, toward) : idleInput
+    if (cpu.attack.contact === 'hit' && cpu.attack.move.combo) {
+      return roll(start * 17 + 5) < config.comboRate ? inputForMove(cpu.attack.move.combo, toward) : idleInput
+    }
+    if ((cpu.attack.contact === 'hit' || cpu.attack.contact === 'block') && cpu.attack.move.branches) {
+      if (roll(start * 23 + 11) < config.comboRate) {
+        const useOverhead = player.crouching || roll(start * 37 + 3) < .5
+        return { ...idleInput, attack: useOverhead ? 'heavy' : 'light' }
+      }
+      return idleInput
+    }
+    if (cpu.attack.contact === 'hit' && cpu.attack.weave) {
+      return roll(start * 29 + 7) < config.comboRate ? { ...idleInput, attack: 'light' } : idleInput
+    }
   }
 
   // 2. Active threat defense: guard or time a parry against incoming strikes & projectiles.
@@ -342,6 +358,34 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     }
   }
 
+  // Defend against Nardo's delayed low bell aftershock and active Echo strikes.
+  if (cpu.lift === 0 && !cpu.attack) {
+    const bellBox = activeBellZone(player, 2) ?? activeBellZone(player, 0)
+    if (bellBox && overlaps(bellBox, hurtbox(cpu))) {
+      const bellSeed = Math.round(bellBox.x) * 17 + 7
+      if (roll(bellSeed) < config.guardRate) {
+        return { ...idleInput, guard: true, crouch: true }
+      }
+    }
+    const echo = player.echo
+    const echoX = echo ? echoPosition(player, wallInset) : null
+    if (echo && echoX !== null && echo.age >= 0 && !echo.contact && attackPhase(echo) !== 'recovery') {
+      const echoZone = strikeZone(player.name, echoX, echo, echoLift(player))
+      if (overlaps(echoZone, hurtbox(cpu))) {
+        const echoSeed = Math.round(echoX) * 13 + echo.move.startup * 29
+        if (roll(echoSeed) < config.guardRate) {
+          const nearImpact = echo.age === Math.max(0, echo.move.startup - 2)
+          return {
+            ...idleInput,
+            guard: true,
+            guardPressed: nearImpact && roll(echoSeed + 73) < config.parryRate,
+            crouch: echo.move.guard === 'low',
+          }
+        }
+      }
+    }
+  }
+
   const threat = player.attack
   if (cpu.lift === 0 && !cpu.attack && threat && !threat.contact && !threat.move.projectile
     && (threat.move.trajectory !== 'antiAir' || threat.move.guardBreak)
@@ -355,25 +399,45 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     const reactAt = recognized ? Math.max(1, reaction - 3) : reaction
     const guardRate = config.guardRate * Math.min(1, threat.move.startup / config.reactionTicks)
     if (distance <= threatReach && threat.age >= reactAt) {
-      // Read the visible tell once. A retreating CPU can clear a late low
-      // shockwave by jumping, but cannot jump out of a confirmed chain.
-      if (threat.move.sukdulan === 0 && threat.move.guard === 'low' &&
-          threat.age === reactAt && threat.move.startup - reactAt >= 6 &&
-          !cpu.dash && !cpu.stun && roll(threat.x + threat.move.startup) < config.antiAirRate) {
-        return { ...idleInput, jump: true, move: toward }
-      }
       const defendSeed = Math.round(threat.x) * 11 + threat.move.startup * 37 + (pattern?.startedAt ?? 0) * 13
-      if (roll(defendSeed) < (recognized ? config.patternGuardRate : guardRate)) {
-        const nearImpact = threat.age === Math.max(reactAt, threat.move.startup - 2)
-        const wantParry = nearImpact && (recognized || threat.move.startup >= 12)
-          && roll(defendSeed + 101) < config.parryRate
-        return {
-          ...idleInput,
-          guard: true,
-          guardPressed: wantParry,
-          crouch: threat.move.guard === 'low',
+      // Throws ignore guard and parry — tech, jump, or backdash instead of freezing in standing guard.
+      if (threat.move.throwDistance) {
+        if (roll(defendSeed) < (recognized ? config.patternGuardRate : guardRate)) {
+          if (threat.age >= threat.move.startup - 4 && !cpu.stun && roll(defendSeed + 41) < .65) {
+            return { ...idleInput, attack: 'ability' }
+          }
+          if (!cpu.dash && !cpu.stun) {
+            return roll(defendSeed + 59) < .55 ? { ...idleInput, jump: true, move: away } : { ...idleInput, dash: away }
+          }
+        }
+      } else {
+        // Read the visible tell once. A retreating CPU can clear a late low
+        // shockwave by jumping, but cannot jump out of a confirmed chain.
+        if (threat.move.sukdulan === 0 && threat.move.guard === 'low' &&
+            threat.age === reactAt && threat.move.startup - reactAt >= 6 &&
+            !cpu.dash && !cpu.stun && roll(threat.x + threat.move.startup) < config.antiAirRate) {
+          return { ...idleInput, jump: true, move: toward }
+        }
+        if (roll(defendSeed) < (recognized ? config.patternGuardRate : guardRate)) {
+          const nearImpact = threat.age === Math.max(reactAt, threat.move.startup - 2)
+          const wantParry = nearImpact && (recognized || threat.move.startup >= 12)
+            && roll(defendSeed + 101) < config.parryRate
+          return {
+            ...idleInput,
+            guard: true,
+            guardPressed: wantParry,
+            crouch: threat.move.guard === 'low',
+          }
         }
       }
+    }
+  }
+
+  // Avoid walking blindly into Mina's visible floor trip thread.
+  if (cpu.lift === 0 && !cpu.attack && !cpu.dash && !cpu.stun && player.field?.kind === 'thread' && !player.field.spent) {
+    const threadDist = (player.field.x - cpu.x) * toward
+    if (threadDist > 0 && threadDist <= THREAD_RADIUS + 26 && roll(decisionSeed + 83) < config.guardRate) {
+      return { ...idleInput, jump: true, move: toward }
     }
   }
 
@@ -413,7 +477,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const saved = cpu.latestStrike
   if (cpu.charge && saved && !cpu.echo && round.elapsed % 10 === 0) {
     const echoX = strikePositionAt(cpu.name, saved, saved.move.startup, wallInset)
-    const hitsNow = overlaps(strikeZone(cpu.name, echoX, saved), hurtbox(player))
+    const hitsNow = overlaps(strikeZone(cpu.name, echoX, saved, saved.airborne?.lift ?? 0), hurtbox(player))
     if (hitsNow && roll(decisionSeed + 53) < config.echoRate) {
       return { ...idleInput, echo: true }
     }

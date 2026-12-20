@@ -192,3 +192,21 @@ it('keeps a one-tick follow-up pressed during hitstop', () => {
   for (let t = 0; t < 34; t++) tape = stepDummyTape(replay, tape, idleInput)
   expect(replay).toEqual(live)
 })
+
+it('guards low Echo strikes and walks into true shockwave reach in Repeat mode', () => {
+  const echoRound = createRound('Lira', true, 'Dangal')
+  echoRound.player.echo = {
+    move: fighters.Lira.moves.low, age: 2, x: echoRound.opponent.x - 40, facing: 1, contact: null, comboQueued: false,
+  }
+  expect(freePracticeInput(echoRound, 'guard', 'light')).toMatchObject({ guard: true, crouch: true })
+  expect(freePracticeInput(echoRound, 'reversal', 'light')).toMatchObject({ guard: true, crouch: true })
+
+  // Nardo's Batingaw ng Bagyo (radius 136 vs Lira width 50 -> max hit 161px): at 175px Repeat must walk closer instead of whiffing.
+  const repeatRound = createRound('Lira', true, 'Nardo')
+  repeatRound.player.x = 340
+  repeatRound.opponent.x = 340 + 175
+  repeatRound.elapsed = 45
+  const step = freePracticeInput(repeatRound, 'repeat', 'ability')
+  expect(step.move).toBe(-1)
+  expect(step.attack).toBeNull()
+})

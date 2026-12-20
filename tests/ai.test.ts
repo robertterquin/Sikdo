@@ -382,3 +382,39 @@ it('uses an earned net catch and salt slowdown to close with a paddle or rake', 
     expect(computeCpuInput(r, 'normal').attack).toBe('light')
   }
 })
+
+it('evades or techs Simo throws instead of freezing in standing guard', () => {
+  const r = createRound('Simo', false, 'Lira')
+  r.player.x = 460
+  r.opponent.x = 530
+  const grab = fighters.Simo.moves.ability
+  r.player.attack = { move: grab, age: grab.startup - 2, x: r.player.x, facing: 1, contact: null, comboQueued: false }
+  r.player.attackPattern = { move: 'ability', repetitions: 4, startedAt: 1 }
+  r.elapsed = 20
+  const input = computeCpuInput(r, 'fierce')
+  expect(input.guard).toBe(false)
+  expect(input.attack === 'ability' || input.jump || input.dash !== 0).toBe(true)
+})
+
+it('defends against Nardo bell aftershock and Mina floor trip thread', () => {
+  const aftershock = fighters.Nardo.moves.ability.aftershock!
+  let bellBlocks = 0
+  for (let x = 500; x < 700; x += 10) {
+    const bellRound = createRound('Nardo', false, 'Dangal')
+    bellRound.opponent.x = x
+    bellRound.player.field = { kind: 'bell', x, facing: 1, age: aftershock.startup - 1, duration: 60 }
+    const input = computeCpuInput(bellRound, 'fierce')
+    if (input.guard && input.crouch) bellBlocks++
+  }
+  expect(bellBlocks).toBeGreaterThanOrEqual(8)
+
+  let threadJumps = 0
+  for (let x = 500; x < 700; x += 10) {
+    const threadRound = createRound('Mina', false, 'Dangal')
+    threadRound.player.x = x - 180
+    threadRound.opponent.x = x
+    threadRound.player.field = { kind: 'thread', x: x - 48, facing: 1, age: 10, duration: 240 }
+    if (computeCpuInput(threadRound, 'fierce').jump) threadJumps++
+  }
+  expect(threadJumps).toBeGreaterThanOrEqual(8)
+})

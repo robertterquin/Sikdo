@@ -58,8 +58,10 @@ export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'gui
   if (mode === 'jump') {
     return { ...idleInput, jump: round.opponent.lift === 0 && round.elapsed % 66 === 10 }
   }
+  const activeEcho = round.player.echo && !round.player.echo.contact && round.player.echo.age >= -4
+    ? round.player.echo.move : undefined
   const threat = activeBellZone(round.player, 1) ? fighters.Nardo.moves.ability.aftershock
-    : liveShot(round.player.projectile)?.move ?? liveShot(round.player.followShot)?.move ?? round.player.attack?.move
+    : liveShot(round.player.projectile)?.move ?? liveShot(round.player.followShot)?.move ?? activeEcho ?? round.player.attack?.move
   if (mode === 'guard') {
     return { ...idleInput, guard: true, crouch: threat?.guard === 'low' }
   }
@@ -87,7 +89,8 @@ export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'gui
   const { moves, width } = fighters[opponent.name]
   const attack = moves[id]
   const toward = player.x < opponent.x ? -1 : 1
-  const reach = attack.reach + (width + fighters[player.name].width) / 2 + (attack.travel ?? 0)
+  const baseReach = attack.shockwave?.radius ?? attack.reach + width / 2
+  const reach = baseReach + fighters[player.name].width / 2 + (attack.travel ?? 0)
   const beat = round.elapsed % 100
   const inRange = Math.abs(player.x - opponent.x) <= reach - 15
   if (id === 'air' && opponent.lift > 0) {
