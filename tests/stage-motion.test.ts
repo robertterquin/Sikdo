@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { drawStageForeground, drawStageMotion, updateAndDrawReactiveStageProps } from '../src/render/stage-motion'
 import { createRound } from '../src/game/combat'
-import { drawMaterialSway, type Region } from '../src/render/motion-helpers'
+import { drawMaterialSway, rainWind, type Region } from '../src/render/motion-helpers'
 import { beaconWind } from '../src/render/beacon-motion'
 import { camera } from '../src/render/resolution'
 
@@ -173,6 +173,18 @@ describe('revised arena motion', () => {
     expect(breaking.draws.length).toBeGreaterThan(frame(1).draws.length)
     expect(frame(2.25)).toEqual(breaking)
   })
+
+  it.each([[.75, .55, 1.45], [.75, .5, 1], [.85, .4, 1.35]])(
+    'keeps rain drift continuous at base %s and response %s throughout a session', (base, response, boost) => {
+      const wind = (t: number) => rainWind(t, base, response, 1.15 * boost)
+      for (const time of [0, 10, 60, 600, 3600]) {
+        const velocity = (wind(time + .001).drift - wind(time - .001).drift) / .002
+        expect(velocity).toBeCloseTo(wind(time).slope, 5)
+        expect(velocity).toBeGreaterThan(0)
+        expect(velocity).toBeLessThan(2)
+      }
+    },
+  )
 
   it('keeps rain travel aligned with the wind even late in a session', () => {
     for (const t of [0, 2.7, 60, 600, 3600]) {

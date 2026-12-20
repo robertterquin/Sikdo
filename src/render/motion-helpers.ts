@@ -25,6 +25,19 @@ export function windGust(seconds: number, strength = 1.15) {
   )
 }
 
+// Distance is the integral of the breeze, so a new gust only changes the
+// next step of a drop's path. The slope also sets the angle of its streak.
+export function rainWind(time: number, base: number, response: number, strength = 1.15) {
+  const travel = .55 * time
+    + .28 / .63 * (1 - Math.cos(time * .63))
+    + .17 / 1.47 * (Math.cos(1.2) - Math.cos(time * 1.47 + 1.2))
+    + .12 / 2.31 * (Math.cos(2.7) - Math.cos(time * 2.31 + 2.7))
+  return {
+    drift: base * time + response * strength * travel,
+    slope: base + response * windGust(time, strength),
+  }
+}
+
 function makeSoftPuff(r: number, g: number, b: number, w = 256, h = 96) {
   const canvas = document.createElement('canvas')
   canvas.width = w

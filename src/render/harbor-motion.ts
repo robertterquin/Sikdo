@@ -6,6 +6,7 @@ import {
   drawFeatheredPatch,
   drawWaveRegion,
   makeRng,
+  rainWind,
   mistLight,
   TAU,
   warmLampGlow,
@@ -253,14 +254,15 @@ export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImag
   }
 
   // Three depth planes of wind-gusting rain
-  const slantBoost = .75 + gust * .55
+  const rain = rainWind(seconds, .75, .55, WIND_STRENGTH * windBoost)
   for (const layer of rainLayers) {
-    const slant = layer.slant * slantBoost
+    const slant = layer.slant * rain.slope
+    const drift = layer.slant * rain.drift
     ctx.beginPath()
     ctx.lineWidth = layer.width
     ctx.strokeStyle = layer.color
     for (const drop of layer.drops) {
-      const x = wrap(drop.x - seconds * drop.speed * slant, width + 120) - 60
+      const x = wrap(drop.x - drop.speed * drift, width + 120) - 60
       const y = wrap(drop.y + seconds * drop.speed, height + 60) - 30
       ctx.moveTo(x, y)
       ctx.lineTo(x - drop.length * slant, y + drop.length)

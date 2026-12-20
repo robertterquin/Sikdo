@@ -15,6 +15,7 @@ import {
   drawMaterialSway,
   drawWaveRegion,
   makeRng,
+  rainWind,
   millWheelShadow,
   mistDawn,
   mistLight,
@@ -164,15 +165,16 @@ function drawMarket(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: 
   }
 
   // Two-layer wind-swept night rain and cobblestone crown splashes
-  const slantBoost = .75 + gust * .5
+  const rain = rainWind(time, .75, .5)
   for (let li = 0; li < 2; li++) {
     const layer = rainLayers[li]
-    const slant = layer.slant * slantBoost
+    const slant = layer.slant * rain.slope
+    const drift = layer.slant * rain.drift
     ctx.beginPath()
     ctx.lineWidth = layer.width
     ctx.strokeStyle = li ? 'rgba(202,216,214,0.34)' : 'rgba(164,182,188,0.20)'
     for (const drop of layer.drops) {
-      const x = wrap(drop.x - time * drop.speed * slant, width + 120) - 60
+      const x = wrap(drop.x - drop.speed * drift, width + 120) - 60
       const y = wrap(drop.y + time * drop.speed, height + 60) - 30
       ctx.moveTo(x, y)
       ctx.lineTo(x - drop.length * slant, y + drop.length)
@@ -992,20 +994,21 @@ export function drawStageForeground(
   pan = 0,
 ) {
   const scaleCount = (base: number) => compact ? Math.max(2, Math.round(base * .6)) : base
-  const gust = windGust(time, WIND_STRENGTH * (climax ? 1.35 : 1))
   ctx.save()
   // Near particles cross the screen faster than the feet. Only move this
   // pass, leaving impact debris, shadows and splashes at their world anchors.
   if (pan) ctx.translate(-20 * Math.tanh(pan / 140), 0)
   if (stage === 'harbor' || stage === 'market') {
     const count = scaleCount(stage === 'harbor' ? (climax ? 16 : 12) : (climax ? 12 : 8))
-    const slant = (stage === 'harbor' ? .27 : .21) * (.85 + gust * .4)
+    const rain = rainWind(time, .85, .4, WIND_STRENGTH * (climax ? 1.35 : 1))
+    const lean = stage === 'harbor' ? .27 : .21
+    const slant = lean * rain.slope
     ctx.strokeStyle = stage === 'harbor' ? 'rgba(218, 236, 242, 0.34)' : 'rgba(222, 212, 200, 0.24)'
     ctx.lineWidth = stage === 'harbor' ? 1.15 : .95
     ctx.beginPath()
     for (let i = 0; i < count; i++) {
       const d = fgRain[i]
-      const x = wrap(d.x0 - time * d.speed * slant, width + 140) - 70
+      const x = wrap(d.x0 - d.speed * lean * rain.drift, width + 140) - 70
       const y = wrap(d.y0 + time * d.speed, height + 80) - 40
       ctx.moveTo(x, y)
       ctx.lineTo(x - d.len * slant, y + d.len)
