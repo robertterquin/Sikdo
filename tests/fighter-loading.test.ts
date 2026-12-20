@@ -83,3 +83,17 @@ it('starts the selected walk and shared skill art without blocking a mirror matc
   expect(requests.filter(url => url.includes('tala-keys'))).toHaveLength(1)
   expect(requests).toHaveLength(5)
 })
+
+it('falls back to vector art after a rejected image decode instead of hiding the fighter forever', async () => {
+  vi.stubGlobal('Image', class {
+    src = ''
+    complete = true
+    naturalWidth = 0
+    decode() { return Promise.reject(new Error('decode failed')) }
+  })
+  const { player } = createRound('Ramon')
+  const ctx = {} as CanvasRenderingContext2D
+  expect(drawKomiksShowcase(ctx, player, 1, false)).toBe(true)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(drawKomiksShowcase(ctx, player, 1, false)).toBe(false)
+})

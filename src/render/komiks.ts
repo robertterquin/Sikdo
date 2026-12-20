@@ -348,8 +348,9 @@ function loadArt(url: string) {
   if (image.decode) {
     const ready = image.decode().then(() => true, () => false)
     decoding.set(image, ready)
-    void ready.then(ok => {
-      if (ok) decoding.delete(image)
+    void ready.then(() => {
+      // Clear pending decode even on failure so vector fallback activates instead of hiding the fighter forever.
+      decoding.delete(image)
     })
   }
   images.set(url, image)

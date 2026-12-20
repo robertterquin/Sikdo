@@ -39,9 +39,15 @@ export function menuArt(stage: StageId, mode?: HomeModeKey): MenuArt {
 
 type Painting = HTMLImageElement | HTMLCanvasElement
 const images = new Map<string, Painting | null>()
+const failedAt = new Map<string, number>()
 
 export function exchangeImage(src?: string, upcoming?: string) {
   if (!src || typeof Image === 'undefined') return null
+  const retryAfter = failedAt.get(src)
+  if (retryAfter !== undefined && Date.now() >= retryAfter) {
+    failedAt.delete(src)
+    images.delete(src)
+  }
   if (!images.has(src)) {
     // Prepare each painting once during preload, before any zoom, fades or UI.
     images.set(src, null)
@@ -49,9 +55,15 @@ export function exchangeImage(src?: string, upcoming?: string) {
     image.decoding = 'async'
     image.src = src
     void image.decode().then(() => {
+      failedAt.delete(src)
       images.set(src, gradeMenuPainting(image))
     }).catch(() => {
-      if (image.naturalWidth) images.set(src, image)
+      if (image.naturalWidth) {
+        failedAt.delete(src)
+        images.set(src, image)
+      } else {
+        failedAt.set(src, Date.now() + 4000)
+      }
     }).finally(() => {
       // Don't compete with the first visible panel on a slow connection.
       if (upcoming) exchangeImage(upcoming)

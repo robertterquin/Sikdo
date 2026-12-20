@@ -921,6 +921,8 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
 // the last composited frame, including any transition already in progress.
 let menuFrame: HTMLCanvasElement | undefined
 let lastMenuShot = ''
+let lastMenuSurfaceW = 0
+let lastMenuSurfaceH = 0
 let fadeStarted = 0
 let fadeDuration = 0
 
@@ -933,12 +935,17 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   const title = options.scene === 'title'
   const art = title || options.homeMode ? menuArt(options.stage, options.homeMode) : null
   const image = exchangeImage(art?.src)
-  // Keep the previous painting on screen during a cold load, including rapid changes.
-  if (art && !image && lastMenuShot) return
+  const surface = ctx.canvas
+  const surfaceW = surface?.width ?? 0
+  const surfaceH = surface?.height ?? 0
+  const surfaceResized = surfaceW !== lastMenuSurfaceW || surfaceH !== lastMenuSurfaceH
+  // Keep the previous painting on screen during a cold load unless a canvas resize cleared the buffer.
+  if (art && !image && lastMenuShot && !surfaceResized) return
+  lastMenuSurfaceW = surfaceW
+  lastMenuSurfaceH = surfaceH
   const key = art && image
     ? [options.scene, art.src, art.mirrored].join('/')
     : ''
-  const surface = ctx.canvas
   if (!key || options.reduced || (menuFrame && (menuFrame.width !== surface.width || menuFrame.height !== surface.height))) {
     menuFrame = undefined
   } else if (lastMenuShot && key !== lastMenuShot) {
@@ -1415,7 +1422,7 @@ function drawCombatants(
     }
   }
 
-  for (const { fighter } of roster) {
+  for (const { fighter, slot } of roster) {
     const smoke = fighter.field
     if (smoke?.kind === 'smoke') {
       ctx.save()
@@ -1436,9 +1443,10 @@ function drawCombatants(
       ctx.save()
       ctx.globalAlpha = options.reduced ? .71 : echo.age < 0 ? .49 : .79
       drawCharacter(ctx, {
-        ...fighter, x, lift: echoLift(fighter), facing: echo.facing, attack: echo, guarding: false,
-        crouching: false, walking: false, dash: null, landing: 0, parry: 0, feedback: null,
-      }, true, figureScale, options.motion?.progress ?? 1, options.reduced, timeSeconds, 0, 1.3)
+        ...fighter, x, lift: echoLift(fighter), velocity: 0, facing: echo.facing, attack: echo, guarding: false,
+        crouching: false, walking: false, dash: null, footwork: null, thrown: null, airStep: undefined,
+        stun: 0, guardStun: false, landing: 0, parry: 0, feedback: null,
+      }, true, figureScale, options.motion?.progress ?? 1, options.reduced, timeSeconds, 0, 1.3, slot + 'e', dtSeconds)
       ctx.restore()
     } else if (fighter.charge && fighter.latestStrike) {
       drawAlingawngawAnchor(
