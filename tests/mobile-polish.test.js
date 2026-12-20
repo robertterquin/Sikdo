@@ -109,6 +109,11 @@ describe('mobile polish and performance guards', () => {
   })
 })
 
+it('uses the full replay toolbar width on desktop and groups six actions into two phone rows', () => {
+  expect(css).toMatch(/\.replay-bar\s*\{[^}]*width: max-content/)
+  expect(css).toMatch(/\.replay-bar\s*\{[^}]*display: grid;[^}]*grid-template-columns: 1fr 1fr 1\.3fr/)
+})
+
 it('keeps the landscape replay toolbar on one row outside the playfield', () => {
   expect(css).toMatch(/\[data-screen="replay"\] \.stage canvas\s*\{[^}]*height: calc\(100% - 58px - var\(--replay-bottom\)\)/)
   expect(css).toMatch(/\[data-screen="replay"\] \.replay-bar\s*\{[^}]*flex-wrap: nowrap/)
