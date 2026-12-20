@@ -872,6 +872,16 @@ function drawCourier(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time:
     ctx.drawImage(shade, sx, sy, sw, sh)
   }
 
+  // Signature dawn moment: warm sunrise bloom breathing gently over the eastern ridge between mist bands.
+  const dawnBloom = .5 + .5 * Math.sin(time * .36 - .4)
+  if (!compact) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = alpha * (.06 + dawnBloom * .14)
+    ctx.drawImage(warmLampGlow(), 295, 78, 300, 142)
+    ctx.restore()
+  }
+
   const mist = mistDawn()
   for (let i = 0; i < 3; i++) {
     const drift = wrap(time * (.033 + i * .009) + i * .36, 1)
@@ -926,6 +936,16 @@ function drawBoatyard(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
     ctx.fillRect(x, y - .9, span, .9 + depth * .7)
     ctx.globalAlpha = alpha * (.32 + depth * .4) * driftOpacity(cycle)
     ctx.drawImage(glint, x, y, span, 1.3 + depth * 2.5)
+  }
+  // Signature bay moment: periodic sunlit tide crest sweeping cleanly across the visible channel.
+  const swell = wrap(time * .16, 1)
+  if (!compact) {
+    const sx = 548 + swell * 165
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = alpha * .22 * driftOpacity(swell)
+    ctx.drawImage(warmLampGlow(), sx, 326 + Math.sin(time * 1.4) * 3, 72, 16)
+    ctx.restore()
   }
 }
 
@@ -1054,6 +1074,30 @@ function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time:
   }
   drawMaterialSway(ctx, art, loomFringe, time, 2.4 * gust, 1.9, .2, 'top', compact)
   drawMaterialSway(ctx, art, loomYarnSkeins, time - .18, 2.1 * gust, 1.65, 1.4, 'top', compact)
+
+  // Signature weavery moment: breathing golden skylight wash + delicate weighted thread bob swaying below the left loom.
+  const skylight = .5 + .5 * Math.sin(time * .48 + .3)
+  if (!compact) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = alpha * (.08 + skylight * .13)
+    ctx.drawImage(warmLampGlow(), 525, 165, 220, 195)
+    ctx.restore()
+  }
+  const bobSway = Math.sin(time * 2.15 + .4) * (2.6 + gust * 1.4)
+  ctx.save()
+  ctx.globalAlpha = alpha * .62
+  ctx.strokeStyle = '#c8aa7a'
+  ctx.lineWidth = .9
+  ctx.beginPath()
+  ctx.moveTo(264, 321)
+  ctx.quadraticCurveTo(264 + bobSway * .45, 333, 264 + bobSway, 344)
+  ctx.stroke()
+  ctx.fillStyle = '#9c7848'
+  ctx.beginPath()
+  ctx.ellipse(264 + bobSway, 346, 2.2, 3.2, bobSway * -.05, 0, TAU)
+  ctx.fill()
+  ctx.restore()
 
   ctx.fillStyle = '#f5deb4'
   for (let i = 0; i < 13; i++) {
