@@ -910,15 +910,62 @@ function drawStageGlow(
   ctx.restore()
 }
 
-const forgeFlame: Region = [706, 294, 79, 57]
 const forgePlume: Region = [747, 5, 182, 76]
+const forgeArchClip = new Path2D('M701 356 L701 322 Q704 292 742 290 Q780 292 783 322 L783 356 Z')
+const forgeTongues = [
+  { x0: 716, rate: 1.55, phase: .12, h: 32, w: 9.5, lean: -.18 },
+  { x0: 726, rate: 1.92, phase: .58, h: 44, w: 11.5, lean: -.08 },
+  { x0: 735, rate: 1.74, phase: .31, h: 52, w: 12.5, lean: .04 },
+  { x0: 743, rate: 2.15, phase: .83, h: 56, w: 13.0, lean: .02 },
+  { x0: 751, rate: 1.82, phase: .45, h: 49, w: 12.0, lean: .11 },
+  { x0: 760, rate: 2.08, phase: .94, h: 40, w: 10.5, lean: .16 },
+  { x0: 769, rate: 1.64, phase: .67, h: 31, w: 9.0, lean: .22 },
+  { x0: 739, rate: 2.48, phase: .21, h: 46, w: 9.5, lean: -.04 },
+] as const
 
 function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean, compact = false) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
   const breath = forgeHeat(time)
   drawMaterialSway(ctx, art, forgePlume, time, 9 * gust, 1.45, 2, 'bottom', compact)
-  drawMaterialSway(ctx, art, forgeFlame, time, 6.2 + breath * 3.2, 5.5, .7, 'bottom', compact)
+
+  // Independent rising/decaying flame tongues + breathing coal bed strictly inside the brick hearth arch.
+  ctx.save()
+  ctx.clip(forgeArchClip)
+  ctx.globalCompositeOperation = 'screen'
+  const heatBoost = (.82 + breath * .42) * (climax ? 1.15 : 1)
+  ctx.globalAlpha = alpha * (.22 + breath * .16)
+  ctx.drawImage(warmLampGlow(), 704, 326, 76, 36)
+  const tongueCount = compact ? 5 : forgeTongues.length
+  for (let i = 0; i < tongueCount; i++) {
+    const t = forgeTongues[i]
+    const cycle = wrap(time * t.rate + t.phase, 1)
+    const rise = Math.sin(cycle * Math.PI)
+    const tipHeight = t.h * heatBoost * (.45 + .75 * rise)
+    const baseY = 353 - cycle * 11
+    const tipY = baseY - tipHeight
+    const curl = Math.sin(time * 5.2 + t.phase * TAU + cycle * 3.4) * (4.2 + gust * 1.8) + t.lean * tipHeight * .32
+    const halfW = t.w * (.62 + .42 * (1 - cycle * .55))
+    // Outer warm orange-amber tongue
+    ctx.fillStyle = i % 2 === 0 ? '#ff8b34' : '#ffa244'
+    ctx.globalAlpha = alpha * Math.min(.52, (.28 + breath * .24) * rise)
+    ctx.beginPath()
+    ctx.moveTo(t.x0 - halfW, baseY)
+    ctx.quadraticCurveTo(t.x0 - halfW * .55 + curl * .45, baseY - tipHeight * .55, t.x0 + curl, tipY)
+    ctx.quadraticCurveTo(t.x0 + halfW * .55 + curl * .55, baseY - tipHeight * .52, t.x0 + halfW, baseY)
+    ctx.closePath()
+    ctx.fill()
+    // Inner hot gold-white filament core
+    ctx.fillStyle = '#ffe59c'
+    ctx.globalAlpha = alpha * Math.min(.55, (.24 + breath * .26) * rise * (1 - cycle * .35))
+    ctx.beginPath()
+    ctx.moveTo(t.x0 - halfW * .44, baseY)
+    ctx.quadraticCurveTo(t.x0 + curl * .38, baseY - tipHeight * .45, t.x0 + curl * .72, baseY - tipHeight * .72)
+    ctx.quadraticCurveTo(t.x0 + halfW * .35 + curl * .35, baseY - tipHeight * .42, t.x0 + halfW * .44, baseY)
+    ctx.closePath()
+    ctx.fill()
+  }
+  ctx.restore()
 
   const smoke = cloudDark()
   for (let i = 0; i < 5; i += compact ? 2 : 1) {
@@ -930,9 +977,13 @@ function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   }
   ctx.globalAlpha = alpha
 
-  const warmth = (.14 + breath * .19) * (climax ? 1.22 : 1)
-  drawStageGlow(ctx, 747, 336, 47, warmth, 40)
-  drawStageGlow(ctx, 748, 425, 94, warmth * .76, 22)
+  // Carry the exact furnace breath warmth onto the hearth mouth, anvil metal, hanging tongs, and stone floor.
+  const warmth = (.14 + breath * .22) * (climax ? 1.2 : 1)
+  drawStageGlow(ctx, 744, 336, 48, warmth, 40)
+  drawStageGlow(ctx, 646, 366, 26, warmth * .78, 16)
+  if (!compact) drawStageGlow(ctx, 626, 314, 48, warmth * .42, 22)
+  drawStageGlow(ctx, 738, 424, 104, warmth * .82, 24)
+  if (!compact) drawStageGlow(ctx, 648, 426, 52, warmth * .44, 14)
 
   for (let i = 0; i < (climax ? 14 : 10); i += compact ? 2 : 1) {
     const rise = wrap(time * (.52 + i * .041) + i * .37, 1)
