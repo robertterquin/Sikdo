@@ -704,28 +704,40 @@ function drawCourier(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time:
   }
 }
 
-const boatyardChannel: Region = [547, 306, 239, 34]
-const boatyardNearWater: Region = [588, 330, 133, 29]
+const boatyardChannel: Region = [538, 305, 248, 30]
+const boatyardMidWater: Region = [552, 330, 174, 28]
+const boatyardShoreWater: Region = [588, 353, 126, 25]
 const boatyardSail: Region = [715, 273, 57, 37]
+const boatyardLooseRope: Region = [905, 354, 30, 56]
+const boatyardPostRope: Region = [176, 260, 28, 56]
 
 function drawBoatyard(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
-  drawMaterialSway(ctx, art, boatyardChannel, time, 3.4, 1.6, 1.2, 'both')
-  drawMaterialSway(ctx, art, boatyardNearWater, time, 5.2, 2.1, .3, 'both')
-  // The hem holds where the painted sail meets the hull; the slipway timbers stay fixed.
-  drawMaterialSway(ctx, art, boatyardSail, time, 5.1 * gust, 2.15, 0, 'bottom')
+  // Staggered horizontal current strips keep the bay moving continuously while the wooden hull and slipway timbers stay fixed.
+  drawMaterialSway(ctx, art, boatyardChannel, time, 3.2, 1.35, 0.2, 'both')
+  drawMaterialSway(ctx, art, boatyardMidWater, time, 4.4, 1.75, 1.4, 'both')
+  drawMaterialSway(ctx, art, boatyardShoreWater, time, 3.8, 2.05, 2.6, 'both')
+  // Restrained distant sail gust (pinned at hull) and gentle breeze in the loose coiled ropes.
+  drawMaterialSway(ctx, art, boatyardSail, time, 3.1 * gust, 1.85, 0, 'bottom')
+  drawMaterialSway(ctx, art, boatyardLooseRope, time, 2.2 * gust, 1.7, 1.1, 'top')
+  drawMaterialSway(ctx, art, boatyardPostRope, time, 1.6 * gust, 1.45, 2.3, 'top')
 
+  // Continuous tide-current ribbons and drifting water glints across the open bay channel.
   const glint = mistLight()
-  for (let i = 0; i < 14; i++) {
-    const depth = (i + .5) / 14
-    const cycle = wrap(time * (.114 + .13 * depth) + i * .382, 1)
-    const span = 10 + depth * 34 + (i % 3) * 3
-    const left = 548 + 54 * depth
-    const right = 790 - 79 * depth
-    const y = 308 + depth ** 1.5 * 48 + Math.sin(time * 1.55 + i * .8) * (0.3 + depth * 1.05)
-    ctx.globalAlpha = alpha * (.35 + depth * .42) * driftOpacity(cycle)
-    ctx.drawImage(glint, left + cycle * (right - left - span), y, span, 1.2 + depth * 2.6)
+  for (let i = 0; i < 20; i++) {
+    const depth = (i + .5) / 20
+    const cycle = wrap(time * (.095 + .115 * depth) + i * .382, 1)
+    const span = 12 + depth * 36 + (i % 3) * 4
+    const left = 540 + 52 * depth
+    const right = 788 - 76 * depth
+    const y = 307 + depth ** 1.38 * 68 + Math.sin(time * 1.45 + i * .85) * (.35 + depth * .9)
+    const x = left + cycle * (right - left - span)
+    ctx.globalAlpha = alpha * (.22 + depth * .26) * driftOpacity(cycle)
+    ctx.fillStyle = '#335d67'
+    ctx.fillRect(x, y - .9, span, .9 + depth * .7)
+    ctx.globalAlpha = alpha * (.32 + depth * .4) * driftOpacity(cycle)
+    ctx.drawImage(glint, x, y, span, 1.3 + depth * 2.5)
   }
 }
 
