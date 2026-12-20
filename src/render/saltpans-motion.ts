@@ -98,10 +98,10 @@ export function drawSaltpans(ctx: CanvasRenderingContext2D, art: HTMLImageElemen
   }
 
   ctx.globalAlpha = alpha
-  // Signature salt-flat moment: a lone white coastal egret gliding low above the mirrored pans in slow strokes.
-  const egretTravel = wrap(time * .038 + .25, 1)
-  const egretX = 80 + egretTravel * 840
-  const egretY = 228 + Math.sin(time * .95) * 7
+  // Signature salt-flat moment: a lone white coastal egret gliding in the open corridor between the huts.
+  const egretTravel = wrap(time * .042 + .25, 1)
+  const egretX = 230 + egretTravel * 535
+  const egretY = 186 + Math.sin(time * .95) * 6
   const egretGlide = .45 + .55 * Math.sin(time * 1.1) ** 2
   const egretFlap = Math.sin(time * 4.2) * 4.2 * egretGlide
   ctx.strokeStyle = 'rgba(248, 245, 234, 0.78)'

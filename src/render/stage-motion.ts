@@ -726,9 +726,9 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   }
   ctx.restore()
 
-  // Rustling acacia canopy (restrained clear of the upper rope line), swaying distant palms, and courtyard shrubs
-  drawCanopySway(ctx, art, [240, 0, 520, 118], time * 1.05, 4.2 * gust, .2, 'top')
-  drawCanopySway(ctx, art, [160, 120, 240, 112], time * 1.15, 3.2 * gust, 1.4, 'top')
+  // Rustling acacia canopy (kept strictly above the pinned banderita ropes and clay house roof), distant palms, and shrubs
+  drawCanopySway(ctx, art, [240, 0, 520, 82], time * 1.05, 4.2 * gust, .2, 'top')
+  drawCanopySway(ctx, art, [225, 116, 175, 58], time * 1.15, 3.2 * gust, 1.4, 'top')
   drawCanopySway(ctx, art, [656, 212, 50, 58], time * 1.15, 4.0 * gust, .7, 'bottom')
   drawCanopySway(ctx, art, [702, 202, 54, 62], time * 1.1, 4.4 * gust, 1.9, 'bottom')
   drawCanopySway(ctx, art, [668, 355, 84, 58], time * 1.4, 2.4 * gust, .5, 'bottom')
