@@ -46,6 +46,10 @@ export function paintStanceDetail(
   x: number, y: number, width: number, height: number, paint: () => void,
 ) {
   const { joint: { pivot, outline }, angle } = detail
+  if (Math.abs(angle) < .004) {
+    paint()
+    return
+  }
   const unit = height / 280
   const px = x + pivot[0] * unit
   const py = y + pivot[1] * unit

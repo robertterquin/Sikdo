@@ -1,7 +1,7 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { roster } from '../src/game/moves'
 import { ZERO_RIG } from '../src/render/fighter-motion'
-import { stanceDetail } from '../src/render/stance-details'
+import { paintStanceDetail, stanceDetail } from '../src/render/stance-details'
 
 it.each(roster)('keeps %s still without a motion clock and limits each hinge through a gust', name => {
   expect(stanceDetail(name, undefined, ZERO_RIG)).toBeUndefined()
@@ -19,4 +19,14 @@ it('shelters fabric indoors and keeps rigid two-handed grips intact', () => {
   expect(stanceDetail('Dangal', 0, ZERO_RIG, 'forge')!.angle)
     .toBeLessThan(stanceDetail('Dangal', 0, ZERO_RIG, 'beacon')!.angle)
   expect(stanceDetail('Tomas', 1, ZERO_RIG)).toBeUndefined()
+})
+
+it('paints directly without stencil clipping when a stance detail angle is negligible', () => {
+  const detail = stanceDetail('Lira', 0, ZERO_RIG)!
+  const clip = vi.fn()
+  const paint = vi.fn()
+  const ctx = { save() {}, restore() {}, clip, transform() {} } as unknown as CanvasRenderingContext2D
+  paintStanceDetail(ctx, { ...detail, angle: .002 }, 0, 0, 200, 280, paint)
+  expect(paint).toHaveBeenCalledTimes(1)
+  expect(clip).not.toHaveBeenCalled()
 })

@@ -160,6 +160,7 @@ function drawCharacter(
   stage?: StageId,
   alternatePalette = false,
   tightening = false,
+  compact = false,
 ) {
   const motion = computeFighterMotion(fighter, timeSeconds, fraction, reduced, hitstop, phaseOffset, slot, dtSeconds)
   const { pose, lean, tilt, height: heightScale, width: widthScale, offset, liftOffset, hitShakeX, hitShakeY, rig } = motion
@@ -176,7 +177,7 @@ function drawCharacter(
         ctx.globalAlpha *= alpha
         drawKomiksFighter(
           ctx, { ...positioned, x: positioned.x - dir * step }, pose, false, figureScale,
-          lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette,
+          lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette, false, true,
         )
         ctx.restore()
       }
@@ -187,7 +188,7 @@ function drawCharacter(
       ctx.globalAlpha *= .15
       drawKomiksFighter(
         ctx, { ...positioned, x: positioned.x - travelSign * 16, lift: Math.max(0, positioned.lift - liftTrail) },
-        pose, false, figureScale, lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette,
+        pose, false, figureScale, lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette, false, true,
       )
       ctx.restore()
     }
@@ -195,7 +196,7 @@ function drawCharacter(
 
   if (drawKomiksFighter(
     ctx, positioned, pose, ghost, figureScale,
-    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette, tightening,
+    lean, heightScale, widthScale, offset, tilt, liftOffset, timeSeconds, phaseOffset, reduced, rig, stage, alternatePalette, tightening, compact,
   )) return
 
   const art = fallbackArt(ctx)
@@ -1465,6 +1466,7 @@ function drawCombatants(
       options.motion?.progress ?? 1, options.reduced, timeSeconds, round.hitstop, phaseOffset,
       slot, dtSeconds, options.stage, alternatePalette,
       (isPlayer ? round.opponent : round.player).feedback?.net === 'tight',
+      Boolean(options.compact),
     )
   }
   // Render weapon slashes and painted skill/impact VFX cleanly above both combatants

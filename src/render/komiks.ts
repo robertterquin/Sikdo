@@ -1138,25 +1138,32 @@ function drawRiggedSprite(
     return t * t * (3 - 2 * t)
   }
 
-  for (let i = 0; i < LEG_STRIPS; i++) {
-    const sy0 = lowerSrcTop + Math.round((i / LEG_STRIPS) * lowerSrcH)
-    const sy1 = lowerSrcTop + Math.round(((i + 1) / LEG_STRIPS) * lowerSrcH)
-    const sh = sy1 - sy0
-    if (sh <= 0) continue
-    const v0 = (sy0 - srcY) / srcH
-    const v1 = (sy1 - srcY) / srcH
-    const w0 = legWeight(v0)
-    const w1 = legWeight(v1)
-    const wMid = (w0 + w1) * .5
-    const y0 = lowerDestTop + ((sy0 - lowerSrcTop) / lowerSrcH) * lowerDestH + dyHip * w0
-    const y1 = lowerDestTop + ((sy1 - lowerSrcTop) / lowerSrcH) * lowerDestH + dyHip * w1
-    const dh = Math.max(.5, y1 - y0 + (i < LEG_STRIPS - 1 ? .35 : 0))
-    const swingOffset = swingPx * (1 - wMid)
-    ctx.drawImage(
-      source,
-      srcX, sy0, srcW, sh,
-      destX + dxHip * wMid + swingOffset, y0, destW, dh,
-    )
+  const legsStill = Math.abs(swingPx) < .15 && Math.abs(dxHip) < .15 && Math.abs(dyHip) < .15
+  if (legsStill) {
+    ctx.drawImage(source, srcX, lowerSrcTop, srcW, lowerSrcH, destX, lowerDestTop, destW, lowerDestH)
+  } else {
+    // Active walking/dashing needs full 6-strip shin articulation; gentle standing breathing only needs 3.
+    const strips = Math.abs(swingPx) < .15 ? 3 : LEG_STRIPS
+    for (let i = 0; i < strips; i++) {
+      const sy0 = lowerSrcTop + Math.round((i / strips) * lowerSrcH)
+      const sy1 = lowerSrcTop + Math.round(((i + 1) / strips) * lowerSrcH)
+      const sh = sy1 - sy0
+      if (sh <= 0) continue
+      const v0 = (sy0 - srcY) / srcH
+      const v1 = (sy1 - srcY) / srcH
+      const w0 = legWeight(v0)
+      const w1 = legWeight(v1)
+      const wMid = (w0 + w1) * .5
+      const y0 = lowerDestTop + ((sy0 - lowerSrcTop) / lowerSrcH) * lowerDestH + dyHip * w0
+      const y1 = lowerDestTop + ((sy1 - lowerSrcTop) / lowerSrcH) * lowerDestH + dyHip * w1
+      const dh = Math.max(.5, y1 - y0 + (i < strips - 1 ? .35 : 0))
+      const swingOffset = swingPx * (1 - wMid)
+      ctx.drawImage(
+        source,
+        srcX, sy0, srcW, sh,
+        destX + dxHip * wMid + swingOffset, y0, destW, dh,
+      )
+    }
   }
 
   // 2. Solid rigid upper body (hips -> torso -> arms -> weapons -> head) pivoting cleanly at the hips
@@ -1172,10 +1179,18 @@ function drawRiggedSprite(
 
   ctx.save()
   // Clip at the first leg row for every pitch so translucent ink is composited only once at the hip seam.
+  // Prefer a plain rect clip so Metal/Skia use the GPU scissor fast path instead of a Path2D stencil buffer.
   const top = destY - destH
-  const torso = new Path2D()
-  torso.rect(destX - destW, top, destW * 3, lowerDestTop + dyHip - top)
-  ctx.clip(torso)
+  const clipH = lowerDestTop + dyHip - top
+  if (typeof ctx.beginPath === 'function' && typeof ctx.rect === 'function') {
+    ctx.beginPath()
+    ctx.rect(destX - destW, top, destW * 3, clipH)
+    ctx.clip()
+  } else {
+    const torso = new Path2D()
+    torso.rect(destX - destW, top, destW * 3, clipH)
+    ctx.clip(torso)
+  }
   ctx.translate(hipPivotX, hipPivotY)
   if (rig.upperPitch) ctx.rotate(rig.upperPitch)
   const paint = () => ctx.drawImage(
@@ -1245,6 +1260,7 @@ export function drawKomiksFighter(
   stage?: StageId,
   alternatePalette = false,
   tightening = false,
+  compact = false,
 ) {
   const baseSheet = loadArt(sheets[fighter.name])
   const fighterFrames = frames[fighter.name]
@@ -1278,7 +1294,7 @@ export function drawKomiksFighter(
     const h = Math.min(sourceSheet.naturalHeight - sy, bottom - y + spritePadding * 2)
     const left = (sx - footCenter) * scale
     const top = (sy - pivotY) * scale
-    const detail = !ghost && !reduced && sourceSheet === images.get(showcase[fighter.name].url)
+    const detail = !ghost && !reduced && !compact && sourceSheet === images.get(showcase[fighter.name].url)
       ? stanceDetail(fighter.name, timeSeconds, activeRig, stage) : undefined
     const drawOverlayFlash = () => {
       if (ghost) return
