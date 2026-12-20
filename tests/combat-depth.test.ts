@@ -153,4 +153,21 @@ describe('Phase 1 combat depth — Pingkian, Kawala, Wall-Bounce & Scaling', () 
     expect(round.opponent.stun).toBe(0)
     expect(round.opponent.comboHits).toBe(0)
   })
+
+  it('prevents an out-of-reach Counter-Stance victim from target-combo canceling out of extended recovery', () => {
+    const round = createRound('Dangal', false, 'Mina')
+    const light = fighters.Dangal.moves.light
+    const stance = fighters.Mina.moves.ability.counterStance!
+    const bodySpan = (fighters.Dangal.width + fighters.Mina.width) / 2
+    // Place Dangal so Staff Check touches at max reach (127), just outside Mina's counter riposte reach (120) after travel.
+    round.player.x = 340
+    round.opponent.x = 340 + stance.reach + bodySpan + 11
+    stepRound(round, { ...idleInput, attack: 'light' }, { ...idleInput, attack: 'ability' })
+    for (let i = 0; i < light.startup; i++) stepRound(round, idleInput, idleInput)
+    // Deflection occurs on active frame: contact must be spent so Dangal cannot cancel into Gatekeeper.
+    expect(round.opponent.feedback?.trait).toBe('counterStance')
+    expect(round.player.attack?.contact).toBe('spent')
+    stepRound(round, { ...idleInput, move: 1, attack: 'heavy' }, idleInput)
+    expect(round.player.attack?.move.name).toBe(light.name)
+  })
 })

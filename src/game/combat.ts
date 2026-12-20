@@ -856,7 +856,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
       f.lateralSpeed = 0
       f.guardStun = false
       f.guarding = false
-      f.stun = 5
+      f.stun = Math.max(f.stun, 5)
       f.throwTechReady = 0
       f.thrown = { speed: dir * 32 / 6, ticks: 6 }
       f.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'throwTech' }
@@ -888,14 +888,19 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
       const dist = Math.abs(attacker.x - defender.x)
       if (dist <= stance.reach + (fighters[defender.name].width + fighters[attacker.name].width) / 2) {
         attacker.health = Math.max(0, attacker.health - stance.damage)
-        attacker.stun = 18
+        attacker.stun = Math.max(attacker.stun, 18)
         attacker.guardStun = false
         attacker.attack = null
         attacker.dash = null
         attacker.lateralSpeed = 0
         attacker.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'counterHit', moveName: stanceMove.name }
       } else if (contact.strike && attacker.attack === contact.strike) {
-        attacker.attack = { ...contact.strike, age: move.startup + move.active, move: { ...move, recovery: move.recovery + 8 } }
+        attacker.attack = {
+          ...contact.strike,
+          age: move.startup + move.active,
+          contact: 'spent',
+          move: { ...move, recovery: move.recovery + 8 },
+        }
       }
     }
     return
@@ -959,7 +964,10 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   const wasInCombo = (defender.stun > 0 && !defender.guardStun) || Boolean(defender.thrown)
   defender.guardStun = contact.kind === 'block'
   const echoStun = contact.echo && echoPlus(attacker.name, move) ? 12 : 10
-  defender.stun = defender.guardStun ? 6 : contact.echo ? echoStun : move.hitStun ?? 14
+  const nextStun = defender.guardStun ? 6 : contact.echo ? echoStun : move.hitStun ?? 14
+  // Preserve same-tick counter-stance stun symmetrically regardless of P1 vs P2 resolution order.
+  const sameTickCounter = !defender.guardStun && defender.feedback?.trait === 'counterHit' && defender.feedback.ticks === 14
+  defender.stun = sameTickCounter ? Math.max(defender.stun, nextStun) : nextStun
   if (defender.guardStun) {
     defender.feedback = { kind: 'block', ticks: 12, heavy, incoming, moveName: move.name }
     if (heavy && twist.heavyBlockChip > 0 && defender.health > 1) {
