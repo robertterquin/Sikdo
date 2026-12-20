@@ -3,8 +3,9 @@ import { arena } from '../game/combat'
 // The canvas fits the 16:9 artwork. Combat stays in arena coordinates.
 export const camera = { width: arena.width, height: arena.width * 9 / 16 }
 export const MAX_RENDER_SCALE = 5.25
-/** True QHD (2560x1440) real-time render ceiling — exceeds native stage & 2x sprite density without 4K/5K fill-rate bloat. */
+// Full can use a native UHD display. Auto and Performance retain their QHD budget.
 export const REALTIME_MAX_SCALE = 2.56
+const FULL_MAX_SCALE = 3.84
 /** Mobile GPU fill-rate ceiling — crisp ~1080p-class density without 3x phone overdraw bloat. */
 export const MOBILE_MAX_SCALE = 1.85
 export const MOBILE_MAX_DPR = 1.75
@@ -70,18 +71,15 @@ export function backingSize(cssWidth: number, cssHeight: number, deviceScale: nu
   }
 }
 
-/**
- * Computes the optimal real-time canvas backing resolution:
- * keeps full crisp Retina detail up to 2560x1440 (QHD) and applies optional adaptive qualityScale (0.75..1.0)
- * so high-graphics rendering stays locked at 60fps even on high-DPI laptop or integrated GPUs.
- */
+// Follow the physical display size up to the selected pixel budget.
 export function realtimeBackingSize(
-  cssWidth: number, cssHeight: number, deviceScale: number, qualityScale = 1, cover = false, mobile = false,
+  cssWidth: number, cssHeight: number, deviceScale: number, qualityScale = 1, cover = false, mobile = false, preset = 'auto',
 ) {
   // The menu crops the longer axis. Size from the same dimension CSS uses to avoid upscaling.
   const fit = (cover ? Math.max : Math.min)(cssWidth / camera.width, cssHeight / camera.height)
   const clampedScale = Math.max(.75, Math.min(1, qualityScale))
-  const maxScale = mobile ? MOBILE_MAX_SCALE : REALTIME_MAX_SCALE
+  const maxScale = mobile ? MOBILE_MAX_SCALE
+    : preset === 'full' && cssWidth >= cssHeight ? FULL_MAX_SCALE : REALTIME_MAX_SCALE
   const maxDpr = mobile ? MOBILE_MAX_DPR : 2
   const density = Math.min(maxScale, fit * Math.min(deviceScale, maxDpr)) * clampedScale
   return {

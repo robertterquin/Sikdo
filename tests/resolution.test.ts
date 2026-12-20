@@ -66,7 +66,17 @@ it('widens the view as the fighters separate or switch sides', () => {
   expect(duelCamera(90, 910)).toEqual({ zoom: 1, left: 0, top: 0 })
 })
 
-it('caps real-time backing resolution at QHD (2560x1440) and steps adaptive quality smoothly under load', () => {
+it('uses native desktop pixels up to UHD on Full without increasing mobile or Auto budgets', () => {
+  const full = (w: number, h: number, dpr: number, mobile = false) =>
+    realtimeBackingSize(w, h, dpr, 1, false, mobile, 'full')
+  expect(full(1920, 1080, 1)).toEqual({ width: 1920, height: 1080 })
+  expect(full(1920, 1080, 2)).toEqual({ width: 3840, height: 2160 })
+  expect(full(5120, 2880, 1)).toEqual({ width: 3840, height: 2160 })
+  expect(full(1280, 720, 3, true).width).toBe(camera.width * MOBILE_MAX_SCALE)
+  expect(realtimeBackingSize(3840, 2160, 1, 1, false, false, 'performance').width).toBe(2560)
+})
+
+it('caps Auto backing resolution at QHD (2560x1440) and steps adaptive quality smoothly under load', () => {
   expect(realtimeBackingSize(1920, 1080, 2, 1)).toEqual({ width: 2560, height: 1440 })
   expect(realtimeBackingSize(1280, 720, 1, 1)).toEqual({ width: 1280, height: 720 })
   expect(realtimeBackingSize(1920, 1080, 2, .85)).toEqual({ width: 2176, height: 1224 })

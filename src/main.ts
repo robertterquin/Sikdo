@@ -233,7 +233,7 @@ function resizeArena() {
   portraitHeight = duel ? portraitDuelHeight(cssWidth, cssHeight) : undefined
   const crop = compactMobile && cover && menuWidth < 1 && (scene === 'title' || scene === 'home')
     ? mobileMenuCrop(cssWidth, cssHeight, pixelRatio) : undefined
-  const { width, height: wideHeight } = crop ?? realtimeBackingSize(cssWidth, cssHeight, pixelRatio, 1, cover, compactMobile)
+  const { width, height: wideHeight } = crop ?? realtimeBackingSize(cssWidth, cssHeight, pixelRatio, 1, cover, compactMobile, arenaDetail.value)
   const height = portraitHeight ? Math.round(width * portraitHeight / camera.width) : wideHeight
   if (arena.width !== width) arena.width = width
   if (arena.height !== height) arena.height = height
@@ -3986,6 +3986,7 @@ for (const setting of [arenaDetail, ...Array.from(get('touch-layout').querySelec
   } catch { /* Use defaults when storage is unavailable. */ }
   const apply = () => {
     if (setting === arenaDetail) {
+      needsResize = true
       Object.assign(adaptiveQuality, createAdaptiveQuality())
       return
     }
