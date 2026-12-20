@@ -104,13 +104,13 @@ export function drawCanyon(ctx: CanvasRenderingContext2D, art: HTMLImageElement,
     ctx.globalAlpha = alpha * .5 * Math.sin(age * Math.PI)
     ctx.drawImage(spray, 472 - age * 68, 296 + age * 44, 109, 27)
   }
-  // Signature canyon moment: warm sunlit spray prism blooming gently above the right cascade shelf on surge impact.
+  // Signature canyon moment: warm sunlit spray prism blooming gently at the right cascade rock shelf above the bridge rope.
   if (!compact) {
     const prism = .5 + .5 * Math.sin(time * (TAU / 1.12) - 1.1)
     ctx.save()
     ctx.globalCompositeOperation = 'screen'
     ctx.globalAlpha = alpha * (.08 + prism * .16)
-    ctx.drawImage(warmLampGlow(), 672, 336, 72, 42)
+    ctx.drawImage(warmLampGlow(), 688, 302, 68, 40)
     ctx.restore()
   }
   ctx.globalAlpha = alpha

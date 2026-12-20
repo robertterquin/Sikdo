@@ -4,11 +4,11 @@ import { camera } from './resolution'
 // Solid split-bamboo fence rails and posts directly in front of the glowing hearth pile,
 // overpainted from the original art so rising smoke passes continuously behind real bamboo poles.
 const fenceOcclusionPoles: readonly Region[] = [
-  [592, 323, 96, 8],   // Top horizontal bamboo rail
-  [592, 353, 96, 9],   // Middle horizontal bamboo rail
-  [592, 381, 96, 9],   // Lower horizontal bamboo rail
-  [598, 309, 10, 94],  // Center vertical bamboo post
-  [670, 309, 10, 94],  // Right vertical bamboo post beside cart
+  [590, 321, 104, 8],  // Top horizontal bamboo rail
+  [590, 353, 104, 9],  // Middle horizontal bamboo rail
+  [590, 381, 104, 9],  // Lower horizontal bamboo rail
+  [595, 309, 10, 94],  // Center vertical bamboo post
+  [667, 309, 10, 94],  // Right vertical bamboo post beside cart
 ]
 
 // Non-overlapping varied cane segments across the full field (above the rigid fence and loaded cart),
