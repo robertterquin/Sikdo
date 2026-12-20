@@ -402,71 +402,28 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
 }
 
 // ==================== BAKURAN NG GILINGAN (SUGAR MILL) ====================
-const MILL_WHEEL_X = 944
-const MILL_WHEEL_Y = 319
-const MILL_WHEEL_RADIUS = 54
-const MILL_WHEEL_SQUASH = .66
+const MILL_WHEEL_X = 953
+const MILL_WHEEL_Y = 317
+const MILL_WHEEL_RADIUS = 53
+const MILL_WHEEL_SQUASH = .65
 const MILL_WHEEL_OMEGA = 1.05
-const MILL_PULLEY_X = 835
-const MILL_PULLEY_Y = 214
+const MILL_PULLEY_X = 834
+const MILL_PULLEY_Y = 211
 const MILL_PULLEY_RADIUS = 17
-const MILL_PULLEY_SQUASH = .62
+const MILL_PULLEY_SQUASH = .64
 
+// Inner spoke cavity inside the thick 3D cast-iron rim, keeping the outer rim, timber post, and base plinth stationary.
 const millWheelClip = new Path2D()
-millWheelClip.ellipse(MILL_WHEEL_X, MILL_WHEEL_Y, 42, 60, -.04, 0, TAU)
+millWheelClip.ellipse(MILL_WHEEL_X, MILL_WHEEL_Y, 35, 53, 0, 0, TAU)
+
+// Foreground cast-iron axle bearing collar and A-frame support pedestal restored over the spinning spokes from art.
+const millBearingMask = new Path2D('M947 308 L985 305 L985 372 L949 372 L959 327 L947 325 Z')
 
 const millPulleyClip = new Path2D()
-millPulleyClip.ellipse(MILL_PULLEY_X, MILL_PULLEY_Y, 12, 18, 0, 0, TAU)
+millPulleyClip.ellipse(MILL_PULLEY_X, MILL_PULLEY_Y, 17, 17, 0, 0, TAU)
 
 // Upper taut leather belt + lower return belt polygons strictly matching the painted belt edges.
-const millBeltClip = new Path2D('M843 198 L963 261 L958 271 L838 207 Z M837 221 L909 323 L901 329 L829 227 Z')
-
-const millWheelCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>()
-
-/** Extracts the painted wooden flywheel rim and grain once into an un-foreshortened rotating sprite. */
-function getMillWheelTexture(art: HTMLImageElement): HTMLCanvasElement | null {
-  if (typeof document === 'undefined') return null
-  const existing = millWheelCache.get(art)
-  if (existing) return existing
-  const size = 148
-  const half = size / 2
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const wctx = canvas.getContext('2d')
-  if (!wctx) return null
-  const sx = art.naturalWidth / width
-  const sy = art.naturalHeight / height
-  const srcHalfW = MILL_WHEEL_RADIUS * MILL_WHEEL_SQUASH * 1.12
-  const srcHalfH = MILL_WHEEL_RADIUS * 1.12
-  wctx.save()
-  wctx.beginPath()
-  wctx.arc(half, half, half - 4, 0, TAU)
-  wctx.clip()
-  // Un-foreshorten the painted ellipse back into a true circle so the wood grain rotates cleanly on the axle.
-  wctx.drawImage(
-    art,
-    (MILL_WHEEL_X - srcHalfW) * sx,
-    (MILL_WHEEL_Y - srcHalfH) * sy,
-    srcHalfW * 2 * sx,
-    srcHalfH * 2 * sy,
-    0,
-    0,
-    size,
-    size,
-  )
-  // Soft radial edge feather so the rotating wooden rim sits cleanly inside the painted housing.
-  wctx.globalCompositeOperation = 'destination-in'
-  const mask = wctx.createRadialGradient(half, half, half * .72, half, half, half - 2)
-  mask.addColorStop(0, 'rgba(0,0,0,1)')
-  mask.addColorStop(.86, 'rgba(0,0,0,0.92)')
-  mask.addColorStop(1, 'rgba(0,0,0,0)')
-  wctx.fillStyle = mask
-  wctx.fillRect(0, 0, size, size)
-  wctx.restore()
-  millWheelCache.set(art, canvas)
-  return canvas
-}
+const millBeltClip = new Path2D('M848 196 L972 260 L967 270 L844 203 Z M851 212 L903 304 L898 316 L843 214 Z')
 
 const millDrums = [
   { x: 690, y: 263, w: 146, h: 42, dir: 1 },
@@ -523,50 +480,54 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
   drawCanopySway(ctx, art, [284, 210, 52, 54], time * 1.1, 4.2 * gust, 1.5, 'bottom')
   drawCanopySway(ctx, art, [328, 230, 44, 46], time * 1.25, 3.6 * gust, 2.7, 'bottom')
 
-  // Continuously rotating perspective-foreshortened flywheel using the painted wood-grain texture on the exact axle.
+  // Continuously rotating foreshortened cast-iron flywheel spokes inside the stationary outer rim,
+  // with the foreground bearing collar & A-frame support overpainted back on top from art.
   const theta = time * MILL_WHEEL_OMEGA
-  const wheelTex = getMillWheelTexture(art)
   ctx.save()
+  ctx.beginPath()
+  ctx.rect(916, 260, 68, 108)
+  ctx.clip()
   ctx.clip(millWheelClip)
   ctx.translate(MILL_WHEEL_X, MILL_WHEEL_Y)
   ctx.scale(MILL_WHEEL_SQUASH, 1)
-  ctx.drawImage(millWheelShadow(), -58, -58, 116, 116)
+  ctx.drawImage(millWheelShadow(), -56, -56, 112, 112)
   ctx.rotate(theta)
-  if (wheelTex) {
-    ctx.drawImage(wheelTex, -60, -60, 120, 120)
-  }
-  // Subtle wood-grain spoke relief & bevel highlights aligned with the rotating painted grain.
   for (let s = 0; s < 6; s++) {
     const a = (s / 6) * TAU
     const c = Math.cos(a)
     const sn = Math.sin(a)
-    ctx.strokeStyle = 'rgba(46, 28, 18, 0.34)'
-    ctx.lineWidth = 4.6
+    ctx.strokeStyle = 'rgba(34, 22, 16, 0.82)'
+    ctx.lineWidth = 6.2
+    ctx.beginPath()
+    ctx.moveTo(c * 9, sn * 9)
+    ctx.lineTo(c * 51, sn * 51)
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(104, 68, 44, 0.78)'
+    ctx.lineWidth = 3.8
     ctx.beginPath()
     ctx.moveTo(c * 10, sn * 10)
-    ctx.lineTo(c * 49, sn * 49)
+    ctx.lineTo(c * 50, sn * 50)
     ctx.stroke()
-    ctx.strokeStyle = 'rgba(204, 152, 98, 0.24)'
-    ctx.lineWidth = 1.5
+    ctx.strokeStyle = 'rgba(198, 146, 94, 0.36)'
+    ctx.lineWidth = 1.4
     ctx.beginPath()
     ctx.moveTo(c * 11 - sn * 1.4, sn * 11 + c * 1.4)
-    ctx.lineTo(c * 48 - sn * 1.4, sn * 48 + c * 1.4)
+    ctx.lineTo(c * 49 - sn * 1.4, sn * 49 + c * 1.4)
     ctx.stroke()
   }
-  ctx.strokeStyle = 'rgba(182, 132, 84, 0.26)'
+  ctx.strokeStyle = 'rgba(168, 116, 72, 0.34)'
   ctx.lineWidth = 3.2
   ctx.beginPath()
-  ctx.arc(0, 0, 52, 0, TAU)
+  ctx.arc(0, 0, 50, 0, TAU)
   ctx.stroke()
-  // Iron axle hub & subtle specular pin
-  ctx.fillStyle = 'rgba(64, 42, 28, 0.72)'
-  ctx.beginPath()
-  ctx.arc(0, 0, 11, 0, TAU)
-  ctx.fill()
-  ctx.fillStyle = 'rgba(176, 128, 84, 0.56)'
-  ctx.beginPath()
-  ctx.arc(-2, -2, 3.8, 0, TAU)
-  ctx.fill()
+  ctx.restore()
+
+  // Restore the static foreground iron bearing collar and A-frame pedestal cleanly in front of the spinning spokes.
+  const sx = art.naturalWidth / width
+  const sy = art.naturalHeight / height
+  ctx.save()
+  ctx.clip(millBearingMask)
+  ctx.drawImage(art, 946 * sx, 304 * sy, 40 * sx, 70 * sy, 946, 304, 40, 70)
   ctx.restore()
 
   // Spinning upper pulley wheel strictly synchronized by radius ratio (R_wheel / R_pulley) inside its painted rim.
@@ -601,13 +562,13 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
   ctx.setLineDash([6, 14])
   ctx.lineDashOffset = -time * beltSpeed
   ctx.beginPath()
-  ctx.moveTo(841, 202)
-  ctx.lineTo(961, 266)
+  ctx.moveTo(846, 200)
+  ctx.lineTo(970, 265)
   ctx.stroke()
   ctx.lineDashOffset = time * beltSpeed
   ctx.beginPath()
-  ctx.moveTo(833, 224)
-  ctx.lineTo(905, 326)
+  ctx.moveTo(847, 213)
+  ctx.lineTo(901, 310)
   ctx.stroke()
   ctx.setLineDash([])
   ctx.restore()
