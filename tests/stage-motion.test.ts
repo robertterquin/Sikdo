@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { drawHarborMotion } from '../src/render/harbor-motion'
 import { drawStageForeground, drawStageMotion, updateAndDrawReactiveStageProps } from '../src/render/stage-motion'
 import { createRound } from '../src/game/combat'
+import { stageIds, type StageId } from '../src/game/stages'
 import { drawCanopySway, drawFeatheredPatch, drawMaterialSway, drawWaveRegion, rainWind, setMotionViewport, type Region } from '../src/render/motion-helpers'
 import { beaconWind } from '../src/render/beacon-motion'
 import { camera } from '../src/render/resolution'
@@ -12,12 +14,36 @@ vi.mock('../src/render/motion-helpers', async (importOriginal) => {
   const helpers = await importOriginal<typeof import('../src/render/motion-helpers')>()
   // The sprites are cached Canvas elements in the browser. Record their draws here.
   const sprite = () => ({} as HTMLCanvasElement)
-  return { ...helpers, mistDawn: sprite, mistLight: sprite, cloudDark: sprite, warmLampGlow: sprite }
+  return {
+    ...helpers,
+    mistDawn: sprite,
+    mistLight: sprite,
+    cloudDark: sprite,
+    cloudWarm: sprite,
+    dawnSkyGlow: sprite,
+    coolFlashGlow: sprite,
+    millWheelShadow: sprite,
+    warmLampGlow: sprite,
+  }
 })
 
 function recordCanvas() {
-  type State = { globalAlpha: number; globalCompositeOperation: string; fillStyle: string; strokeStyle: string; lineWidth: number }
-  const initial: State = { globalAlpha: .5, globalCompositeOperation: 'source-over', fillStyle: '#000', strokeStyle: '#000', lineWidth: 1 }
+  type State = {
+    globalAlpha: number
+    globalCompositeOperation: string
+    fillStyle: string
+    strokeStyle: string
+    lineWidth: number
+    lineDashOffset: number
+  }
+  const initial: State = {
+    globalAlpha: .5,
+    globalCompositeOperation: 'source-over',
+    fillStyle: '#000',
+    strokeStyle: '#000',
+    lineWidth: 1,
+    lineDashOffset: 0,
+  }
   const stack: State[] = []
   const draws: { coords: number[]; alpha: number }[] = []
   function record(coords: number[]) {
@@ -31,10 +57,18 @@ function recordCanvas() {
       beams.push(coords)
       return { addColorStop() {} }
     },
+    createRadialGradient() {
+      return { addColorStop() {} }
+    },
     closePath() {},
     rect() {},
     clip() {},
     lineTo() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    transform() {},
+    setLineDash() {},
     ...initial,
     save() {
       stack.push({
@@ -43,6 +77,7 @@ function recordCanvas() {
         fillStyle: this.fillStyle,
         strokeStyle: this.strokeStyle,
         lineWidth: this.lineWidth,
+        lineDashOffset: this.lineDashOffset,
       })
     },
     restore() {
@@ -77,7 +112,14 @@ function recordMaterialLayers() {
       const bands: number[][] = []
       layers.push(bands)
       const ctx = {
+        save() {},
+        restore() {},
+        beginPath() {},
+        arc() {},
+        clip() {},
+        scale() {},
         createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: () => ({ addColorStop() {} }),
         fillRect() {},
         clearRect() {},
         drawImage() {
@@ -90,6 +132,13 @@ function recordMaterialLayers() {
     },
   })
   return layers
+}
+
+const classicStages = new Set<StageId>(['harbor', 'market', 'terraces', 'mill', 'plaza'])
+
+function renderBackdrop(ctx: CanvasRenderingContext2D, stage: StageId, time: number, climax = false, compact = false) {
+  if (stage === 'harbor') drawHarborMotion(ctx, art, time, climax, compact)
+  else drawStageMotion(ctx, stage, art, time, climax, compact)
 }
 
 afterEach(() => {
@@ -133,12 +182,12 @@ describe('revised arena motion', () => {
     expect(frames[1]).not.toEqual(frames[2])
   })
 
-  it.each(['courier', 'boatyard', 'forge', 'watchtower', 'canyon', 'banyan', 'saltpans', 'canefield', 'beacon'] as const)(
+  it.each(stageIds)(
     'reduces %s background drawing on compact screens without freezing it', stage => {
       recordMaterialLayers()
       const measure = (compact: boolean, time: number) => {
         const { ctx, draws, operations, assertRestored } = recordCanvas()
-        drawStageMotion(ctx, stage, art, time, true, compact)
+        renderBackdrop(ctx, stage, time, true, compact)
         assertRestored()
         return { count: operations(), draws }
       }
@@ -147,7 +196,34 @@ describe('revised arena motion', () => {
       expect(mobile.count).toBeGreaterThan(0)
       expect(mobile.count).toBeLessThan(full.count)
       expect(mobile.draws).not.toEqual(measure(true, 3.5).draws)
-      expect(mobile.draws.every(draw => draw.alpha >= 0 && draw.alpha <= .5)).toBe(true)
+      if (!classicStages.has(stage)) {
+        expect(mobile.draws.every(draw => draw.alpha >= 0 && draw.alpha <= .5)).toBe(true)
+      }
+    },
+  )
+
+  it.each(stageIds)(
+    'keeps %s motion finite, lively, and state-clean through a 10-minute session', stage => {
+      recordMaterialLayers()
+      const frames = []
+      for (const time of [0, 1.25, 600]) {
+        const { ctx, draws, operations, assertRestored } = recordCanvas()
+        renderBackdrop(ctx, stage, time, true, false)
+        assertRestored()
+        drawStageForeground(ctx, stage, time, true, false, 90)
+        assertRestored()
+        expect(operations()).toBeGreaterThan(0)
+        for (const { coords, alpha } of draws) {
+          expect(coords.every(Number.isFinite)).toBe(true)
+          const [, , w, h] = coords.slice(-4)
+          expect(w).toBeGreaterThan(0)
+          expect(h).toBeGreaterThan(0)
+          expect(Number.isFinite(alpha) && alpha >= 0 && alpha <= 1).toBe(true)
+        }
+        frames.push(draws)
+      }
+      expect(frames[0]).not.toEqual(frames[1])
+      expect(frames[1]).not.toEqual(frames[2])
     },
   )
 
@@ -173,6 +249,13 @@ describe('revised arena motion', () => {
     const breaking = frame(2.25)
     expect(breaking.draws.length).toBeGreaterThan(frame(1).draws.length)
     expect(frame(2.25)).toEqual(breaking)
+    // Periodic offshore sheet-lightning double-pulse glows strictly above the horizon and skips in compact mode.
+    const lightning = frame(5.6)
+    expect(lightning.draws.some(({ coords: [, y, , h] }) => y < 60 && y + h < 310)).toBe(true)
+    const compactLightning = recordCanvas()
+    drawStageMotion(compactLightning.ctx, 'beacon', art, 5.6, true, true)
+    compactLightning.assertRestored()
+    expect(compactLightning.draws.some(({ coords: [, y, , h] }) => y < 60 && y + h < 310)).toBe(false)
   })
 
   it.each([[.75, .55, 1.45], [.75, .5, 1], [.85, .4, 1.35]])(
@@ -187,13 +270,14 @@ describe('revised arena motion', () => {
     },
   )
 
-  it.each(['harbor', 'market', 'terraces', 'mill', 'plaza'] as const)(
+  it.each(stageIds)(
     'fades the %s foreground at the same rate as its backdrop', stage => {
       const full = recordCanvas()
       const half = recordCanvas()
       full.ctx.globalAlpha = 1
       drawStageForeground(full.ctx, stage, 1.2)
       drawStageForeground(half.ctx, stage, 1.2)
+      half.assertRestored()
       expect(full.draws.length).toBeGreaterThan(0)
       expect(half.draws.map(d => d.alpha)).toEqual(full.draws.map(d => d.alpha * .5))
     },
