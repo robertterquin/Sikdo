@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { drawStageForeground, drawStageMotion, updateAndDrawReactiveStageProps } from '../src/render/stage-motion'
 import { createRound } from '../src/game/combat'
-import { drawFeatheredPatch, drawMaterialSway, rainWind, type Region } from '../src/render/motion-helpers'
+import { drawCanopySway, drawFeatheredPatch, drawMaterialSway, drawWaveRegion, rainWind, type Region } from '../src/render/motion-helpers'
 import { beaconWind } from '../src/render/beacon-motion'
 import { camera } from '../src/render/resolution'
 
@@ -26,6 +26,7 @@ function recordCanvas() {
   const beams: number[][] = []
   let strokes = 0
   const recorder = {
+    canvas: { width: 1440 },
     createLinearGradient(...coords: number[]) {
       beams.push(coords)
       return { addColorStop() {} }
@@ -249,6 +250,26 @@ describe('revised arena motion', () => {
         else expect(y + h).toBeLessThan(302)
       }
     }
+  })
+
+  it.each(['flags', 'leaves'])('keeps %s aligned across both axes at every texture join', kind => {
+    const { ctx, draws, assertRestored } = recordCanvas()
+    const transforms: number[][] = []
+    ctx.translate = vi.fn()
+    ctx.transform = (...matrix) => { transforms.push(matrix) }
+    const region: Region = [434, 82, 44, 44]
+    if (kind === 'flags') drawWaveRegion(ctx, art, region, 1.32, 7, 1.5, .085, 1.65)
+    else drawCanopySway(ctx, art, region, 1.32, 6, .35)
+    expect(transforms.length).toBeGreaterThan(2)
+    for (let i = 1; i < transforms.length; i++) {
+      const [, , shear, scale, dx, top] = transforms[i - 1]
+      const [, , , , nextX, nextTop] = transforms[i]
+      const sourceHeight = (draws[i].coords[1] - draws[i - 1].coords[1]) * camera.height / art.naturalHeight
+      expect(sourceHeight).toBeGreaterThan(0)
+      expect(dx + shear * sourceHeight).toBeCloseTo(nextX, 8)
+      expect(top + scale * sourceHeight).toBeCloseTo(nextTop, 8)
+    }
+    assertRestored()
   })
 
   it('caches full source pixels and aligns fractional edges when moving a harbor boat', () => {

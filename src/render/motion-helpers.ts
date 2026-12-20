@@ -165,6 +165,40 @@ export function drawFeatheredPatch(
   ctx.restore()
 }
 
+// Sample the original art directly. Neighboring strips share both source
+// coordinates at their seam, including during vertical motion.
+function drawJoinedBands(
+  ctx: CanvasRenderingContext2D, img: HTMLImageElement, region: Region,
+  bands: number, margin: number, shift: (offset: number, progress: number) => [number, number],
+) {
+  const [x, y, w, h] = region
+  const rx = img.naturalWidth / camera.width
+  const ry = img.naturalHeight / camera.height
+  const pad = Math.ceil(Math.abs(margin)) + 1
+  const span = w + 2 * pad
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x, y, w, h)
+  ctx.clip()
+  ctx.translate(x, y)
+  let [dx, dy] = shift(0, 0)
+  for (let i = 0; i < bands; i++) {
+    const start = h * i / bands
+    const end = h * (i + 1) / bands
+    const [nextX, nextY] = shift(end, (i + 1) / bands)
+    const sourceHeight = end - start + dy - nextY
+    const sample = sourceHeight + .75 // overlap the next row to cover subpixel raster gaps
+    ctx.save()
+    ctx.transform(1, 0, (nextX - dx) / sourceHeight, (end - start) / sourceHeight, dx, start)
+    ctx.drawImage(img, (x - pad) * rx, (y + start - dy) * ry, span * rx, sample * ry,
+      -pad, 0, span, sample)
+    ctx.restore()
+    dx = nextX
+    dy = nextY
+  }
+  ctx.restore()
+}
+
 /** Smooth traveling horizontal/vertical wave distortion for cloth awnings, banderitas, ropes, and rice paddies. */
 export function drawWaveRegion(
   ctx: CanvasRenderingContext2D,
@@ -178,12 +212,8 @@ export function drawWaveRegion(
   pinTop = true,
   pinBottom = false,
 ) {
-  const [x, y, w, h] = region
-  const rx = img.naturalWidth / camera.width
-  const ry = img.naturalHeight / camera.height
-  const step = Math.max(7, Math.ceil(h / 10))
-  for (let offset = 0; offset < h; offset += step) {
-    const p = offset / h
+  const bands = Math.min(12, Math.ceil(region[3] / 7))
+  drawJoinedBands(ctx, img, region, bands, ampX, (offset, p) => {
     const env = pinTop && pinBottom
       ? Math.sin(Math.PI * p)
       : pinTop
@@ -193,9 +223,8 @@ export function drawWaveRegion(
           : 1
     const dx = Math.sin(time * speed + offset * freqY) * ampX * env
     const dy = Math.cos(time * speed * .8 + offset * freqY) * ampY * env
-    const sh = Math.min(step, h - offset)
-    ctx.drawImage(img, (x - dx) * rx, (y + offset - dy) * ry, w * rx, sh * ry, x, y + offset, w, sh)
-  }
+    return [dx, dy]
+  })
 }
 
 /** Organic wind sway for tree canopies, palm crowns, banana fronds, and shrubs. */
@@ -208,18 +237,13 @@ export function drawCanopySway(
   phase: number,
   pinEdge: 'top' | 'bottom' | 'both' = 'bottom',
 ) {
-  const [x, y, w, h] = region
-  const rx = img.naturalWidth / camera.width
-  const ry = img.naturalHeight / camera.height
-  const step = Math.max(9, Math.ceil(h / 11))
-  for (let offset = 0; offset < h; offset += step) {
-    const p = offset / h
+  const bands = Math.min(12, Math.ceil(region[3] / 9))
+  drawJoinedBands(ctx, img, region, bands, amp, (offset, p) => {
     const factor = pinEdge === 'bottom' ? 1 - p : pinEdge === 'top' ? p : Math.sin(Math.PI * p)
     const edgeFade = Math.sin(Math.PI * p)
     const shift = Math.sin(time * 1.35 + phase + offset * .03) * amp * factor * edgeFade
-    const sh = Math.min(step, h - offset)
-    ctx.drawImage(img, (x - shift) * rx, (y + offset) * ry, w * rx, sh * ry, x, y + offset, w, sh)
-  }
+    return [shift, 0]
+  })
 }
 
 const materialPatches = new WeakMap<Region, { patch: HTMLCanvasElement; mask: HTMLCanvasElement }>()
@@ -237,12 +261,15 @@ export function drawMaterialSway(
   compact = false,
 ) {
   const [x, y, width, height] = region
+  // Keep the fine weave at display density while limiting cached surfaces on phones.
+  const density = Math.max(1.7, Math.min(2.56, ctx.canvas.width / camera.width))
+  const pixels = Math.ceil(width * density)
   let layer = materialPatches.get(region)
-  if (!layer) {
+  if (!layer || layer.patch.width !== pixels) {
     const patch = document.createElement('canvas')
     const mask = document.createElement('canvas')
-    patch.width = mask.width = Math.ceil(width * 1.7)
-    patch.height = mask.height = Math.ceil(height * 1.7)
+    patch.width = mask.width = pixels
+    patch.height = mask.height = Math.ceil(height * density)
     const maskCtx = mask.getContext('2d')!
     const horizontal = maskCtx.createLinearGradient(0, 0, mask.width, 0)
     const vertical = maskCtx.createLinearGradient(0, 0, 0, mask.height)
