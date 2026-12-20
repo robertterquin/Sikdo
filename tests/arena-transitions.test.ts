@@ -21,7 +21,10 @@ function motionOrder() {
   ].sort((a, b) => a.order - b.order).map(({ id, time, climax, compact }) => [id, time, climax, compact])
 }
 
+const incoming = surface()
 beforeEach(() => {
+  incoming.frames.length = 0
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => incoming.ctx }) })
   vi.stubGlobal('Image', class {
     complete = true
     naturalWidth = 1672
@@ -37,6 +40,11 @@ function surface() {
   const frames: [string, number][] = []
   const stack: number[] = []
   const canvas = {
+    canvas: { width: 1920, height: 1080, src: 'composite' },
+    getTransform: () => ({}),
+    setTransform() {},
+    resetTransform() {},
+    clearRect() {},
     globalAlpha: 1,
     drawImage(image: HTMLImageElement) { frames.push([image.src, this.globalAlpha]) },
     save() { stack.push(this.globalAlpha) },
@@ -50,13 +58,26 @@ it.each(stages)('keeps both backgrounds synchronized when switching to %s on mob
   await Promise.all([preloadStage(stage), preloadStage(prior)])
   const { ctx, frames } = surface()
   expect(drawStage(ctx, stage, 27.8, .4, prior, true, true)).toBe(true)
-  expect(frames).toEqual([[stageSources[prior], 1], [stageSources[stage], .4]])
+  expect(frames).toEqual([[stageSources[prior], 1], ['composite', .4]])
+  expect(incoming.frames).toEqual([[stageSources[stage], 1]])
+  expect(vi.mocked(drawHarborMotion).mock.calls.every(([target]) =>
+    target === (stage === DEFAULT_STAGE ? incoming.ctx : ctx))).toBe(true)
   expect(ctx.globalAlpha).toBe(1)
   const expected = (id: StageId) => [id, 27.8, true, id === DEFAULT_STAGE ? undefined : true]
   expect(motionOrder()).toEqual([expected(prior), expected(stage)])
   vi.clearAllMocks()
   drawStage(ctx, stage, 28, 1, prior, false, true)
   expect(motionOrder()).toEqual([[stage, 28, false, stage === DEFAULT_STAGE ? undefined : true]])
+})
+
+it.each(stages)('keeps incoming weather invisible on the first frame of %s', async stage => {
+  const prior = stage === DEFAULT_STAGE ? 'market' : DEFAULT_STAGE
+  await Promise.all([preloadStage(stage), preloadStage(prior)])
+  const { ctx, frames } = surface()
+  drawStage(ctx, stage, 12, 0, prior)
+  expect(frames).toEqual([[stageSources[prior], 1]])
+  expect(motionOrder().map(([id]) => id)).toEqual([prior])
+  expect(incoming.frames).toEqual([])
 })
 
 it.each(stages)('renders the full %s painting without weather in Reduced Effects', async stage => {

@@ -15,7 +15,6 @@ import beacon from '../assets/stages/storm-beacon-komiks.webp'
 import banyan from '../assets/stages/banyan-courtyard-komiks.webp'
 import canefield from '../assets/stages/cane-clearing-komiks.webp'
 import { drawHarborMotion } from './harbor-motion'
-import { camera } from './resolution'
 import { drawStageMotion } from './stage-motion'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
@@ -39,6 +38,24 @@ export function preloadStage(stage: StageId): Promise<boolean> {
   return ready
 }
 
+// Composite the whole incoming painting at once. Its weather uses independent
+// opacity and blend modes that would otherwise leak onto the outgoing arena.
+let fadeLayer: CanvasRenderingContext2D | null = null
+
+function incomingLayer(ctx: CanvasRenderingContext2D) {
+  fadeLayer ??= document.createElement('canvas').getContext('2d')
+  if (!fadeLayer) return null
+  const { width, height } = ctx.canvas
+  const surface = fadeLayer.canvas
+  if (surface.width !== width) surface.width = width
+  if (surface.height !== height) surface.height = height
+  fadeLayer.resetTransform()
+  fadeLayer.clearRect(0, 0, width, height)
+  fadeLayer.setTransform(ctx.getTransform())
+  fadeLayer.imageSmoothingQuality = ctx.imageSmoothingQuality
+  return fadeLayer
+}
+
 export function drawStage(
   ctx: CanvasRenderingContext2D,
   stage: StageId,
@@ -51,7 +68,6 @@ export function drawStage(
 ) {
   const image = cache.get(stage)?.image
   const priorImage = cache.get(previousStage)?.image
-  const { width, height } = camera
   if (!image?.complete || !image.naturalWidth) {
     if (previousStage !== stage && priorImage?.complete && priorImage.naturalWidth) {
       return drawStage(ctx, previousStage, seconds, 1, DEFAULT_STAGE, climax, compact, pan)
@@ -60,17 +76,21 @@ export function drawStage(
     return drawStage(ctx, DEFAULT_STAGE, seconds, 1, DEFAULT_STAGE, climax, compact, pan)
   }
 
-  const blend = stage !== previousStage && reveal < 1 && priorImage?.complete && priorImage.naturalWidth
-  if (blend) {
-    ctx.drawImage(priorImage, 0, 0, width, height)
-    if (seconds !== undefined) {
-      if (previousStage === DEFAULT_STAGE) drawHarborMotion(ctx, priorImage, seconds, climax)
-      else drawStageMotion(ctx, previousStage, priorImage, seconds, climax, compact)
-    }
+  if (stage !== previousStage && reveal < 1 && priorImage?.complete && priorImage.naturalWidth) {
+    drawStage(ctx, previousStage, seconds, 1, previousStage, climax, compact)
+    if (reveal <= 0) return true
+    const layer = incomingLayer(ctx)
+    if (!layer) return true
+    drawStage(layer, stage, seconds, 1, stage, climax, compact)
     ctx.save()
-    ctx.globalAlpha = reveal
+    ctx.resetTransform()
+    ctx.globalAlpha *= reveal
+    ctx.drawImage(layer.canvas, 0, 0)
+    ctx.restore()
+    return true
   }
-  const shift = paintBackdrop(ctx, stage, image, blend ? 0 : pan)
+
+  const shift = paintBackdrop(ctx, stage, image, pan)
   if (seconds !== undefined) {
     // Reflections, window light and foliage must track their painted sources.
     if (shift) {
@@ -81,6 +101,5 @@ export function drawStage(
     else drawStageMotion(ctx, stage, image, seconds, climax, compact)
     if (shift) ctx.restore()
   }
-  if (blend) ctx.restore()
   return true
 }
