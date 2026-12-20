@@ -1384,6 +1384,16 @@ function drawCombatants(
     }
   }
   const mirrorMatch = round.player.name === round.opponent.name
+  // During the pre-fight countdown and Practice intro, finish warming core poses (including crossup facings)
+  // one frame at a time so the first exchanges never hitch on synchronous sprite lighting.
+  if (round.elapsed === 0) {
+    if (!prewarmStageFighter(round.player.name, options.stage, 1, false)) {
+      prewarmStageFighter(round.player.name, options.stage, -1, false)
+    }
+    if (!prewarmStageFighter(round.opponent.name, options.stage, -1, mirrorMatch)) {
+      prewarmStageFighter(round.opponent.name, options.stage, 1, mirrorMatch)
+    }
+  }
   const twist = activeTwist(round)
   const { wallInset } = twist
   for (const edge of [arena.left + wallInset, arena.right - wallInset]) {

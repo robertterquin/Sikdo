@@ -1026,7 +1026,7 @@ function hasAlternatePlant(name: FighterName) {
 const PREWARM_POSES: readonly Sprite[] = ['ready', 'guard', 'step', 'windup-mid', 'strike-mid', 'hurt', 'crouch']
 
 /** Incrementally pre-warms at most 1 uncached stage-lit fighter pose per call (used during faceoff to eliminate combat hitches). */
-export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1 | -1, alternatePalette = false) {
+export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1 | -1, alternatePalette = false): boolean {
   const readyShowcase = showcase[name]
   if (readyShowcase.frame === frames[name].ready) {
     const readyImg = loadArt(readyShowcase.url)
@@ -1036,12 +1036,12 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
       const readyKey = litKey(readyImg, facing, alternatePalette, 0, 0, rw, rh)
       if (litFramesStage !== stage || !litFrames.has(readyKey)) {
         shadeStageSprite(readyImg, name, stage, facing, 0, 0, rw, rh, alternatePalette)
-        return
+        return true
       }
     }
   }
   const sheet = loadArt(sheets[name])
-  if (!sheet || !sheet.complete || decoding.has(sheet) || !sheet.naturalWidth) return
+  if (!sheet || !sheet.complete || decoding.has(sheet) || !sheet.naturalWidth) return false
   function warmFrame(image: HTMLImageElement, frame: Frame, optional = false) {
     const [x, y, endX, bottom] = frame
     const sx = Math.max(0, x - spritePadding)
@@ -1057,12 +1057,12 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
   }
   for (const pose of PREWARM_POSES) {
     if (pose === 'ready' && !hasAlternatePlant(name)) continue
-    if (warmFrame(sheet, frames[name][pose])) return
+    if (warmFrame(sheet, frames[name][pose])) return true
   }
   const { url, first, second } = techniqueSheets[name]
   const keys = images.get(url)
-  if (!keys?.complete || decoding.has(keys) || !keys.naturalWidth) return
-  if (!warmFrame(keys, first.frame, true)) warmFrame(keys, second.frame, true)
+  if (!keys?.complete || decoding.has(keys) || !keys.naturalWidth) return false
+  return warmFrame(keys, first.frame, true) || warmFrame(keys, second.frame, true)
 }
 
 const HIP_SPLIT = .68
