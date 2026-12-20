@@ -355,13 +355,17 @@ function drawTerraces(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time
     }
   }
   ctx.stroke()
-  ctx.globalCompositeOperation = 'screen'
-  const wg = ctx.createLinearGradient(waveFront - 85, 0, waveFront + 85, 0)
-  wg.addColorStop(0, 'rgba(205,228,236,0)')
-  wg.addColorStop(.5, 'rgba(205,228,236,0.095)')
-  wg.addColorStop(1, 'rgba(205,228,236,0)')
-  ctx.fillStyle = wg
-  ctx.fillRect(95, 305, 845, 118)
+  const waveLeft = Math.max(95, waveFront - 85)
+  const waveRight = Math.min(940, waveFront + 85)
+  if (waveRight > waveLeft) {
+    ctx.globalCompositeOperation = 'screen'
+    const wg = ctx.createLinearGradient(waveFront - 85, 0, waveFront + 85, 0)
+    wg.addColorStop(0, 'rgba(205,228,236,0)')
+    wg.addColorStop(.5, 'rgba(205,228,236,0.095)')
+    wg.addColorStop(1, 'rgba(205,228,236,0)')
+    ctx.fillStyle = wg
+    ctx.fillRect(waveLeft, 305, waveRight - waveLeft, 118)
+  }
   ctx.restore()
 
   // Concentric flooded paddy water ripples

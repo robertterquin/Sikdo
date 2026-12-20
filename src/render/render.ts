@@ -1149,16 +1149,21 @@ function drawWideScene(
       ctx.restore()
     }
     if (options.portraitHeight) {
-      // Blend only the sky and the ground below the feet into the static backdrop.
+      // Blend only the top 12% sky and bottom 8% edge into the static backdrop without touching the middle 80%.
       ctx.translate(0, -cameraOffset)
-      const fade = ctx.createLinearGradient(0, 0, 0, camera.height)
-      fade.addColorStop(0, '#000')
-      fade.addColorStop(.12, 'transparent')
-      fade.addColorStop(.92, 'transparent')
-      fade.addColorStop(1, '#000')
       ctx.globalCompositeOperation = 'destination-out'
-      ctx.fillStyle = fade
-      ctx.fillRect(0, 0, camera.width, camera.height)
+      const topH = camera.height * .12
+      const topFade = ctx.createLinearGradient(0, 0, 0, topH)
+      topFade.addColorStop(0, '#000')
+      topFade.addColorStop(1, 'transparent')
+      ctx.fillStyle = topFade
+      ctx.fillRect(0, 0, camera.width, topH)
+      const bottomY = camera.height * .92
+      const bottomFade = ctx.createLinearGradient(0, bottomY, 0, camera.height)
+      bottomFade.addColorStop(0, 'transparent')
+      bottomFade.addColorStop(1, '#000')
+      ctx.fillStyle = bottomFade
+      ctx.fillRect(0, bottomY, camera.width, camera.height - bottomY)
     }
   }
   ctx.restore()
@@ -1174,6 +1179,8 @@ function drawWideScene(
   // Crisp mid-fight komiks emphasis flash & peripheral ink lines on SALAG!, PINGKIAN!, GUARD BREAK!, & ALINGAWNGAW!
   if (options.koProgress === undefined && emphasis && !options.reduced) {
     ctx.save()
+    // On portrait phones, keep flashes/vignettes strictly inside the faded arena alpha instead of painting hard box edges.
+    if (options.portraitHeight) ctx.globalCompositeOperation = 'source-atop'
     if (emphasis.flashAlpha > .01) {
       ctx.fillStyle = `rgba(${emphasis.tintRgb},${emphasis.flashAlpha})`
       ctx.fillRect(0, 0, camera.width, height)
@@ -1215,6 +1222,7 @@ function drawWideScene(
   if (options.koProgress !== undefined && !options.reduced) {
     const p = Math.max(0, Math.min(1, options.koProgress))
     ctx.save()
+    if (options.portraitHeight) ctx.globalCompositeOperation = 'source-atop'
     if (p < .24) {
       const flashAlpha = Math.sin((p / .24) * Math.PI) * .18
       ctx.fillStyle = `rgba(241,223,186,${flashAlpha})`
@@ -1251,11 +1259,13 @@ function drawWideScene(
       }
     }
 
-    // Subtle cinematic komiks ink letterbox bars
-    const barH = Math.sin(Math.min(1, p * 1.4) * Math.PI * .5) * 18
-    ctx.fillStyle = 'rgba(7, 19, 24, 0.86)'
-    ctx.fillRect(0, 0, camera.width, barH)
-    ctx.fillRect(0, height - barH, camera.width, barH)
+    // Subtle cinematic komiks ink letterbox bars (skip in portrait where the blurred backdrop frames top/bottom)
+    if (!options.portraitHeight) {
+      const barH = Math.sin(Math.min(1, p * 1.4) * Math.PI * .5) * 18
+      ctx.fillStyle = 'rgba(7, 19, 24, 0.86)'
+      ctx.fillRect(0, 0, camera.width, barH)
+      ctx.fillRect(0, height - barH, camera.width, barH)
+    }
     ctx.restore()
   }
 }

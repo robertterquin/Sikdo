@@ -45,15 +45,34 @@ const sheetUrls: Record<VfxSheetKey, string> = {
 }
 
 const loadedSheets: Partial<Record<VfxSheetKey, HTMLImageElement>> = {}
+const decodingSheets = new WeakSet<HTMLImageElement>()
+const failedSheets: Partial<Record<VfxSheetKey, number>> = {}
 
 function loadSheet(key: VfxSheetKey): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null
+  const retryAfter = failedSheets[key]
+  if (retryAfter !== undefined && Date.now() >= retryAfter) {
+    delete failedSheets[key]
+    delete loadedSheets[key]
+  }
   const existing = loadedSheets[key]
   if (existing) return existing
   const img = new Image()
   img.decoding = 'async'
   img.src = sheetUrls[key]
   loadedSheets[key] = img
+  if (img.decode) {
+    decodingSheets.add(img)
+    void img.decode().then(() => {
+      decodingSheets.delete(img)
+      delete failedSheets[key]
+    }, () => {
+      decodingSheets.delete(img)
+      if (!img.naturalWidth && loadedSheets[key] === img) {
+        failedSheets[key] = Date.now() + 4000
+      }
+    })
+  }
   return img
 }
 
@@ -87,7 +106,7 @@ export function drawKomiksVfxSprite(
 ): boolean {
   const spec = vfxSpriteSpecs[id]
   const img = loadSheet(spec.sheet)
-  if (!img || !img.complete || !img.naturalWidth) return false
+  if (!img || !img.complete || decodingSheets.has(img) || !img.naturalWidth) return false
 
   const [sx, sy, sw, sh] = spec.rect
   const facing = options.facing ?? 1

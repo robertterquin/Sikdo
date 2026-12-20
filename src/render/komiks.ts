@@ -425,6 +425,8 @@ export async function preloadFighter(name: FighterName) {
 }
 
 const echoes = new Map<Frame | HTMLImageElement, HTMLCanvasElement>()
+const ECHO_PIXEL_BUDGET = 16 * 1024 * 1024
+let echoPixels = 0
 const litFrames = new Map<string, HTMLCanvasElement>()
 let litFramesStage: StageId | null = null
 let fxScratch: HTMLCanvasElement | null = null
@@ -846,7 +848,11 @@ export function signatureEffectPosition(fighter: Fighter, figureScale: number) {
 
 function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: number, y: number, w: number, h: number) {
   const existing = echoes.get(key)
-  if (existing) return existing
+  if (existing) {
+    echoes.delete(key)
+    echoes.set(key, existing)
+    return existing
+  }
   const sprite = document.createElement('canvas')
   sprite.width = w
   sprite.height = h
@@ -858,6 +864,15 @@ function tintEcho(sheet: HTMLImageElement, key: Frame | HTMLImageElement, x: num
   ctx.globalCompositeOperation = 'source-atop'
   ctx.fillStyle = '#c6a1fcba'
   ctx.fillRect(0, 0, w, h)
+  const pixels = w * h
+  while (echoPixels + pixels > ECHO_PIXEL_BUDGET && echoes.size > 0) {
+    const [oldest, oldCanvas] = echoes.entries().next().value!
+    echoes.delete(oldest)
+    echoPixels -= oldCanvas.width * oldCanvas.height
+    oldCanvas.width = 0
+    oldCanvas.height = 0
+  }
+  echoPixels += pixels
   echoes.set(key, sprite)
   return sprite
 }

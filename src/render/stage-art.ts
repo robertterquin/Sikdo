@@ -67,6 +67,14 @@ export function preloadStage(stage: StageId): Promise<boolean> {
 // Composite the whole incoming painting at once. Its weather uses independent
 // opacity and blend modes that would otherwise leak onto the outgoing arena.
 let fadeLayer: CanvasRenderingContext2D | null = null
+let fadeDepth = 0
+
+function releaseFadeLayer() {
+  if (!fadeLayer) return
+  fadeLayer.canvas.width = 0
+  fadeLayer.canvas.height = 0
+  fadeLayer = null
+}
 
 function incomingLayer(ctx: CanvasRenderingContext2D) {
   fadeLayer ??= document.createElement('canvas').getContext('2d')
@@ -103,18 +111,24 @@ export function drawStage(
   }
 
   if (stage !== previousStage && reveal < 1 && priorImage?.complete && priorImage.naturalWidth) {
-    drawStage(ctx, previousStage, seconds, 1, previousStage, climax, compact)
-    if (reveal <= 0) return true
-    const layer = incomingLayer(ctx)
-    if (!layer) return true
-    drawStage(layer, stage, seconds, 1, stage, climax, compact)
-    ctx.save()
-    ctx.resetTransform()
-    ctx.globalAlpha *= reveal
-    ctx.drawImage(layer.canvas, 0, 0)
-    ctx.restore()
-    return true
+    fadeDepth++
+    try {
+      drawStage(ctx, previousStage, seconds, 1, previousStage, climax, compact)
+      if (reveal <= 0) return true
+      const layer = incomingLayer(ctx)
+      if (!layer) return true
+      drawStage(layer, stage, seconds, 1, stage, climax, compact)
+      ctx.save()
+      ctx.resetTransform()
+      ctx.globalAlpha *= reveal
+      ctx.drawImage(layer.canvas, 0, 0)
+      ctx.restore()
+      return true
+    } finally {
+      fadeDepth--
+    }
   }
+  if (fadeDepth === 0 && fadeLayer) releaseFadeLayer()
 
   const shift = paintBackdrop(ctx, stage, image, pan)
   if (seconds !== undefined) {

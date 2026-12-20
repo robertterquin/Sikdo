@@ -45,7 +45,7 @@ export function drawBeaconRain(ctx: CanvasRenderingContext2D, time: number, clim
   ctx.stroke()
 }
 
-function drawLantern(ctx: CanvasRenderingContext2D, time: number, strength: number) {
+function drawLantern(ctx: CanvasRenderingContext2D, time: number, strength: number, compact = false) {
   const angle = time * TAU / 10
   const side = -Math.cos(angle)
   const toward = Math.sin(angle)
@@ -66,9 +66,10 @@ function drawLantern(ctx: CanvasRenderingContext2D, time: number, strength: numb
     beam.addColorStop(.74, 'rgba(232,212,174,.08)')
     beam.addColorStop(1, 'rgba(220,206,180,0)')
     ctx.fillStyle = beam
-    const baseAlpha = strength * Math.abs(side) * (.012 + .044 * front)
-    for (let i = 0; i < 12; i++) {
-      const frac = i / 11
+    const layers = compact ? 4 : 6
+    const baseAlpha = strength * Math.abs(side) * (.012 + .044 * front) * (12 / layers)
+    for (let i = 0; i < layers; i++) {
+      const frac = i / (layers - 1)
       const spread = (18 + frac * frac * 78) * Math.abs(side)
       ctx.globalAlpha = baseAlpha * Math.exp(-frac * frac * 1.9)
       ctx.beginPath()
@@ -92,11 +93,13 @@ function drawLantern(ctx: CanvasRenderingContext2D, time: number, strength: numb
     return
   }
   const center = lampX + side * 370
-  for (let i = 0; i < 18; i++) {
+  const reflections = compact ? 6 : 10
+  const rowStep = 104 / reflections
+  for (let i = 0; i < reflections; i++) {
     const x = center + Math.sin(i * 47) * 29
-    const y = 459 + i * 5.8
-    ctx.globalAlpha = strength * flash * (.09 + .045 * Math.cos(i * 4))
-    ctx.drawImage(glow, x - 65, y, 130, 3 + i * .28)
+    const y = 459 + i * rowStep
+    ctx.globalAlpha = strength * flash * (.11 + .05 * Math.cos(i * 4))
+    ctx.drawImage(glow, x - 65, y, 130, 3.6 + i * .45)
   }
   ctx.restore()
 }
@@ -190,7 +193,7 @@ function drawBreaker(ctx: CanvasRenderingContext2D, time: number, x: number, y: 
 export function drawBeacon(ctx: CanvasRenderingContext2D, time: number, climax: boolean, compact = false) {
   const alpha = ctx.globalAlpha
   const strength = alpha * (climax ? 1.18 : 1)
-  drawLantern(ctx, time, strength)
+  drawLantern(ctx, time, strength, compact)
   // Signature headland moment: periodic offshore sheet-lightning double pulse glowing behind distant storm clouds.
   if (!compact) {
     const cycle = wrap(time, 13.5)
