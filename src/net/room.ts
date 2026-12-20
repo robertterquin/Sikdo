@@ -135,12 +135,12 @@ export class OnlineRoom {
     this.peer = peer
 
     peer.on('open', () => {
-      if (this.closed) return
+      if (this.closed || this.peer !== peer) return
       this.setState('waiting', 'Share the room code or invite link.')
     })
 
     peer.on('connection', (incoming) => {
-      if (this.closed) {
+      if (this.closed || this.peer !== peer) {
         incoming.close()
         return
       }
@@ -152,7 +152,7 @@ export class OnlineRoom {
     })
 
     peer.on('error', (err) => {
-      if (this.closed) return
+      if (this.closed || this.peer !== peer) return
       const errType = (err as { type?: string }).type
       if (errType === 'unavailable-id' && !customCode) {
         this.createRoom()
@@ -162,7 +162,7 @@ export class OnlineRoom {
     })
 
     peer.on('disconnected', () => {
-      if (this.closed || this.state === 'connected') return
+      if (this.closed || this.peer !== peer || this.state === 'connected' || this.state === 'error') return
       this.setState('error', 'Lost signaling connection. Try creating the room again.')
     })
   }
@@ -184,13 +184,13 @@ export class OnlineRoom {
     this.peer = peer
 
     this.joinTimer = window.setTimeout(() => {
-      if (this.closed || this.state === 'connected') return
+      if (this.closed || this.peer !== peer || this.state === 'connected') return
       this.setState('error', `Could not reach room ${code}. Check the code and try again.`)
       this.teardown(false)
     }, 12000)
 
     peer.on('open', () => {
-      if (this.closed) return
+      if (this.closed || this.peer !== peer) return
       const conn = peer.connect(roomCodeToPeerId(code), {
         serialization: 'json',
         reliable: false,
@@ -199,10 +199,18 @@ export class OnlineRoom {
     })
 
     peer.on('error', (err) => {
-      if (this.closed) return
+      if (this.closed || this.peer !== peer) return
       const errType = (err as { type?: string }).type
       this.clearJoinTimer()
       this.setState('error', this.friendlyError(errType, err.message))
+      this.teardown(false)
+    })
+
+    peer.on('disconnected', () => {
+      if (this.closed || this.peer !== peer || this.state === 'connected' || this.state === 'error') return
+      this.clearJoinTimer()
+      this.setState('error', 'Lost signaling connection. Try joining again.')
+      this.teardown(false)
     })
   }
 
@@ -225,7 +233,7 @@ export class OnlineRoom {
     this.conn = conn
 
     const onOpen = () => {
-      if (this.closed) return
+      if (this.closed || this.conn !== conn) return
       this.clearJoinTimer()
       this.setState('connected', 'Connected')
       this.startPingLoop()
@@ -235,7 +243,7 @@ export class OnlineRoom {
     else conn.on('open', onOpen)
 
     conn.on('data', (data) => {
-      if (this.closed || !isNetMessage(data)) return
+      if (this.closed || this.conn !== conn || !isNetMessage(data)) return
       this.lastReceivedAt = performance.now()
       if (data.t === 'ping') {
         this.send({ t: 'pong', id: data.id, sentAt: data.sentAt })
@@ -251,12 +259,12 @@ export class OnlineRoom {
     })
 
     conn.on('close', () => {
-      if (this.closed) return
+      if (this.closed || this.conn !== conn) return
       this.setState('disconnected', 'Opponent disconnected.')
     })
 
     conn.on('error', (err) => {
-      if (this.closed) return
+      if (this.closed || this.conn !== conn) return
       this.clearJoinTimer()
       this.setState('error', err.message || 'Peer connection error.')
     })
@@ -307,13 +315,16 @@ export class OnlineRoom {
     this.stopPingLoop()
     this.clearJoinTimer()
     this.rttMs = null
-    if (this.conn) {
-      try { this.conn.close() } catch { /* ignore */ }
-      this.conn = null
+    // Detach references before close/destroy so synchronous PeerJS events from torn-down instances are ignored.
+    const oldConn = this.conn
+    this.conn = null
+    if (oldConn) {
+      try { oldConn.close() } catch { /* ignore */ }
     }
-    if (this.peer) {
-      try { this.peer.destroy() } catch { /* ignore */ }
-      this.peer = null
+    const oldPeer = this.peer
+    this.peer = null
+    if (oldPeer) {
+      try { oldPeer.destroy() } catch { /* ignore */ }
     }
     if (resetCode) this.code = ''
   }

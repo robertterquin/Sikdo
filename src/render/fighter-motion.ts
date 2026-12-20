@@ -964,7 +964,7 @@ const dustPool: DustPuff[] = []
 const scuffPool: ScuffMark[] = []
 const lastSnapshots = new Map<string, FighterSnapshot>()
 let lastRoundElapsed = -1
-let dustRound: Round | undefined
+let dustMatchup = ''
 let dustStage: StageId | undefined
 
 function emitDust(x: number, direction: Direction, count: number, power: number, heavy: boolean, palette: StageFloorPalette) {
@@ -1014,8 +1014,9 @@ export function updateAndDrawFighterDust(
   reduced: boolean,
   stage: StageId = DEFAULT_STAGE,
 ) {
-  if (round !== dustRound || stage !== dustStage || round.elapsed < lastRoundElapsed) {
-    dustRound = round
+  const matchup = `${round.player.name}:${round.opponent.name}:${round.practice}`
+  if (matchup !== dustMatchup || stage !== dustStage || round.elapsed < lastRoundElapsed || (round.elapsed === 0 && lastRoundElapsed > 0)) {
+    dustMatchup = matchup
     dustStage = stage
     dustPool.length = 0
     scuffPool.length = 0
@@ -1291,13 +1292,30 @@ type KomiksImpact = {
   life: number
 }
 
+type FeedbackStamp = { key: string; ticks: number } | null
 const komiksImpacts: KomiksImpact[] = []
+let lastImpactMatchup = ''
 let lastImpactElapsed = -1
-let lastImpactClash: Round['clash'] = null
-let lastImpactWall: Round['wallBounce'] = null
-let lastImpactResult: Round['result'] = null
-let lastPlayerFeedback: Fighter['feedback'] = null
-let lastOpponentFeedback: Fighter['feedback'] = null
+let lastImpactClashKey = ''
+let lastImpactClashTicks = 0
+let lastImpactWallKey = ''
+let lastImpactWallTicks = 0
+let lastImpactResultKey = ''
+let lastPlayerFeedback: FeedbackStamp = null
+let lastOpponentFeedback: FeedbackStamp = null
+
+function feedbackStamp(fb: Fighter['feedback']): FeedbackStamp {
+  if (!fb) return null
+  return {
+    key: `${fb.kind}:${fb.trait ?? ''}:${fb.heavy ? 1 : 0}:${fb.moveName ?? ''}:${fb.sukdulanBeat ?? ''}:${fb.echo ? 1 : 0}`,
+    ticks: fb.ticks,
+  }
+}
+
+function isNewFeedback(next: FeedbackStamp, prev: FeedbackStamp): boolean {
+  if (!next) return false
+  return !prev || next.key !== prev.key || next.ticks > prev.ticks
+}
 
 const HEAVY_SOUND_FIGHTERS = new Set<FighterName>(['Dangal', 'Simo', 'Belen', 'Sela'])
 
@@ -1345,32 +1363,45 @@ export function updateAndDrawKomiksImpacts(
   dtSeconds: number,
   reduced: boolean,
 ) {
-  if (round.elapsed < lastImpactElapsed) {
+  const impactMatchup = `${round.player.name}:${round.opponent.name}:${round.practice}`
+  if (impactMatchup !== lastImpactMatchup || round.elapsed < lastImpactElapsed || (round.elapsed === 0 && lastImpactElapsed > 0)) {
+    lastImpactMatchup = impactMatchup
     komiksImpacts.length = 0
-    lastImpactClash = null
-    lastImpactWall = null
-    lastImpactResult = null
+    lastImpactClashKey = ''
+    lastImpactClashTicks = 0
+    lastImpactWallKey = ''
+    lastImpactWallTicks = 0
+    lastImpactResultKey = ''
     lastPlayerFeedback = null
     lastOpponentFeedback = null
   }
   lastImpactElapsed = round.elapsed
+  const clashKey = round.clash ? `${Math.round(round.clash.x)}:${Math.round(round.clash.y)}` : ''
+  const clashTicks = round.clash?.ticks ?? 0
+  const wallKey = round.wallBounce ? `${round.wallBounce.side}:${Math.round(round.wallBounce.x)}:${Math.round(round.wallBounce.y)}` : ''
+  const wallTicks = round.wallBounce?.ticks ?? 0
+  const resultKey = round.result ? `${round.result.winner ?? 'draw'}:${round.result.reason}` : ''
+  const p1Stamp = feedbackStamp(round.player.feedback)
+  const p2Stamp = feedbackStamp(round.opponent.feedback)
   if (reduced) {
     komiksImpacts.length = 0
-    lastImpactClash = round.clash
-    lastImpactWall = round.wallBounce
-    lastImpactResult = round.result
-    lastPlayerFeedback = round.player.feedback
-    lastOpponentFeedback = round.opponent.feedback
+    lastImpactClashKey = clashKey
+    lastImpactClashTicks = clashTicks
+    lastImpactWallKey = wallKey
+    lastImpactWallTicks = wallTicks
+    lastImpactResultKey = resultKey
+    lastPlayerFeedback = p1Stamp
+    lastOpponentFeedback = p2Stamp
     return
   }
 
-  if (round.clash && round.clash !== lastImpactClash) {
+  if (round.clash && (clashKey !== lastImpactClashKey || clashTicks > lastImpactClashTicks)) {
     pushKomiksImpact('PINGKIAN!', round.clash.x, round.clash.y - 34, '#ffd985', 28, 1)
   }
-  if (round.wallBounce && round.wallBounce !== lastImpactWall) {
+  if (round.wallBounce && (wallKey !== lastImpactWallKey || wallTicks > lastImpactWallTicks)) {
     pushKomiksImpact('BLAG!', round.wallBounce.x - round.wallBounce.side * 46, round.wallBounce.y - 24, '#f2b179', 30, -round.wallBounce.side)
   }
-  if (round.result && round.result !== lastImpactResult && round.result.reason === 'knockout') {
+  if (round.result && resultKey !== lastImpactResultKey && round.result.reason === 'knockout') {
     const midX = (round.player.x + round.opponent.x) * .5
     // Let the finish own the panel. Move lettering into open space
     // when both fighters are pressed against the same wall.
@@ -1379,14 +1410,14 @@ export function updateAndDrawKomiksImpacts(
     pushKomiksImpact('BAGSAK!', x, arena.floor - 222, '#ffe49e', 34, 1)
   }
 
-  const pairs: Array<[Fighter, Fighter, Fighter['feedback']]> = [
-    [round.player, round.opponent, lastPlayerFeedback],
-    [round.opponent, round.player, lastOpponentFeedback],
+  const pairs: Array<[Fighter, Fighter, FeedbackStamp, FeedbackStamp]> = [
+    [round.player, round.opponent, p1Stamp, lastPlayerFeedback],
+    [round.opponent, round.player, p2Stamp, lastOpponentFeedback],
   ]
   let sawThrowTech = false
-  for (const [defender, attacker, prevFb] of pairs) {
+  for (const [defender, attacker, nextStamp, prevStamp] of pairs) {
     const fb = defender.feedback
-    if (!fb || fb === prevFb || round.result?.reason === 'knockout') continue
+    if (!fb || !isNewFeedback(nextStamp, prevStamp) || round.result?.reason === 'knockout') continue
     if (fb.trait === 'clash' || fb.trait === 'wallBounce') continue
     // A close counter reports the parry and the riposte on the same tick.
     // Keep the hit lettering and leave the lantern and weapon visible.
@@ -1404,11 +1435,13 @@ export function updateAndDrawKomiksImpacts(
     pushKomiksImpact(word.text, x, y, word.fill, word.size, attacker.facing)
   }
 
-  lastImpactClash = round.clash
-  lastImpactWall = round.wallBounce
-  lastImpactResult = round.result
-  lastPlayerFeedback = round.player.feedback
-  lastOpponentFeedback = round.opponent.feedback
+  lastImpactClashKey = clashKey
+  lastImpactClashTicks = clashTicks
+  lastImpactWallKey = wallKey
+  lastImpactWallTicks = wallTicks
+  lastImpactResultKey = resultKey
+  lastPlayerFeedback = p1Stamp
+  lastOpponentFeedback = p2Stamp
 
   if (komiksImpacts.length === 0) return
   const stepDt = clamp(dtSeconds, 0, .05)

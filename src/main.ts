@@ -575,8 +575,11 @@ function resetInput() {
   dashRequest = 0
   p2DashRequest = 0
   releaseAllTouches()
-  round.player.bufferedAttack = null
-  round.opponent.bufferedAttack = null
+  // Never mutate the live rollback simulation locally when opening or closing online in-match menus.
+  if (!online?.rollback) {
+    round.player.bufferedAttack = null
+    round.opponent.bufferedAttack = null
+  }
   accumulated = 0
   lastFrame = null
   previousMotion = null
@@ -869,10 +872,24 @@ function requestOnlineNextRound() {
 function requestOnlineRematch() {
   if (!online || !match) return
   online.localRematch = true
-  online.room.send({ t: 'rematch', matchId: online.startedMatchId, want: true })
+  const { room, startedMatchId } = online
+  const sendRematch = () => room.send({ t: 'rematch', matchId: startedMatchId, want: true })
+  if (online.startTimer !== null) window.clearInterval(online.startTimer)
+  sendRematch()
   if (online.room.role === 'host' && online.remoteRematch) {
     launchOnlineStart(match.round.player.name, match.round.opponent.name, match.stage)
   } else {
+    // Re-send over the unreliable datachannel until the host launches or we leave matchResult.
+    online.startTimer = window.setInterval(() => {
+      if (!online || screen !== 'matchResult' || !online.localRematch) {
+        if (online?.startTimer !== null && online) {
+          window.clearInterval(online.startTimer)
+          online.startTimer = null
+        }
+        return
+      }
+      sendRematch()
+    }, 320)
     showScreen('matchResult', false)
   }
 }
@@ -923,6 +940,11 @@ function handleOnlineMessage(message: NetMessage) {
       online.localLocked = false
       online.note = `Host locked ${online.remoteFighter} — pick another fighter`
       broadcastOnlineLobby()
+    }
+    if (screen === 'matchResult' && !online.pendingStart) {
+      // Self-heal if the peer's one-shot toSelect packet was dropped over the unreliable channel.
+      enterOnlineSelect()
+      return
     }
     if (screen === 'select') {
       refreshOnlineSelectTiles()
@@ -2067,6 +2089,10 @@ function closeEpilogue() {
 
 function showScreen(next: Screen, focus = true) {
   const changed = next !== screen
+  if (next !== 'settings' && rebindingAction) {
+    rebindingAction = null
+    syncControlLabels()
+  }
   if (next === 'select' || changed) overlay.scrollTop = 0
   if (changed) needsResize = true
   screen = next
@@ -2559,7 +2585,11 @@ function showScreen(next: Screen, focus = true) {
         showMessage(`${winner} Wins!`, statusNote, [
           [rematchLabel, requestOnlineRematch],
           ['Change Fighter', () => {
-            online?.room.send({ t: 'toSelect' })
+            const session = online
+            if (session) {
+              session.room.send({ t: 'toSelect' })
+              window.setTimeout(() => { if (online === session && screen === 'select') session.room.send({ t: 'toSelect' }) }, 180)
+            }
             enterOnlineSelect()
           }],
           goHome,

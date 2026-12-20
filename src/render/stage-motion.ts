@@ -1556,16 +1556,31 @@ type ReactiveMote = {
   color: string
 }
 
+type ReactiveStamp = { key: string; ticks: number } | null
 const reactiveMotes: ReactiveMote[] = []
 const MAX_REACTIVE_MOTES = 36
-let reactiveRound: Round | undefined
+let reactiveMatchup = ''
 let reactiveStage: StageId | undefined
 let lastReactiveElapsed = -1
 let playerLift = 0
 let opponentLift = 0
-let lastReactiveWall: Round['wallBounce'] = null
-let lastReactiveP1Fb: Round['player']['feedback'] = null
-let lastReactiveP2Fb: Round['opponent']['feedback'] = null
+let lastReactiveWallKey = ''
+let lastReactiveWallTicks = 0
+let lastReactiveP1Fb: ReactiveStamp = null
+let lastReactiveP2Fb: ReactiveStamp = null
+
+function reactiveFbStamp(fb: Round['player']['feedback']): ReactiveStamp {
+  if (!fb) return null
+  return {
+    key: `${fb.kind}:${fb.trait ?? ''}:${fb.heavy ? 1 : 0}:${fb.moveName ?? ''}:${fb.echo ? 1 : 0}`,
+    ticks: fb.ticks,
+  }
+}
+
+function isNewReactiveFb(next: ReactiveStamp, prev: ReactiveStamp): boolean {
+  if (!next) return false
+  return !prev || next.key !== prev.key || next.ticks > prev.ticks
+}
 
 function spawnReactiveBurst(stage: StageId, x: number, y: number, inward: number, strong: boolean) {
   const style = stageReactionStyles[stage]
@@ -1625,16 +1640,22 @@ export function updateAndDrawReactiveStageProps(
   dtSeconds: number,
   reduced: boolean,
 ) {
-  const reset = round !== reactiveRound || stage !== reactiveStage || round.elapsed < lastReactiveElapsed
+  const matchup = `${round.player.name}:${round.opponent.name}:${round.practice}`
+  const reset = matchup !== reactiveMatchup || stage !== reactiveStage || round.elapsed < lastReactiveElapsed || (round.elapsed === 0 && lastReactiveElapsed > 0)
+  const wallKey = round.wallBounce ? `${round.wallBounce.side}:${Math.round(round.wallBounce.x)}:${Math.round(round.wallBounce.y)}` : ''
+  const wallTicks = round.wallBounce?.ticks ?? 0
+  const p1Stamp = reactiveFbStamp(round.player.feedback)
+  const p2Stamp = reactiveFbStamp(round.opponent.feedback)
   if (reduced || reset) {
     reactiveMotes.length = 0
-    reactiveRound = round
+    reactiveMatchup = matchup
     reactiveStage = stage
     playerLift = round.player.lift
     opponentLift = round.opponent.lift
-    lastReactiveWall = reduced ? round.wallBounce : null
-    lastReactiveP1Fb = reduced ? round.player.feedback : null
-    lastReactiveP2Fb = reduced ? round.opponent.feedback : null
+    lastReactiveWallKey = reduced ? wallKey : ''
+    lastReactiveWallTicks = reduced ? wallTicks : 0
+    lastReactiveP1Fb = reduced ? p1Stamp : null
+    lastReactiveP2Fb = reduced ? p2Stamp : null
   }
   lastReactiveElapsed = round.elapsed
   if (reduced) return
@@ -1643,11 +1664,12 @@ export function updateAndDrawReactiveStageProps(
   const twist = activeTwist(round)
   const wall = round.wallBounce
   // The wall burst already marks airborne contact. Ground material waits for touchdown.
-  if (wall && wall !== lastReactiveWall && !style.groundOnly) {
+  if (wall && (wallKey !== lastReactiveWallKey || wallTicks > lastReactiveWallTicks) && !style.groundOnly) {
     spawnReactiveBurst(stage, wall.x, wall.y, -wall.side, true)
   }
-  lastReactiveWall = wall
-  const react = (fighter: Round['player'], previous: Round['player']['feedback'], lift: number) => {
+  lastReactiveWallKey = wallKey
+  lastReactiveWallTicks = wallTicks
+  const react = (fighter: Round['player'], nextStamp: ReactiveStamp, previous: ReactiveStamp, lift: number) => {
     if (style.groundOnly) {
       if (fighter.lift > 0) return
       if (lift > 0) {
@@ -1656,7 +1678,7 @@ export function updateAndDrawReactiveStageProps(
       }
     }
     const fb = fighter.feedback
-    if (!fb || fb === previous) return
+    if (!fb || !isNewReactiveFb(nextStamp, previous)) return
     if (fb.kind === 'hit' && fb.heavy) {
       spawnReactiveBurst(stage, fighter.x, arena.floor - fighter.lift - 48, 0, false)
     } else if (fb.kind === 'parry' && !fb.echo && twist.parryHeal > 0) {
@@ -1665,12 +1687,12 @@ export function updateAndDrawReactiveStageProps(
       spawnReactiveBurst(stage, fighter.x + fighter.facing * 24, arena.floor - fighter.lift - 60, -fighter.facing, false)
     }
   }
-  react(round.player, lastReactiveP1Fb, playerLift)
-  react(round.opponent, lastReactiveP2Fb, opponentLift)
+  react(round.player, p1Stamp, lastReactiveP1Fb, playerLift)
+  react(round.opponent, p2Stamp, lastReactiveP2Fb, opponentLift)
   playerLift = round.player.lift
   opponentLift = round.opponent.lift
-  lastReactiveP1Fb = round.player.feedback
-  lastReactiveP2Fb = round.opponent.feedback
+  lastReactiveP1Fb = p1Stamp
+  lastReactiveP2Fb = p2Stamp
 
   if (reactiveMotes.length === 0) return
   const dt = Math.min(.05, Math.max(0, dtSeconds))

@@ -93,3 +93,35 @@ it('clears a brief input stall when the simulation resumes', () => {
   expect(room.state).toBe('connected')
   room.close()
 })
+
+it('ignores stale peer errors after recreating a room and preserves specific create errors over disconnect', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', globalThis)
+  const peerHandlers: Map<string, (arg?: unknown) => void>[] = []
+  peer.on.mockImplementation((name, handler) => {
+    const current = peerHandlers[peerHandlers.length - 1]
+    current?.set(name, handler)
+  })
+  const origDestroy = peer.destroy
+  peer.destroy.mockImplementation(() => {
+    // PeerJS emits 'disconnected' synchronously inside destroy().
+    peerHandlers[peerHandlers.length - 1]?.get('disconnected')?.()
+  })
+  const onState = vi.fn()
+  const room = new OnlineRoom({ onState, onMessage: vi.fn(), onPing: vi.fn() })
+  peerHandlers.push(new Map())
+  room.createRoom('ABCDEF')
+  // Fatal signaling error followed synchronously by disconnected must keep the specific error text.
+  peerHandlers[0].get('error')?.({ type: 'browser-incompatible', message: 'no webrtc' })
+  peerHandlers[0].get('disconnected')?.()
+  expect(onState).toHaveBeenLastCalledWith('error', expect.stringContaining('WebRTC'))
+  // Recreating the room detaches peer 0 so late events from peer 0 never kill peer 1.
+  peerHandlers.push(new Map())
+  room.createRoom('GHIJKL')
+  peerHandlers[1].get('open')?.()
+  expect(room.state).toBe('waiting')
+  peerHandlers[0].get('error')?.({ type: 'network', message: 'late' })
+  expect(room.state).toBe('waiting')
+  peer.destroy = origDestroy
+  room.close()
+})
