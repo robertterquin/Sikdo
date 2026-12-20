@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DEFAULT_STAGE, stageIds as stages, type StageId } from '../src/game/stages'
 import { drawHarborMotion } from '../src/render/harbor-motion'
-import { drawStage, preloadStage, stageSources } from '../src/render/stage-art'
+import { drawStage, preloadStage, StageFade, stageSources } from '../src/render/stage-art'
 import { drawStageMotion } from '../src/render/stage-motion'
 
 vi.mock('../src/render/harbor-motion', () => ({ drawHarborMotion: vi.fn() }))
@@ -52,6 +52,19 @@ function surface() {
   }
   return { ctx: canvas as unknown as CanvasRenderingContext2D, frames }
 }
+
+it('starts the fade after decode and holds the same opacity while the scene clock is paused', async () => {
+  const fade = new StageFade()
+  await preloadStage('harbor')
+  const loading = preloadStage('market')
+  expect(fade.sample('market', 'harbor', 2, .5)).toBe(0)
+  await loading
+  expect(fade.sample('market', 'harbor', 5, .5)).toBe(0)
+  expect(fade.sample('market', 'harbor', 5.25, .5)).toBe(.5)
+  expect(fade.sample('market', 'harbor', 5.25, .5)).toBe(.5)
+  expect(fade.sample('market', 'harbor', 5.5, .5)).toBe(1)
+  expect(fade.sample('harbor', 'market', 6, 0)).toBe(1)
+})
 
 it.each(stages)('keeps both backgrounds synchronized when switching to %s on mobile', async stage => {
   const prior = stages[(stages.indexOf(stage) + stages.length - 1) % stages.length]

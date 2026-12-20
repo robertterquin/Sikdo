@@ -975,6 +975,20 @@ export function drawArena(ctx: CanvasRenderingContext2D, round: Round, options: 
   }
 }
 
+function drawPreviewWeather(ctx: CanvasRenderingContext2D, options: RenderOptions, time: number, offset: number) {
+  const { previousStage, stage, stageReveal, compact } = options
+  ctx.save()
+  ctx.translate(0, -offset)
+  const alpha = ctx.globalAlpha
+  if (previousStage && previousStage !== stage && stageReveal < 1) {
+    ctx.globalAlpha = alpha * (1 - stageReveal)
+    drawStageForeground(ctx, previousStage, time, false, compact)
+    ctx.globalAlpha = alpha * stageReveal
+  }
+  if (ctx.globalAlpha > 0) drawStageForeground(ctx, stage, time, false, compact)
+  ctx.restore()
+}
+
 function drawWideScene(
   ctx: CanvasRenderingContext2D, round: Round, options: RenderOptions, animTime: number, dt: number,
 ) {
@@ -1074,10 +1088,7 @@ function drawWideScene(
       }, fighter.name === 'Lira' ? 4.25 : 4.05, false, animTime, options.reduced, index * 1.9, options.stage)
     }
     if (!options.reduced && options.weatherTime !== undefined) {
-      ctx.save()
-      ctx.translate(0, -cameraOffset)
-      drawStageForeground(ctx, options.stage, options.weatherTime, false, Boolean(options.compact))
-      ctx.restore()
+      drawPreviewWeather(ctx, options, options.weatherTime, cameraOffset)
     }
   } else if (options.scene === 'select' || options.scene === 'matchResult') {
     const name = options.featured ?? round.player.name
@@ -1091,10 +1102,7 @@ function drawWideScene(
     const rig = selection ? computeMenuStance(name, animTime, showcaseFighter.facing, options.reduced, false) : undefined
     drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage, rig)
     if (!options.randomArenaPreview && !options.reduced && options.weatherTime !== undefined) {
-      ctx.save()
-      ctx.translate(0, -cameraOffset)
-      drawStageForeground(ctx, options.stage, options.weatherTime, false, Boolean(options.compact))
-      ctx.restore()
+      drawPreviewWeather(ctx, options, options.weatherTime, cameraOffset)
     }
   } else if (roster) {
     const floorShift = stageLightingProfiles[options.stage].floorOffset ?? 0

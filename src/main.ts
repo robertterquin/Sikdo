@@ -120,7 +120,7 @@ import {
 import { plantedStep } from './game/footwork'
 import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice } from './game/select'
 import { loadFightArt } from './render/fight-loading'
-import { preloadStage } from './render/stage-art'
+import { preloadStage, StageFade } from './render/stage-art'
 import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageRivals, stageTwists, type StageId } from './game/stages'
 import { collectExchanges, sampleExchange, type Exchange } from './game/exchanges'
 import { RollbackSession } from './net/rollback'
@@ -390,7 +390,7 @@ const [playerMeter, opponentMeter] = ['left', 'right'].map(side => ({
 
 type Screen = 'title' | 'home' | 'online' | 'dossier' | 'guide' | 'epilogue' | 'select' | 'faceoff' | 'practice' | 'countdown' | 'playing' | 'replay' | 'paused' | 'roundResult' | 'matchResult' | 'settings'
 type Action = [label: string, run: () => void, description?: string]
-type StagePick = { choice: ArenaChoice; stage: StageId; revealedAt: number }
+type StagePick = { choice: ArenaChoice; stage: StageId }
 type OnlineSession = {
   room: OnlineRoom
   localFighter: FighterName
@@ -482,7 +482,7 @@ let matchArenaChoice: ArenaChoice = 'random'
 let practiceArenaChoice: ArenaChoice = DEFAULT_STAGE
 let selectStage: StageId | null = null
 let selectPreviousStage: StageId | null = null
-let selectStageChangedAt = 0
+const arenaFade = new StageFade()
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
 let cpuDifficulty: Difficulty = 'normal'
@@ -500,7 +500,6 @@ function setHomePreviewMode(mode: HomeModeKey) {
 
 let titleStage: StageId = TITLE_SHOWCASE_STAGES[0]
 let titlePreviousStage: StageId = TITLE_SHOWCASE_STAGES[0]
-let titleStageChangedAt = 0
 let exchangeStart = 0
 let pendingTitleArt: string | undefined
 let round = createRound(selected)
@@ -1202,7 +1201,6 @@ function syncSelectStage(animate = true) {
   if (next !== selectStage || !animate) {
     selectPreviousStage = animate ? selectStage : next
     selectStage = next
-    selectStageChangedAt = animate ? performance.now() : 0
   }
   if (next) void preloadStage(next)
 }
@@ -1378,7 +1376,7 @@ function renderArcadeLadder() {
 }
 
 function pickMatchStage(choice: ArenaChoice) {
-  stagePick = { choice, stage: resolveArenaChoice(choice), revealedAt: performance.now() }
+  stagePick = { choice, stage: resolveArenaChoice(choice) }
 }
 
 function showFightIntro(stage: StageId, heading: string, description: string, buttons: Action[]) {
@@ -3153,6 +3151,7 @@ window.addEventListener('blur', () => {
   if (screen === 'playing' || screen === 'countdown') togglePause(false)
 })
 document.addEventListener('visibilitychange', () => {
+  lastWeatherFrame = null
   if (document.hidden) {
     releaseAllTouches()
   } else {
@@ -3648,7 +3647,7 @@ let lastFrameDataKey = ''
 
 function frame(now: number) {
   if (document.hidden) {
-    lastWeatherFrame = now
+    lastWeatherFrame = null
     requestAnimationFrame(frame)
     return
   }
@@ -3714,7 +3713,7 @@ function frame(now: number) {
     const cycle: readonly StageId[] = scene === 'title' ? TITLE_SHOWCASE_STAGES : stageIds
     const idx = cycle.indexOf(titleStage)
     const nextIndex = (idx + 1) % cycle.length
-    setTitleStage(cycle[nextIndex], now)
+    setTitleStage(cycle[nextIndex])
   }
   const randomArenaPreview = scene === 'select' && selectStage === null
   const stage = replayPlayback ? replayPlayback.replay.stage
@@ -3724,15 +3723,10 @@ function frame(now: number) {
           : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
             : round.practice ? practiceStage : match?.stage ?? DEFAULT_STAGE
   const previousStage = worldBackdrop ? titlePreviousStage
-    : scene === 'select' ? selectPreviousStage ?? DEFAULT_STAGE
-      : DEFAULT_STAGE
-  const reveal = !reduced && worldBackdrop && titleStage !== titlePreviousStage
-    ? 1 - (1 - Math.max(0, Math.min(1, (now - titleStageChangedAt) / TITLE_FADE_MS))) ** 3
-    : !reduced && scene === 'select' && selectPreviousStage && selectStage !== selectPreviousStage && selectStageChangedAt > 0
-      ? 1 - (1 - Math.max(0, Math.min(1, (now - selectStageChangedAt) / 320))) ** 3
-      : !reduced && scene === 'faceoff' && stagePick?.stage
-        ? 1 - (1 - Math.max(0, Math.min(1, (now - stagePick.revealedAt) / 320))) ** 3
-        : 1
+    : scene === 'select' ? selectPreviousStage ?? stage
+      : scene === 'faceoff' ? selectStage ?? DEFAULT_STAGE : stage
+  const duration = reduced || randomArenaPreview ? 0 : worldBackdrop ? TITLE_FADE_MS / 1000 : .32
+  const reveal = arenaFade.sample(stage, previousStage, weatherTime, duration)
   const displayedStage = randomArenaPreview ? 'random' : stage
   if (arena.dataset.stage !== displayedStage) {
     arena.dataset.stage = displayedStage
@@ -4052,11 +4046,10 @@ const titleStageButtons = TITLE_SHOWCASE_STAGES.map(id => {
 })
 titleStagesNav.replaceChildren(...titleStageButtons)
 
-function setTitleStage(next: StageId, now = performance.now()) {
+function setTitleStage(next: StageId) {
   if (next !== titleStage) {
     titlePreviousStage = titleStage
     titleStage = next
-    titleStageChangedAt = now
   }
   exchangeStart = weatherTime
   titleStageName.textContent = stageNames[titleStage]

@@ -993,6 +993,7 @@ export function drawStageForeground(
   compact = false,
   pan = 0,
 ) {
+  const opacity = ctx.globalAlpha
   const scaleCount = (base: number) => compact ? Math.max(2, Math.round(base * .6)) : base
   ctx.save()
   // Near particles cross the screen faster than the feet. Only move this
@@ -1020,7 +1021,7 @@ export function drawStageForeground(
       const mistCount = compact ? 1 : 2
       for (let i = 0; i < mistCount; i++) {
         const mx = wrap(i * 540 - time * (16 + i * 7), width + 420) - 260
-        ctx.globalAlpha = climax ? .12 : .08
+        ctx.globalAlpha = opacity * (climax ? .12 : .08)
         ctx.drawImage(mist, mx, height - 150 + i * 24, 480, 96)
       }
     } else {
@@ -1030,7 +1031,7 @@ export function drawStageForeground(
         const cycle = (time * (m.speed / 280) + m.phase / TAU) % 1
         const px = wrap(m.x0 + Math.sin(time * 1.9 + m.phase) * 18, width)
         const py = height - 40 - cycle * 320
-        ctx.globalAlpha = Math.sin(cycle * Math.PI) * .68
+        ctx.globalAlpha = opacity * Math.sin(cycle * Math.PI) * .68
         ctx.fillStyle = i % 2 === 0 ? '#ffd884' : '#ff9f4d'
         ctx.beginPath()
         ctx.arc(px, py, m.size * .65, 0, TAU)
@@ -1042,7 +1043,7 @@ export function drawStageForeground(
     const mistCount = compact ? 1 : 2
     for (let i = 0; i < mistCount; i++) {
       const mx = wrap(i * 560 + time * (12 + i * 6), width + 440) - 260
-      ctx.globalAlpha = climax ? .14 : .10
+      ctx.globalAlpha = opacity * (climax ? .14 : .10)
       ctx.drawImage(mist, mx, height - 165 + i * 28, 520, 108)
     }
     const motes = scaleCount(6)
@@ -1050,7 +1051,7 @@ export function drawStageForeground(
       const m = fgMotes[i]
       const px = wrap(m.x0 + time * (m.speed * 1.4), width + 40) - 20
       const py = wrap(m.y0 + Math.sin(time * 2.2 + m.phase) * 18, height - 40)
-      ctx.globalAlpha = .58
+      ctx.globalAlpha = opacity * .58
       ctx.fillStyle = i % 2 === 0 ? '#dbe8c4' : '#96b86e'
       ctx.beginPath()
       ctx.ellipse(px, py, m.size * 1.4, m.size * .5, -.3, 0, TAU)
@@ -1063,7 +1064,7 @@ export function drawStageForeground(
       const cycle = (time * (m.speed / 230) + m.phase / TAU) % 1
       const px = wrap(m.x0 + Math.sin(time * 2.4 + m.phase) * 22, width)
       const py = height - 20 - cycle * 420
-      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .8
+      ctx.globalAlpha = opacity * Math.sin(cycle * Math.PI) * .8
       ctx.fillStyle = i % 2 === 0 ? '#ffd77a' : '#f0723a'
       ctx.beginPath()
       ctx.arc(px, py, m.size * .65, 0, TAU)
@@ -1076,7 +1077,7 @@ export function drawStageForeground(
       const cycle = (time * (m.speed / 310) + m.phase / TAU) % 1
       const px = wrap(m.x0 + Math.sin(time * 1.8 + m.phase) * 24, width)
       const py = 20 + cycle * (height - 40)
-      ctx.globalAlpha = Math.sin(cycle * Math.PI) * .68
+      ctx.globalAlpha = opacity * Math.sin(cycle * Math.PI) * .68
       ctx.fillStyle = climax ? fiestaColors[m.colorIdx] : '#f2d085'
       ctx.beginPath()
       ctx.ellipse(px, py, m.size * 1.25, m.size * .55, time + m.phase, 0, TAU)

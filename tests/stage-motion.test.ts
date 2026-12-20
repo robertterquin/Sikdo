@@ -186,6 +186,18 @@ describe('revised arena motion', () => {
     },
   )
 
+  it.each(['harbor', 'market', 'terraces', 'mill', 'plaza'] as const)(
+    'fades the %s foreground at the same rate as its backdrop', stage => {
+      const full = recordCanvas()
+      const half = recordCanvas()
+      full.ctx.globalAlpha = 1
+      drawStageForeground(full.ctx, stage, 1.2)
+      drawStageForeground(half.ctx, stage, 1.2)
+      expect(full.draws.length).toBeGreaterThan(0)
+      expect(half.draws.map(d => d.alpha)).toEqual(full.draws.map(d => d.alpha * .5))
+    },
+  )
+
   it('keeps rain travel aligned with the wind even late in a session', () => {
     for (const t of [0, 2.7, 60, 600, 3600]) {
       const { slope } = beaconWind(t)

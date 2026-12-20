@@ -22,6 +22,29 @@ export const stageSources: Record<StageId, string> = {
   harbor, market, terraces, mill, plaza, courier, boatyard, forge, weavery, watchtower, saltpans, canyon, beacon, banyan, canefield,
 }
 const cache = new Map<StageId, { image: HTMLImageElement; ready: Promise<boolean> }>()
+const decoded = new Set<StageId>()
+
+// A slow decode must not consume the fade. The scene clock stops with
+// the game, so returning from Settings also resumes at the same opacity.
+export class StageFade {
+  private target?: StageId
+  private start?: number
+
+  sample(stage: StageId, prior: StageId, time: number, duration: number) {
+    if (this.target !== stage) {
+      this.target = stage
+      this.start = undefined
+    }
+    if (duration <= 0 || prior === stage || !decoded.has(prior)) {
+      this.start = -Infinity
+      return 1
+    }
+    if (!decoded.has(stage)) return 0
+    this.start ??= time
+    const p = Math.max(0, Math.min(1, (time - this.start) / duration))
+    return p * p * (3 - 2 * p)
+  }
+}
 
 export function preloadStage(stage: StageId): Promise<boolean> {
   const cached = cache.get(stage)
@@ -30,7 +53,10 @@ export function preloadStage(stage: StageId): Promise<boolean> {
   const image = new Image()
   image.decoding = 'async'
   image.src = stageSources[stage]
-  const ready = image.decode().then(() => true, () => {
+  const ready = image.decode().then(() => {
+    decoded.add(stage)
+    return true
+  }, () => {
     cache.delete(stage)
     return false
   })
