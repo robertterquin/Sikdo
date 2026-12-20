@@ -835,15 +835,27 @@ function drawForge(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
 }
 
 const weaveryCanopy: Region = [703, 3, 215, 77]
-const weaveryHangings: Region = [839, 145, 153, 158]
-const loomFringe: Region = [207, 317, 109, 33]
+// Three distinct cloths on the right rack separated by weave weight and gust lag (pinned below the wooden rail).
+const weaveryCloths: ReadonlyArray<{ region: Region; amp: number; speed: number; phase: number; lag: number }> = [
+  { region: [852, 158, 45, 144], amp: 2.5, speed: 1.55, phase: 1.0, lag: .28 }, // Medium cream weave
+  { region: [899, 145, 44, 147], amp: 1.9, speed: 1.32, phase: 2.1, lag: .56 }, // Heavy indigo pattern
+  { region: [945, 134, 50, 136], amp: 3.1, speed: 1.78, phase: .2, lag: 0 },     // Light crimson fringe
+]
+const loomFringe: Region = [208, 320, 108, 30]
+// Hanging skeins of spun yarn on the left shelf rail (visible inside the fight camera while the wooden loom stays rigid).
+const loomYarnSkeins: Region = [412, 206, 50, 54]
 
-function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number) {
+function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, compact = false) {
   const alpha = ctx.globalAlpha
   const gust = windGust(time)
-  drawMaterialSway(ctx, art, weaveryCanopy, time, 9.3 * gust, 1.24, 1.3, 'top')
-  drawMaterialSway(ctx, art, weaveryHangings, time, 5 + 9.6 * gust, 1.78, 2.5, 'top')
-  drawMaterialSway(ctx, art, loomFringe, time, 3.7 * gust, 2.1, .2, 'top')
+  drawMaterialSway(ctx, art, weaveryCanopy, time, 5.6 * gust, 1.18, 1.3, 'top', compact)
+  for (const cloth of weaveryCloths) {
+    const localTime = time - cloth.lag
+    const localGust = windGust(localTime)
+    drawMaterialSway(ctx, art, cloth.region, localTime, cloth.amp * (.65 + .55 * localGust), cloth.speed, cloth.phase, 'top', compact)
+  }
+  drawMaterialSway(ctx, art, loomFringe, time, 2.4 * gust, 1.9, .2, 'top', compact)
+  drawMaterialSway(ctx, art, loomYarnSkeins, time - .18, 2.1 * gust, 1.65, 1.4, 'top', compact)
 
   ctx.fillStyle = '#f5deb4'
   for (let i = 0; i < 13; i++) {
@@ -1005,7 +1017,7 @@ export function drawStageMotion(
     case 'courier': drawCourier(ctx, art, time); break
     case 'boatyard': drawBoatyard(ctx, art, time); break
     case 'forge': drawForge(ctx, art, time, climax); break
-    case 'weavery': drawWeavery(ctx, art, time); break
+    case 'weavery': drawWeavery(ctx, art, time, compact); break
     case 'watchtower': drawWatchtower(ctx, art, time); break
     case 'saltpans': drawSaltpans(ctx, art, time, compact); break
     case 'canyon': drawCanyon(ctx, art, time, compact); break
