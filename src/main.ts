@@ -519,7 +519,7 @@ let lastWeatherFrame: number | null = null
 let weatherTime = 0
 let accumulated = 0
 let previousMotion: [MovementSample, MovementSample] | null = null
-let koFinish: { startedAt: number; duration: number; label: string } | null = null
+let koFinish: { elapsedMs: number; duration: number; label: string } | null = null
 const gamepadEdges = [createGamepadEdgeState(), createGamepadEdgeState()]
 const gamepadMenuState = createGamepadMenuState()
 
@@ -1448,7 +1448,7 @@ function showFightIntro(stage: StageId, heading: string, description: string, bu
       detail.textContent = 'Could not load the arena or fighters.'
       begin.textContent = 'Retry loading'
     } else if (screen === 'faceoff') {
-      showPickedStage()
+      showPickedStage(description)
     } else {
       detail.textContent = description
     }
@@ -1458,18 +1458,20 @@ function showFightIntro(stage: StageId, heading: string, description: string, bu
   void load()
 }
 
-function showPickedStage() {
+function showPickedStage(subtitle = '') {
   const stage = stagePick?.stage
+  const stageLabel = stage ? stageNames[stage] : 'Picking arena…'
+  const headerText = subtitle && subtitle !== stageLabel ? `${subtitle} · ${stageLabel}` : stageLabel
   const twist = stage ? stageTwists[stage] : null
   if (stage && twist && twist !== STANDARD_TWIST && !online && preferences.arenaTwists.checked) {
     const stageEl = document.createElement('span')
-    stageEl.textContent = stageNames[stage]
+    stageEl.textContent = headerText
     const twistEl = document.createElement('small')
     twistEl.className = 'faceoff-twist'
     twistEl.textContent = `${twist.title} · ${twist.summary}`
     detail.replaceChildren(stageEl, twistEl)
   } else {
-    detail.textContent = stage ? stageNames[stage] : 'Picking arena…'
+    detail.textContent = headerText
   }
 }
 
@@ -1695,7 +1697,11 @@ function toggleDummyRecord() {
 function toggleDummyPlay() {
   if (!round.practice || screen !== 'playing' || dummyRec.frames.length === 0) return
   if (dummyRec.mode === 'recording') dummyRec = stopDummyRecord(dummyRec)
-  dummyRec = toggleDummyPlayback(dummyRec)
+  const next = toggleDummyPlayback(dummyRec)
+  if (next.mode === 'playing' && trainingMode() === 'guided') {
+    practiceMode.value = 'stand'
+  }
+  dummyRec = next
   audio.play(dummyRec.mode === 'playing' ? 'uiConfirm' : 'uiMove')
   syncPracticeQuickbar()
   updateDummyBanner()
@@ -1723,7 +1729,9 @@ function resetPracticeLive() {
   resetHudEffects()
   drill = startDrill()
   if (dummyRec.mode === 'recording') dummyRec = stopDummyRecord(dummyRec)
-  else if (dummyRec.mode === 'playing') dummyRec = { ...dummyRec, cursor: 0 }
+  else if (dummyRec.mode === 'playing') {
+    dummyRec = trainingMode() === 'guided' ? { ...dummyRec, mode: 'idle', cursor: 0 } : { ...dummyRec, cursor: 0 }
+  }
   syncPracticeQuickbar()
   updateDummyBanner()
 }
@@ -2162,8 +2170,14 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
   setDrillVisible(screen === 'playing' && round.practice && trainingMode() === 'guided')
   if (!drillText.hidden) drillText.textContent = drillPromptFor(drill.phase)
   controlsHint.hidden = screen !== 'playing' || !preferences.controlsHint.checked || !drillText.hidden
-  if (screen !== 'playing' && !inReplay) {
+  const keepKoState = screen === 'playing' || screen === 'paused' || screen === 'settings' || screen === 'guide' || inReplay
+  if (!keepKoState) {
     koFinish = null
+  }
+  if (koFinish && (screen === 'playing' || inReplay)) {
+    koBanner.textContent = koFinish.label
+    koBanner.hidden = false
+  } else if (screen !== 'playing' && !inReplay) {
     koBanner.hidden = true
   }
   menuButton.hidden = (!inFight || inReplay) && !preparing
@@ -3047,7 +3061,9 @@ updateFullscreen()
 document.addEventListener('fullscreenchange', updateFullscreen)
 fullscreenDisplay.addEventListener('change', updateFullscreen)
 standaloneDisplay.addEventListener('change', updateFullscreen)
-const stopLaunchFullscreen = launchFullscreen(enterFullscreen, fullscreenDisplay)
+const stopLaunchFullscreen = isInstalledDisplay()
+  ? () => {}
+  : launchFullscreen(enterFullscreen, fullscreenDisplay)
 fullscreenButton.addEventListener('click', async () => {
   stopLaunchFullscreen()
   if (fullscreenButton.disabled) return
@@ -3105,14 +3121,6 @@ window.addEventListener('keydown', (event) => {
     openMenu()
     return
   }
-  if (event.code === keybinds.pause || event.code === 'Escape') {
-    if ((event.target as HTMLElement).matches('select, input') || event.repeat) return
-    if (event.code === 'Escape' && document.fullscreenElement === view) return
-    if (event.code === keybinds.pause && screen !== 'playing' && screen !== 'countdown' && screen !== 'paused') return
-    event.preventDefault()
-    handleMenuBack()
-    return
-  }
   if (screen === 'replay' && !event.altKey && !event.ctrlKey && !event.metaKey) {
     if (event.code === 'Period' || event.code === 'ArrowRight') {
       event.preventDefault()
@@ -3141,6 +3149,14 @@ window.addEventListener('keydown', (event) => {
         return
       }
     }
+  }
+  if (event.code === keybinds.pause || event.code === 'Escape') {
+    if ((event.target as HTMLElement).matches('select, input') || event.repeat) return
+    if (event.code === 'Escape' && document.fullscreenElement === view) return
+    if (event.code === keybinds.pause && screen !== 'playing' && screen !== 'countdown' && screen !== 'paused') return
+    event.preventDefault()
+    handleMenuBack()
+    return
   }
   if (screen === 'playing' && round.practice && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey) {
     if (event.code === 'F1') {
@@ -3407,6 +3423,7 @@ function step() {
         audio.play('wallBounce', fighter.name, true)
         pulseHaptic(18)
         triggerCallout(attackerMeter.calloutState, 'wallBounce')
+        if (round.practice && attacker === round.player) checkPracticeTrials(null, 'wallBounce')
       } else {
         const cue = trait === 'guardBreak' ? 'guardBreak' : trait === 'armor' ? 'armor' : kind
         audio.play(cue, kind === 'parry' || trait === 'armor' ? fighter.name : attacker.name, heavy)
@@ -3498,7 +3515,7 @@ function step() {
           : round.result.winner === round.opponent.name ? round.opponent : null
         const winnerAcc = winnerF ? roundAccoladeFor(winnerF.health, MAX_HEALTH) : null
         koFinish = {
-          startedAt: performance.now(),
+          elapsedMs: 0,
           duration: 840,
           label: !round.result.winner
             ? 'DOUBLE K.O.'
@@ -3509,7 +3526,7 @@ function step() {
                 : 'K.O.',
         }
         koBanner.textContent = koFinish.label
-        koBanner.hidden = false
+        koBanner.hidden = screen !== 'replay'
         updateTensionAudio()
       } else {
         exitReplay()
@@ -3529,7 +3546,7 @@ function step() {
         : round.result.winner === round.opponent.name ? round.opponent : null
       const winnerAcc = winnerF ? roundAccoladeFor(winnerF.health, MAX_HEALTH) : null
       koFinish = {
-        startedAt: performance.now(),
+        elapsedMs: 0,
         duration: 840,
         label: !round.result.winner
           ? 'DOUBLE K.O.'
@@ -3540,7 +3557,7 @@ function step() {
               : 'K.O.',
       }
       koBanner.textContent = koFinish.label
-      koBanner.hidden = false
+      koBanner.hidden = screen !== 'playing'
       updateTensionAudio()
     } else {
       completeRound()
@@ -3641,7 +3658,7 @@ function renderFighter(
 
   const inHitstun = defender.stun > 0 || Boolean(defender.thrown)
   updateComboState(comboState, inHitstun, dtSeconds)
-  const showCombo = screen === 'playing' && !koFinish && comboState.count >= 2
+  const showCombo = (screen === 'playing' || screen === 'replay') && !koFinish && comboState.count >= 2
   if (combo.hidden !== !showCombo) combo.hidden = !showCombo
   if (showCombo) {
     const echoFlag = String(comboState.echo)
@@ -3687,7 +3704,7 @@ function renderFighter(
   }
 
   updateCalloutState(calloutState, dtSeconds)
-  const showCallout = screen === 'playing' && !koFinish && Boolean(calloutState.kind)
+  const showCallout = (screen === 'playing' || screen === 'replay') && !koFinish && Boolean(calloutState.kind)
   if (callout.hidden !== !showCallout) callout.hidden = !showCallout
   if (showCallout && calloutState.kind) {
     if (meter.lastCalloutSeq !== calloutState.seq) {
@@ -3720,9 +3737,13 @@ function frame(now: number) {
   }
   if (needsResize || pixelRatio !== (window.devicePixelRatio || 1)) resizeArena()
   const rawDt = lastWeatherFrame === null ? 1 / 60 : Math.min(50, now - lastWeatherFrame) / 1000
+  const onlineMenu = screen === 'paused' || screen === 'settings' || screen === 'guide'
+  const onlineLive = onlineMenu && online?.rollback && online.room.state === 'connected' && match?.status === 'playing'
+  const replayPaused = screen === 'replay' && Boolean(replayPlayback?.paused)
   if (koFinish && (match || replayPlayback)) {
-    const elapsedKo = now - koFinish.startedAt
-    if (elapsedKo >= koFinish.duration) {
+    const koLive = screen === 'playing' || (screen === 'replay' && !replayPaused) || onlineLive
+    if (koLive) koFinish.elapsedMs += rawDt * 1000
+    if (koFinish.elapsedMs >= koFinish.duration) {
       koFinish = null
       koBanner.hidden = true
       if (replayPlayback) exitReplay()
@@ -3732,7 +3753,15 @@ function frame(now: number) {
     fightBannerUntil = 0
     koBanner.hidden = true
   }
-  if (screen !== 'playing' && screen !== 'countdown' && screen !== 'replay') {
+  if (screen === 'replay') {
+    const pads = activeGamepads()
+    const padState = sampleGamepad(pads[0], gamepadEdges[0])
+    const menuEvt = sampleGamepadMenu(pads[0], gamepadMenuState, rawDt * 1000)
+    if (padState.pausePressed || menuEvt === 'confirm') toggleReplayPause()
+    else if (menuEvt === 'back') exitReplay()
+    else if (menuEvt === 'right') stepReplayOneFrame()
+    else if (menuEvt === 'up' || menuEvt === 'down') toggleReplaySlowMo()
+  } else if (screen !== 'playing' && screen !== 'countdown') {
     const pads = activeGamepads()
     const navPad = screen === 'select' && localVersus && choosingOpponent && pads[1] ? pads[1] : pads[0]
     const menuEvt = sampleGamepadMenu(navPad, gamepadMenuState, rawDt * 1000)
@@ -3744,9 +3773,6 @@ function frame(now: number) {
   } else {
     sampleGamepadMenu(null, gamepadMenuState, 0)
   }
-  const onlineMenu = screen === 'paused' || screen === 'settings' || screen === 'guide'
-  const onlineLive = onlineMenu && online?.rollback && online.room.state === 'connected' && match?.status === 'playing'
-  const replayPaused = screen === 'replay' && Boolean(replayPlayback?.paused)
   const replayScale = replayPlayback?.slowMo ? .5 : 1
   if ((screen === 'playing' || screen === 'countdown' || (screen === 'replay' && !replayPaused) || onlineLive)) {
     const timeScale = koFinish ? .22 : replayScale
@@ -3813,7 +3839,7 @@ function frame(now: number) {
     previousStage,
     stageReveal: reveal,
     climax,
-    koProgress: koFinish ? Math.min(1, (now - koFinish.startedAt) / koFinish.duration) : undefined,
+    koProgress: koFinish ? Math.min(1, koFinish.elapsedMs / koFinish.duration) : undefined,
     weatherTime: reduced ? undefined : weatherTime,
     exchangeTime: weatherTime - exchangeStart,
     motion: (screen === 'playing' || (screen === 'replay' && !replayPaused)) && previousMotion
@@ -3828,7 +3854,7 @@ function frame(now: number) {
     onDuelView: autoFade && !touchControlsEl.hidden ? fadeCoveredControls : undefined,
     ...arenaDetailFor(arenaDetail.value, compactMobile, adaptiveQuality.scale),
   })
-  const hudDt = screen === 'paused' || screen === 'settings' ? 0 : rawDt
+  const hudDt = screen === 'paused' || screen === 'settings' || replayPaused ? 0 : rawDt
   renderFighter(round.player, round.opponent, playerMeter, hudDt, reduced)
   renderFighter(round.opponent, round.player, opponentMeter, hudDt, reduced)
   const hideTape = !showLab || practiceInputTape.length === 0
@@ -3836,8 +3862,9 @@ function frame(now: number) {
   if (frameDataBarEl.hidden !== !showLab) frameDataBarEl.hidden = !showLab
   if (showLab) {
     if (practiceInputTape.length > 0) {
-      const top = practiceInputTape[0]
-      const tapeKey = `${practiceInputTape.length}:${top.direction}:${top.action}:${top.frames}`
+      const head = practiceInputTape[0]
+      const tail = practiceInputTape[practiceInputTape.length - 1]
+      const tapeKey = `${practiceInputTape.length}:${head.direction}:${head.action}:${head.frames}:${tail.direction}:${tail.action}:${tail.frames}`
       if (tapeKey !== lastTapeKey) {
         lastTapeKey = tapeKey
         inputTapeEl.replaceChildren(...practiceInputTape.map((entry) => {
