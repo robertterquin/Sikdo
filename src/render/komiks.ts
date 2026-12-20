@@ -1140,13 +1140,17 @@ function drawRiggedSprite(
   // showcase crops aliases fine hatching as they shrink to match size.
   const turnScale = rig.turnScaleX ?? 1
   if (!hasBodyRigMotion(rig)) {
+    const paint = () => ctx.drawImage(source, srcX, srcY, srcW, srcH, destX, destY, destW, destH)
     if (Math.abs(turnScale - 1) > .002) {
       ctx.save()
       ctx.scale(turnScale, 1)
-      ctx.drawImage(source, srcX, srcY, srcW, srcH, destX, destY, destW, destH)
+      if (detail) paintStanceDetail(ctx, detail, destX, destY, destW, destH, paint)
+      else paint()
       ctx.restore()
+    } else if (detail) {
+      paintStanceDetail(ctx, detail, destX, destY, destW, destH, paint)
     } else {
-      ctx.drawImage(source, srcX, srcY, srcW, srcH, destX, destY, destW, destH)
+      paint()
     }
     return
   }

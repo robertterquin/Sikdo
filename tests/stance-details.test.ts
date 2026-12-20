@@ -1,7 +1,11 @@
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+import { createRound } from '../src/game/combat'
 import { roster } from '../src/game/moves'
 import { ZERO_RIG } from '../src/render/fighter-motion'
+import { drawKomiksShowcase } from '../src/render/komiks'
 import { paintStanceDetail, stanceDetail } from '../src/render/stance-details'
+
+afterEach(() => vi.unstubAllGlobals())
 
 it.each(roster)('keeps %s still without a motion clock and limits each hinge through a gust', name => {
   expect(stanceDetail(name, undefined, ZERO_RIG)).toBeUndefined()
@@ -29,4 +33,28 @@ it('paints directly without stencil clipping when a stance detail angle is negli
   paintStanceDetail(ctx, { ...detail, angle: .002 }, 0, 0, 200, 280, paint)
   expect(paint).toHaveBeenCalledTimes(1)
   expect(clip).not.toHaveBeenCalled()
+})
+
+it('still paints stance details when a showcase uses ZERO_RIG with a live clock', () => {
+  vi.stubGlobal('Image', class {
+    src = ''
+    complete = true
+    naturalWidth = 1100
+    naturalHeight = 1400
+  })
+  vi.stubGlobal('Path2D', class {
+    lineTo() {}
+    closePath() {}
+    rect() {}
+    addPath() {}
+  })
+  const clip = vi.fn()
+  const drawImage = vi.fn()
+  const ctx = {
+    save() {}, restore() {}, translate() {}, scale() {}, transform() {}, clip, drawImage,
+  } as unknown as CanvasRenderingContext2D
+  const fighter = createRound('Lira').player
+  drawKomiksShowcase(ctx, fighter, 1, false, ZERO_RIG, undefined, 1.2)
+  expect(clip).toHaveBeenCalledTimes(2)
+  expect(drawImage).toHaveBeenCalledTimes(2)
 })

@@ -46,7 +46,7 @@ export function paintStanceDetail(
   x: number, y: number, width: number, height: number, paint: () => void,
 ) {
   const { joint: { pivot, outline }, angle } = detail
-  if (Math.abs(angle) < .004) {
+  if (Math.abs(angle) < .004 || typeof Path2D === 'undefined' || typeof ctx.clip !== 'function') {
     paint()
     return
   }
