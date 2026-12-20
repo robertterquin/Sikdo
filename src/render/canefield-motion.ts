@@ -1,45 +1,28 @@
 import { drawDistantBird, drawMaterialSway, mistDawn, type Region, warmLampGlow, windGust, wrap } from './motion-helpers'
 
-// Broad background cane swells (staying strictly above the rigid bamboo fence and loaded cart),
-// each with distinct natural frequency and phase so sections don't move as synchronized blocks.
-const caneCrowns: ReadonlyArray<{ region: Region; speed: number; phase: number; flex: number }> = [
-  { region: [14, 33, 134, 255], speed: 1.42, phase: .15, flex: .88 },
-  { region: [146, 68, 114, 218], speed: 1.68, phase: 1.25, flex: .82 },
-  { region: [252, 118, 138, 174], speed: 1.51, phase: 2.4, flex: .85 },
-  { region: [388, 223, 132, 76], speed: 1.76, phase: .7, flex: .78 },
-  { region: [520, 214, 116, 84], speed: 1.61, phase: 1.95, flex: .80 },
-  { region: [642, 181, 108, 91], speed: 1.48, phase: 3.1, flex: .82 },
-  { region: [747, 163, 116, 75], speed: 1.72, phase: .45, flex: .78 },
-  { region: [862, 145, 126, 106], speed: 1.54, phase: 2.2, flex: .84 },
-]
-
-// Narrower individual stalk tufts overlaid across the cane line so neighboring stalks respond
-// at distinct angles and rhythms inside the same passing gust.
-const caneStalks: ReadonlyArray<{ region: Region; speed: number; phase: number; flex: number }> = [
-  { region: [26, 46, 62, 232], speed: 1.94, phase: 1.8, flex: 1.12 },
-  { region: [92, 54, 58, 224], speed: 2.18, phase: 3.4, flex: 1.04 },
-  { region: [164, 78, 56, 202], speed: 1.86, phase: .6, flex: 1.08 },
-  { region: [224, 108, 60, 178], speed: 2.12, phase: 2.9, flex: 1.05 },
-  { region: [294, 134, 64, 156], speed: 1.98, phase: 4.1, flex: 1.02 },
-  { region: [414, 226, 64, 72], speed: 2.26, phase: 1.35, flex: 1.06 },
-  { region: [552, 218, 62, 78], speed: 2.08, phase: 3.85, flex: 1.04 },
-  { region: [684, 184, 60, 86], speed: 1.92, phase: 2.1, flex: 1.08 },
-  { region: [792, 166, 62, 72], speed: 2.22, phase: .95, flex: 1.04 },
-  { region: [898, 152, 66, 98], speed: 2.04, phase: 3.25, flex: 1.10 },
+// Non-overlapping varied cane segments across the full field (above the rigid fence and loaded cart),
+// each with its own natural frequency and stiffness so neighboring stalks respond organically without double overdraw.
+const caneSegments: ReadonlyArray<{ region: Region; speed: number; phase: number; flex: number; essential?: boolean }> = [
+  { region: [14, 33, 102, 255], speed: 1.46, phase: .15, flex: .96, essential: true },
+  { region: [108, 56, 74, 232], speed: 1.98, phase: 2.35, flex: 1.08 },
+  { region: [176, 74, 104, 214], speed: 1.62, phase: 1.15, flex: .92, essential: true },
+  { region: [272, 118, 106, 174], speed: 1.84, phase: 3.1, flex: 1.02, essential: true },
+  { region: [372, 223, 82, 76], speed: 2.18, phase: .65, flex: 1.06 },
+  { region: [448, 220, 102, 78], speed: 1.54, phase: 2.55, flex: .90, essential: true },
+  { region: [544, 214, 102, 84], speed: 1.92, phase: 1.45, flex: .98, essential: true },
+  { region: [640, 181, 74, 91], speed: 2.12, phase: 3.7, flex: 1.05 },
+  { region: [708, 172, 80, 96], speed: 1.68, phase: .95, flex: .94 },
+  { region: [782, 160, 102, 78], speed: 2.04, phase: 2.8, flex: 1.02, essential: true },
+  { region: [878, 145, 110, 106], speed: 1.58, phase: 1.75, flex: .95, essential: true },
 ]
 
 export function drawCanefield(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: number, climax: boolean, compact = false) {
   const alpha = ctx.globalAlpha
-  for (const crown of caneCrowns) {
-    const localTime = time - crown.region[0] / 205
-    const bend = (1.6 + windGust(localTime) * 2.8) * crown.flex * Math.min(1, crown.region[3] / 145)
-    drawMaterialSway(ctx, art, crown.region, localTime, bend, crown.speed, crown.phase, 'bottom', compact)
-  }
-  for (let i = 0; i < caneStalks.length; i += compact ? 2 : 1) {
-    const stalk = caneStalks[i]
-    const localTime = time - stalk.region[0] / 185 - (i % 3) * .11
-    const bend = (1.8 + windGust(localTime) * 3.1) * stalk.flex * Math.min(1, stalk.region[3] / 135)
-    drawMaterialSway(ctx, art, stalk.region, localTime, bend, stalk.speed, stalk.phase, 'bottom', compact)
+  for (const seg of caneSegments) {
+    if (compact && !seg.essential) continue
+    const localTime = time - seg.region[0] / 195
+    const bend = (1.9 + windGust(localTime) * 3.1) * seg.flex * Math.min(1, seg.region[3] / 140)
+    drawMaterialSway(ctx, art, seg.region, localTime, bend, seg.speed, seg.phase, 'bottom', compact)
   }
 
   const heat = .26 + Math.sin(time * 5) * .06 + Math.sin(time * 8.1) * .04

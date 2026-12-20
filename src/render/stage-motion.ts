@@ -555,25 +555,21 @@ function drawMill(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: nu
 }
 
 // ==================== PLASA NG BAYAN (FIESTA TOWN SQUARE) ====================
-// Pennant bodies tucked just below each taut rope so the cords and top corners remain pinned.
+// Paired pennant spans tucked below each taut rope so cords stay pinned with half the offscreen surfaces.
 const plazaStrings: readonly (readonly Region[])[] = [
-  // Foreground top banderita string
+  // Foreground top banderita string (culled automatically when above duel camera crop)
   [
-    [436, 86, 40, 40], [480, 99, 40, 42], [525, 109, 42, 44], [576, 118, 44, 44],
-    [626, 125, 38, 40], [664, 125, 38, 40], [702, 124, 34, 34], [736, 119, 36, 40],
-    [807, 105, 42, 44], [854, 94, 48, 46], [903, 79, 44, 48], [951, 64, 44, 50],
+    [436, 86, 84, 55], [525, 109, 95, 53], [626, 124, 76, 41],
+    [702, 119, 70, 40], [807, 94, 95, 55], [903, 64, 92, 63],
   ],
   // Midground lower row across the open square (clearly visible in the fight camera)
   [
-    [174, 162, 32, 32], [210, 178, 32, 32], [246, 196, 32, 32], [282, 212, 34, 32],
-    [316, 228, 34, 30], [354, 242, 32, 30], [394, 254, 32, 28], [432, 264, 32, 26],
-    [470, 272, 32, 26], [510, 280, 32, 24], [550, 286, 32, 24], [590, 290, 32, 22],
-    [630, 292, 32, 22], [670, 290, 34, 22],
+    [174, 162, 68, 48], [246, 196, 70, 48], [316, 228, 70, 44], [394, 254, 70, 36],
+    [470, 272, 72, 32], [550, 286, 72, 26], [630, 290, 74, 24],
   ],
   // Right kiosk-to-house banderita string
   [
-    [786, 256, 30, 28], [820, 244, 30, 30], [854, 228, 32, 32],
-    [890, 210, 34, 34], [926, 190, 36, 36], [962, 170, 36, 38],
+    [786, 244, 64, 40], [854, 210, 70, 50], [926, 170, 72, 56],
   ],
 ]
 
@@ -648,7 +644,7 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   }
 
   // Living dappled sunlight and moving acacia leaf shadows across flagstones
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 18; i += compact ? 2 : 1) {
     const sx0 = 35 + i * 24 + Math.sin(time * 1.05 + i * .9) * 14 * gust
     const sy0 = 424 + (i * 23) % 108 + Math.cos(time * .9 + i * 1.3) * 5 * gust
     ctx.fillStyle = `rgba(28,36,34,${.08 + .03 * Math.sin(time * 1.2 + i)})`
@@ -658,7 +654,7 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   }
   ctx.save()
   ctx.globalCompositeOperation = 'screen'
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 12; i += compact ? 2 : 1) {
     const lx = 85 + i * 38 + Math.sin(time * 1.05 + i * 1.1) * 13 * gust
     const ly = 432 + (i * 31) % 98 + Math.cos(time * .85 + i) * 4 * gust
     const rx = 28 + (i % 3) * 9
@@ -669,7 +665,8 @@ function drawPlaza(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time: n
   ctx.restore()
 
   // Detached acacia leaves drifting and tumbling slowly down in the breeze
-  for (const lf of fallingLeaves) {
+  for (let li = 0; li < fallingLeaves.length; li += compact ? 2 : 1) {
+    const lf = fallingLeaves[li]
     const cycle = (time * (lf.fallSpeed / 360) + lf.phase / TAU) % 1
     const lx = lf.x0 + cycle * lf.drift * 5.2 * WIND_STRENGTH + Math.sin(time * lf.wobble + lf.phase) * 24
     const ly = lf.y0 + cycle * 420
