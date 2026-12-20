@@ -123,7 +123,7 @@ export function drawHarborMotion(
     ctx.strokeStyle = 'rgba(210, 232, 240, 0.28)'
     ctx.lineWidth = 1.4
     ctx.beginPath()
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 18; i += step) {
       const gx = wrap(i * 68 - seconds * (380 + (i % 4) * 55), width + 180) - 90
       const gy = wrap(i * 41 + seconds * (510 + (i % 3) * 60), height + 80) - 40
       ctx.moveTo(gx, gy)
@@ -181,7 +181,7 @@ export function drawHarborMotion(
 
     ctx.strokeStyle = 'rgba(188, 210, 206, 0.14)'
     ctx.lineWidth = .85
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < (compact ? 2 : 3); k++) {
       const p = (seconds * .46 + boat.phase + k * .33) % 1
       const ry = wakeY + 1 + p * 10
       const rw = boat.w * (.24 + p * .15)
@@ -243,7 +243,7 @@ export function drawHarborMotion(
   // Drifting river mist
   ctx.save()
   const haze = mistLight()
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (compact ? 2 : 3); i++) {
     const mx = wrap(i * 360 - seconds * (14 + i * 7) * WIND_STRENGTH, 1250) - 240
     ctx.globalAlpha = .28 + .08 * Math.sin(seconds * .4 + i)
     ctx.drawImage(haze, mx, 282 + i * 16, 480, 76)

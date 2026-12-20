@@ -1118,7 +1118,7 @@ function drawWeavery(ctx: CanvasRenderingContext2D, art: HTMLImageElement, time:
   ctx.restore()
 
   ctx.fillStyle = '#f5deb4'
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 13; i += compact ? 2 : 1) {
     const drift = wrap(time * (.084 + i * .006) + i * .31, 1)
     const x = 597 + (i * 41) % 161 + drift * 74
     const y = 278 + (i * 23) % 92 - drift * 38 + Math.sin(time * .85 + i) * 4
@@ -1235,13 +1235,15 @@ const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
 }))
 const fiestaColors = ['#d94f3d', '#f1c453', '#5ba0b4', '#f6e7c8'] as const
 
-function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 'harbor'>, time: number) {
+function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 'harbor'>, time: number, compact = false) {
+  const step = compact ? 2 : 1
   ctx.save()
   if (stage === 'market') {
     // Blazing festival lantern warmth & rising street-grill embers
     ctx.fillStyle = 'rgba(255, 152, 62, 0.08)'
     ctx.fillRect(0, 0, width, height)
-    for (const p of climaxParticles) {
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
       const cycle = (time * (p.speed / 320) + p.phase / TAU) % 1
       const px = wrap(p.x0 + Math.sin(time * p.wobble + p.phase) * 20, width)
       const py = height - cycle * 380
@@ -1255,7 +1257,7 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
     // Golden highland sunrise sunbeams & wind-swept rice leaves
     ctx.save()
     ctx.globalCompositeOperation = 'screen'
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 4; i += step) {
       const x = 140 + i * 220 + Math.sin(time * .35 + i) * 18
       ctx.globalAlpha = .07 + .025 * Math.sin(time * .9 + i)
       ctx.fillStyle = '#ffe59c'
@@ -1268,7 +1270,8 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
       ctx.fill()
     }
     ctx.restore()
-    for (const p of climaxParticles) {
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
       const px = wrap(p.x0 + time * (p.speed * 1.8), width + 60) - 30
       const py = wrap(p.y0 + Math.sin(time * p.wobble + p.phase) * 28 + time * 18, height)
       ctx.globalAlpha = .72
@@ -1286,7 +1289,8 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
     const pulse = .09 + .04 * Math.sin(time * 3.8)
     ctx.fillStyle = `rgba(214, 78, 36, ${pulse})`
     ctx.fillRect(0, 0, width, height)
-    for (const p of climaxParticles) {
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
       const cycle = (time * (p.speed / 240) + p.phase / TAU) % 1
       const px = wrap(p.x0 + Math.sin(time * p.wobble + p.phase) * 30 + cycle * p.drift, width)
       const py = height - cycle * 470
@@ -1300,7 +1304,8 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
     // Celebratory fiesta confetti fluttering down across the sunlit square
     ctx.fillStyle = 'rgba(255, 206, 118, 0.06)'
     ctx.fillRect(0, 0, width, height)
-    for (const p of climaxParticles) {
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
       const cycle = (time * (p.speed / 340) + p.phase / TAU) % 1
       const px = wrap(p.x0 + Math.sin(time * p.wobble + p.phase) * 26 + cycle * p.drift, width)
       const py = -12 + cycle * (height + 24)
@@ -1341,7 +1346,7 @@ export function drawStageMotion(
     case 'banyan': drawBanyan(ctx, art, time, climax, compact); break
     case 'canefield': drawCanefield(ctx, art, time, climax, compact); break
   }
-  if (climax) drawStageClimax(ctx, stage, time)
+  if (climax) drawStageClimax(ctx, stage, time, compact)
   ctx.restore()
 }
 
