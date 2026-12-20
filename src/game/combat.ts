@@ -160,6 +160,10 @@ export function hurtbox(fighter: Fighter): Rect {
   return { x: fighter.x - width / 2, y: arena.floor - fighter.lift - poseHeight, width, height: poseHeight }
 }
 
+export function inComboWindow(attack: ActiveStrike) {
+  return attack.age < attack.move.startup + attack.move.active + 4
+}
+
 export function attackPhase(attack: ActiveStrike | null): AttackPhase | null {
   if (!attack) return null
   if (attack.age < attack.move.startup) return 'windup'
@@ -457,7 +461,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
     const attack = fighter.attack
     const follow = fighter.bufferedAttack?.move
     if (attack.weave && attack.contact === 'hit' && follow === 'light' &&
-        attack.age < attack.move.startup + attack.move.active + 4) {
+        inComboWindow(attack)) {
       beginStrike(fighter, 'light', toward, tick, data.moves.ability.branches!.light)
       return
     }
@@ -471,7 +475,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       }
     }
     if (fighter.bufferedAttack && attack.move.combo === fighter.bufferedAttack.move &&
-        attack.age < attack.move.startup + attack.move.active + 4) {
+        inComboWindow(attack)) {
       attack.comboQueued = true
       fighter.bufferedAttack = null
     }

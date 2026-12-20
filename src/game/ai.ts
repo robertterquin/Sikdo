@@ -7,6 +7,7 @@ import {
   beatWindow,
   hurtbox,
   idleInput,
+  inComboWindow,
   liveShot,
   projectedAirLift,
   strikePositionAt,
@@ -31,6 +32,7 @@ type DifficultyConfig = {
   reactionTicks: number
   patternThreshold: number
   patternGuardRate: number
+  guardReadRate: number
   guardRate: number
   parryRate: number
   comboRate: number
@@ -45,26 +47,28 @@ const difficultyConfigs: Record<Difficulty, DifficultyConfig> = {
   easy: {
     reactionTicks: 24,
     patternThreshold: 4,
-    patternGuardRate: .55,
-    guardRate: .24,
+    patternGuardRate: .70,
+    guardReadRate: .35,
+    guardRate: .30,
     parryRate: 0,
-    comboRate: .16,
+    comboRate: .30,
     punishRate: .12,
     antiAirRate: .15,
-    attackInterval: 64,
+    attackInterval: 55,
     dashRate: .12,
     echoRate: .22,
   },
   normal: {
     reactionTicks: 15,
     patternThreshold: 3,
-    patternGuardRate: 1,
+    patternGuardRate: .85,
+    guardReadRate: .50,
     guardRate: .50,
     parryRate: .09,
-    comboRate: .52,
-    punishRate: .42,
+    comboRate: .50,
+    punishRate: .40,
     antiAirRate: .42,
-    attackInterval: 42,
+    attackInterval: 46,
     dashRate: .32,
     echoRate: .55,
   },
@@ -72,12 +76,13 @@ const difficultyConfigs: Record<Difficulty, DifficultyConfig> = {
     reactionTicks: 9,
     patternThreshold: 2,
     patternGuardRate: 1,
-    guardRate: .74,
-    parryRate: .24,
+    guardReadRate: 1,
+    guardRate: .65,
+    parryRate: .18,
     comboRate: .84,
-    punishRate: .76,
+    punishRate: .66,
     antiAirRate: .72,
-    attackInterval: 26,
+    attackInterval: 34,
     dashRate: .56,
     echoRate: .80,
   },
@@ -278,7 +283,8 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const away: Direction = toward === 1 ? -1 : 1
   const distance = Math.abs(player.x - cpu.x)
   const { wallInset } = activeTwist(round)
-  const bucket = Math.floor(round.elapsed / 14)
+  const decisionTicks = 14
+  const bucket = Math.floor(round.elapsed / decisionTicks)
   const decisionSeed = bucket * 31 + Math.round(distance) * 7 + cpu.health * 13
   const pattern = player.attackPattern
   const learned = pattern && pattern.repetitions >= config.patternThreshold
@@ -305,12 +311,10 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     return { ...idleInput, attack: 'ability' }
   }
 
-  // 1. Combo confirm: if the CPU just landed a combo-able light strike, chain the follow-up!
-  if (cpu.attack && cpu.attack.contact === 'hit' && cpu.attack.move.combo && !cpu.attack.comboQueued) {
-    const comboRoll = roll(round.elapsed * 17 + cpu.attack.age * 5)
-    if (comboRoll < config.comboRate) {
-      return inputForMove(cpu.attack.move.combo, toward)
-    }
+  // Decide once per hit. A neutral attack must not accidentally queue a declined combo.
+  if (cpu.attack?.contact === 'hit' && cpu.attack.move.combo && !cpu.attack.comboQueued && inComboWindow(cpu.attack)) {
+    const start = cpu.attackPattern?.startedAt ?? round.elapsed - cpu.attack.age
+    return roll(start * 17 + 5) < config.comboRate ? inputForMove(cpu.attack.move.combo, toward) : idleInput
   }
 
   // 2. Active threat defense: guard or time a parry against incoming strikes & projectiles.
@@ -323,7 +327,9 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     && Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 8
   ) {
     const recognized = incomingProjectile.move.name === learned
-    const projSeed = recognized && pattern ? pattern.startedAt : Math.floor(incomingProjectile.remaining / 12) + round.elapsed
+    // The projected end tick stays fixed as the shot travels.
+    const projSeed = recognized && pattern ? pattern.startedAt
+      : round.elapsed + Math.ceil(incomingProjectile.remaining / incomingProjectile.profile.speed)
     if (roll(projSeed * 19) < (recognized ? config.patternGuardRate : config.guardRate)) {
       const wantParry = Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 3
         && roll(projSeed * 29) < config.parryRate
@@ -343,8 +349,11 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     const recognized = threat.move.name === learned
     const travelLeft = (threat.move.travel ?? 0) * Math.max(0, 1 - threat.age / threat.move.startup)
     const threatReach = moveReach(player, cpu, threat.move, travelLeft) + 14
-    const reaction = Math.min(config.reactionTicks, Math.max(4, threat.move.startup - 2))
+    // Short windups leave less time to block unless the CPU has learned the pattern.
+    const tell = Math.max(4, threat.move.startup - 2)
+    const reaction = Math.min(config.reactionTicks, tell)
     const reactAt = recognized ? Math.max(1, reaction - 3) : reaction
+    const guardRate = config.guardRate * Math.min(1, threat.move.startup / config.reactionTicks)
     if (distance <= threatReach && threat.age >= reactAt) {
       // Read the visible tell once. A retreating CPU can clear a late low
       // shockwave by jumping, but cannot jump out of a confirmed chain.
@@ -354,7 +363,7 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
         return { ...idleInput, jump: true, move: toward }
       }
       const defendSeed = Math.round(threat.x) * 11 + threat.move.startup * 37 + (pattern?.startedAt ?? 0) * 13
-      if (roll(defendSeed) < (recognized ? config.patternGuardRate : config.guardRate)) {
+      if (roll(defendSeed) < (recognized ? config.patternGuardRate : guardRate)) {
         const nearImpact = threat.age === Math.max(reactAt, threat.move.startup - 2)
         const wantParry = nearImpact && (recognized || threat.move.startup >= 12)
           && roll(defendSeed + 101) < config.parryRate
@@ -432,7 +441,8 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
       }
       const punish = canPunish(style.punishMove) ? style.punishMove : canPunish('light') ? 'light' : null
       const rate = recognized ? (config.punishRate + config.patternGuardRate) / 2 : config.punishRate
-      if (punish && roll(decisionSeed + 89) < rate) return inputForMove(punish, toward)
+      const attackStart = pattern?.startedAt ?? round.elapsed - threat.age
+      if (punish && roll(attackStart * 31 + 89) < rate) return inputForMove(punish, toward)
     }
 
     const roomToRetreat = (away === 1 ? arena.right - cpu.x : cpu.x - arena.left) > wallInset + data.width / 2 + 8
@@ -459,10 +469,13 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   }
 
   // 7. Attack cadence & guard-breaking mixups inside fighting range.
-  const readyBeat = round.elapsed % config.attackInterval === Math.floor(roll(bucket * 13) * 7)
+  const beatAge = round.elapsed % config.attackInterval
+  // Keep one attack opportunity even when a decision bucket changes mid-beat.
+  const beatSeed = Math.floor((round.elapsed - beatAge) / decisionTicks)
+  const readyBeat = beatAge === Math.floor(roll(beatSeed * 13) * 7)
   if (readyBeat && player.lift < 42) {
     // Test the guard height before favoring the archetype's usual answer.
-    if (player.guarding) {
+    if (player.guarding && roll(decisionSeed + 131) < config.guardReadRate) {
       const guardAnswer = player.crouching ? 'overhead' : 'low'
       const beatsGuard = (id: MoveId) => {
         const move = data.moves[id]

@@ -38,6 +38,25 @@ describe('archetype CPU AI & difficulty scaling', () => {
     expect(chained).toBeGreaterThan(20)
   })
 
+  it('makes one combo decision per hit instead of retrying every frame', () => {
+    const round = createRound('Dangal', false, 'Lira')
+    const move = fighters.Lira.moves.light
+    let confirms = 0
+    for (let start = 0; start < 100; start++) {
+      round.opponent.attackPattern = { move: 'light', repetitions: 1, startedAt: start }
+      const inputs = new Set()
+      for (let age = move.startup; age < move.startup + move.active + 4; age++) {
+        round.elapsed = start + age + 1
+        round.opponent.attack = { move, x: round.opponent.x, facing: -1, age, contact: 'hit', comboQueued: false }
+        inputs.add(computeCpuInput(round, 'normal').attack)
+      }
+      expect(inputs.size).toBe(1)
+      if (inputs.has('heavy')) confirms++
+    }
+    expect(confirms).toBeGreaterThan(30)
+    expect(confirms).toBeLessThan(70)
+  })
+
   it('answers standing and crouching guards with appropriate grounded moves', () => {
     const simoRound = createRound('Lira', false, 'Simo')
     simoRound.player.x = 460
@@ -206,7 +225,8 @@ describe('CPU reads repeated player attacks', () => {
     }
     stepRound(round, sweep)
     for (let i = 0; i < 8; i++) stepRound(round, idleInput)
-    expect(computeCpuInput(round, 'normal')).toMatchObject({ guard: true, crouch: true })
+    // Fierce guarantees the correct read. Normal can miss even a learned sweep.
+    expect(computeCpuInput(round, 'fierce')).toMatchObject({ guard: true, crouch: true })
     finishAttack(round)
     stepRound(round, jab)
     stepRound(round, idleInput)
@@ -217,6 +237,27 @@ describe('CPU reads repeated player attacks', () => {
     for (let i = 0; i <= 120; i++) stepRound(round, idleInput)
     stepRound(round, jab)
     expect(round.player.attackPattern?.repetitions).toBe(1)
+  })
+
+  it('usually reads a repeated sweep on Normal but leaves openings for the player', () => {
+    let blocked = 0
+    for (let delay = 0; delay < 100; delay++) {
+      const round = fight()
+      round.elapsed = delay
+      for (let i = 0; i < 2; i++) {
+        stepRound(round, sweep)
+        finishAttack(round)
+      }
+      stepRound(round, sweep)
+      for (let i = 0; i < 8; i++) stepRound(round, idleInput)
+      const response = computeCpuInput(round, 'normal')
+      if (response.guard) {
+        expect(response.crouch).toBe(true)
+        blocked++
+      }
+    }
+    expect(blocked).toBeGreaterThan(65)
+    expect(blocked).toBeLessThan(100)
   })
 
   it('answers repeated blocked jabs with a fast counter and gives up space when the gap is too short', () => {
@@ -235,6 +276,46 @@ describe('CPU reads repeated player attacks', () => {
     }
     expect(fastCounter).toBe(true)
     expect(computeCpuInput(round, 'normal')).toMatchObject({ move: 1, attack: null })
+  })
+
+  it('gives a basic mix of attacks a fighting chance on Normal, between Easy and Fierce', () => {
+    // The same player approaches and mixes light, heavy, skill and low inputs
+    // every 19–34 ticks. No frame-perfect counters or access to the CPU's intent.
+    const winRate = (difficulty: Difficulty) => {
+      let wins = 0
+      let rounds = 0
+      for (const [i, player] of roster.entries()) {
+        for (const [j, rival] of roster.entries()) {
+          if (player === rival) continue
+          const r = createRound(player, false, rival)
+          const reach = fighters[player].moves.light.reach + (fighters[player].width + fighters[rival].width) / 2
+          let seed = i * 170 + j * 10 + 517
+          const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
+          let nextAttack = Math.round(random() * 18)
+          for (let tick = 0; tick < 4500 && !r.result; tick++) {
+            const gap = Math.abs(r.player.x - r.opponent.x)
+            const input = { ...idleInput }
+            if (tick >= nextAttack && gap <= reach + 10) {
+              const choice = random()
+              input.attack = choice < .48 ? 'light' : choice < .85 ? 'heavy' : 'ability'
+              input.crouch = random() < .24
+              nextAttack = tick + 19 + Math.floor(random() * 16)
+            } else if (gap > reach - 22) {
+              input.move = r.opponent.x > r.player.x ? 1 : -1
+            }
+            stepRound(r, input, r.hitstop ? idleInput : sparringInput(r, difficulty))
+          }
+          if (r.result?.winner === player) wins++
+          rounds++
+        }
+      }
+      return wins / rounds
+    }
+    const normal = winRate('normal')
+    expect(normal).toBeGreaterThan(.35)
+    expect(normal).toBeLessThan(.70)
+    expect(winRate('easy')).toBeGreaterThan(normal + .15)
+    expect(winRate('fierce')).toBeLessThan(normal - .15)
   })
 
   it('keeps all fighters competitive in a full AI-vs-AI round-robin with no undefeated outliers', () => {
