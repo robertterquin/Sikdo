@@ -6,7 +6,6 @@ import {
   createArcadeRun,
   currentArcadeBout,
   emptyArcadeRecord,
-  escalateDifficulty,
   retryArcadeBout,
 } from '../src/game/arcade'
 import { defaultRival, roster } from '../src/game/moves'
@@ -29,9 +28,6 @@ describe('arcade ladder mode', () => {
 
     expect(new Set(run.bouts.map(b => b.rival)).size).toBe(expectedBouts)
 
-    // Final bout escalates CPU difficulty
-    expect(run.bouts[0].difficulty).toBe('normal')
-    expect(run.bouts[run.bouts.length - 1].difficulty).toBe('fierce')
     expect(run.bouts.at(-1)?.rival).toBe(defaultRival(player))
   })
 
@@ -67,10 +63,14 @@ describe('arcade ladder mode', () => {
     expect(record.clearedFighters).toContain('Sela')
   })
 
-  it('escalates difficulty tiers cleanly', () => {
-    expect(escalateDifficulty('easy')).toBe('normal')
-    expect(escalateDifficulty('normal')).toBe('fierce')
-    expect(escalateDifficulty('fierce')).toBe('fierce')
+  it.each(['easy', 'normal', 'fierce'] as const)('keeps %s through the signature rival and retries', difficulty => {
+    let run = createArcadeRun('Lira', difficulty)
+    while (!currentArcadeBout(run).final) {
+      expect(currentArcadeBout(run).difficulty).toBe(difficulty)
+      run = advanceArcadeRun(run)
+    }
+    expect(currentArcadeBout(run).difficulty).toBe(difficulty)
+    expect(currentArcadeBout(retryArcadeBout(run)).difficulty).toBe(difficulty)
   })
 
   it('features every fighter and arena across the cast of Arcade circuits', () => {

@@ -28,11 +28,6 @@ export type ArcadeRecord = {
 const STORAGE_KEY = 'sikdo:arcade'
 export const ARCADE_CIRCUIT_LENGTH = 8
 
-export function escalateDifficulty(difficulty: Difficulty): Difficulty {
-  if (difficulty === 'easy') return 'normal'
-  return 'fierce'
-}
-
 /** Opens on the player's home ground, tours distinct islands, and ends on their signature rival's stage. */
 export function createArcadeRun(player: FighterName, baseDifficulty: Difficulty): ArcadeRun {
   const signatureRival = defaultRival(player)
@@ -53,7 +48,7 @@ export function createArcadeRun(player: FighterName, baseDifficulty: Difficulty)
     return {
       rival: index === 0 ? openerRival : stageOwners[stage],
       stage,
-      difficulty: final ? escalateDifficulty(baseDifficulty) : baseDifficulty,
+      difficulty: baseDifficulty,
       final,
     }
   })
