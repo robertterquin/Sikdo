@@ -1,4 +1,4 @@
-import { drawDistantBird, drawMaterialSway, mistLight, type Region, TAU, windGust, wrap } from './motion-helpers'
+import { drawDistantBird, drawMaterialSway, mistLight, type Region, TAU, warmLampGlow, windGust, wrap } from './motion-helpers'
 
 // Start, bend and landing on the art. The right cascade breaks on a shelf.
 const falls = [
@@ -103,6 +103,15 @@ export function drawCanyon(ctx: CanvasRenderingContext2D, art: HTMLImageElement,
     const age = wrap(time / 8 + i / 3, 1)
     ctx.globalAlpha = alpha * .5 * Math.sin(age * Math.PI)
     ctx.drawImage(spray, 472 - age * 68, 296 + age * 44, 109, 27)
+  }
+  // Signature canyon moment: warm sunlit spray prism blooming gently above the right cascade shelf on surge impact.
+  if (!compact) {
+    const prism = .5 + .5 * Math.sin(time * (TAU / 1.12) - 1.1)
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = alpha * (.08 + prism * .16)
+    ctx.drawImage(warmLampGlow(), 672, 336, 72, 42)
+    ctx.restore()
   }
   ctx.globalAlpha = alpha
   for (const [i, region] of fronds.entries()) {

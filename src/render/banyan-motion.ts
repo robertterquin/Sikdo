@@ -80,6 +80,22 @@ export function drawBanyan(ctx: CanvasRenderingContext2D, art: HTMLImageElement,
   incense(ctx, 212, 370, time, smoke, compact)
   incense(ctx, 387, 365, time, smoke, compact)
 
+  // Signature shrine moment: delicate live candle flame tips dancing atop the painted altar candles.
+  ctx.save()
+  for (const [cx, cy] of [[245, 292], [312, 293]] as const) {
+    const lean = Math.sin(time * 6.8 + cx) * 1.1 + breeze * .55
+    const h = 5.4 + Math.sin(time * 9.4 + cy) * 1.1
+    ctx.globalAlpha = alpha * .86
+    ctx.fillStyle = '#ffd27a'
+    ctx.beginPath()
+    ctx.moveTo(cx - 1.5, cy)
+    ctx.quadraticCurveTo(cx - 1.2 + lean * .5, cy - h * .55, cx + lean, cy - h)
+    ctx.quadraticCurveTo(cx + 1.2 + lean * .5, cy - h * .55, cx + 1.5, cy)
+    ctx.closePath()
+    ctx.fill()
+  }
+  ctx.restore()
+
   ctx.globalCompositeOperation = 'screen'
   for (const [x, y, radius] of lamps) {
     const flicker = Math.sin(time * 6.5 + x) * .058 + Math.sin(time * 10.3 + y) * .037
