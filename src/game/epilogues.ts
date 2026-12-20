@@ -184,7 +184,7 @@ export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
       },
       {
         heading: 'II · Colors of the Courtyard',
-        caption: `Back at ${stageNames.weavery}, she sets a new pattern on her loom—ten bright threads intertwined in tribute to the fighters of the gauntlet.`,
+        caption: `Back at ${stageNames.weavery}, she sets a new pattern on her loom—fifteen bright threads intertwined in tribute to the fighters of the gauntlet.`,
       },
       {
         heading: 'III · Pattern Without End',

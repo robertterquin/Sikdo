@@ -104,8 +104,8 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
   },
   Tala: {
     title: '4. Terrace Leap',
-    recipe: (k, m) => `${m.special.name} (${k.special}) dive · or ${m.antiAir.name} (${k.antiAir})`,
-    hint: 'Plunge from above with Talon sa Palayan, or intercept jumpers with High Harvest.',
+    recipe: (k, m) => `${m.special.name} (${k.special}) vault kick · or ${m.antiAir.name} (${k.antiAir})`,
+    hint: 'Vault into a strike with Talon sa Palayan, or intercept jumpers with High Harvest.',
     check: (ctx, m) => ctx.lastHitMove === m.special.name || ctx.lastHitMove === m.antiAir.name,
   },
   Tomas: {

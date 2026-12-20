@@ -70,17 +70,16 @@ self.addEventListener('fetch', (event) => {
 
   // Stale-while-revalidate for static thumbnails, icons, and manifest.
   if (isStaticPublicAsset(url.pathname)) {
+    const refreshed = fetch(request).then((response) => {
+      if (response.ok) {
+        const copy = response.clone()
+        return caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).then(() => response)
+      }
+      return response
+    }).catch(() => undefined)
+    event.waitUntil(refreshed)
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const refreshed = fetch(request).then((response) => {
-          if (response.ok) {
-            const copy = response.clone()
-            void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
-          }
-          return response
-        }).catch(() => cached)
-        return cached || refreshed
-      }),
+      caches.match(request).then((cached) => cached || refreshed),
     )
   }
 })

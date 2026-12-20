@@ -2273,7 +2273,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
     }))
     const guideActions: Action[] = [['Back', closeGuide]]
     if (!online) guideActions.push(['Try in Practice', () => chooseFighter('practice')])
-    showMessage('How to Play', online ? 'Your match is still live while you read.' : '4 core mechanics to master in Sikdo', guideActions)
+    showMessage('How to Play', online ? 'Your match is still live while you read.' : '5 core mechanics to master in Sikdo', guideActions)
   } else if (screen === 'online') {
     renderOnlineScreen()
   } else if (screen === 'dossier') {
@@ -2647,7 +2647,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
         } else {
           const winsCount = survival.wins
           showMessage(
-            winner ? `${winner} Ends the Streak` : 'Time Over',
+            winner ? `${winner} Ends the Streak` : round.result?.reason === 'knockout' ? 'Double K.O.' : 'Time Over',
             `${winsCount} ${winsCount === 1 ? 'win' : 'wins'} in a row · Best ${fighterBest}`,
             [['New Survival Run', () => setFighter(player)], ...replayAction, ['Change Fighter', () => chooseFighter('survival')], goHome],
           )
@@ -2659,7 +2659,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
             : `${arcade.continues} ${arcade.continues === 1 ? 'retry' : 'retries'}`
           showMessage(
             'Arcade Cleared!',
-            `${player} conquered all ${arcade.bouts.length} Philippine arenas · ${runNote} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`,
+            `${player} conquered the ${arcade.bouts.length}-bout Philippine circuit · ${runNote} · ${arcadeRecord.clears} ${arcadeRecord.clears === 1 ? 'clear' : 'clears'}`,
             [['Read Epilogue', () => openEpilogue(player, 'matchResult')], ['New Arcade Run', () => setFighter(player)], ...replayAction, ['Change Fighter', () => chooseFighter('arcade')], goHome],
           )
         } else if (winner === player) {
