@@ -23,8 +23,8 @@ const fullWaterClip = new Path2D('M286 338 L1000 338 L1000 370 L955 370 L918 355
 const lowerWaterClip = new Path2D('M286 404 L594 406 L615 412 L904 412 L884 453 L286 453 Z')
 
 const boats = [
-  { x: 312, y: 344, w: 258, h: 66, phase: .4, heave: 2.6, roll: .018 },
-  { x: 588, y: 350, w: 322, h: 66, phase: 2.2, heave: 2.2, roll: .015 },
+  { x: 318, y: 348, w: 244, h: 58, phase: .4, heave: 1.75, roll: .013 },
+  { x: 594, y: 354, w: 308, h: 58, phase: 2.2, heave: 1.5, roll: .011 },
 ]
 
 const capizWindows = [
@@ -143,52 +143,63 @@ export function drawHarborMotion(ctx: CanvasRenderingContext2D, harbor: HTMLImag
   drawWaveRegion(ctx, harbor, [880, 405, 36, 56], seconds, 2.5 * gust, .6, .08, 2.2, true, false)
   drawWaveRegion(ctx, harbor, [956, 385, 44, 34], seconds, 1.8 * gust, 1.8 * gust, .09, 2.1, false, false)
 
-  // Upper river surface wave refraction
+  // Upper river surface wave refraction (kept clear behind the hulls so outriggers stay sharp)
   ctx.save()
   ctx.clip(fullWaterClip)
-  ctx.globalAlpha = .55
-  for (let y = 340; y < 405; y += 6) {
+  ctx.globalAlpha = .46
+  for (let y = 340; y < 405; y += 5) {
     const p = (y - 340) / 65
-    const shift = Math.sin(y * .45 - seconds * 2.6) * (.6 + p * 1.2) + Math.sin(y * .19 + seconds * 1.4) * .5
-    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 714 * sx, 6 * sy, 286, y, 714, 6)
+    const shift = Math.sin(y * .45 - seconds * 2.4) * (.55 + p * 1.05) + Math.sin(y * .19 + seconds * 1.35) * .42
+    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 714 * sx, 5 * sy, 286, y, 714, 5)
   }
   ctx.restore()
 
-  // Buoyant rocking bangka boats with soft feathered edges and hull wake ripples
+  // Buoyant rocking bangka boats with tighter edge feathering and restrained wakes
+  // so outriggers stay crisp and near-boat highlights never compete with fighters' weapons.
   for (const boat of boats) {
-    const heave = (Math.sin(seconds * 1.45 + boat.phase) + .35 * Math.sin(seconds * 2.7 + boat.phase)) * boat.heave * 1.16
-    const swayX = Math.sin(seconds * .85 + boat.phase) * 2.2 * WIND_STRENGTH
-    const pitch = Math.cos(seconds * 1.45 + boat.phase - .5) * boat.roll * 1.275
-    drawFeatheredPatch(
-      ctx, harbor, boat.x, boat.y, boat.w, boat.h,
-      boat.x + swayX, boat.y + heave, boat.w, boat.h,
-      pitch, .5, .72, .14,
-    )
+    const heave = (Math.sin(seconds * 1.38 + boat.phase) + .3 * Math.sin(seconds * 2.55 + boat.phase)) * boat.heave
+    const swayX = Math.sin(seconds * .82 + boat.phase) * 1.45 * WIND_STRENGTH
+    const pitch = Math.cos(seconds * 1.38 + boat.phase - .45) * boat.roll
 
+    // Soft darkened waterline trough + subtle warm hull reflection beneath each bangka
     ctx.save()
-    ctx.strokeStyle = 'rgba(210,224,218,0.22)'
-    ctx.lineWidth = .9
+    const wakeY = boat.y + boat.h - 2 + heave * .45
+    ctx.strokeStyle = 'rgba(18, 38, 44, 0.24)'
+    ctx.lineWidth = 2.0
+    ctx.beginPath()
+    ctx.moveTo(boat.x + boat.w * .14 + swayX, wakeY)
+    ctx.quadraticCurveTo(boat.x + boat.w * .5 + swayX, wakeY + 3.2, boat.x + boat.w * .86 + swayX, wakeY)
+    ctx.stroke()
+
+    ctx.strokeStyle = 'rgba(188, 210, 206, 0.14)'
+    ctx.lineWidth = .85
     for (let k = 0; k < 3; k++) {
-      const p = (seconds * .52 + boat.phase + k * .33) % 1
-      const ry = boat.y + boat.h - 4 + p * 12
-      const rw = boat.w * (.28 + p * .16)
-      ctx.globalAlpha = (1 - p) * .25
+      const p = (seconds * .46 + boat.phase + k * .33) % 1
+      const ry = wakeY + 1 + p * 10
+      const rw = boat.w * (.24 + p * .15)
+      ctx.globalAlpha = (1 - p) * .18
       ctx.beginPath()
-      ctx.moveTo(boat.x + boat.w * .5 - rw, ry)
-      ctx.quadraticCurveTo(boat.x + boat.w * .5, ry + 2.2, boat.x + boat.w * .5 + rw, ry)
+      ctx.moveTo(boat.x + boat.w * .5 + swayX - rw, ry)
+      ctx.quadraticCurveTo(boat.x + boat.w * .5 + swayX, ry + 1.8, boat.x + boat.w * .5 + swayX + rw, ry)
       ctx.stroke()
     }
     ctx.restore()
+
+    drawFeatheredPatch(
+      ctx, harbor, boat.x, boat.y, boat.w, boat.h,
+      boat.x + swayX, boat.y + heave, boat.w, boat.h,
+      pitch, .5, .74, .09,
+    )
   }
 
-  // Lower river cross-swell
+  // Lower river cross-swell (below the outriggers so moving water stays cleanly separated from the hulls)
   ctx.save()
   ctx.clip(lowerWaterClip)
-  for (let y = 404; y < 454; y += 6) {
-    const depth = (y - 404) / 50
-    const shift = Math.sin(y * .36 - seconds * 3.1) * (1.4 + depth * 2.6) + Math.cos(y * .21 + seconds * 1.9) * (.7 + depth)
-    ctx.globalAlpha = .65 + depth * .25
-    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 620 * sx, 6 * sy, 286, y, 620, 6)
+  for (let y = 408; y < 454; y += 5) {
+    const depth = (y - 408) / 46
+    const shift = Math.sin(y * .36 - seconds * 2.9) * (1.2 + depth * 2.3) + Math.cos(y * .21 + seconds * 1.8) * (.6 + depth * .9)
+    ctx.globalAlpha = .58 + depth * .24
+    ctx.drawImage(harbor, (286 - shift) * sx, y * sy, 620 * sx, 5 * sy, 286, y, 620, 5)
   }
   ctx.restore()
 
