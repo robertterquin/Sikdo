@@ -744,6 +744,24 @@ export function walkingRig(rig: StanceRig): StanceRig {
   }
 }
 
+/** Grounded skill cels carry damped hip drive, knee load and torso pitch so
+ * bespoke technique/signature poses flow smoothly instead of freezing rigid.
+ * Airborne, vaulting, and throw cels keep their hand-drawn silhouette unbent. */
+export function skillRig(fighter: Fighter, rig: StanceRig): StanceRig {
+  const move = fighter.attack?.move
+  if (fighter.lift > 8 || move?.vault || move?.throwDistance || fighter.attack?.airborne) {
+    return { ...ZERO_RIG, turnScaleX: rig.turnScaleX }
+  }
+  return {
+    hipShiftX: Math.max(-7, Math.min(7, rig.hipShiftX * .52)),
+    kneeDrop: Math.max(-3, Math.min(7, rig.kneeDrop * .48)),
+    upperPitch: Math.max(-.048, Math.min(.048, rig.upperPitch * .55)),
+    breathY: (rig.breathY ?? 0) * .5,
+    legSwing: 0,
+    turnScaleX: rig.turnScaleX,
+  }
+}
+
 function plantedWalkFrame(count: number, index: number, backward: boolean): number {
   // The six-frame strips put the passing pose at the end of each three-frame step.
   if (count === 6 && index % 3 === 2) return (index + (backward ? -1 : 1)) % count
@@ -1377,7 +1395,7 @@ export function drawKomiksFighter(
   const signature = signatureFrameFor(fighter, pose)
   const signatureSheet = signature ? loadArt(signature.clip.url) : null
   if (technique) {
-    drawSingleFrame(technique.sheet, technique.cel.frame, bodyHeight / technique.cel.scaleHeight, { ...ZERO_RIG, turnScaleX: rig.turnScaleX })
+    drawSingleFrame(technique.sheet, technique.cel.frame, bodyHeight / technique.cel.scaleHeight, skillRig(fighter, rig))
   } else if (clipMatch && clipSheet && clipSheet.complete && !decoding.has(clipSheet) && clipSheet.naturalWidth) {
     const { clip, slot } = clipMatch
     const distance = fighter.footwork ? Math.max(0, fighter.stride - fighter.footwork.origin) : fighter.stride
@@ -1401,7 +1419,7 @@ export function drawKomiksFighter(
     drawSingleFrame(clipSheet, frame, clipScale, clipRig)
   } else if (signature && signatureSheet?.complete && !decoding.has(signatureSheet) && signatureSheet.naturalWidth) {
     const scale = fighters[fighter.name].height / signature.clip.scaleHeight * figureScale
-    drawSingleFrame(signatureSheet, signature.frame, scale, { ...ZERO_RIG, turnScaleX: rig.turnScaleX })
+    drawSingleFrame(signatureSheet, signature.frame, scale, skillRig(fighter, rig))
   } else {
     const transition = reduced ? undefined : transitionDrawing(fighter, pose)
     const sprite = transition ?? spriteFor(fighter, pose)

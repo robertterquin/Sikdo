@@ -417,9 +417,9 @@ function computeTargetMotion(
         hitShakeX,
         hitShakeY,
         rig: isVaulting ? { ...ZERO_RIG, turnScaleX } : {
-          hipShiftX: -8.2 * weight * coil * strength,
-          kneeDrop: (isLow ? 8.5 : high ? 3.5 : 6.0) * weight * Math.max(0, coil) * strength + turnDip,
-          upperPitch: -(high ? .092 : .066) * weight * coil * strength,
+          hipShiftX: -9.4 * weight * coil * strength,
+          kneeDrop: (isLow ? 8.8 : high ? 3.8 : 6.4) * weight * Math.max(0, coil) * strength + turnDip,
+          upperPitch: -(high ? .102 : .076) * weight * coil * strength,
           legSwing: planted ? 0 : -3.5 * coil * strength,
           breathY: 0,
           turnScaleX,

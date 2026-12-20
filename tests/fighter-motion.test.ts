@@ -3,7 +3,7 @@ import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
 import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, updateAndDrawKomiksImpacts, weaponArcStyleFor } from '../src/render/fighter-motion'
-import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, spriteFor } from '../src/render/komiks'
+import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, skillRig, spriteFor } from '../src/render/komiks'
 import { computeMenuStance, ZERO_RIG } from '../src/render/fighter-motion'
 import { refreshedSprites } from '../src/render/fighter-sprite-data'
 
@@ -353,6 +353,26 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
       expect(spriteFor(round.player, 'recover')).toBe(contact)
     },
   )
+
+  it('articulates grounded skill cels with clamped body drive while keeping vaults and throws unbent', () => {
+    const sampleRig = { hipShiftX: 10, kneeDrop: 8, upperPitch: .08, legSwing: 5, breathY: 1, turnScaleX: .9 }
+    const grounded = createRound('Dangal')
+    stepRound(grounded, { ...idleInput, attack: 'ability' })
+    const gRig = skillRig(grounded.player, sampleRig)
+    expect(gRig.hipShiftX).toBeCloseTo(5.2)
+    expect(gRig.kneeDrop).toBeCloseTo(3.84)
+    expect(gRig.upperPitch).toBeCloseTo(.044)
+    expect(gRig.legSwing).toBe(0)
+    expect(gRig.turnScaleX).toBe(.9)
+
+    const vault = createRound('Tala')
+    stepRound(vault, { ...idleInput, attack: 'ability' })
+    expect(skillRig(vault.player, sampleRig)).toEqual({ ...ZERO_RIG, turnScaleX: .9 })
+
+    const throwMove = createRound('Simo')
+    stepRound(throwMove, { ...idleInput, attack: 'ability' })
+    expect(skillRig(throwMove.player, sampleRig)).toEqual({ ...ZERO_RIG, turnScaleX: .9 })
+  })
 
   it('articulates continuous lower-leg stride swing while walking and locks feet when standing still', () => {
     resetMotionSprings()
