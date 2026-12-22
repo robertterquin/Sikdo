@@ -1,5 +1,4 @@
 import { resolveInk, sampleStance } from '../src/render/ink-detail'
-import { refreshedSprites } from '../src/render/fighter-sprite-data'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRound } from '../src/game/combat'
 import type { Pose } from '../src/render/art'
@@ -52,10 +51,9 @@ it.each(roster)('keeps native %s detail through showcase, footwork, defense and 
   // Compare the lit canvas to the original crop, even when a long strike is wider than it is tall.
   const checkCrop = (pose: Pose) => {
     drawKomiksFighter(ctx, fighter, pose, false, 1, 0, 1, 1, 0)
-    const [sheet, , , width, height, ...bounds] = drawImage.mock.lastCall!
-    const density = name in refreshedSprites.combat && sheet.src.includes('combat-v2') ? 2 : 1
+    const [, , , width, height, ...bounds] = drawImage.mock.lastCall!
     const lit = draw(pose)
-    expect([lit.width, lit.height]).toEqual([width * density, height * density])
+    expect([lit.width, lit.height]).toEqual([width, height])
     expect(drawImage.mock.lastCall!.slice(5)).toEqual(bounds)
     if (pose === 'strike' && fighter.attack?.move === fighters[name].moves.light) {
       expect(lit.height).toBeGreaterThanOrEqual(570)

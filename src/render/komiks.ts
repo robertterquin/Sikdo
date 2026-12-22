@@ -312,7 +312,20 @@ const frames: Record<FighterName, Record<Sprite, Frame>> = {
     'windup-overhead': [1337, 1398, 1945, 2078, 1641],
     'strike-overhead': [2012, 1498, 2667, 2078, 2298],
   },
-  Tala: refreshedSprites.combat.Tala,
+  Tala: {
+    ready: [56, 38, 567, 708, 308],
+    step: [745, 28, 1221, 708, 945],
+    crouch: [1390, 210, 1970, 708, 1648],
+    jump: [2092, 177, 2631, 708, 2266],
+    guard: [41, 736, 582, 1386, 311],
+    hurt: [696, 757, 1270, 1386, 970],
+    'windup-mid': [1377, 779, 1983, 1386, 1691],
+    'strike-mid': [2019, 773, 2704, 1386, 2313],
+    'windup-low': [28, 1490, 596, 2086, 311],
+    'strike-low': [624, 1573, 1342, 2086, 981],
+    'windup-overhead': [1370, 1414, 1991, 2086, 1694],
+    'strike-overhead': [2051, 1502, 2672, 2086, 2361],
+  },
   Tomas: {
     ready: [90, 24, 603, 664, 346],
     step: [772, 56, 1440, 664, 1038],
@@ -975,8 +988,7 @@ function buildCombatFlashCanvas(
 // Wave 3 combat & walk sheets have noticeably softer raw strokes than their showcase/keys sheets.
 const softStrokeFighters = new Set<FighterName>(['Tomas', 'Dalisay', 'Nardo', 'Pilar', 'Ramon'])
 
-function inkTuningFor(sheet: HTMLImageElement, fighterName: FighterName, density: number): readonly [gain: number, maxDelta: number] | null {
-  if (density === 2) return [.55, 14]
+function inkTuningFor(sheet: HTMLImageElement, fighterName: FighterName): readonly [gain: number, maxDelta: number] | null {
   const isCombat = sheet === images.get(sheets[fighterName])
   const walkUrl = multiFrameClips[fighterName]?.walk?.url
   const isWalk = Boolean(walkUrl && sheet === images.get(walkUrl))
@@ -1015,11 +1027,9 @@ function shadeStageSprite(
     return cached
   }
 
-  // Only the five compact combat sheets need a 2x lighting surface. Keep
-  // the native pixels of every larger sheet and never scale the world crop.
-  const density = fighterName in refreshedSprites.combat && sheet === images.get(sheets[fighterName]) ? 2 : 1
-  const outW = w * density
-  const outH = h * density
+  // Every fighter sheet now ships at native high resolution — keep native pixels and never scale the world crop.
+  const outW = w
+  const outH = h
   const out = document.createElement('canvas')
   out.width = outW
   out.height = outH
@@ -1034,13 +1044,13 @@ function shadeStageSprite(
   outCtx.imageSmoothingEnabled = true
   outCtx.imageSmoothingQuality = 'high'
   fxCtx.imageSmoothingEnabled = true
-  fxCtx.imageSmoothingQuality = density === 2 ? 'high' : 'low'
+  fxCtx.imageSmoothingQuality = 'low'
 
   // 1. Resolve fine ink only on cache misses, before lighting and palette changes.
   //    Matches line crispness across showcase, walk, and combat sheets at zero per-frame cost.
   outCtx.globalCompositeOperation = 'source-over'
   outCtx.globalAlpha = 1
-  const inkTuning = inkTuningFor(sheet, fighterName, density)
+  const inkTuning = inkTuningFor(sheet, fighterName)
   const ink = inkTuning ? inkSource(sheet, sx, sy, w, h, inkTuning[0], inkTuning[1]) : null
   if (ink) outCtx.drawImage(ink, 0, 0, w, h, 0, 0, outW, outH)
   else outCtx.drawImage(sheet, sx, sy, w, h, 0, 0, outW, outH)
