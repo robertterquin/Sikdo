@@ -499,9 +499,28 @@ let flashScratch: HTMLCanvasElement | null = null
 // Preserve the full crop through lighting, including wide strikes. Budget by RGBA pixels
 // so a handful of large portraits can't crowd memory or trigger a full cache flush.
 export const DESKTOP_LIT_PIXEL_BUDGET = 32 * 1024 * 1024
-export const MOBILE_LIT_PIXEL_BUDGET = 14 * 1024 * 1024
+export const MOBILE_LIT_PIXEL_BUDGET = 18 * 1024 * 1024
 let litPixelBudget = DESKTOP_LIT_PIXEL_BUDGET
 let litPixels = 0
+
+function clearLitFrames() {
+  for (const frame of litFrames.values()) {
+    frame.width = 0
+    frame.height = 0
+  }
+  litFrames.clear()
+  litPixels = 0
+}
+
+function evictOldestLitFrame() {
+  const oldest = litFrames.entries().next().value
+  if (!oldest) return
+  const [key, frame] = oldest
+  litFrames.delete(key)
+  litPixels -= frame.width * frame.height
+  frame.width = 0
+  frame.height = 0
+}
 
 export function litSpriteBudget() {
   return litPixelBudget
@@ -509,11 +528,7 @@ export function litSpriteBudget() {
 
 export function setLitSpriteBudget(mobile: boolean) {
   litPixelBudget = mobile ? MOBILE_LIT_PIXEL_BUDGET : DESKTOP_LIT_PIXEL_BUDGET
-  while (litPixels > litPixelBudget && litFrames.size > 0) {
-    const [oldest, frame] = litFrames.entries().next().value!
-    litFrames.delete(oldest)
-    litPixels -= frame.width * frame.height
-  }
+  while (litPixels > litPixelBudget && litFrames.size > 0) evictOldestLitFrame()
 }
 
 function litKey(sheet: HTMLImageElement, facing: 1 | -1, alternate: boolean, x: number, y: number, w: number, h: number) {
@@ -1015,8 +1030,7 @@ function shadeStageSprite(
 ) {
   if (typeof document === 'undefined') return null
   if (litFramesStage !== stage) {
-    litFrames.clear()
-    litPixels = 0
+    clearLitFrames()
     litFramesStage = stage
   }
   const key = litKey(sheet, facing, alternatePalette, sx, sy, w, h)
@@ -1120,11 +1134,7 @@ function shadeStageSprite(
 
   const pixels = outW * outH
   if (pixels > litPixelBudget) return out
-  while (litPixels + pixels > litPixelBudget) {
-    const [oldest, frame] = litFrames.entries().next().value!
-    litFrames.delete(oldest)
-    litPixels -= frame.width * frame.height
-  }
+  while (litPixels + pixels > litPixelBudget && litFrames.size > 0) evictOldestLitFrame()
   litPixels += pixels
   litFrames.set(key, out)
   return out
@@ -1139,7 +1149,15 @@ function hasAlternatePlant(name: FighterName) {
 const PREWARM_POSES: readonly Sprite[] = ['ready', 'guard', 'step', 'windup-mid', 'strike-mid', 'hurt', 'crouch']
 
 /** Incrementally pre-warms at most 1 uncached stage-lit fighter pose per call (used during faceoff to eliminate combat hitches). */
-export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1 | -1, alternatePalette = false): boolean {
+export function prewarmStageFighter(
+  name: FighterName,
+  stage: StageId,
+  facing: 1 | -1,
+  alternatePalette = false,
+  optionalOnly = false,
+): boolean {
+  const sameStage = litFramesStage === stage
+  const fitsBudget = (pixels: number) => !sameStage || litPixels + pixels <= litPixelBudget
   const readyShowcase = showcase[name]
   if (readyShowcase.frame === frames[name].ready) {
     const readyImg = loadArt(readyShowcase.url)
@@ -1147,7 +1165,8 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
       const rw = readyImg.naturalWidth
       const rh = readyImg.naturalHeight
       const readyKey = litKey(readyImg, facing, alternatePalette, 0, 0, rw, rh)
-      if (litFramesStage !== stage || !litFrames.has(readyKey)) {
+      if (!sameStage || !litFrames.has(readyKey)) {
+        if (optionalOnly && !fitsBudget(rw * rh)) return false
         shadeStageSprite(readyImg, name, stage, facing, 0, 0, rw, rh, alternatePalette)
         return true
       }
@@ -1162,14 +1181,21 @@ export function prewarmStageFighter(name: FighterName, stage: StageId, facing: 1
     const w = Math.min(image.naturalWidth - sx, endX - x + spritePadding * 2)
     const h = Math.min(image.naturalHeight - sy, bottom - y + spritePadding * 2)
     const key = litKey(image, facing, alternatePalette, sx, sy, w, h)
-    if (litFramesStage === stage && litFrames.has(key)) return false
-    // Never displace a core stance for an optional skill during faceoff.
-    if (optional && litPixels + w * h > litPixelBudget) return false
+    if (sameStage && litFrames.has(key)) return false
+    // Never displace already-cached core poses for secondary crossup facings or optional skills.
+    if ((optional || optionalOnly) && !fitsBudget(w * h)) return false
     shadeStageSprite(image, name, stage, facing, sx, sy, w, h, alternatePalette)
     return true
   }
   for (const pose of PREWARM_POSES) {
     if (pose === 'ready' && !hasAlternatePlant(name)) continue
+    if (name === 'Lira' && pose === 'guard') {
+      const guardSheet = loadArt(liraRevisedSignatureUrl)
+      if (guardSheet?.complete && !decoding.has(guardSheet) && guardSheet.naturalWidth) {
+        if (warmFrame(guardSheet, refreshedSprites.signature.Lira.frames[2])) return true
+        continue
+      }
+    }
     if (warmFrame(sheet, frames[name][pose])) return true
   }
   const { url, first, second } = techniqueSheets[name]

@@ -1407,10 +1407,10 @@ function drawCombatants(
   // one frame at a time so the first exchanges never hitch on synchronous sprite lighting.
   if (round.elapsed === 0) {
     if (!prewarmStageFighter(round.player.name, options.stage, 1, false)) {
-      prewarmStageFighter(round.player.name, options.stage, -1, false)
+      prewarmStageFighter(round.player.name, options.stage, -1, false, true)
     }
     if (!prewarmStageFighter(round.opponent.name, options.stage, -1, mirrorMatch)) {
-      prewarmStageFighter(round.opponent.name, options.stage, 1, mirrorMatch)
+      prewarmStageFighter(round.opponent.name, options.stage, 1, mirrorMatch, true)
     }
   }
   const twist = activeTwist(round)

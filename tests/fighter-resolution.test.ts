@@ -4,7 +4,7 @@ import { createRound } from '../src/game/combat'
 import type { Pose } from '../src/render/art'
 import { fighters, roster } from '../src/game/moves'
 import { ZERO_RIG } from '../src/render/fighter-motion'
-import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, preloadFighter, prewarmStageFighter } from '../src/render/komiks'
+import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, preloadFighter, prewarmStageFighter, setLitSpriteBudget } from '../src/render/komiks'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -177,4 +177,53 @@ it('filters fine portrait ink at small sizes and returns to the original at clos
   expect(sampleStance(portrait, 300)).toBe(sample)
   expect(drawImage).toHaveBeenCalledOnce()
   expect(sampleStance(portrait, 800)).toBe(portrait)
+})
+
+it('converges mobile two-facing prewarm without thrashing, zeroes evicted canvases, and warms Lira signature guard', async () => {
+  vi.stubGlobal('Image', class {
+    src = ''
+    complete = true
+    get naturalWidth() { return this.src.includes('showcase') ? 1208 : 3400 }
+    get naturalHeight() { return this.src.includes('showcase') ? 1347 : 2300 }
+  })
+  const created: Array<{ width: number; height: number }> = []
+  const createElement = vi.fn(() => {
+    const canvas = {
+      width: 0, height: 0,
+      getContext: () => ({
+        drawImage() {}, save() {}, restore() {}, clearRect() {}, fillRect() {},
+        createLinearGradient: () => ({ addColorStop() {} }),
+      }),
+    }
+    created.push(canvas)
+    return canvas
+  })
+  vi.stubGlobal('document', { createElement })
+  setLitSpriteBudget(true)
+  try {
+    await preloadFighter('Lira')
+    await preloadFighter('Dangal')
+    let work = true
+    for (let i = 0; i < 60 && work; i++) {
+      const p1 = prewarmStageFighter('Lira', 'courier', 1, false) || prewarmStageFighter('Lira', 'courier', -1, false, true)
+      const p2 = prewarmStageFighter('Dangal', 'courier', -1, false) || prewarmStageFighter('Dangal', 'courier', 1, false, true)
+      work = p1 || p2
+    }
+    expect(work).toBe(false)
+    // Lira's signature guard is warmed so first block allocates nothing.
+    createElement.mockClear()
+    const lira = createRound('Lira').player
+    const ctx = {
+      drawImage() {}, save() {}, restore() {}, translate() {}, scale() {}, transform() {},
+    } as unknown as CanvasRenderingContext2D
+    drawKomiksFighter(ctx, lira, 'guard', false, 1, 0, 1, 1, 0, 0, 0, 0, 0, false, ZERO_RIG, 'courier')
+    expect(createElement).not.toHaveBeenCalled()
+    // Switching stage zeroes previous cached canvases for GPU memory release.
+    const before = created.filter(c => c.width > 0)
+    expect(before.length).toBeGreaterThan(0)
+    prewarmStageFighter('Lira', 'harbor', 1, false)
+    expect(before.every(c => c.width === 0 && c.height === 0)).toBe(true)
+  } finally {
+    setLitSpriteBudget(false)
+  }
 })
