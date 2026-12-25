@@ -270,4 +270,56 @@ describe('Phase 1 combat depth — Pingkian, Kawala, Wall-Bounce & Scaling', () 
       else expect(round.player.field?.kind).toBe('smoke')
     }
   })
+
+  it('accepts Sukdulan 4-frame chord forgiveness even while holding directional movement or crouch', () => {
+    const round = createRound('Lira', true, 'Dangal')
+    // Press Forward + Heavy on frame 0 (maps to Courier's Rush), then Skill+Heavy chord 2 frames later.
+    stepRound(round, { ...idleInput, move: 1, attack: 'heavy' }, idleInput)
+    expect(round.player.attack?.move.name).toBe(fighters.Lira.moves.forward.name)
+    stepRound(round, { ...idleInput, move: 1 }, idleInput)
+    stepRound(round, { ...idleInput, move: 1, sukdulan: true }, idleInput)
+    stepRound(round, idleInput, idleInput)
+    expect(round.player.attack?.move.sukdulan).toBe(0)
+  })
+
+  it('prevents quick light jabs from clashing a once-per-round Sukdulan opener and gives Ramon finisher heavy weight', () => {
+    const round = createRound('Ramon', true, 'Mina')
+    round.player.x = 400
+    round.opponent.x = 490
+    stepRound(round, { ...idleInput, sukdulan: true }, idleInput)
+    // Ramon opener startup = 18; Mina Shuttle Jab startup = 5 -> start Mina jab on tick 13 so active frames overlap.
+    for (let t = 0; t < 13; t++) stepRound(round, idleInput, idleInput)
+    stepRound(round, idleInput, { ...idleInput, attack: 'light' })
+    for (let t = 0; t < 6; t++) stepRound(round, idleInput, idleInput)
+    expect(round.clash).toBeNull()
+    expect(round.opponent.health).toBeLessThan(100)
+    // Let the full 4-beat Sukdulan play out; final beat (index 3, 13 dmg) must register heavy impact.
+    let finalHeavy = false
+    for (let t = 0; t < 80; t++) {
+      stepRound(round, idleInput, idleInput)
+      if (round.opponent.feedback?.sukdulanBeat === 3 && round.opponent.feedback.heavy) finalHeavy = true
+    }
+    expect(finalHeavy).toBe(true)
+  })
+
+  it('deflects projectiles in Mina counter stance without teleport-riposting the caster and tracks comboHits on melee riposte', () => {
+    const projRound = createRound('Lira', false, 'Mina')
+    projRound.player.x = 340
+    projRound.opponent.x = 450
+    stepRound(projRound, { ...idleInput, attack: 'ability' }, idleInput)
+    for (let t = 0; t < 16; t++) stepRound(projRound, idleInput, idleInput)
+    // Enter Balik-Sikdo as baton arrives
+    stepRound(projRound, idleInput, { ...idleInput, attack: 'ability' })
+    for (let t = 0; t < 6; t++) stepRound(projRound, idleInput, idleInput)
+    expect(projRound.opponent.feedback?.trait).toBe('counterStance')
+    expect(projRound.player.health).toBe(100)
+
+    const meleeRound = createRound('Lira', false, 'Mina')
+    meleeRound.player.x = 400
+    meleeRound.opponent.x = 465
+    stepRound(meleeRound, { ...idleInput, attack: 'light' }, { ...idleInput, attack: 'ability' })
+    for (let t = 0; t < 7; t++) stepRound(meleeRound, idleInput, idleInput)
+    expect(meleeRound.opponent.feedback?.trait).toBe('counterStance')
+    expect(meleeRound.player.comboHits).toBe(1)
+  })
 })

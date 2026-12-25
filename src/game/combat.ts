@@ -566,7 +566,9 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
           : strike !== 'air'
       )
       if (strike && strikeAllowed && !projectileBlocked) {
-        const chord = !airborne && (strike === 'heavy' || strike === 'ability') && sukdulanReady(fighter, round.practice)
+        const chordMove = strike === 'heavy' || strike === 'forward' || strike === 'back' || strike === 'antiAir' ||
+          strike === 'ability' || strike === 'special'
+        const chord = !airborne && chordMove && sukdulanReady(fighter, round.practice)
           ? { recording: fighter.latestStrike, heat: fighter.heat } : undefined
         const started = beginStrike(fighter, strike, toward, tick)
         if (chord) started.chord = chord
@@ -725,9 +727,9 @@ function resolveWeaponClash(round: Round): boolean {
   const oZone = strikeZone(opponent.name, opponent.x, oa, opponent.lift)
   if (!overlaps(pZone, oZone)) return false
 
-  // Comparable-weight weapons clash; heavy/armored swings are not stopped by quick light jabs.
-  const pHeavy = pa.move.damage >= 11 || Boolean(pa.move.armor)
-  const oHeavy = oa.move.damage >= 11 || Boolean(oa.move.armor)
+  // Comparable-weight weapons clash; heavy/armored/Sukdulan swings are not stopped by quick light jabs.
+  const pHeavy = pa.move.damage >= 11 || Boolean(pa.move.armor) || pa.move.sukdulan !== undefined
+  const oHeavy = oa.move.damage >= 11 || Boolean(oa.move.armor) || oa.move.sukdulan !== undefined
   if (pHeavy !== oHeavy) return false
 
   // Point-blank light-vs-light body trades still resolve normally (preserving simultaneous Double-KOs);
@@ -850,7 +852,13 @@ function followUpDamage(f: Fighter, target: Fighter, contact: Contact) {
   return spend ? 2 : 0
 }
 
-function applyContact(round: Round, defender: Fighter, attacker: Fighter, contact: Contact | null) {
+function applyContact(
+  round: Round,
+  defender: Fighter,
+  attacker: Fighter,
+  contact: Contact | null,
+  preAttack: Fighter['attack'] = defender.attack,
+) {
   if (!contact) return
   const move = contact.move
   const incoming = contact.incoming ?? contact.strike?.facing
@@ -883,15 +891,16 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   }
 
   // 1. Active counter stance (e.g. Mina's Balik-Sikdo): deflects non-throw strikes into an instant Echo riposte.
-  const stance = defender.attack?.move.counterStance
+  const stanceAttack = preAttack
+  const stance = stanceAttack?.move.counterStance
   if (
     contact.kind === 'hit' &&
     !move.throwDistance &&
     stance &&
     (!stance.sidestep || (contact.strike && !contact.echo)) &&
-    defender.attack &&
-    defender.attack.age >= 1 &&
-    defender.attack.age <= stance.window
+    stanceAttack &&
+    stanceAttack.age >= 1 &&
+    stanceAttack.age <= stance.window
   ) {
     if (contact.strike && move.sukdulan !== undefined) contact.strike.contact = 'spent'
     round.hitstop = Math.max(round.hitstop, 6)
@@ -900,19 +909,25 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     defender.guardStun = false
     defender.feedback = { kind: 'parry', ticks: 14, heavy: true, trait: 'counterStance' }
     // Snap counter-stance straight into a brief follow-through pose
-    const stanceMove = defender.attack.move
-    defender.attack = { ...defender.attack, age: stanceMove.startup + stanceMove.active, contact: 'hit' }
-    if (!contact.echo) {
+    const stanceMove = stanceAttack.move
+    defender.attack = { ...stanceAttack, age: stanceMove.startup + stanceMove.active, contact: 'hit' }
+    if (contact.strike && !contact.echo) {
       const dist = Math.abs(attacker.x - defender.x)
       if (dist <= stance.reach + (fighters[defender.name].width + fighters[attacker.name].width) / 2) {
+        const wasInCombo = (attacker.stun > 0 && !attacker.guardStun) || Boolean(attacker.thrown)
+        attacker.comboHits = (wasInCombo ? attacker.comboHits : 0) + 1
         attacker.health = Math.max(0, attacker.health - stance.damage)
         attacker.stun = Math.max(attacker.stun, 18)
         attacker.guardStun = false
+        attacker.guarding = false
+        attacker.echoQueuedUntil = undefined
+        attacker.evadeOrigin = undefined
+        attacker.airStep = undefined
         attacker.attack = null
         attacker.dash = null
         attacker.lateralSpeed = 0
         attacker.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'counterHit', moveName: stanceMove.name }
-      } else if (contact.strike && attacker.attack === contact.strike) {
+      } else if (attacker.attack === contact.strike) {
         attacker.attack = {
           ...contact.strike,
           age: move.startup + move.active,
@@ -944,12 +959,17 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   }
 
   const twist = activeTwist(round)
-  const heavy = !contact.echo && move.damage >= 14
+  const sukdulanFinisher = move.sukdulan !== undefined && !sukdulan[attacker.name].strikes[move.sukdulan + 1]
+  const heavy = !contact.echo && (move.damage >= 14 || sukdulanFinisher)
   const pause = contact.kind === 'parry' ? 5 : contact.kind === 'hit' ? (heavy ? 6 : 3) : 0
   round.hitstop = Math.max(round.hitstop, pause)
   defender.parry = 0
   if (contact.kind === 'parry') {
-    defender.feedback = { kind: 'parry', ticks: 12, heavy, incoming, moveName: move.name, ...(contact.echo ? { echo: true } : {}) }
+    defender.feedback = {
+      kind: 'parry', ticks: 12, heavy, incoming, moveName: move.name,
+      ...(contact.echo ? { echo: true } : {}),
+      ...(move.sukdulan !== undefined ? { sukdulanBeat: move.sukdulan } : {}),
+    }
     defender.stun = 0
     defender.guardStun = false
     defender.parryLockout = 0
@@ -983,7 +1003,10 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
       ? Math.max(0, move.startup + move.active + move.recovery - contact.strike.age)
       : 0
     defender.stun = Math.max(24, remaining + 6)
-    defender.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak', moveName: move.name }
+    defender.feedback = {
+      kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak', moveName: move.name,
+      ...(move.sukdulan !== undefined ? { sukdulanBeat: move.sukdulan } : {}),
+    }
     return
   }
 
@@ -1005,7 +1028,10 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   const sameTickCounter = !defender.guardStun && defender.feedback?.trait === 'counterHit' && defender.feedback.ticks === 14
   defender.stun = sameTickCounter ? Math.max(defender.stun, nextStun) : nextStun
   if (defender.guardStun) {
-    defender.feedback = { kind: 'block', ticks: 12, heavy, incoming, moveName: move.name }
+    defender.feedback = {
+      kind: 'block', ticks: 12, heavy, incoming, moveName: move.name,
+      ...(move.sukdulan !== undefined ? { sukdulanBeat: move.sukdulan } : {}),
+    }
     if (heavy && twist.heavyBlockChip > 0 && defender.health > 1) {
       defender.health = Math.max(1, defender.health - twist.heavyBlockChip)
     }
@@ -1171,8 +1197,10 @@ export function stepRound(round: Round, playerInput: Input, opponentInput: Input
     const opponentContact = checkContact(player, opponent, wallInset, opponentX)
     if (!playerContact) rewardEvasion(player, opponent)
     if (!opponentContact) rewardEvasion(opponent, player)
-    applyContact(round, player, opponent, playerContact)
-    applyContact(round, opponent, player, opponentContact)
+    const playerStance = player.attack
+    const opponentStance = opponent.attack
+    applyContact(round, player, opponent, playerContact, playerStance)
+    applyContact(round, opponent, player, opponentContact, opponentStance)
   }
 
   const [oldPlayer, oldOpponent] = previous

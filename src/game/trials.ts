@@ -135,11 +135,15 @@ const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
   },
   Ramon: {
     title: '4. Twin-Stick Counter',
-    recipe: (k, m) => `${m.special.name} (${k.special}) counter · or 2-hit ${m.forward.name} (${k.forward})`,
-    hint: 'Deflect a Reversal strike with Salubong-Bahi, or finish a 2-hit chain with Double Snap.',
+    recipe: (k, m) => `${m.special.name} (${k.special}) counter · or 3-hit ${m.ability.branches!.light.name} / ${m.ability.branches!.heavy.name}`,
+    hint: 'Deflect a Reversal strike with Salubong-Bahi, or chain Sinawali-Sigla / Light → Heavy → Light into a branch.',
     check: (ctx, m) =>
       ctx.lastFeedbackTrait === 'counterStance' ||
-      (ctx.comboCount >= 2 && ctx.lastHitMove === m.forward.name),
+      (ctx.comboCount >= 2 && (
+        ctx.lastHitMove === m.ability.branches!.light.name ||
+        ctx.lastHitMove === m.ability.branches!.heavy.name ||
+        ctx.lastHitMove === m.forward.name
+      )),
   },
 }
 
