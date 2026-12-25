@@ -60,7 +60,7 @@ export const refreshedSprites = {
         [50, 10, 654, 1010, 352],
         [796, 138, 1496, 1010, 1146]
       ],
-      "scaleHeight": 850
+      "scaleHeight": 980
     },
     "Belen": {
       "frames": [
@@ -74,7 +74,7 @@ export const refreshedSprites = {
         [32, 200, 567, 914, 299],
         [575, 189, 1522, 915, 1048]
       ],
-      "scaleHeight": 726
+      "scaleHeight": 865
     }
   }
 } as const

@@ -8,6 +8,7 @@ import { rainLayers } from './harbor-motion'
 import {
   cloudDark,
   cloudWarm,
+  coolFlashGlow,
   dawnSkyGlow,
   drawCanopySway,
   drawDistantBird,
@@ -1188,6 +1189,7 @@ const fiestaColors = ['#d94f3d', '#f1c453', '#5ba0b4', '#f6e7c8'] as const
 
 function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 'harbor'>, time: number, compact = false) {
   const step = compact ? 2 : 1
+  const baseAlpha = ctx.globalAlpha
   ctx.save()
   if (stage === 'market') {
     // Blazing festival lantern warmth & rising street-grill embers
@@ -1267,6 +1269,134 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
       ctx.rotate(time * p.wobble + p.phase)
       ctx.fillRect(-p.size * .9, -p.size * .45, p.size * 1.8, p.size * .9)
       ctx.restore()
+    }
+  } else if (stage === 'courier') {
+    // Blazing eastern sunrise rays & wind-swept golden hillside blades/dust
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    for (let i = 0; i < 3; i += step) {
+      const x = 60 + i * 210 + Math.sin(time * .4 + i) * 16
+      ctx.globalAlpha = baseAlpha * (.08 + .025 * Math.sin(time * 1.1 + i))
+      ctx.fillStyle = '#ffd59a'
+      ctx.beginPath()
+      ctx.moveTo(x, 0)
+      ctx.lineTo(x + 110, 0)
+      ctx.lineTo(x + 260, height)
+      ctx.lineTo(x + 150, height)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.restore()
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
+      const r = p.size * 1.1
+      const px = r + wrap(p.x0 + time * (p.speed * 1.7), width - r * 2)
+      const py = 26 + wrap(p.y0 + Math.sin(time * p.wobble + p.phase) * 18, height - 52)
+      ctx.globalAlpha = baseAlpha * .68
+      ctx.fillStyle = p.colorIdx % 2 === 0 ? '#f4d398' : '#a8c27a'
+      ctx.beginPath()
+      ctx.ellipse(px, py, r, p.size * .4, -.25, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'boatyard') {
+    // Brisk coastal squall mist & wind-driven sea spray across the bay slipway
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = baseAlpha * (.14 + .04 * Math.sin(time * 1.6))
+    ctx.drawImage(coolFlashGlow(), 460, 140, 420, 220)
+    ctx.restore()
+    ctx.strokeStyle = '#d8f1f6'
+    ctx.lineWidth = 1.4
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
+      const px = 28 + wrap(p.x0 - time * (p.speed * 2.4), width - 56)
+      const py = 18 + wrap(p.y0 + time * (p.speed * .75), height - 36)
+      ctx.globalAlpha = baseAlpha * .48
+      ctx.beginPath()
+      ctx.moveTo(px, py)
+      ctx.lineTo(px - 12 - p.size * 1.6, py + 4)
+      ctx.stroke()
+    }
+  } else if (stage === 'weavery') {
+    // Intensified golden courtyard skylight & drifting sunlit cotton motes
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = baseAlpha * (.11 + .035 * Math.sin(time * 1.4))
+    ctx.fillStyle = '#ffe2a6'
+    ctx.beginPath()
+    ctx.moveTo(560, 0)
+    ctx.lineTo(790, 0)
+    ctx.lineTo(920, height)
+    ctx.lineTo(630, height)
+    ctx.closePath()
+    ctx.fill()
+    ctx.restore()
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
+      const r = p.size * .48
+      const cycle = (time * (p.speed / 360) + p.phase / TAU) % 1
+      const px = r + wrap(p.x0 + Math.sin(time * p.wobble + p.phase) * 24 + cycle * 48, width - r * 2)
+      const py = Math.max(r, Math.min(height - r, height - 16 - cycle * 400))
+      ctx.globalAlpha = baseAlpha * Math.sin(cycle * Math.PI) * .72
+      ctx.fillStyle = p.colorIdx % 2 === 0 ? '#fff0c8' : '#e6b87c'
+      ctx.beginPath()
+      ctx.arc(px, py, r, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'watchtower') {
+    // Dramatic silver moonlight flare & brisk night-breeze embers/motes
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = baseAlpha * (.16 + .05 * Math.sin(time * 2.1))
+    ctx.drawImage(coolFlashGlow(), 560, 12, 360, 210)
+    ctx.restore()
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
+      const r = p.size * .46
+      const px = r + wrap(p.x0 + time * (p.speed * 1.3), width - r * 2)
+      const py = 24 + wrap(p.y0 - time * (p.speed * .35) + Math.sin(time * p.wobble + p.phase) * 14, height - 48)
+      ctx.globalAlpha = baseAlpha * .62
+      ctx.fillStyle = p.colorIdx === 0 ? '#ffd894' : '#c8e2f6'
+      ctx.beginPath()
+      ctx.arc(px, py, r, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'saltpans') {
+    // Blazing midday salt-flat shimmer & wind-swept white crystal dust
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = baseAlpha * (.16 + .045 * Math.sin(time * 2.4))
+    ctx.drawImage(warmLampGlow(), 140, 210, 680, 190)
+    ctx.restore()
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
+      const r = p.size * .44
+      const px = r + wrap(p.x0 + time * (p.speed * 2.1), width - r * 2)
+      const py = Math.max(r, Math.min(height - r, height - 180 + (p.y0 % 150) + Math.sin(time * p.wobble + p.phase) * 10))
+      ctx.globalAlpha = baseAlpha * .74
+      ctx.fillStyle = p.colorIdx % 2 === 0 ? '#fffaf0' : '#f2dfc0'
+      ctx.beginPath()
+      ctx.arc(px, py, r, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'canyon') {
+    // Golden gorge updraft haze & rising wind-tossed spray/leaves
+    ctx.save()
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = baseAlpha * (.15 + .04 * Math.sin(time * 1.9))
+    ctx.drawImage(warmLampGlow(), 220, 120, 560, 240)
+    ctx.restore()
+    for (let pi = 0; pi < climaxParticles.length; pi += step) {
+      const p = climaxParticles[pi]
+      const r = p.size * .95
+      const cycle = (time * (p.speed / 280) + p.phase / TAU) % 1
+      const px = r + wrap(p.x0 + Math.sin(time * p.wobble + p.phase) * 28 + cycle * p.drift, width - r * 2)
+      const py = Math.max(r, Math.min(height - r, height - 16 - cycle * 420))
+      ctx.globalAlpha = baseAlpha * Math.sin(cycle * Math.PI) * .76
+      ctx.fillStyle = p.colorIdx === 0 ? '#e6f4f2' : p.colorIdx === 1 ? '#f2cc8c' : '#8cb369'
+      ctx.beginPath()
+      ctx.ellipse(px, py, r, p.size * .42, time * .8 + p.phase, 0, TAU)
+      ctx.fill()
     }
   }
   ctx.restore()

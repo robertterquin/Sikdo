@@ -785,7 +785,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const origin = cast.move.signaturePose === 'forge-slam'
-        ? { x: fighter.x + fighter.facing * 58 * figureScale, y: arena.floor - 43 * figureScale }
+        ? { x: fighter.x + fighter.facing * 51.5 * figureScale, y: arena.floor - 43.3 * figureScale }
         : signatureEffectPosition(fighter, figureScale)
       const effectY = move.skillVfx === 'lantern' ? y - 20
         : move.guard === 'low' ? arena.floor - 24 * figureScale : y
@@ -848,7 +848,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       }
       ctx.restore()
     }
-  } else if (contact?.kind === 'hit' && !reduced && contact.ticks > 6) {
+  } else if (contact?.kind === 'hit' && contact.trait !== 'wallBounce' && !reduced && contact.ticks > 6) {
     const point = contactPoint(fighter, source, figureScale)
     const p = Math.max(0, 1 - (contact.ticks - 6) / 6)
     drawImpactFlecks(ctx, point.x, point.y, p, contact.heavy ? .84 : .48, point, weaponArcStyleFor(source.name))

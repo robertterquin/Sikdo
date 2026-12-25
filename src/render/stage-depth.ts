@@ -31,11 +31,12 @@ export function backdropShift(stage: StageId, pan: number) {
   return 24 * Math.tanh(pan * stageDepth[stage].travel / 24)
 }
 
-// Keep just the active floor strip at native resolution. A feathered edge
-// avoids a sliding horizontal cut through textured earth or wet stone.
-let cached: { image: HTMLImageElement; strip: HTMLCanvasElement; top: number } | undefined
+// Keep each stage's active floor strip at native resolution so crossfades
+// never rebuild both strips per frame. A feathered edge avoids a sliding horizontal cut.
+const stripCache = new WeakMap<HTMLImageElement, { strip: HTMLCanvasElement; top: number }>()
 function groundStrip(image: HTMLImageElement, depth: Depth) {
-  if (cached?.image === image) return cached
+  const existing = stripCache.get(image)
+  if (existing) return existing
   const scale = image.naturalHeight / camera.height
   const row = Math.floor(depth.ground * scale)
   const strip = document.createElement('canvas')
@@ -50,8 +51,9 @@ function groundStrip(image: HTMLImageElement, depth: Depth) {
   ctx.globalCompositeOperation = 'destination-in'
   ctx.fillStyle = mask
   ctx.fillRect(0, 0, strip.width, strip.height)
-  cached = { image, strip, top: row / scale }
-  return cached
+  const entry = { strip, top: row / scale }
+  stripCache.set(image, entry)
+  return entry
 }
 
 export function paintBackdrop(

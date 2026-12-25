@@ -171,7 +171,7 @@ export function drawSignatureSkillVfx(
   if (alpha <= .04) return
 
   ctx.save()
-  ctx.globalAlpha = alpha
+  ctx.globalAlpha *= alpha
 
   // Render hand-painted Filipino komiks VFX sprites when loaded (falls back smoothly to brush strokes if decoding)
   const grow = .82 + p * .34
@@ -195,8 +195,6 @@ export function drawSignatureSkillVfx(
         return drawKomiksVfxSprite(ctx, 'wind', fighter.x + dir * 32, y - 6, 176 * grow, 112 * grow, { facing: dir, alpha: .86 })
       case 'terrace':
         return drawKomiksVfxSprite(ctx, 'wind', fighter.x + dir * 24, y - 8, 186 * grow, 118 * grow, { facing: dir, rotation: -.14, alpha: .92 })
-      case 'iron':
-        return drawKomiksVfxSprite(ctx, 'slash', front + dir * 34, y - 6, 154 * grow, 122 * grow, { facing: dir, rotation: .12, alpha: .9 })
     }
   })()
   if (spriteDrawn) {
@@ -425,7 +423,7 @@ export function drawSignatureSkillVfx(
         [36 + p * 92, 2.4 * (1 - p * .45), pal.accent, .62 * (1 - p * .6)],
       ] as const) {
         ctx.save()
-        ctx.globalAlpha = Math.max(0, alpha)
+        ctx.globalAlpha *= Math.max(0, alpha)
         ctx.strokeStyle = col
         ctx.lineWidth = Math.max(1, w)
         ctx.beginPath()
@@ -525,7 +523,7 @@ export function drawKomiksParryBurst(
   const innerColor = isCounterStance ? '#f7fae6' : '#fff8df'
 
   ctx.save()
-  ctx.globalAlpha = alpha
+  ctx.globalAlpha *= alpha
   const burstSize = reduced ? 66 : 114 + p * 44
   if (drawKomiksVfxSprite(ctx, 'clash', x, y, burstSize, burstSize * .92, { facing: direction, rotation: -.12 * direction })) {
     ctx.restore()
@@ -613,7 +611,7 @@ export function drawKomiksClashBurst(
   const alpha = Math.max(0, 1 - p * 1.04)
 
   ctx.save()
-  ctx.globalAlpha = alpha
+  ctx.globalAlpha *= alpha
   const clashSize = (reduced ? 94 : 148 + p * 54) * scale
   if (!reduced) drawImpactFlecks(ctx, x, y, p, scale)
   if (drawKomiksVfxSprite(ctx, 'clash', x, y, clashSize, clashSize * .92, { rotation: p * .16 })) {
@@ -664,7 +662,7 @@ export function drawKomiksGuardBreakBurst(
   const alpha = Math.max(0, 1 - p * .9)
 
   ctx.save()
-  ctx.globalAlpha = alpha
+  ctx.globalAlpha *= alpha
   const core = reduced ? 16 : 24 + p * 14
   drawStarburstPolygon(ctx, x, y, 8, core, core * .46, .35 * direction, '#f28c4e', 2.4)
   drawStarburstPolygon(ctx, x, y, 6, core * .52, core * .22, -.2 * direction, '#ffe9b8', 0)
@@ -877,7 +875,7 @@ export function drawArenaWallSlamBurst(
   const pal = arenaWallSlamPalettes[stage]
 
   ctx.save()
-  ctx.globalAlpha = alpha
+  ctx.globalAlpha *= alpha
 
   // 1. Vertical komiks shockwave bow against the arena boundary (ink outer + arena-tinted core)
   const spreadY = 36 + p * 36
@@ -996,7 +994,7 @@ export function drawAttackTelegraph(
   if (alpha <= .04) return
 
   ctx.save()
-  ctx.globalAlpha = alpha
+  ctx.globalAlpha *= alpha
 
   if (kind === 'unblockable') {
     const cx = frontX + facing * 4

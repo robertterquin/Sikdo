@@ -142,7 +142,7 @@ export function drawForgeHeat(ctx: CanvasRenderingContext2D, fighter: Fighter, s
     const age = cast.age - cast.move.startup
     const fade = Math.max(0, 1 - Math.max(0, age) / 11)
     if (swinging) ctx.translate(49, -135)
-    else ctx.translate(age < 0 ? -26 : 58, age < 0 ? -135 : -43)
+    else ctx.translate(age < 0 ? -26 : 51.5, age < 0 ? -135 : -43.3)
     ctx.globalAlpha *= fade * (age < 0 ? .5 + .5 * cast.age / cast.move.startup : 1)
     const radius = 18 + heat * 7
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)

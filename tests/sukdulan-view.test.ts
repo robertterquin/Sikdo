@@ -38,3 +38,17 @@ it('falls through to opponent Sukdulan when player Sukdulan has faded into late 
   stepRound(r, idleInput, { ...idleInput, sukdulan: true })
   expect(sukdulanFocus(r)?.fighter).toBe(r.opponent)
 })
+
+it('prefers the fresher active Sukdulan over a fading one so rival zoom never dips', () => {
+  const r = createRound('Ines', true, 'Tala')
+  r.player.x = 220
+  r.opponent.x = 780
+  stepRound(r, { ...idleInput, sukdulan: true }, idleInput)
+  const decayTicks = r.player.attack!.move.startup + r.player.attack!.move.active + 5
+  for (let i = 0; i < decayTicks; i++) stepRound(r, idleInput, idleInput)
+  stepRound(r, idleInput, { ...idleInput, sukdulan: true })
+  for (let i = 0; i < 2; i++) stepRound(r, idleInput, idleInput)
+  const focus = sukdulanFocus(r)
+  expect(focus?.fighter).toBe(r.opponent)
+  expect(focus?.rival).toBe(r.player)
+})

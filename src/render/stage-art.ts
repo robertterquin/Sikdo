@@ -113,11 +113,11 @@ export function drawStage(
   if (stage !== previousStage && reveal < 1 && priorImage?.complete && priorImage.naturalWidth) {
     fadeDepth++
     try {
-      drawStage(ctx, previousStage, seconds, 1, previousStage, climax, compact)
+      drawStage(ctx, previousStage, seconds, 1, previousStage, climax, compact, pan)
       if (reveal <= 0) return true
       const layer = incomingLayer(ctx)
       if (!layer) return true
-      drawStage(layer, stage, seconds, 1, stage, climax, compact)
+      drawStage(layer, stage, seconds, 1, stage, climax, compact, pan)
       ctx.save()
       ctx.resetTransform()
       ctx.globalAlpha *= reveal

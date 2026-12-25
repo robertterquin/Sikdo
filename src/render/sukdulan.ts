@@ -21,10 +21,10 @@ export function sukdulanFocus(round: Round) {
   const p1 = fighterFocus(round.player)
   const p2 = fighterFocus(round.opponent)
   if (!p1 && !p2) return null
-  const primary = p1 ?? p2!
+  const primary = p1 && p2 ? (p2.strength > p1.strength ? p2 : p1) : (p1 ?? p2!)
   return {
     ...primary,
-    rival: p1 && p2 ? round.opponent : null,
+    rival: p1 && p2 ? (primary === p1 ? round.opponent : round.player) : null,
   }
 }
 

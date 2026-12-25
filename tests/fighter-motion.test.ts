@@ -402,6 +402,11 @@ describe('natural fighter kinematics & multi-frame clip playback', () => {
       ['Mina', 6],
       ['Aris', 6],
       ['Tala', 6],
+      ['Tomas', 6],
+      ['Dalisay', 6],
+      ['Nardo', 6],
+      ['Pilar', 6],
+      ['Ramon', 6],
     ]
     for (const [name, expectedFrames] of walkFighters) {
       const walk = getMultiFrameClip(name, 'walk')
@@ -572,4 +577,12 @@ it('keeps Dangal anti-air rising and eliminates frame gaps on Belen, Aris, Pilar
   const slide = fighters.Sela.moves.ability
   sela.attack = { move: slide, x: 400, facing: 1, age: slide.startup + slide.active + 12, contact: 'hit', comboQueued: false }
   expect(techniqueFrameFor(sela, 'recover')).toBeDefined()
+
+  const thrown = createRound('Simo').opponent
+  thrown.thrown = { speed: 12, ticks: 6, arc: 82 }
+  thrown.feedback = { kind: 'hit', ticks: 10, heavy: true }
+  const thrownMotion = computeFighterMotion(thrown, 1, 0, false, 0)
+  expect(thrownMotion.rig.hipShiftX).toBe(0)
+  expect(thrownMotion.rig.kneeDrop).toBe(0)
+  expect(thrownMotion.rig.upperPitch).toBe(0)
 })

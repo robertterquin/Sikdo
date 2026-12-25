@@ -361,14 +361,16 @@ function computeTargetMotion(
       liftOffset: heavy ? Math.sin(decay * Math.PI) * 3.5 * strength : 0,
       hitShakeX,
       hitShakeY,
-      rig: {
-        hipShiftX: -((heavy ? 9.5 : 5.2) * whip + 3 * recoil + 6 * settle) * strength,
-        kneeDrop: ((heavy ? 7.5 : 4.2) * whip + 6 * recoil + 29 * settle) * strength,
-        upperPitch: (-(heavy ? .125 : .068) * whip + .034 * recoil + .12 * settle) * strength,
-        legSwing: 0,
-        breathY: 0,
-        turnScaleX,
-      },
+      rig: fighter.thrown?.arc
+        ? { ...ZERO_RIG, turnScaleX }
+        : {
+            hipShiftX: -((heavy ? 9.5 : 5.2) * whip + 3 * recoil + 6 * settle) * strength,
+            kneeDrop: ((heavy ? 7.5 : 4.2) * whip + 6 * recoil + 29 * settle) * strength,
+            upperPitch: (-(heavy ? .125 : .068) * whip + .034 * recoil + .12 * settle) * strength,
+            legSwing: 0,
+            breathY: 0,
+            turnScaleX,
+          },
     }
   }
 

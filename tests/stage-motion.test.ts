@@ -491,3 +491,13 @@ it('moves near particles in the opposite direction to distant scenery only while
     assertRestored()
   }
 })
+
+it.each(stageIds.filter(id => id !== 'harbor'))('escalates Huling Laban climax lighting and particles on %s', stage => {
+  const calm = recordCanvas()
+  const climax = recordCanvas()
+  drawStageMotion(calm.ctx, stage, art, 3.2, false, false)
+  drawStageMotion(climax.ctx, stage, art, 3.2, true, false)
+  expect(climax.draws).not.toEqual(calm.draws)
+  calm.assertRestored()
+  climax.assertRestored()
+})

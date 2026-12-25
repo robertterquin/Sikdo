@@ -70,6 +70,15 @@ describe('signature skill VFX and komiks impact starbursts', () => {
       drawSignatureSkillVfx(ctx, round.player, kind, 440, 560, 320, .4)
       expect(calls.strokes + calls.fills, `${kind} should emit draw calls`).toBeGreaterThan(0)
     }
+
+    // Bell VFX multiplies parent globalAlpha so late fade-outs never pop abruptly.
+    const alphas: number[] = []
+    const bellCtx = createMockCtx().ctx
+    bellCtx.globalAlpha = .2
+    bellCtx.stroke = () => { alphas.push(bellCtx.globalAlpha) }
+    drawSignatureSkillVfx(bellCtx, round.player, 'bell', 440, 560, 320, .4)
+    expect(alphas.length).toBeGreaterThan(0)
+    for (const a of alphas) expect(a).toBeLessThanOrEqual(.2)
   })
 
   it('renders komiks starbursts for parry, counter stance, clash, and guard break in standard and reduced modes', () => {
