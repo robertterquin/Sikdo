@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { createRound, idleInput, stepRound } from '../src/game/combat'
 import { fighters, roster, type FighterName } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
-import { computeFighterMotion, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, updateAndDrawKomiksImpacts, weaponArcStyleFor } from '../src/render/fighter-motion'
+import { combatPose, computeFighterMotion, finishPose, impactCameraEmphasis, impactCameraShake, resetMotionSprings, selectKomiksImpactWord, stageFloorPaletteFor, stepSpring, updateAndDrawKomiksImpacts, weaponArcStyleFor } from '../src/render/fighter-motion'
+import { techniqueFrameFor } from '../src/render/technique-frames'
 import { drawKomiksFighter, drawKomiksShowcase, getMultiFrameClip, selectClipFrameIndex, signatureEffectPosition, signatureFrameFor, skillRig, spriteFor } from '../src/render/komiks'
 import { computeMenuStance, ZERO_RIG } from '../src/render/fighter-motion'
 import { refreshedSprites } from '../src/render/fighter-sprite-data'
@@ -525,4 +526,50 @@ it('keeps knockout lettering clear of the final hit and cornered faces', () => {
   expect(strokeText.mock.calls.map(call => call[0])).toEqual(['BAGSAK!'])
   expect(translate.mock.calls[0][0]).toBeLessThan(round.player.x - 70)
   updateAndDrawKomiksImpacts(ctx, round, .016, true)
+})
+
+it('keeps guard-broken, late-hitstun, and armor-KO fighters in hurt pose rather than calm ready', () => {
+  const round = createRound('Belen', false, 'Simo')
+  // Guard break stagger
+  round.opponent.stun = 24
+  round.opponent.guardStun = false
+  round.opponent.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak' }
+  expect(combatPose(round.opponent)).toBe('hurt')
+  // Late hitstun after 12-tick feedback has expired
+  round.opponent.feedback = null
+  round.opponent.stun = 6
+  expect(combatPose(round.opponent)).toBe('hurt')
+  // Super Armor KO collapses cleanly into hurt pose
+  round.opponent.health = 0
+  round.opponent.stun = 0
+  round.opponent.attack = { move: fighters.Simo.moves.special, x: 500, facing: -1, age: 12, contact: null, comboQueued: false }
+  round.opponent.feedback = { kind: 'block', ticks: 12, heavy: true, trait: 'armor' }
+  expect(combatPose(round.opponent)).toBe('hurt')
+  expect(finishPose(round.opponent, .5).attack).toBeNull()
+})
+
+it('keeps Dangal anti-air rising and eliminates frame gaps on Belen, Aris, Pilar, Simo, and Sela skills', () => {
+  const dangal = createRound('Dangal').player
+  dangal.attack = { move: fighters.Dangal.moves.antiAir, x: 400, facing: 1, age: fighters.Dangal.moves.antiAir.startup, contact: null, comboQueued: false }
+  expect(spriteFor(dangal, 'strike')).toBe('strike-mid')
+
+  const belen = createRound('Belen').player
+  const slam = fighters.Belen.moves.ability
+  belen.attack = { move: slam, x: 400, facing: 1, age: slam.startup + slam.active + 6, contact: 'hit', comboQueued: false }
+  expect(techniqueFrameFor(belen, 'recover')).toBeDefined()
+
+  const aris = createRound('Aris').player
+  const ronda = fighters.Aris.moves.ability
+  aris.attack = { move: ronda, x: 400, facing: 1, age: ronda.startup - 2, contact: null, comboQueued: false }
+  expect(techniqueFrameFor(aris, 'windup')).toBeDefined()
+
+  const simo = createRound('Simo').player
+  const grab = fighters.Simo.moves.ability
+  simo.attack = { move: grab, x: 400, facing: 1, age: grab.startup + grab.active + 2, contact: null, comboQueued: false }
+  expect(spriteFor(simo, 'recover')).toBe('guard')
+
+  const sela = createRound('Sela').player
+  const slide = fighters.Sela.moves.ability
+  sela.attack = { move: slide, x: 400, facing: 1, age: slide.startup + slide.active + 12, contact: 'hit', comboQueued: false }
+  expect(techniqueFrameFor(sela, 'recover')).toBeDefined()
 })

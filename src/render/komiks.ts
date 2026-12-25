@@ -144,7 +144,7 @@ const signatureClips: Record<SignaturePose, SignatureClip> = {
   },
   'salt-snare': {
     url: tomasSignatureUrl, scaleHeight: 680,
-    windup: [28, 28, 909, 708, 560],
+    windup: [28, 28, 789, 708, 560],
     contact: [937, 33, 1819, 708, 1247],
   },
   'rope-lash': {
@@ -852,8 +852,8 @@ function plantedWalkFrame(count: number, index: number, backward: boolean): numb
 }
 
 function antiAirContact(name: FighterName): Sprite {
-  // These three overhead contact drawings already angle their weapons up.
-  return name === 'Lira' || name === 'Dangal' || name === 'Ines' ? 'strike-overhead' : 'strike-mid'
+  // These two overhead contact drawings already angle their weapons up.
+  return name === 'Lira' || name === 'Ines' ? 'strike-overhead' : 'strike-mid'
 }
 
 export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
@@ -869,6 +869,10 @@ export function spriteFor(fighter: Fighter, pose: Pose): Sprite {
     if (elapsed < 12) return 'strike-overhead'
     if (elapsed < 18) return 'windup-low'
     return elapsed < 24 ? 'guard' : 'ready'
+  }
+  if (pose === 'recover' && attack?.move.throwDistance) {
+    const progress = (attack.age - attack.move.startup - attack.move.active) / attack.move.recovery
+    return progress < .45 ? 'guard' : 'ready'
   }
   if (pose === 'windup') {
     if (attack?.move.counterStance && attack.age >= 1 && attack.age <= attack.move.counterStance.window) return 'guard'

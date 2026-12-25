@@ -129,7 +129,7 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
   }
   if (move.signaturePose === 'terrace-dive' && attack.airborne && pose === 'windup' && until <= 5) return second
   if (move.decoy) {
-    if (pose === 'windup' && age <= 2) return first
+    if (pose === 'windup' && fighter.lift <= 22) return first
     if (!move.damage && fighter.lift > 0 && (pose === 'windup' || pose === 'strike')) return second
     if (pose === 'recover' && recovery < 6) return first
   }
@@ -139,7 +139,7 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
     if (pose === 'recover' && recovery < move.recovery - 4) return first
   }
   if (move.counterStance?.sidestep) {
-    if (pose === 'windup' && age <= move.counterStance.window + 3) return first
+    if (pose === 'windup') return first
     // A successful counter skips directly to recovery.
     if (pose === 'strike' || (pose === 'recover' && recovery < 7)) return second
   }
@@ -149,7 +149,7 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
     return attack.selfPull ? second : first
   }
   if (move.throwDistance) {
-    // Do not lift on a miss. Reverse throws turn around the existing frame-eight pivot.
+    // Hold the reaching grab through hitstop; once confirmed into recovery, show the lift.
     if (pose === 'windup' && until <= 6) return first
     if (pose === 'strike') return first
     if (pose === 'recover' && attack.contact === 'hit' && age - move.startup < 12) return second
@@ -157,7 +157,7 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
   if (move.finisher?.rising || move.rising) {
     // Carry the low drawing into the confirmed branch before the mallet rises.
     if (pose === 'windup' && (move.rising || until <= 10)) return first
-    if (pose === 'strike' || (pose === 'recover' && recovery < 12)) return move.rising ? second : first
+    if (pose === 'strike' || (pose === 'recover' && recovery < 13)) return move.rising ? second : first
   }
   if (move.signaturePose === 'courier-cast') {
     if (pose === 'windup' && until <= 5) return first
@@ -174,6 +174,6 @@ export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = fal
   }
   if (move.signaturePose === 'forge-slam') {
     if (pose === 'windup' && until <= 5) return first
-    if (pose === 'recover' && recovery >= 7 && recovery < 19) return second
+    if (pose === 'recover' && recovery >= 6 && recovery < 19) return second
   }
 }

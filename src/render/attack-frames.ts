@@ -15,7 +15,7 @@ type AttackKeys = {
 
 export const attackKeys: Record<FighterName, AttackKeys> = {
   Lira:    { prepare: 'ready', retract: 'ready', release: .67, carry: .82 },
-  Dangal:  { prepare: 'guard', retract: 'windup-mid', release: .78, carry: 1.16 },
+  Dangal:  { prepare: 'guard', retract: 'ready', release: .78, carry: 1.16 },
   Sela:    { prepare: 'guard', retract: 'windup-low', release: .71, carry: 1.05 },
   Simo:    { prepare: 'step',  retract: 'step', release: .8, carry: 1.25 },
   Ines:    { prepare: 'guard', retract: 'ready', release: .69, carry: .86 },

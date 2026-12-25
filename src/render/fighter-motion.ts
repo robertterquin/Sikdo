@@ -215,7 +215,14 @@ function sampleTransitions(slot: string, fighter: Fighter, timeSeconds: number, 
 }
 
 export function combatPose(fighter: Fighter): Pose | undefined {
-  if (fighter.feedback?.kind === 'hit' || fighter.thrown) return 'hurt'
+  if (
+    fighter.health <= 0 ||
+    fighter.feedback?.kind === 'hit' ||
+    fighter.feedback?.trait === 'guardBreak' ||
+    fighter.thrown ||
+    (fighter.stun > 0 && !fighter.guardStun && fighter.landing === 0 &&
+      fighter.feedback?.trait !== 'clash' && fighter.feedback?.trait !== 'throwTech')
+  ) return 'hurt'
   if (fighter.crouching) return 'crouch'
   if (fighter.guarding || fighter.parry > 0) return 'guard'
   const phase = attackPhase(fighter.attack)
@@ -791,13 +798,16 @@ export function computeFighterMotion(
 // The simulation stops on the final contact. Advance only the presentation
 // so hit flashes dissipate and airborne losers come down during slow motion.
 export function finishPose(fighter: Fighter, progress?: number): Fighter {
-  if (progress === undefined || fighter.health > 0 || fighter.feedback?.kind !== 'hit') return fighter
+  if (progress === undefined || fighter.health > 0) return fighter
   const p = clamp(progress, 0, 1)
   const fall = Math.min(1, p / .82)
   return {
     ...fighter,
+    attack: null,
     lift: fighter.lift * (1 - fall * fall),
-    feedback: { ...fighter.feedback, ticks: fighter.feedback.ticks * (1 - easeInOut(Math.min(1, p / .76))) },
+    feedback: fighter.feedback
+      ? { ...fighter.feedback, kind: 'hit', ticks: fighter.feedback.ticks * (1 - easeInOut(Math.min(1, p / .76))) }
+      : fighter.feedback,
   }
 }
 

@@ -954,7 +954,15 @@ function applyContact(
     const chip = Math.max(1, Math.round(rawDamage * (defender.name === 'Simo' ? .30 : .40)))
     defender.health = Math.max(0, defender.health - chip)
     round.hitstop = Math.max(round.hitstop, 4)
-    defender.feedback = { kind: 'block', ticks: 12, heavy: true, trait: 'armor' }
+    if (defender.health === 0) {
+      defender.attack = null
+      defender.dash = null
+      defender.lateralSpeed = 0
+      defender.guarding = false
+      defender.feedback = { kind: 'hit', ticks: 12, heavy: true, incoming, moveName: move.name, echo: contact.echo }
+    } else {
+      defender.feedback = { kind: 'block', ticks: 12, heavy: true, trait: 'armor' }
+    }
     return
   }
 
