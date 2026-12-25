@@ -53,7 +53,7 @@ button, select {
 button { font-weight: 700; cursor: pointer; }
 button:hover:enabled { border-color: var(--gold); background: #284149; }
 button:disabled { opacity: .55; cursor: default; }
-button:focus-visible, select:focus-visible, input:focus-visible, canvas:focus-visible {
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, canvas:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
@@ -456,6 +456,9 @@ kbd {
   .sukdulan { position: absolute; top: calc(100% + 3px); left: 0; }
   .health--right .sukdulan { left: auto; right: 0; }
 }
+@media (max-width: 640px) and (orientation: portrait) {
+  [data-touch-ui="true"] .health--right .sukdulan { right: 52px; }
+}
 .charge {
   position: relative;
   display: inline-flex;
@@ -671,6 +674,9 @@ kbd {
 .combat-callout[data-kind="counterStance"] { border-color: #b5cf7d; color: #e4f3c2; }
 .combat-callout[data-kind="pull"] { border-color: #5ea3b6; color: #bfe8f2; }
 .combat-callout[data-kind="echoGrant"] { border-color: var(--echo); color: var(--echo); }
+.combat-callout[data-kind="clash"] { border-color: #ffe28a; color: #fff6c8; }
+.combat-callout[data-kind="throwTech"] { border-color: #7cd4c8; color: #d6faf4; }
+.combat-callout[data-kind="wallBounce"] { border-color: #f08354; color: #ffd4ba; }
 @keyframes calloutLeftA {
   0% { opacity: .45; transform: skewX(-6deg) translateX(-8px); }
   100% { opacity: 1; transform: skewX(-6deg) translateX(0); }
@@ -3387,9 +3393,20 @@ kbd {
   border-color: #ffd3c4;
 }
 .preview-mastery[data-mastered="true"] {
+  margin-left: 0;
+  padding: 2px 8px;
+  border-radius: 2px;
   background: var(--gold);
-  color: var(--ink);
-  border-color: var(--ink);
+  color: var(--ink-deep);
+  border-color: var(--ink-deep);
+}
+.preview-mastery[data-mastered="true"]::before {
+  background: var(--ink-deep);
+}
+:is([data-screen="dossier"], [data-screen="guide"], [data-screen="epilogue"], [data-screen="online"]) .round-overlay {
+  top: calc(var(--frame-top) + var(--edge-y) + var(--control-height) + 8px);
+  align-items: safe center;
+  padding-top: var(--space-2);
 }
 
 /* Keep the mode list and settings navigation in reach on short screens. */
@@ -3493,6 +3510,19 @@ kbd {
   :is([data-screen="roundResult"], [data-screen="practice"]) #round-title { font-size: clamp(24px, 7.5dvh, 36px); }
   :is([data-screen="roundResult"], [data-screen="practice"]) .round-actions { margin-top: 10px; gap: 8px; }
   :is([data-screen="roundResult"], [data-screen="practice"]) .round-actions button { min-block-size: 44px; padding: 6px 12px; font-size: .84rem; }
+  :is([data-arcade-ladder="true"], [data-online-bar="true"]):is([data-screen="matchResult"], [data-screen="paused"], [data-screen="roundResult"]) .round-overlay {
+    padding-top: calc(var(--edge-y) + 42px);
+  }
+  @media (max-width: 780px) {
+    [data-screen="faceoff"] .arcade-ladder {
+      left: var(--gutter);
+      transform: none;
+      gap: var(--space-2);
+      padding: 4px 10px;
+      font-size: .68rem;
+      max-width: calc(100vw - var(--gutter) * 2 - 150px);
+    }
+  }
   [data-screen="online"] .round-overlay {
     align-items: safe center;
     padding: calc(var(--edge-y) + var(--control-height) + 4px) max(18px, var(--cutout)) max(12px, env(safe-area-inset-bottom));

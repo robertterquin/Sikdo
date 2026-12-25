@@ -1,3 +1,6 @@
+import expressionsAUrl from './assets/cinematics/expressions-a.webp'
+import expressionsBUrl from './assets/cinematics/expressions-b.webp'
+import expressionsCUrl from './assets/cinematics/expressions-c.webp'
 import { bonusWindow, passives } from './game/passives'
 import { canvasPlacement, coversBody, projectedBody } from './render/touch-visibility'
 import './styles/style.css'
@@ -1418,10 +1421,22 @@ function retryCurrentArcadeBout() {
   startMatch()
 }
 
+let expressionsPrewarmed = false
+function prewarmPortraitSheets() {
+  if (expressionsPrewarmed || typeof Image === 'undefined') return
+  expressionsPrewarmed = true
+  for (const url of [expressionsAUrl, expressionsBUrl, expressionsCUrl]) {
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = url
+  }
+}
+
 function renderArcadeLadder() {
   const run = arcade
   const visible = Boolean(run) && (screen === 'faceoff' || screen === 'matchResult')
   arcadeLadder.hidden = !visible
+  view.dataset.arcadeLadder = String(visible)
   if (!visible || !run) return
   const bout = currentArcadeBout(run)
   const total = run.bouts.length
@@ -2187,6 +2202,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
   const settings = screen === 'settings'
   const inReplay = screen === 'replay'
   const inFight = screen === 'playing' || screen === 'countdown' || inReplay
+  if (screen === 'home') prewarmPortraitSheets()
   if (screen === 'online' || screen === 'guide' || screen === 'dossier') void preloadStage(titleStage)
   if (screen === 'countdown' || screen === 'playing') preloadKomiksVfx()
   view.dataset.screen = screen

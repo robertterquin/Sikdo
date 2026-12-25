@@ -79,7 +79,13 @@ describe('mobile polish and performance guards', () => {
     expect(css).toMatch(/\[data-touch-ui="true"\]\[data-has-drill="true"\] \.practice-quickbar\s*\{\s*display:\s*none;\s*\}/)
     expect(html).toContain('id="touch-sukdulan"')
     expect(html).toContain('id="touch-confirm-fighter"')
+    expect(html).toContain('aria-describedby="controls-hint"')
     expect(css).toMatch(/\.touch-sukdulan\s*\{[^}]*animation:\s*sukdulan-ready-pulse/)
+    expect(css).toMatch(/summary:focus-visible/)
+    expect(css).toMatch(/\.combat-callout\[data-kind="clash"\]/)
+    expect(css).toMatch(/\.combat-callout\[data-kind="throwTech"\]/)
+    expect(css).toMatch(/\.combat-callout\[data-kind="wallBounce"\]/)
+    expect(css).toMatch(/\.preview-mastery\[data-mastered="true"\]::before/)
   })
 
   it('uses viewport-fit=cover, disables mobile dead-space zoom, and enables iOS PWA fullscreen', () => {
