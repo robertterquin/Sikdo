@@ -84,7 +84,7 @@ import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
 import { setLitSpriteBudget } from './render/komiks'
 import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, homeArt, menuArt, type HomeModeKey } from './render/exchange'
-import { arenaDetailFor, camera, createAdaptiveQuality, isCompactTouchViewport, mobileMenuCrop, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
+import { arenaDetailFor, camera, createAdaptiveQuality, isCompactTouchViewport, isPrimaryTouchDevice, mobileMenuCrop, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import {
   buildFighterTrials,
@@ -118,7 +118,7 @@ import {
   type PracticeMode,
 } from './game/practice'
 import { plantedStep } from './game/footwork'
-import { fighterStatRatings, moveGridFocus, resolveArenaChoice, type ArenaChoice } from './game/select'
+import { fighterStatRatings, moveGridFocus, resolveArenaChoice, shouldPreviewOnFighterTap, type ArenaChoice } from './game/select'
 import { loadFightArt } from './render/fight-loading'
 import { preloadStage, StageFade } from './render/stage-art'
 import { DEFAULT_STAGE, homeStageFor, STANDARD_TWIST, stageIds, stageMoods, stageNames, stageOwners, stageRivals, stageTwists, type StageId } from './game/stages'
@@ -173,9 +173,16 @@ iosInstallTip.addEventListener('click', () => {
 })
 const faceoffLines = get('faceoff-lines')
 const faceoffControls = get('faceoff-controls')
+function primaryTouchDevice(): boolean {
+  return isPrimaryTouchDevice(
+    window.matchMedia('(pointer: coarse)').matches,
+    window.matchMedia('(pointer: fine) and (hover: hover)').matches,
+    navigator.maxTouchPoints,
+  )
+}
 const arena = get<HTMLCanvasElement>('arena')
-// Desktop arenas paint every pixel opaquely; skip CoreAnimation/Metal alpha compositing on Retina displays.
-const needsCanvasAlpha = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+// Desktop arenas (including touchscreen laptops) paint every pixel opaquely; skip alpha compositing on Retina displays.
+const needsCanvasAlpha = primaryTouchDevice()
 const context = arena.getContext('2d', { alpha: needsCanvasAlpha }) ?? arena.getContext('2d')
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
 const canvas = context
@@ -204,7 +211,7 @@ let lastDeadTapAt = 0
 view.addEventListener('touchend', event => {
   if (event.touches.length > 0) return
   const target = event.target as HTMLElement | null
-  if (target?.closest('button, select, input, summary, a')) return
+  if (target?.closest('button, select, input, summary, a, label')) return
   const now = event.timeStamp
   if (now - lastDeadTapAt < 320) event.preventDefault()
   lastDeadTapAt = now
@@ -225,7 +232,7 @@ function resizeArena() {
   view.style.setProperty('--arena-top', ((cssHeight - camera.height * fit) / 2) + 'px')
 
   const cover = getComputedStyle(arena).objectFit === 'cover'
-  const touchCapable = view.dataset.touchUi === 'true' || window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+  const touchCapable = view.dataset.touchUi === 'true' || primaryTouchDevice()
   compactMobile = isCompactTouchViewport(cssWidth, cssHeight, touchCapable)
   setLitSpriteBudget(compactMobile)
   visibleDuelHeight = cover && cssWidth > cssHeight
@@ -314,6 +321,7 @@ const arenaTwistToggle = get<HTMLButtonElement>('arena-twist-toggle')
 const arenaTwistNote = get('arena-twist-note')
 const selectFooter = get('select-footer')
 const randomFighterBtn = get<HTMLButtonElement>('random-fighter')
+const touchConfirmBtn = get<HTMLButtonElement>('touch-confirm-fighter')
 const drillText = get('drill')
 const controlsHint = get('controls-hint')
 let controlsHintEcho = get('controls-hint-echo')
@@ -345,6 +353,7 @@ const trialHudTitleEl = get('trial-hud-title')
 const trialHudCountEl = get('trial-hud-count')
 const trialHudListEl = get('trial-hud-list')
 const touchControlsEl = get('touch-controls')
+const touchSukdulanBtn = get<HTMLButtonElement>('touch-sukdulan')
 const arenaDetail = get<HTMLSelectElement>('arena-detail')
 const touchEchoBtn = get('touch-echo')
 const homeGamepadStatus = get('home-gamepad-status')
@@ -1076,6 +1085,7 @@ function refreshOnlineSelectTiles() {
   if (!online) return
   view.dataset.onlineLocked = String(online.localLocked)
   randomFighterBtn.disabled = online.localLocked || Boolean(online.pendingStart)
+  touchConfirmBtn.disabled = randomFighterBtn.disabled
   const localSlotLabel = online.room.role === 'host' ? 'P1' : 'P2'
   const remoteSlotLabel = online.room.role === 'host' ? 'P2' : 'P1'
   for (const choice of chooser.querySelectorAll<HTMLButtonElement>('button')) {
@@ -1219,6 +1229,7 @@ function previewFighter(fighter: FighterName) {
   for (const choice of chooser.querySelectorAll('button')) {
     choice.classList.toggle('previewing', choice.dataset.fighter === preview)
   }
+  touchConfirmBtn.textContent = choosingOpponent ? `Fight ${fighter}` : `Pick ${fighter}`
   if (screen === 'select') audio.play('uiMove')
   if (online && screen === 'select' && !online.localLocked && online.localFighter !== fighter) {
     online.localFighter = fighter
@@ -1325,6 +1336,7 @@ function setFighter(fighter: FighterName) {
     online.localFighter = fighter
     online.localLocked = true
     randomFighterBtn.disabled = true
+    touchConfirmBtn.disabled = true
     online.note = ''
     previewFighter(fighter)
     broadcastOnlineLobby()
@@ -1977,6 +1989,10 @@ randomFighterBtn.addEventListener('click', () => {
   previewFighter(picked)
   setFighter(picked)
 })
+touchConfirmBtn.addEventListener('click', () => {
+  if (screen !== 'select' || touchConfirmBtn.disabled) return
+  setFighter(preview)
+})
 
 function renderFaceoffControls() {
   const k = {
@@ -2442,7 +2458,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
       ['survival', ['Survival', () => chooseFighter('survival'), survivalHint]],
       ['match', ['Quick Match', () => chooseFighter('match'), `Fight ${difficultyLabels[cpuDifficulty]} CPU · pick rival and arena`]],
       ['versus', ['Local 2P Versus', () => {
-        if (navigator.maxTouchPoints > 0 || preferences.touchControls.checked) localSetup.showModal()
+        if (primaryTouchDevice() || preferences.touchControls.checked) localSetup.showModal()
         else chooseFighter('versus')
       }, 'Shared keyboard or 2 controllers']],
       ['online', ['Online Duel', () => openOnlineLobby(), 'Private room code · direct P2P rollback']],
@@ -2488,6 +2504,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
       }
     }
     randomFighterBtn.disabled = Boolean(online && online.localLocked)
+    touchConfirmBtn.disabled = randomFighterBtn.disabled
     syncSelectStage(false)
     previewFighter(preview)
     if (online) {
@@ -2814,7 +2831,7 @@ function handleMenuNav(event: MenuNavEvent) {
     const previewTile = available.find(button => button.dataset.fighter === preview)
     const belowBtns: HTMLButtonElement[] = [
       ...(!arenaPicker.hidden && !arenaOpen.offsetWidth ? visibleButtons(arenaPicker) : []),
-      ...visibleButtons(get('select-footer')).filter(b => b !== arenaOpen || arenaOpen.offsetWidth > 0),
+      ...visibleButtons(get('select-footer')).filter(b => (b !== arenaOpen && b !== touchConfirmBtn) || b.offsetWidth > 0),
       ...visibleButtons(actions),
     ]
     const previewIndex = activeBtn ? previewBtns.indexOf(activeBtn) : -1
@@ -2946,6 +2963,7 @@ function togglePause(focus = true) {
   }
 }
 
+let touchPreviewTarget: FighterName | null = null
 for (const name of roster) {
   const choice = document.createElement('button')
   const art = document.createElement('span')
@@ -2968,9 +2986,22 @@ for (const name of roster) {
   label.className = 'fighter-tile-name'
   label.textContent = name
   choice.append(art, tag, clearMark, label)
-  choice.addEventListener('pointerenter', () => previewFighter(name))
+  choice.addEventListener('pointerdown', event => {
+    touchPreviewTarget = shouldPreviewOnFighterTap(event.pointerType, preview === name) ? name : null
+  })
+  choice.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'touch') previewFighter(name)
+  })
   choice.addEventListener('focus', () => previewFighter(name))
-  choice.addEventListener('click', () => setFighter(name))
+  choice.addEventListener('click', () => {
+    if (touchPreviewTarget === name) {
+      touchPreviewTarget = null
+      previewFighter(name)
+      return
+    }
+    touchPreviewTarget = null
+    setFighter(name)
+  })
   chooser.append(choice)
 }
 
@@ -3761,7 +3792,11 @@ function renderFighter(
     (!round.practice || fighter === round.player || dummyRec.mode !== 'idle')
   if (fighter === (online?.room.slot === 1 ? round.opponent : round.player)) {
     const ready = String(available)
-    if (touchControlsEl.dataset.sukdulan !== ready) touchControlsEl.dataset.sukdulan = ready
+    if (touchControlsEl.dataset.sukdulan !== ready) {
+      touchControlsEl.dataset.sukdulan = ready
+      touchSukdulanBtn.hidden = !available
+      touchLayout = undefined
+    }
   }
   if (meter.ultimate.hidden === available) meter.ultimate.hidden = !available
   const ready = String(echoReady(fighter))
@@ -4249,7 +4284,7 @@ for (const setting of [arenaDetail, ...Array.from(get('touch-layout').querySelec
 }
 
 preferences.reduced.checked = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-preferences.touchControls.checked = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+preferences.touchControls.checked = primaryTouchDevice()
 for (const [key, input] of Object.entries(preferences)) {
   try {
     const saved = localStorage.getItem('sikdo:' + key)
@@ -4261,6 +4296,7 @@ for (const [key, input] of Object.entries(preferences)) {
     try { localStorage.setItem('sikdo:' + key, String(input.checked)) } catch { /* session only */ }
     view.dataset.touchUi = String(preferences.touchControls.checked)
     view.dataset.reduced = String(preferences.reduced.checked)
+    if (input === preferences.touchControls) needsResize = true
     arenaDetail.disabled = preferences.reduced.checked
     if (round.practice) {
       round.twistStage = preferences.arenaTwists.checked ? practiceStage : null

@@ -120,6 +120,21 @@ it('supports single-thumb dash (recent direction or facing) and double-tap dash'
   releaseTouchControl(pad, 6)
 })
 
+it('triggers Sukdulan from a single tap on the dedicated touch Sukdulan button, including during hitstop', () => {
+  const pad = createTouchPadState()
+  pressTouchControl(pad, 20, 'sukdulan', 500)
+  expect(consumeTouchInput(pad, false, 1).sukdulan).toBe(true)
+  // Holding does not re-emit on the next tick.
+  expect(consumeTouchInput(pad, false, 1).sukdulan).toBeFalsy()
+  releaseTouchControl(pad, 20)
+
+  // During hitstop, Sukdulan tap is consumed immediately into the combat buffer.
+  pressTouchControl(pad, 21, 'sukdulan', 700)
+  expect(consumeTouchInput(pad, true, 1).sukdulan).toBe(true)
+  expect(consumeTouchInput(pad, false, 1).sukdulan).toBeFalsy()
+  releaseTouchControl(pad, 21)
+})
+
 it('reads Skill + Heavy in either order, only once even during hitstop', () => {
   for (const first of ['heavy', 'skill'] as const) {
     const pad = createTouchPadState()

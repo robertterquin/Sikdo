@@ -12,6 +12,12 @@ export function isArenaChoice(value: string): value is ArenaChoice {
   return value === 'random' || isStageId(value)
 }
 
+/** On touch pointers, the first tap on an unpreviewed fighter opens their preview
+ * (stats, passive, home arena, Move list) instead of launching straight into the bout. */
+export function shouldPreviewOnFighterTap(pointerType: string, isAlreadyPreviewed: boolean): boolean {
+  return pointerType === 'touch' && !isAlreadyPreviewed
+}
+
 export function resolveArenaChoice(choice: ArenaChoice, random = Math.random): StageId {
   return choice === 'random' ? randomStage(random) : choice
 }

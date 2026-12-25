@@ -77,6 +77,9 @@ describe('mobile polish and performance guards', () => {
     expect(css).toMatch(/\[data-touch-ui="true"\] \.scoreboard\s*\{[^}]*calc\(var\(--cutout\) \+ 64px\)/)
     expect(css).toMatch(/\[data-touch-ui="true"\] \.practice-quickbar #pq-echo,\s*\[data-touch-ui="true"\] \.practice-quickbar #pq-reset\s*\{[^}]*min-block-size:\s*44px/)
     expect(css).toMatch(/\[data-touch-ui="true"\]\[data-has-drill="true"\] \.practice-quickbar\s*\{\s*display:\s*none;\s*\}/)
+    expect(html).toContain('id="touch-sukdulan"')
+    expect(html).toContain('id="touch-confirm-fighter"')
+    expect(css).toMatch(/\.touch-sukdulan\s*\{[^}]*animation:\s*sukdulan-ready-pulse/)
   })
 
   it('uses viewport-fit=cover, disables mobile dead-space zoom, and enables iOS PWA fullscreen', () => {

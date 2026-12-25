@@ -14,6 +14,17 @@ export function isCompactTouchViewport(cssWidth: number, cssHeight: number, coar
   return coarsePointer && Math.min(cssWidth, cssHeight) <= 920
 }
 
+/** True for phones and tablets whose primary input is coarse touch, without
+ * misclassifying touchscreen laptops that pair a fine hover pointer with touch. */
+export function isPrimaryTouchDevice(
+  coarsePointer: boolean,
+  fineHoverPointer: boolean,
+  maxTouchPoints: number,
+): boolean {
+  if (coarsePointer) return true
+  return maxTouchPoints > 0 && !fineHoverPointer
+}
+
 export function duelCamera(
   playerX: number, opponentX: number,
   highestPoint = camera.height, floor = camera.height - arena.height + arena.floor,

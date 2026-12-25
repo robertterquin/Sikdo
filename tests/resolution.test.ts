@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import {
   arenaDetailFor, artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, isCompactTouchViewport,
-  MOBILE_MAX_SCALE, mobileMenuCrop, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality,
+  isPrimaryTouchDevice, MOBILE_MAX_SCALE, mobileMenuCrop, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality,
 } from '../src/render/resolution'
 import { DESKTOP_LIT_PIXEL_BUDGET, litSpriteBudget, MOBILE_LIT_PIXEL_BUDGET, setLitSpriteBudget } from '../src/render/komiks'
 
@@ -130,6 +130,13 @@ it('caps mobile touch backing density and lit-sprite pixel budget without shrink
   expect(isCompactTouchViewport(844, 390, true)).toBe(true)
   expect(isCompactTouchViewport(1440, 900, false)).toBe(false)
   expect(isCompactTouchViewport(1366, 1024, true)).toBe(false)
+
+  // Touchscreen laptops (fine hover pointer + maxTouchPoints > 0) stay on desktop UI/budgets.
+  expect(isPrimaryTouchDevice(false, true, 10)).toBe(false)
+  expect(isPrimaryTouchDevice(false, true, 0)).toBe(false)
+  expect(isPrimaryTouchDevice(true, false, 5)).toBe(true)
+  expect(isPrimaryTouchDevice(true, true, 5)).toBe(true)
+  expect(isPrimaryTouchDevice(false, false, 5)).toBe(true)
 
   const mobileCover = realtimeBackingSize(390, 844, 3, 1, true, true)
   expect(mobileCover.width).toBe(Math.round(camera.width * MOBILE_MAX_SCALE))

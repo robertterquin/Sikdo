@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fighterStatRatings, isArenaChoice, isStageId, moveGridFocus, resolveArenaChoice } from '../src/game/select'
+import { fighterStatRatings, isArenaChoice, isStageId, moveGridFocus, resolveArenaChoice, shouldPreviewOnFighterTap } from '../src/game/select'
 import { roster } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
 
@@ -67,5 +67,13 @@ describe('fighter & arena selection helpers', () => {
     expect(fighterStatRatings('Mina').speed).toBeGreaterThan(fighterStatRatings('Simo').speed)
     expect(fighterStatRatings('Dangal').reach).toBeGreaterThan(fighterStatRatings('Simo').reach)
     expect(fighterStatRatings('Simo').power).toBeGreaterThan(fighterStatRatings('Lira').power)
+  })
+
+  it('previews unpreviewed fighters on first touch tap while confirming second tap and mouse/keyboard immediately', () => {
+    expect(shouldPreviewOnFighterTap('touch', false)).toBe(true)
+    expect(shouldPreviewOnFighterTap('touch', true)).toBe(false)
+    expect(shouldPreviewOnFighterTap('mouse', false)).toBe(false)
+    expect(shouldPreviewOnFighterTap('pen', false)).toBe(false)
+    expect(shouldPreviewOnFighterTap('', false)).toBe(false)
   })
 })

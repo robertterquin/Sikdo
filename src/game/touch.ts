@@ -12,6 +12,7 @@ export type TouchControl =
   | 'skill'
   | 'guard'
   | 'echo'
+  | 'sukdulan'
 
 export const TOUCH_DOUBLE_TAP_MS = 260
 export const TOUCH_DASH_MEMORY_MS = 280
@@ -200,6 +201,8 @@ export function consumeTouchInput(state: TouchPadState, frozen: boolean, facing:
   const guardHeld = isTouchHeld(state, 'guard') || state.pressed.has('guard')
   const dash: Direction | 0 = state.dashRequest || (state.dashFallback ? (move || facing) : 0)
 
+  const chord = sukdulanChord(state.pressed.has('skill'), state.pressed.has('heavy'), isTouchHeld(state, 'skill'), isTouchHeld(state, 'heavy'))
+  const sukdulan = state.pressed.has('sukdulan') || Boolean(chord?.sukdulan)
   const input: Input = {
     move,
     dash,
@@ -207,7 +210,7 @@ export function consumeTouchInput(state: TouchPadState, frozen: boolean, facing:
     crouch: isTouchHeld(state, 'down'),
     guard: guardHeld,
     guardPressed: state.pressed.has('guard'),
-    ...sukdulanChord(state.pressed.has('skill'), state.pressed.has('heavy'), isTouchHeld(state, 'skill'), isTouchHeld(state, 'heavy')),
+    ...(sukdulan ? { sukdulan: true } : {}),
     attack: state.pressed.has('skill')
       ? 'ability'
       : state.pressed.has('light')
@@ -222,6 +225,7 @@ export function consumeTouchInput(state: TouchPadState, frozen: boolean, facing:
     state.pressed.delete('skill')
     state.pressed.delete('light')
     state.pressed.delete('heavy')
+    state.pressed.delete('sukdulan')
   } else {
     state.pressed.clear()
     state.dashRequest = 0
