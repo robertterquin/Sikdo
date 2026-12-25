@@ -172,11 +172,11 @@ export const archetypes: Record<FighterName, Archetype> = {
     aggression: .62,
     guardBreaker: 'low',
   },
-  // Mina: ultra-fast weaver darting in with Habi ng Sinulid rushes and Balik-Sikdo counter stances.
+  // Mina: ultra-fast weaver darting in with Habi ng Sinulid rushes, Habi ng Tadhana threads, and Balik-Sikdo counter stances.
   Mina: {
     idealMin: 66,
     idealMax: 104,
-    neutralPool: ['light', 'low', 'heavy', 'forward', 'special', 'back'],
+    neutralPool: ['light', 'low', 'heavy', 'forward', 'special', 'ability', 'back'],
     punishMove: 'light',
     aggression: .66,
     guardBreaker: 'low',
@@ -186,7 +186,7 @@ export const archetypes: Record<FighterName, Archetype> = {
     idealMin: 82,
     idealMax: 124,
     neutralPool: ['light', 'forward', 'low', 'back', 'heavy', 'ability'],
-    punishMove: 'light',
+    punishMove: 'ability',
     aggression: .60,
     guardBreaker: 'special',
   },
@@ -239,7 +239,7 @@ export const archetypes: Record<FighterName, Archetype> = {
   Ramon: {
     idealMin: 76,
     idealMax: 120,
-    neutralPool: ['light', 'heavy', 'forward', 'low', 'ability', 'back'],
+    neutralPool: ['light', 'heavy', 'forward', 'low', 'ability', 'special', 'back'],
     punishMove: 'light',
     aggression: .64,
     guardBreaker: 'ability',
@@ -372,7 +372,8 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     if (echo && echoX !== null && echo.age >= 0 && !echo.contact && attackPhase(echo) !== 'recovery') {
       const echoZone = strikeZone(player.name, echoX, echo, echoLift(player))
       if (overlaps(echoZone, hurtbox(cpu))) {
-        const echoSeed = Math.round(echoX) * 13 + echo.move.startup * 29
+        // Hash static recorded anchor echo.x so moving Echoes do not flicker guard every windup tick.
+        const echoSeed = Math.round(echo.x) * 13 + echo.move.startup * 29
         if (roll(echoSeed) < config.guardRate) {
           const nearImpact = echo.age === Math.max(0, echo.move.startup - 2)
           return {
@@ -410,6 +411,32 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
             return roll(defendSeed + 59) < .55 ? { ...idleInput, jump: true, move: away } : { ...idleInput, dash: away }
           }
         }
+      } else if (threat.move.guardBreak) {
+        // Guard breaks shatter passive block (+6f) — evade, interrupt unarmored windups, or timed-parry instead of freezing.
+        if (roll(defendSeed) < (recognized ? config.patternGuardRate : guardRate)) {
+          const nearImpact = threat.age === Math.max(reactAt, threat.move.startup - 2)
+          const roomToBackdash = (away === 1 ? arena.right - cpu.x : cpu.x - arena.left) > wallInset + data.width / 2 + 24
+          if (difficulty !== 'easy' && !cpu.dash && !cpu.stun && threat.age <= threat.move.startup - 6) {
+            const actionRoll = roll(defendSeed + 127)
+            if (!threat.move.armor && distance <= moveReach(cpu, player, data.moves.light)
+              && data.moves.light.startup + 1 < threat.move.startup - threat.age && actionRoll < .34) {
+              return inputForMove('light', toward)
+            }
+            if (roomToBackdash && actionRoll < .68) {
+              return { ...idleInput, dash: away }
+            }
+            if (!threat.move.trajectory && actionRoll < .82) {
+              return { ...idleInput, jump: true, move: away }
+            }
+          }
+          const wantParry = nearImpact && roll(defendSeed + 101) < Math.min(.75, config.parryRate * 1.6)
+          return {
+            ...idleInput,
+            guard: true,
+            guardPressed: wantParry,
+            crouch: threat.move.guard === 'low',
+          }
+        }
       } else {
         // Read the visible tell once. A retreating CPU can clear a late low
         // shockwave by jumping, but cannot jump out of a confirmed chain.
@@ -417,6 +444,23 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
             threat.age === reactAt && threat.move.startup - reactAt >= 6 &&
             !cpu.dash && !cpu.stun && roll(threat.x + threat.move.startup) < config.antiAirRate) {
           return { ...idleInput, jump: true, move: toward }
+        }
+        // Sela (River Flow) and Pilar (Incense Veil) occasionally backdash-evade slow telegraphed swings.
+        if ((cpu.name === 'Sela' || cpu.name === 'Pilar') && difficulty !== 'easy' &&
+            threat.move.startup >= 12 && threat.age === reactAt && !cpu.dash && !cpu.stun) {
+          const roomToBackdash = (away === 1 ? arena.right - cpu.x : cpu.x - arena.left) > wallInset + data.width / 2 + 24
+          if (roomToBackdash && roll(defendSeed + 167) < config.antiAirRate * .42) {
+            return { ...idleInput, dash: away }
+          }
+        }
+        // Mina (Balik-Sikdo) and Ramon (Salubong-Bahi) can answer telegraphed melee pressure with counter stances.
+        if ((cpu.name === 'Mina' || cpu.name === 'Ramon') && difficulty !== 'easy' && !cpu.stun && !cpu.dash &&
+            threat.age >= Math.max(reactAt, threat.move.startup - 6) && threat.age <= threat.move.startup - 1) {
+          const stanceMove = cpu.name === 'Mina' ? data.moves.ability : data.moves.special
+          const stanceReach = (stanceMove.counterStance?.reach ?? 0) + (data.width + fighters[player.name].width) / 2
+          if (distance <= stanceReach + 24 && roll(defendSeed + 137) < config.parryRate * 1.45) {
+            return inputForMove(cpu.name === 'Mina' ? 'ability' : 'special', toward)
+          }
         }
         if (roll(defendSeed) < (recognized ? config.patternGuardRate : guardRate)) {
           const nearImpact = threat.age === Math.max(reactAt, threat.move.startup - 2)
@@ -444,6 +488,17 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   if (cpu.stun > 1) return idleInput
 
   if (cpu.lift > 0 && !cpu.attack) {
+    if (cpu.name === 'Tala' && difficulty !== 'easy') {
+      // Tala uses her midair redirect (Lundag ng Agila) and airborne Laktaw-Hagdan dive.
+      if (cpu.airStep === 'ready' && cpu.velocity < -2 && distance > 110 && distance < 220
+        && roll(decisionSeed + 149) < config.comboRate * .45) {
+        return { ...idleInput, jump: true, move: toward }
+      }
+      if (cpu.velocity <= 1 && cpu.lift >= 48 && distance > 85 && distance <= moveReach(cpu, player, data.moves.ability)
+        && roll(decisionSeed + 157) < config.comboRate * .55) {
+        return { ...idleInput, attack: 'ability' }
+      }
+    }
     const move = data.moves.air
     const contactLift = projectedAirLift(cpu.lift, cpu.velocity, move.startup)
     const target = hurtbox(player)
@@ -477,7 +532,10 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const saved = cpu.latestStrike
   if (cpu.charge && saved && !cpu.echo && round.elapsed % 10 === 0) {
     const echoX = strikePositionAt(cpu.name, saved, saved.move.startup, wallInset)
-    const hitsNow = overlaps(strikeZone(cpu.name, echoX, saved, saved.airborne?.lift ?? 0), hurtbox(player))
+    const echoContactLift = saved.airborne
+      ? projectedAirLift(saved.airborne.lift, saved.airborne.velocity, saved.move.startup)
+      : 0
+    const hitsNow = overlaps(strikeZone(cpu.name, echoX, saved, echoContactLift), hurtbox(player))
     if (hitsNow && roll(decisionSeed + 53) < config.echoRate) {
       return { ...idleInput, echo: true }
     }
@@ -524,10 +582,12 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     if (distance < moveReach(cpu, player, data.moves.forward)) return inputForMove('forward', toward)
   }
 
-  // 6. Ranged ability poke (for projectile fighters like Lira & Dangal when spaced out).
+  // 6. Ranged ability poke (for projectile zoners like Lira, Dangal, Kiko, & Tomas when spaced out).
   const ability = data.moves.ability
-  if (ability.projectile && !cpu.projectile && !cpu.followShot && distance > 205 && distance < ability.reach - 20 && player.lift < 20) {
-    if (round.elapsed % Math.max(48, config.attackInterval * 2) === 16 && roll(decisionSeed + 41) < .68) {
+  if (ability.projectile && !cpu.projectile && !cpu.followShot && !threat
+    && distance > Math.max(142, style.idealMin + 24) && distance < ability.reach - 20 && player.lift < 20) {
+    const cadence = Math.max(36, Math.round(config.attackInterval * 1.5))
+    if (round.elapsed % cadence === 16 && roll(decisionSeed + 41) < .68) {
       return { ...idleInput, attack: 'ability' }
     }
   }
@@ -538,6 +598,12 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const beatSeed = Math.floor((round.elapsed - beatAge) / decisionTicks)
   const readyBeat = beatAge === Math.floor(roll(beatSeed * 13) * 7)
   if (readyBeat && player.lift < 42) {
+    // Belen cashes in 2 banked Forge Heat embers with Pukpok sa Palihan when in range.
+    if (cpu.name === 'Belen' && (cpu.heat ?? 0) >= 2 && distance <= moveReach(cpu, player, data.moves.ability)
+      && roll(decisionSeed + 173) < config.comboRate) {
+      return inputForMove('ability', toward)
+    }
+
     // Test the guard height before favoring the archetype's usual answer.
     if (player.guarding && roll(decisionSeed + 131) < config.guardReadRate) {
       const guardAnswer = player.crouching ? 'overhead' : 'low'
@@ -560,10 +626,27 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
       const candidate = style.neutralPool[(startIdx + offset) % style.neutralPool.length]
       const move = data.moves[candidate]
       if (move.projectile) continue
+      // Mina's toward+ability lays Habi ng Tadhana floor trip thread at mid-range; counter-stance stays defensive.
+      if (cpu.name === 'Mina' && candidate === 'ability') {
+        if (!cpu.field && distance >= 88 && distance <= 210) {
+          return { ...idleInput, move: toward, attack: 'ability' }
+        }
+        continue
+      }
+      // Keep Ramon's Salubong-Bahi counter-stance reactive unless player is actively pressuring close.
+      if (cpu.name === 'Ramon' && candidate === 'special') continue
       const reach = moveReach(cpu, player, move)
       // Avoid throwing Simo's point-blank grab unless actually in grab range.
       if (move.throwDistance && distance > reach) continue
       if (distance <= reach) {
+        if (candidate === 'ability') {
+          const cornered = (away === 1 ? arena.right - cpu.x : cpu.x - arena.left) < wallInset + 115
+          if (cpu.name === 'Simo' && cornered) return { ...idleInput, move: away, attack: 'ability' }
+          if (cpu.name === 'Dalisay' && roll(decisionSeed + 163) < .45) return { ...idleInput, move: toward, attack: 'ability' }
+          if (cpu.name === 'Pilar' && distance < style.idealMin && roll(decisionSeed + 179) < .4) {
+            return { ...idleInput, move: away, attack: 'ability' }
+          }
+        }
         return inputForMove(candidate, toward)
       }
     }

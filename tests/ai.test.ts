@@ -418,3 +418,51 @@ it('defends against Nardo bell aftershock and Mina floor trip thread', () => {
   }
   expect(threadJumps).toBeGreaterThanOrEqual(8)
 })
+
+it('uses Mina/Ramon counter stances, Belen banked heat, Guard Break defense, and stable moving-Echo guard', () => {
+  // Mina lays Habi ng Tadhana trip thread in mid-range and uses Balik-Sikdo counter-stance under pressure.
+  let minaCountered = false
+  let ramonCountered = false
+  for (let x = 400; x <= 620; x += 7) {
+    const rm = createRound('Lira', false, 'Mina')
+    rm.player.x = x
+    rm.opponent.x = x + 95
+    rm.player.attack = { move: fighters.Lira.moves.heavy, x, facing: 1, age: fighters.Lira.moves.heavy.startup - 3, contact: null, comboQueued: false }
+    if (computeCpuInput(rm, 'fierce').attack === 'ability') minaCountered = true
+
+    const rr = createRound('Lira', false, 'Ramon')
+    rr.player.x = x
+    rr.opponent.x = x + 95
+    rr.player.attack = { move: fighters.Lira.moves.heavy, x, facing: 1, age: fighters.Lira.moves.heavy.startup - 3, contact: null, comboQueued: false }
+    const rIn = computeCpuInput(rr, 'fierce')
+    if (rIn.attack === 'ability' && rIn.crouch) ramonCountered = true
+  }
+  expect(minaCountered).toBe(true)
+  expect(ramonCountered).toBe(true)
+
+  // Fierce CPU actively counters/evades Guard Breaks instead of passively eating block shatter.
+  let activeGuardBreakDefense = 0
+  for (let x = 360; x <= 560; x += 20) {
+    const r = createRound('Belen', false, 'Lira')
+    r.player.x = x
+    r.opponent.x = x + 95
+    const slam = fighters.Belen.moves.ability
+    r.player.attack = { move: slam, x, facing: 1, age: slam.startup - 7, contact: null, comboQueued: false }
+    r.player.attackPattern = { move: 'ability', repetitions: 3, startedAt: 1 }
+    const inp = computeCpuInput(r, 'fierce')
+    if (inp.attack === 'light' || inp.dash !== 0 || inp.jump) activeGuardBreakDefense++
+  }
+  expect(activeGuardBreakDefense).toBeGreaterThanOrEqual(5)
+
+  // Moving Echo guard decision stays consistent across windup ticks (no flickering).
+  const re = createRound('Lira', false, 'Dangal')
+  re.player.x = 400
+  re.opponent.x = 510
+  const move = fighters.Lira.moves.forward
+  const decisions = new Set<boolean>()
+  for (let age = 1; age < move.startup; age++) {
+    re.player.echo = { move, x: 400, facing: 1, age, contact: null, comboQueued: false }
+    decisions.add(computeCpuInput(re, 'normal').guard)
+  }
+  expect(decisions.size).toBe(1)
+})
