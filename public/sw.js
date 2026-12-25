@@ -1,15 +1,82 @@
-const CACHE_NAME = 'sikdo-assets-v1'
+const SHELL_CACHE = 'sikdo-shell-v2'
+const ASSET_CACHE = 'sikdo-assets-v2'
+const MAX_ASSET_ENTRIES = 120
+const STATIC_SHELL_URLS = [
+  './',
+  './manifest.webmanifest',
+  './sikdo-192.png',
+  './sikdo-512.png',
+  './favicon.svg',
+]
 
-self.addEventListener('install', () => {
-  self.skipWaiting()
+async function safeCachePut(cacheName, request, response) {
+  try {
+    const cache = await caches.open(cacheName)
+    await cache.put(request, response)
+    if (cacheName === ASSET_CACHE) {
+      const keys = await cache.keys()
+      if (keys.length > MAX_ASSET_ENTRIES) {
+        const excess = keys.length - MAX_ASSET_ENTRIES
+        await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)))
+      }
+    }
+  } catch {
+    // QuotaExceededError or private-mode storage restrictions should never break fetch responses.
+  }
+}
+
+function extractShellAssets(html, baseUrl) {
+  const urls = new Set()
+  const pattern = /(?:src|href)=["']([^"']+\/assets\/[^"']+)["']/g
+  let match
+  while ((match = pattern.exec(html)) !== null) {
+    try {
+      const resolved = new URL(match[1], baseUrl)
+      if (resolved.origin === self.location.origin) urls.add(resolved.href)
+    } catch {
+      // Ignore malformed URLs.
+    }
+  }
+  return [...urls]
+}
+
+async function precacheAppShell() {
+  const scope = self.registration?.scope || self.location.href
+  const shellRequest = new Request(new URL('./', scope).href, { cache: 'reload' })
+  let html = ''
+  try {
+    const response = await fetch(shellRequest)
+    if (response.ok) {
+      html = await response.clone().text()
+      await safeCachePut(SHELL_CACHE, new URL('./', scope).href, response)
+    }
+  } catch {
+    // Allow install to complete even on flaky networks.
+  }
+  const extraUrls = [...STATIC_SHELL_URLS.slice(1).map((u) => new URL(u, scope).href), ...extractShellAssets(html, scope)]
+  await Promise.all(
+    extraUrls.map(async (url) => {
+      try {
+        const res = await fetch(url)
+        if (res.ok) await safeCachePut(isHashedAsset(new URL(url).pathname) ? ASSET_CACHE : SHELL_CACHE, url, res)
+      } catch {
+        // Skip optional assets that fail to fetch during install.
+      }
+    }),
+  )
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(precacheAppShell().then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => {
+  const keep = new Set([SHELL_CACHE, ASSET_CACHE])
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((key) => key.startsWith('sikdo-') && key !== CACHE_NAME)
+          .filter((key) => key.startsWith('sikdo-') && !keep.has(key))
           .map((key) => caches.delete(key)),
       ))
       .then(() => self.clients.claim()),
@@ -35,18 +102,30 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
-  // Network-first for HTML navigations so fresh deploys take effect immediately.
+  // Network-first for HTML navigations so fresh deploys take effect immediately,
+  // while caching the canonical shell URL ('./') so ?room= or /index.html visits still launch offline.
   if (request.mode === 'navigate') {
+    const scope = self.registration?.scope || self.location.href
+    const shellUrl = new URL('./', scope).href
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response.ok) {
-            const copy = response.clone()
-            void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
+            const copyForRequest = response.clone()
+            const copyForShell = response.clone()
+            event.waitUntil(Promise.all([
+              safeCachePut(SHELL_CACHE, request, copyForRequest),
+              safeCachePut(SHELL_CACHE, shellUrl, copyForShell),
+            ]))
           }
           return response
         })
-        .catch(() => caches.match(request).then((hit) => hit || caches.match('./'))),
+        .catch(() => caches.match(request)
+          .then((hit) => hit || caches.match(shellUrl) || caches.match('./index.html'))
+          .then((hit) => hit || new Response('Offline — open Sikdo once while online to cache assets.', {
+            status: 503,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          }))),
     )
     return
   }
@@ -56,13 +135,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached
-        return fetch(request).then((response) => {
-          if (response.ok) {
-            const copy = response.clone()
-            void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
-          }
-          return response
-        })
+        return fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              const copy = response.clone()
+              event.waitUntil(safeCachePut(ASSET_CACHE, request, copy))
+            }
+            return response
+          })
+          .catch(() => new Response('', { status: 504 })),
       }),
     )
     return
@@ -70,16 +151,21 @@ self.addEventListener('fetch', (event) => {
 
   // Stale-while-revalidate for static thumbnails, icons, and manifest.
   if (isStaticPublicAsset(url.pathname)) {
-    const refreshed = fetch(request).then((response) => {
-      if (response.ok) {
-        const copy = response.clone()
-        return caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).then(() => response)
-      }
-      return response
-    }).catch(() => undefined)
+    const refreshed = fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone()
+          return safeCachePut(SHELL_CACHE, request, copy).then(() => response)
+        }
+        return response
+      })
+      .catch(() => null)
     event.waitUntil(refreshed)
     event.respondWith(
-      caches.match(request).then((cached) => cached || refreshed),
+      caches.match(request).then((cached) => {
+        if (cached) return cached
+        return refreshed.then((res) => res || new Response('', { status: 504 }))
+      }),
     )
   }
 })
