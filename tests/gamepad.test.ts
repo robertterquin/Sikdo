@@ -63,3 +63,23 @@ it('merges a gamepad Sukdulan chord as a single edge', () => {
   expect(mergeInputs(idleInput, sampleGamepad(makePad([1, 3]), edge).input).sukdulan).toBe(true)
   expect(sampleGamepad(makePad([1, 3]), edge).input.sukdulan).toBeFalsy()
 })
+
+it('preserves non-attack rising edges across hitstop freeze ticks until the first live frame', () => {
+  const edge = createGamepadEdgeState()
+  // Press Jump (12), Guard/Parry (0), Echo (5), and Dash+Right (6 + 15) during hitstop.
+  sampleGamepad(makePad([12, 0, 5, 6, 15]), edge, true)
+  // Even if released before hitstop ends, pending edges flush on the first live tick.
+  sampleGamepad(makePad([]), edge, true)
+  const live = sampleGamepad(makePad([]), edge, false)
+  expect(live.input.jump).toBe(true)
+  expect(live.input.guardPressed).toBe(true)
+  expect(live.input.guard).toBe(true)
+  expect(live.input.echo).toBe(true)
+  expect(live.input.dash).toBe(1)
+  // Next live tick clears pending latches cleanly.
+  const after = sampleGamepad(makePad([]), edge, false)
+  expect(after.input.jump).toBe(false)
+  expect(after.input.guardPressed).toBe(false)
+  expect(after.input.echo).toBe(false)
+  expect(after.input.dash).toBe(0)
+})

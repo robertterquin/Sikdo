@@ -10,7 +10,7 @@ import {
   createGamepadMenuState,
   sampleGamepadMenu,
   stepActionIndex,
-  stepGridIndex,
+  syncGamepadMenu,
   type MenuDirection,
   type MenuNavEvent,
 } from './game/menu-nav'
@@ -2692,16 +2692,30 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
     }
   }
 
+  if (screen !== 'countdown') {
+    const pads = activeGamepads()
+    const navPad = screen === 'select' && localVersus && choosingOpponent && pads[1] ? pads[1] : pads[0]
+    syncGamepadMenu(navPad, gamepadMenuState)
+  }
+
   if (!focus) return
   const first = screen === 'select'
     ? chooser.querySelector<HTMLButtonElement>(`[data-fighter="${preview}"]`)
-    : actions.querySelector('button')
+    : screen === 'online'
+      ? (visibleButtons(onlinePanel)[0] ?? actions.querySelector('button'))
+      : actions.querySelector('button')
   const focusTarget = settings || first?.disabled ? title : first ?? title
   focusTarget.focus({ preventScroll: true })
 }
 
 function visibleButtons(container: ParentNode): HTMLButtonElement[] {
-  return Array.from(container.querySelectorAll<HTMLButtonElement>('button')).filter(b => !b.hidden && !b.disabled)
+  return Array.from(container.querySelectorAll<HTMLButtonElement>('button')).filter(b => !b.disabled && !b.closest('[hidden]'))
+}
+
+function visibleControls(container: ParentNode): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>('button, input, select')).filter(
+    el => !(el as HTMLButtonElement | HTMLInputElement | HTMLSelectElement).disabled && !el.closest('[hidden]'),
+  )
 }
 
 function liveGridColumns(element: Element): number {
@@ -2727,12 +2741,17 @@ function handleMenuNav(event: MenuNavEvent) {
   const sheet = view.querySelector<HTMLDialogElement>('dialog[open]')
   if (sheet) {
     const buttons = visibleButtons(sheet)
+    if (buttons.length === 0) {
+      if (event === 'back') sheet.close()
+      return
+    }
     const index = buttons.findIndex(button => button === document.activeElement)
     if (event === 'back') sheet.close()
-    else if (event === 'confirm') buttons[index]?.click()
+    else if (event === 'confirm') (buttons[index] ?? buttons[0])?.click()
     else {
-      const step = event === 'up' || event === 'left' ? -1 : 1
-      buttons[(index + step + buttons.length) % buttons.length]?.focus()
+      const next = buttons[stepActionIndex(index < 0 ? 0 : index, buttons.map(b => b.offsetTop), event)]
+      next?.focus()
+      next?.scrollIntoView?.({ block: 'nearest' })
     }
     return
   }
@@ -2740,28 +2759,40 @@ function handleMenuNav(event: MenuNavEvent) {
     handleMenuBack()
     return
   }
-  const active = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  const activeBtn = active instanceof HTMLButtonElement ? active : null
   if (event === 'confirm') {
     if (screen === 'title') {
-      if (active && actions.contains(active) && !active.disabled) active.click()
+      if (activeBtn && actions.contains(activeBtn) && !activeBtn.disabled) activeBtn.click()
       else openMenu()
       return
     }
     if (screen === 'select') {
-      if (active && overlay.contains(active) && !active.disabled) {
-        active.click()
+      if (activeBtn && overlay.contains(activeBtn) && !activeBtn.disabled) {
+        activeBtn.click()
       } else {
         const tile = chooser.querySelector<HTMLButtonElement>(`button[data-fighter="${preview}"]`)
         if (tile && !tile.hidden && !tile.disabled) tile.click()
       }
       return
     }
-    if (active && overlay.contains(active) && !active.disabled) {
-      active.click()
-      return
+    if (active && overlay.contains(active)) {
+      if (active instanceof HTMLButtonElement && !active.disabled) {
+        active.click()
+        return
+      }
+      if (active instanceof HTMLInputElement && active.type === 'checkbox' && !active.disabled) {
+        active.click()
+        return
+      }
+      if (active instanceof HTMLSelectElement && !active.disabled && active.options.length > 0) {
+        active.selectedIndex = (active.selectedIndex + 1) % active.options.length
+        active.dispatchEvent(new Event('change', { bubbles: true }))
+        return
+      }
     }
     if (view.dataset.stagePending === 'true') return
-    const primary = visibleButtons(actions)[0]
+    const primary = screen === 'online' ? (visibleButtons(onlinePanel)[0] ?? visibleButtons(actions)[0]) : visibleButtons(actions)[0]
     if (primary) primary.click()
     return
   }
@@ -2771,39 +2802,62 @@ function handleMenuNav(event: MenuNavEvent) {
     if (online?.localLocked) {
       const actionBtns = visibleButtons(actions)
       if (actionBtns.length) {
-        const idx = active ? actionBtns.indexOf(active) : -1
+        const idx = activeBtn ? actionBtns.indexOf(activeBtn) : -1
         const next = idx < 0 ? 0 : (idx + (dir === 'right' || dir === 'down' ? 1 : -1) + actionBtns.length) % actionBtns.length
         actionBtns[next]?.focus()
       }
       return
     }
+    const previewBtns = visibleButtons(get('fighter-preview'))
     const tiles = Array.from(chooser.querySelectorAll<HTMLButtonElement>('button:not([hidden])'))
     const available = tiles.filter(button => !button.disabled)
-    const arenas = arenaPicker.hidden ? [] : arenaOpen.offsetWidth ? [arenaOpen] : visibleButtons(arenaOptions)
-    const arenaIndex = active ? arenas.indexOf(active) : -1
     const previewTile = available.find(button => button.dataset.fighter === preview)
-    if (active === arenaOpen) {
-      previewTile?.focus()
+    const belowBtns: HTMLButtonElement[] = [
+      ...(!arenaPicker.hidden && !arenaOpen.offsetWidth ? visibleButtons(arenaPicker) : []),
+      ...visibleButtons(get('select-footer')).filter(b => b !== arenaOpen || arenaOpen.offsetWidth > 0),
+      ...visibleButtons(actions),
+    ]
+    const previewIndex = activeBtn ? previewBtns.indexOf(activeBtn) : -1
+    if (previewIndex >= 0) {
+      if (dir === 'down') {
+        ;(previewTile ?? available[0])?.focus()
+      } else if (dir === 'up') {
+        ;(belowBtns.at(-1) ?? previewTile ?? available[0])?.focus()
+      } else {
+        const next = previewBtns[stepActionIndex(previewIndex, previewBtns.map(b => b.offsetTop), dir)]
+        next?.focus()
+      }
       return
     }
-    if (arenaIndex >= 0) {
-      const columns = liveGridColumns(arenaOptions)
-      if (dir === 'up' && arenaIndex < columns) {
-        const fighter = previewTile ?? available.at(-1)
-        fighter?.focus()
+    const belowIndex = activeBtn ? belowBtns.indexOf(activeBtn) : -1
+    if (belowIndex >= 0) {
+      const tops = belowBtns.map(b => b.offsetTop)
+      const rows = [...new Set(tops)]
+      const curRow = rows.indexOf(tops[belowIndex])
+      if (dir === 'up' && curRow === 0) {
+        ;(previewTile ?? available.at(-1))?.focus()
+      } else if (dir === 'down' && curRow === rows.length - 1) {
+        ;(previewBtns[0] ?? available[0])?.focus()
       } else {
-        arenas[stepGridIndex(arenaIndex, arenas.length, columns, dir)]?.focus()
+        const next = belowBtns[stepActionIndex(belowIndex, tops, dir)]
+        next?.focus()
+        next?.scrollIntoView?.({ block: 'nearest' })
       }
       return
     }
     if (available.length === 0) return
-    const currentTile = active && available.includes(active) ? active : previewTile ?? available[0]
+    const currentTile = activeBtn && available.includes(activeBtn) ? activeBtn : previewTile ?? available[0]
     const currentIndex = tiles.indexOf(currentTile)
     const columns = liveGridColumns(chooser)
-    const lastFighterRow = currentTile.offsetTop === available.at(-1)?.offsetTop
-    if (dir === 'down' && lastFighterRow && arenas.length) {
-      const selectedArena = arenas.find(button => button.getAttribute('aria-pressed') === 'true') ?? arenas[0]
-      selectedArena.focus()
+    const hasTileBelow = currentIndex + columns < tiles.length &&
+      tiles.slice(currentIndex + columns).some((t, offset) => offset % columns === 0 && !t.disabled)
+    const hasTileAbove = currentIndex >= columns &&
+      tiles.slice(0, currentIndex).some((t, idx) => (currentIndex - idx) % columns === 0 && !t.disabled)
+    if (dir === 'down' && !hasTileBelow && belowBtns.length) {
+      const selectedArena = belowBtns.find(button => arenaOptions.contains(button) && button.getAttribute('aria-pressed') === 'true')
+      ;(selectedArena ?? belowBtns[0]).focus()
+    } else if (dir === 'up' && !hasTileAbove && previewBtns.length) {
+      previewBtns[0].focus()
     } else {
       const index = moveGridFocus(tiles.length, currentIndex, columns, dir, i => !tiles[i].disabled)
       tiles[index]?.focus()
@@ -2812,9 +2866,40 @@ function handleMenuNav(event: MenuNavEvent) {
   }
 
   if (screen === 'settings') {
-    const navBtns = visibleButtons(get('settings-nav'))
+    const navBtns = visibleButtons(settingsNav)
     if (navBtns.length === 0) return
-    const curIdx = active ? navBtns.indexOf(active) : navBtns.findIndex(b => b.getAttribute('aria-pressed') === 'true')
+    if (active instanceof HTMLSelectElement && (dir === 'left' || dir === 'right') && active.options.length > 0) {
+      const delta = dir === 'right' ? 1 : -1
+      active.selectedIndex = (active.selectedIndex + delta + active.options.length) % active.options.length
+      active.dispatchEvent(new Event('change', { bubbles: true }))
+      return
+    }
+    const activeSection = settingsPanel.querySelector<HTMLElement>('section.settings-group:not([hidden])')
+    const bodyControls = [...(activeSection ? visibleControls(activeSection) : []), ...visibleButtons(actions)]
+    const bodyIdx = active ? bodyControls.indexOf(active) : -1
+    const activeTab = navBtns.find(b => b.getAttribute('aria-pressed') === 'true') ?? navBtns[0]
+    if (bodyIdx >= 0) {
+      if ((dir === 'up' && bodyIdx === 0) || (dir === 'down' && bodyIdx === bodyControls.length - 1)) {
+        activeTab.focus({ preventScroll: true })
+      } else {
+        const next = bodyControls[stepActionIndex(bodyIdx, bodyControls.map(el => el.offsetTop), dir)]
+        next?.focus()
+        next?.scrollIntoView?.({ block: 'nearest' })
+      }
+      return
+    }
+    if (dir === 'down' && bodyControls.length) {
+      bodyControls[0].focus()
+      bodyControls[0].scrollIntoView?.({ block: 'nearest' })
+      return
+    }
+    if (dir === 'up' && bodyControls.length) {
+      const last = bodyControls[bodyControls.length - 1]
+      last.focus()
+      last.scrollIntoView?.({ block: 'nearest' })
+      return
+    }
+    const curIdx = activeBtn ? navBtns.indexOf(activeBtn) : navBtns.indexOf(activeTab)
     const nextIdx = stepActionIndex(curIdx, navBtns.map(button => button.offsetTop), dir)
     const next = navBtns[nextIdx]
     if (next) {
@@ -2824,11 +2909,32 @@ function handleMenuNav(event: MenuNavEvent) {
     return
   }
 
-  const btns = visibleButtons(actions)
+  if ((screen === 'guide' || screen === 'epilogue') && (dir === 'up' || dir === 'down')) {
+    const panel = screen === 'guide' ? guidePanel : epiloguePanel
+    if (panel.scrollHeight > panel.clientHeight + 4) {
+      const delta = dir === 'down' ? 84 : -84
+      const atEdge = (dir === 'up' && panel.scrollTop <= 0) ||
+        (dir === 'down' && panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2)
+      if (!atEdge) {
+        panel.scrollTop += delta
+        return
+      }
+    }
+  }
+
+  const btns = screen === 'home'
+    ? [...visibleButtons(get('difficulty-picker')), ...visibleButtons(actions)]
+    : screen === 'online'
+      ? [...visibleButtons(onlinePanel), ...visibleButtons(actions)]
+      : screen === 'dossier'
+        ? [...visibleButtons(dossierPanel), ...visibleButtons(actions)]
+        : visibleButtons(actions)
   if (btns.length === 0) return
-  const curIdx = active ? btns.indexOf(active) : 0
+  const curIdx = activeBtn ? btns.indexOf(activeBtn) : 0
   const nextIdx = stepActionIndex(curIdx, btns.map(button => button.offsetTop), dir)
-  btns[nextIdx]?.focus()
+  const next = btns[nextIdx]
+  next?.focus()
+  next?.scrollIntoView?.({ block: 'nearest' })
 }
 
 function togglePause(focus = true) {
@@ -3096,7 +3202,19 @@ window.addEventListener('keydown', (event) => {
     startLocalVersus()
     return
   }
-  if (view.querySelector('dialog[open]')) return
+  if (view.querySelector('dialog[open]')) {
+    if (!event.altKey && !event.ctrlKey && !event.metaKey) {
+      const dialogDir: Partial<Record<string, MenuDirection>> = {
+        ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+      }
+      const navDir = dialogDir[event.code]
+      if (navDir) {
+        event.preventDefault()
+        handleMenuNav(navDir)
+      }
+    }
+    return
+  }
   if (rebindingAction) {
     event.preventDefault()
     event.stopPropagation()
@@ -3187,7 +3305,7 @@ window.addEventListener('keydown', (event) => {
         [keybinds.left]: 'left', [keybinds.right]: 'right', [keybinds.jump]: 'up', [keybinds.crouch]: 'down',
       }
       const navDir = dirMap[event.code]
-      if (navDir && (screen === 'select' || screen === 'home' || screen === 'paused' || screen === 'practice' || screen === 'roundResult' || screen === 'matchResult' || screen === 'faceoff' || screen === 'title')) {
+      if (navDir && (screen === 'select' || screen === 'home' || screen === 'paused' || screen === 'practice' || screen === 'roundResult' || screen === 'matchResult' || screen === 'faceoff' || screen === 'title' || screen === 'settings' || screen === 'online' || screen === 'dossier' || screen === 'guide' || screen === 'epilogue')) {
         event.preventDefault()
         handleMenuNav(navDir)
         return
@@ -3290,8 +3408,9 @@ function step() {
   // Pace before consuming input edges. A skipped network tick must not swallow a chord.
   if (activeOnline?.rollback && activeOnline.rollback.frameAdvantage() > 2 && ++activeOnline.driftTick % 8 === 0) return
   const localInteractive = screen === 'playing'
+  const frozen = round.hitstop > 0
   const pads = activeGamepads()
-  const pad1 = localInteractive ? sampleGamepad(pads[0], gamepadEdges[0]) : { input: idleInput, pausePressed: false }
+  const pad1 = localInteractive ? sampleGamepad(pads[0], gamepadEdges[0], frozen && !activeOnline) : { input: idleInput, pausePressed: false }
   if (pad1.pausePressed && localInteractive) {
     togglePause()
     return
@@ -3310,7 +3429,6 @@ function step() {
         echo: pressed.has(keybinds.echo),
       }
     : idleInput
-  const frozen = round.hitstop > 0
   const localFacing = (online?.room.slot === 1 ? round.opponent : round.player).facing
   const touchInput = localInteractive ? consumeTouchInput(touchPad, frozen && !activeOnline, localFacing) : idleInput
   const input = localInteractive ? mergeInputs(mergeInputs(kbInput, pad1.input), touchInput) : idleInput
@@ -3369,7 +3487,7 @@ function step() {
   } else {
     training = trainingMode()
     const allowPad2 = localVersus || (round.practice && training === 'stand')
-    const pad2 = allowPad2 && pads[1] ? sampleGamepad(pads[1], gamepadEdges[1]) : null
+    const pad2 = allowPad2 && pads[1] ? sampleGamepad(pads[1], gamepadEdges[1], frozen) : null
     const humanP2 = localVersus ? mergeInputs(p2KbInput, pad2?.input ?? idleInput) : pad2?.input ?? null
     const cpuTier = survival ? survival.difficulty : arcade ? currentArcadeBout(arcade).difficulty : cpuDifficulty
     if (round.practice && dummyRec.mode !== 'idle') {
@@ -3775,7 +3893,7 @@ function frame(now: number) {
       else handleMenuNav(menuEvt)
     }
   } else {
-    sampleGamepadMenu(null, gamepadMenuState, 0)
+    syncGamepadMenu(activeGamepads()[0], gamepadMenuState)
   }
   const replayScale = replayPlayback?.slowMo ? .5 : 1
   if ((screen === 'playing' || screen === 'countdown' || (screen === 'replay' && !replayPaused) || onlineLive)) {

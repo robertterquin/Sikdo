@@ -22,6 +22,10 @@ export type GamepadEdgeState = {
   dash: boolean
   pause: boolean
   move: Direction | 0
+  pendingJump: boolean
+  pendingGuard: boolean
+  pendingEcho: boolean
+  pendingDash: Direction | 0
 }
 
 const STICK_DEADZONE = 0.38
@@ -38,6 +42,10 @@ export function createGamepadEdgeState(): GamepadEdgeState {
     dash: false,
     pause: false,
     move: 0,
+    pendingJump: false,
+    pendingGuard: false,
+    pendingEcho: false,
+    pendingDash: 0,
   }
 }
 
@@ -58,7 +66,11 @@ function btn(pad: GamepadLike, index: number): boolean {
  * - LT/L2 (6) + direction: Dash
  * - Start / Options (9): Pause
  */
-export function sampleGamepad(pad: GamepadLike | null | undefined, prev: GamepadEdgeState): GamepadFrame {
+export function sampleGamepad(
+  pad: GamepadLike | null | undefined,
+  prev: GamepadEdgeState,
+  preserveNonAttackEdges = false,
+): GamepadFrame {
   if (!pad || pad.connected === false) {
     Object.assign(prev, createGamepadEdgeState())
     return { input: { ...idleInput }, pausePressed: false }
@@ -80,9 +92,9 @@ export function sampleGamepad(pad: GamepadLike | null | undefined, prev: Gamepad
   const dashHeld = btn(pad, 6)
   const pauseHeld = btn(pad, 9)
 
-  const jump = upHeld && !prev.jump
-  const guardPressed = guardHeld && !prev.guard
-  const echo = echoHeld && !prev.echo
+  const jumpEdge = upHeld && !prev.jump
+  const guardEdge = guardHeld && !prev.guard
+  const echoEdge = echoHeld && !prev.echo
   const pausePressed = pauseHeld && !prev.pause
 
   let attack: Input['attack'] = null
@@ -90,9 +102,9 @@ export function sampleGamepad(pad: GamepadLike | null | undefined, prev: Gamepad
   else if (heavyHeld && !prev.heavy) attack = 'heavy'
   else if (lightHeld && !prev.light) attack = 'light'
 
-  let dash: Direction | 0 = 0
+  let dashEdge: Direction | 0 = 0
   if (move !== 0 && ((dashHeld && !prev.dash) || (dashHeld && move !== prev.move))) {
-    dash = move
+    dashEdge = move
   }
 
   const chord = sukdulanChord(abilityHeld && !prev.ability, heavyHeld && !prev.heavy, abilityHeld, heavyHeld)
@@ -106,13 +118,35 @@ export function sampleGamepad(pad: GamepadLike | null | undefined, prev: Gamepad
   prev.pause = pauseHeld
   prev.move = move
 
+  let jump = jumpEdge
+  let guardPressed = guardEdge
+  let guard = guardHeld
+  let echo = echoEdge
+  let dash = dashEdge
+  if (preserveNonAttackEdges) {
+    if (jumpEdge) prev.pendingJump = true
+    if (guardEdge) prev.pendingGuard = true
+    if (echoEdge) prev.pendingEcho = true
+    if (dashEdge) prev.pendingDash = dashEdge
+  } else {
+    jump = jumpEdge || prev.pendingJump
+    guardPressed = guardEdge || prev.pendingGuard
+    guard = guardHeld || prev.pendingGuard
+    echo = echoEdge || prev.pendingEcho
+    dash = dashEdge || prev.pendingDash
+    prev.pendingJump = false
+    prev.pendingGuard = false
+    prev.pendingEcho = false
+    prev.pendingDash = 0
+  }
+
   return {
     input: {
       move,
       dash,
       jump,
       crouch,
-      guard: guardHeld,
+      guard,
       guardPressed,
       ...chord,
       attack,

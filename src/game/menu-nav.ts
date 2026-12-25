@@ -71,6 +71,37 @@ function padBtn(pad: GamepadLike, index: number): boolean {
   return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > 0.5)))
 }
 
+function padDir(pad: GamepadLike): MenuDirection | null {
+  const ax = pad.axes[0] ?? 0
+  const ay = pad.axes[1] ?? 0
+  if (padBtn(pad, 14) || ax < -STICK_NAV_THRESHOLD) return 'left'
+  if (padBtn(pad, 15) || ax > STICK_NAV_THRESHOLD) return 'right'
+  if (padBtn(pad, 12) || ay < -STICK_NAV_THRESHOLD) return 'up'
+  if (padBtn(pad, 13) || ay > STICK_NAV_THRESHOLD) return 'down'
+  return null
+}
+
+/** Latches currently held gamepad buttons into menu state without emitting edges,
+ * preventing Start-to-Pause instant unpause or round-end held buttons skipping/aborting menus. */
+export function syncGamepadMenu(
+  pad: GamepadLike | null | undefined,
+  state: GamepadMenuState,
+): void {
+  if (!pad || pad.connected === false) {
+    state.dir = null
+    state.dirHeldMs = 0
+    state.lastRepeatMs = 0
+    state.confirm = false
+    state.back = false
+    return
+  }
+  state.confirm = padBtn(pad, 0) || padBtn(pad, 9)
+  state.back = padBtn(pad, 1)
+  state.dir = padDir(pad)
+  state.dirHeldMs = 0
+  state.lastRepeatMs = 0
+}
+
 /** Samples directional, confirm (A/Cross/Start), and back (B/Circle) menu navigation from a gamepad. */
 export function sampleGamepadMenu(
   pad: GamepadLike | null | undefined,
@@ -78,11 +109,7 @@ export function sampleGamepadMenu(
   dtMs: number,
 ): MenuNavEvent | null {
   if (!pad || pad.connected === false) {
-    state.dir = null
-    state.dirHeldMs = 0
-    state.lastRepeatMs = 0
-    state.confirm = false
-    state.back = false
+    syncGamepadMenu(null, state)
     return null
   }
 
@@ -93,13 +120,7 @@ export function sampleGamepadMenu(
   state.confirm = confirmHeld
   state.back = backHeld
 
-  const ax = pad.axes[0] ?? 0
-  const ay = pad.axes[1] ?? 0
-  let dir: MenuDirection | null = null
-  if (padBtn(pad, 14) || ax < -STICK_NAV_THRESHOLD) dir = 'left'
-  else if (padBtn(pad, 15) || ax > STICK_NAV_THRESHOLD) dir = 'right'
-  else if (padBtn(pad, 12) || ay < -STICK_NAV_THRESHOLD) dir = 'up'
-  else if (padBtn(pad, 13) || ay > STICK_NAV_THRESHOLD) dir = 'down'
+  const dir = padDir(pad)
 
   let dirEvent: MenuDirection | null = null
   if (dir !== state.dir) {

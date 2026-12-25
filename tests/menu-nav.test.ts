@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GamepadLike } from '../src/game/gamepad'
-import { createGamepadMenuState, sampleGamepadMenu, stepActionIndex, stepGridIndex } from '../src/game/menu-nav'
+import { createGamepadMenuState, sampleGamepadMenu, stepActionIndex, stepGridIndex, syncGamepadMenu } from '../src/game/menu-nav'
 
 function padWith(pressed: number[] = [], axes: number[] = [0, 0]): GamepadLike {
   const buttons = Array.from({ length: 16 }, (_, i) => ({
@@ -37,6 +37,23 @@ describe('2D keyboard & gamepad menu navigation', () => {
     expect(sampleGamepadMenu(padWith([0]), state, 16)).toBeNull()
     expect(sampleGamepadMenu(padWith([1]), state, 16)).toBe('back')
     expect(sampleGamepadMenu(padWith([1]), state, 16)).toBeNull()
+  })
+
+  it('latches held Start/Guard/Skill buttons across gameplay-to-menu transitions without firing confirm or back', () => {
+    const state = createGamepadMenuState()
+    // Player presses Start (button 9) during gameplay to pause -> syncGamepadMenu latches held Start.
+    syncGamepadMenu(padWith([9]), state)
+    // On the next frame in the pause menu while Start is still held, confirm MUST NOT fire.
+    expect(sampleGamepadMenu(padWith([9]), state, 16)).toBeNull()
+    // Releasing and pressing A/Cross (0) confirms normally.
+    expect(sampleGamepadMenu(padWith([]), state, 16)).toBeNull()
+    expect(sampleGamepadMenu(padWith([0]), state, 16)).toBe('confirm')
+
+    // Holding Guard (0) or Skill (1) as a round ends does not auto-skip or abort Results.
+    syncGamepadMenu(padWith([0, 1]), state)
+    expect(sampleGamepadMenu(padWith([0, 1]), state, 16)).toBeNull()
+    expect(sampleGamepadMenu(padWith([]), state, 16)).toBeNull()
+    expect(sampleGamepadMenu(padWith([1]), state, 16)).toBe('back')
   })
 })
 
