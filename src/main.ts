@@ -3573,6 +3573,8 @@ function step() {
   previousMotion = frozen ? null : [sample(round.player), sample(round.opponent)]
   const before = [round.player, round.opponent].map((fighter) => ({
     ...sampleExchange(fighter), stride: fighter.stride, footwork: fighter.footwork, landing: fighter.landing, dashAge: fighter.dash?.age,
+    lift: fighter.lift, airStep: fighter.airStep, heat: fighter.heat ?? 0, passiveTicks: fighter.passiveTicks ?? 0,
+    attackTiming: fighter.attack?.timing,
     sound: skillSoundState(fighter),
     attackAge: fighter.attack?.age, attack: fighter.attack, ready: echoReady(fighter),
   }))
@@ -3729,6 +3731,12 @@ function step() {
         fighter.attack.age === beat.open && previous.attackAge !== beat.open) {
       audio.play('drumBeat', fighter.name)
     }
+    if (fighter.attack?.timing === 'onBeat' && previous.attackTiming !== 'onBeat') {
+      audio.play('beatConfirm', fighter.name)
+    }
+    if (!frozen && ((fighter.heat ?? 0) > previous.heat || (fighter.passiveTicks ?? 0) > previous.passiveTicks)) {
+      audio.play('passive', fighter.name)
+    }
     if (echoReady(fighter) && !previous.ready) {
       audio.play('echoReady', fighter.name)
     }
@@ -3736,6 +3744,13 @@ function step() {
     if (attackPhase(fighter.attack) === 'active' &&
         (previous.phase !== 'active' || fighter.attack?.move.name !== previous.attack?.move.name)) {
       audio.playRelease(fighter)
+    }
+    if (!frozen && fighter.lift > 0 && previous.lift === 0 && !fighter.thrown && !fighter.attack) {
+      audio.play('jump', fighter.name)
+    } else if (!frozen && fighter.airStep === 12 && previous.airStep === 'ready') {
+      audio.play('airStep', fighter.name)
+    } else if (!frozen && fighter.dash && fighter.dash.age === 1 && !previous.dashAge) {
+      audio.play('dash', fighter.name)
     }
     if (!frozen && fighter.landing > previous.landing) audio.play('land', fighter.name)
     else if (!frozen) {
@@ -4419,6 +4434,7 @@ audio.effects = preferences.effects.checked
 audio.ambience = preferences.ambience.checked
 audio.music = preferences.duelMusic.checked
 window.addEventListener('pointerdown', () => audio.ensureRunning(), { passive: true })
+window.addEventListener('touchstart', () => audio.ensureRunning(), { passive: true })
 window.addEventListener('touchend', () => audio.ensureRunning(), { passive: true })
 window.addEventListener('keydown', () => audio.ensureRunning(), { passive: true })
 const titleStageButtons = TITLE_SHOWCASE_STAGES.map(id => {

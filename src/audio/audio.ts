@@ -617,27 +617,35 @@ export function followSound(before: ReturnType<typeof skillSoundState>, f: Fight
   if (!before.tight && f.feedback?.net === 'tight') return 'cinch'
 }
 
-type Cue = NonNullable<ReturnType<typeof followSound>> | 'drumBeat' | 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'
+type Cue = NonNullable<ReturnType<typeof followSound>> | 'drumBeat' | 'beatConfirm' | 'jump' | 'airStep' | 'dash' | 'passive' | 'wind' | 'ability' | 'hit' | 'block' | 'parry' | 'guardBreak' | 'armor' | 'clash' | 'throwTech' | 'wallBounce' | 'echo' | 'echoReady' | 'count' | 'fight' | 'finish' | 'step' | 'land' | 'uiMove' | 'uiConfirm'
+
+const LOOKAHEAD_SEC = .12
+const SCHEDULER_POLL_MS = 25
 
 export class FightAudio {
   effects = true
   ambience = true
   music = true
   private context: AudioContext | null = null
+  private master: AudioNode | null = null
   private ambienceGain: GainNode | null = null
   private ambienceFilter: BiquadFilterNode | null = null
   private tensionGain: GainNode | null = null
   private musicGain: GainNode | null = null
   private stage: StageId = DEFAULT_STAGE
   private noise: AudioBuffer | null = null
+  private noiseCursor = 0x51a7c3
+  private pendingCue: { cue: Cue; fighter?: FighterName; heavyHit: boolean; queuedAt: number } | null = null
   private active = false
   private duelMusicActive = false
   private tension = false
   private tensionUrgent = false
   private tensionStep = 0
   private tensionTimer: number | null = null
+  private nextTensionTime = 0
   private musicStep = 0
   private musicTimer: number | null = null
+  private nextMusicTime = 0
 
   unlock() {
     if (!this.effects && !this.ambience && !this.music) return
@@ -657,6 +665,20 @@ export class FightAudio {
         samples[i] = seed / 2147483648 - 1
       }
 
+      // Route every voice through a gentle master limiter so stacked KO/clash/wall-bounce peaks never digitally clip.
+      if (typeof context.createDynamicsCompressor === 'function') {
+        const limiter = context.createDynamicsCompressor()
+        limiter.threshold.value = -4
+        limiter.knee.value = 8
+        limiter.ratio.value = 10
+        limiter.attack.value = .003
+        limiter.release.value = .08
+        limiter.connect(context.destination)
+        this.master = limiter
+      } else {
+        this.master = context.destination
+      }
+
       const atmosphere = context.createBufferSource()
       atmosphere.buffer = this.noise
       atmosphere.loop = true
@@ -666,19 +688,26 @@ export class FightAudio {
       this.ambienceFilter = filter
       this.ambienceGain = context.createGain()
       this.ambienceGain.gain.value = 0
-      atmosphere.connect(filter).connect(this.ambienceGain).connect(context.destination)
+      atmosphere.connect(filter).connect(this.ambienceGain).connect(this.master)
       atmosphere.start()
 
       this.tensionGain = context.createGain()
       this.tensionGain.gain.value = 0
-      this.tensionGain.connect(context.destination)
+      this.tensionGain.connect(this.master)
 
       this.musicGain = context.createGain()
       this.musicGain.gain.value = 0
-      this.musicGain.connect(context.destination)
+      this.musicGain.connect(this.master)
     }
     if (this.context.state !== 'running') {
-      void this.context.resume().then(() => this.levels()).catch(() => {})
+      void this.context.resume().then(() => {
+        this.levels()
+        const pending = this.pendingCue
+        this.pendingCue = null
+        if (pending && Date.now() - pending.queuedAt <= 350) {
+          this.play(pending.cue, pending.fighter, pending.heavyHit)
+        }
+      }).catch(() => {})
     }
     this.levels()
   }
@@ -714,13 +743,14 @@ export class FightAudio {
   levels() {
     const context = this.context
     const shouldPlayMusic = this.music && this.active && this.duelMusicActive
-    // Tension percussion belongs to duel music (not ambience) and only steps in when kulintang BGM is not already playing its intense decisive rhythm.
-    const shouldPulse = this.music && this.active && this.tension && !shouldPlayMusic
+    // Layer decisive-round tension percussion cleanly underneath kulintang BGM (or solo if BGM is off).
+    const shouldPulse = this.music && this.active && this.tension
     if (context && this.ambienceGain) {
       const profile = ambienceProfiles[this.stage]
       this.ambienceFilter?.frequency.setTargetAtTime(profile.cutoff, context.currentTime, .12)
       this.ambienceGain.gain.setTargetAtTime(this.ambience && this.active ? profile.volume : 0, context.currentTime, .12)
-      this.tensionGain?.gain.setTargetAtTime(shouldPulse ? 1 : 0, context.currentTime, shouldPulse ? .18 : .14)
+      const tensionLevel = shouldPulse ? (shouldPlayMusic ? .58 : 1) : 0
+      this.tensionGain?.gain.setTargetAtTime(tensionLevel, context.currentTime, shouldPulse ? .18 : .14)
       this.musicGain?.gain.setTargetAtTime(shouldPlayMusic ? 1 : 0, context.currentTime, shouldPlayMusic ? .22 : .16)
     }
     this.syncTensionLoop(shouldPulse)
@@ -772,7 +802,13 @@ export class FightAudio {
   }
 
   play(cue: Cue, fighter?: FighterName, heavyHit = false) {
-    if (!this.effects || this.context?.state !== 'running') return
+    if (!this.effects) return
+    if (!this.context) return
+    if (this.context.state !== 'running') {
+      // Buffer the first gesture cue (e.g. Safari/iOS first tap) so it plays right after resume() resolves.
+      this.pendingCue = { cue, fighter, heavyHit, queuedAt: Date.now() }
+      return
+    }
     const profile = weaponAudioProfiles[fighter ?? 'Lira']
 
     if (cue === 'returnWind') {
@@ -792,6 +828,27 @@ export class FightAudio {
     } else if (cue === 'drumBeat') {
       this.burst(880, .028, .08, 1.2)
       this.tone(236, 112, .14, .17, 'sine')
+    } else if (cue === 'beatConfirm') {
+      // Crisp double-rim resonance when Ines lands on-beat Tibok ng Bayan.
+      this.burst(2150, .036, .085, 2.2)
+      this.tone(392, 587, .12, .11, 'triangle')
+      this.tone(784, 880, .14, .065, 'sine', .028)
+    } else if (cue === 'jump') {
+      const surface = stageFootstepAcoustics[this.stage]
+      this.burst(920 * surface.freqScale, .065, .052, 1.1)
+      this.tone(185, 340, .085, .042, 'sine')
+    } else if (cue === 'airStep') {
+      // Crisp highland wind-snap on Tala's midair redirect.
+      this.burst(1680, .07, .072, 1.8)
+      this.tone(420, 690, .095, .055, 'triangle')
+    } else if (cue === 'dash') {
+      const surface = stageFootstepAcoustics[this.stage]
+      this.burst(1160 * surface.freqScale, .072, .062, 1.4)
+      this.tone(220, 130, .065, .042, 'triangle')
+    } else if (cue === 'passive') {
+      // Subtle signature shimmer for Forge Heat ember bank, River Flow / Incense Veil evade, or Rope Tension tipper.
+      this.tone(profile.parryTint.from * .85, profile.parryTint.to * 1.08, .15, .06, 'sine')
+      this.tone(profile.parryTint.to * 1.18, profile.parryTint.to * 1.32, .11, .038, 'triangle', .024)
     } else if (cue === 'wind') {
       const { freq, q, duration, volume } = profile.wind
       this.burst(freq, duration, volume, q)
@@ -896,69 +953,98 @@ export class FightAudio {
   private syncTensionLoop(shouldPulse: boolean) {
     if (!shouldPulse) {
       if (this.tensionTimer !== null) {
-        window.clearTimeout(this.tensionTimer)
+        window.clearInterval(this.tensionTimer)
         this.tensionTimer = null
       }
       this.tensionStep = 0
+      this.nextTensionTime = 0
       return
     }
     if (this.tensionTimer !== null) return
-    const tick = () => {
-      if (!this.music || !this.active || !this.tension || this.duelMusicActive) {
-        this.tensionTimer = null
+    const schedule = () => {
+      if (!this.music || !this.active || !this.tension) {
+        if (this.tensionTimer !== null) {
+          window.clearInterval(this.tensionTimer)
+          this.tensionTimer = null
+        }
         return
       }
-      if (this.context?.state === 'running' && this.tensionGain) {
+      const context = this.context
+      if (!context || context.state !== 'running' || !this.tensionGain) return
+      if (this.nextTensionTime < context.currentTime - .15) {
+        this.nextTensionTime = context.currentTime + .02
+      }
+      while (this.nextTensionTime < context.currentTime + LOOKAHEAD_SEC) {
+        const delay = Math.max(0, this.nextTensionTime - context.currentTime)
         const beats = tensionPatternStep(this.tensionStep, this.tensionUrgent)
         for (const beat of beats) {
           if (beat.kind === 'drum') {
-            this.tone(beat.from, beat.to, beat.duration, beat.volume, 'sine', 0, this.tensionGain)
+            this.tone(beat.from, beat.to, beat.duration, beat.volume, 'sine', delay, this.tensionGain)
           } else {
-            this.burst(beat.freq, beat.duration, beat.volume, beat.q, 0, this.tensionGain)
+            this.burst(beat.freq, beat.duration, beat.volume, beat.q, delay, this.tensionGain)
           }
         }
         this.tensionStep = (this.tensionStep + 1) % TENSION_PATTERN_STEPS
+        this.nextTensionTime += tensionStepIntervalMs(this.tensionUrgent) / 1000
       }
-      this.tensionTimer = window.setTimeout(tick, tensionStepIntervalMs(this.tensionUrgent))
     }
-    tick()
+    schedule()
+    this.tensionTimer = window.setInterval(schedule, SCHEDULER_POLL_MS)
   }
 
   private syncMusicLoop(shouldPlay: boolean) {
     if (!shouldPlay) {
       if (this.musicTimer !== null) {
-        window.clearTimeout(this.musicTimer)
+        window.clearInterval(this.musicTimer)
         this.musicTimer = null
       }
       this.musicStep = 0
+      this.nextMusicTime = 0
       return
     }
     if (this.musicTimer !== null) return
-    const tick = () => {
+    const schedule = () => {
       if (!this.music || !this.active || !this.duelMusicActive) {
-        this.musicTimer = null
+        if (this.musicTimer !== null) {
+          window.clearInterval(this.musicTimer)
+          this.musicTimer = null
+        }
         return
       }
-      if (this.context?.state === 'running' && this.musicGain) {
+      const context = this.context
+      if (!context || context.state !== 'running' || !this.musicGain) return
+      if (this.nextMusicTime < context.currentTime - .15) {
+        this.nextMusicTime = context.currentTime + .02
+      }
+      while (this.nextMusicTime < context.currentTime + LOOKAHEAD_SEC) {
+        const delay = Math.max(0, this.nextMusicTime - context.currentTime)
         const intense = this.tension || this.tensionUrgent
         const notes = duelRhythmStep(this.stage, this.musicStep, intense)
         for (const note of notes) {
           if (note.kind === 'gong') {
             // Bronze kulintang bossed gong: warm fundamental + slightly inharmonic shimmer overtone
-            this.tone(note.freq, note.freq * .996, note.duration, note.volume, 'triangle', 0, this.musicGain)
-            this.tone(note.freq * 2.02, note.freq * 2.0, note.duration * .55, note.volume * .38, 'sine', 0, this.musicGain)
+            this.tone(note.freq, note.freq * .996, note.duration, note.volume, 'triangle', delay, this.musicGain)
+            this.tone(note.freq * 2.02, note.freq * 2.0, note.duration * .55, note.volume * .38, 'sine', delay, this.musicGain)
           } else if (note.kind === 'agong') {
-            this.tone(note.freq, note.freq * .97, note.duration, note.volume, 'sine', 0, this.musicGain)
-            this.tone(note.freq * 1.5, note.freq * 1.48, note.duration * .6, note.volume * .35, 'triangle', 0, this.musicGain)
+            this.tone(note.freq, note.freq * .97, note.duration, note.volume, 'sine', delay, this.musicGain)
+            this.tone(note.freq * 1.5, note.freq * 1.48, note.duration * .6, note.volume * .35, 'triangle', delay, this.musicGain)
           } else {
-            this.tone(note.freq, note.freq * .56, note.duration, note.volume, 'sine', 0, this.musicGain)
+            this.tone(note.freq, note.freq * .56, note.duration, note.volume, 'sine', delay, this.musicGain)
           }
         }
         this.musicStep = (this.musicStep + 1) % DUEL_RHYTHM_STEPS
+        this.nextMusicTime += duelRhythmIntervalMs(this.stage, intense) / 1000
       }
-      this.musicTimer = window.setTimeout(tick, duelRhythmIntervalMs(this.stage, this.tension || this.tensionUrgent))
     }
-    tick()
+    schedule()
+    this.musicTimer = window.setInterval(schedule, SCHEDULER_POLL_MS)
+  }
+
+  private nextNoiseOffset(duration: number): number {
+    this.noiseCursor = (Math.imul(this.noiseCursor, 1664525) + 1013904223) >>> 0
+    const length = this.noise?.duration ?? 2
+    const maxOffset = Math.max(0, length - duration - .05)
+    return maxOffset > 0 ? (this.noiseCursor / 4294967296) * maxOffset : 0
   }
 
   private tone(
@@ -999,7 +1085,7 @@ export class FightAudio {
     filter.frequency.value = frequency
     filter.Q.value = q
     source.connect(filter).connect(this.envelope(context, now, volume, duration, destination))
-    source.start(now, 0, duration)
+    source.start(now, this.nextNoiseOffset(duration), duration)
   }
 
   private envelope(
@@ -1007,7 +1093,7 @@ export class FightAudio {
     now: number,
     volume: number,
     duration: number,
-    destination: AudioNode = context.destination,
+    destination: AudioNode = this.master ?? context.destination,
   ) {
     const envelope = context.createGain()
     envelope.gain.setValueAtTime(.0001, now)

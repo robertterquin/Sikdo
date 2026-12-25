@@ -222,6 +222,98 @@ describe('FightAudio iOS WebKit resume lifecycle', () => {
     expect(instances).toHaveLength(2)
     expect(instances[1].resume).toHaveBeenCalledTimes(1)
   })
+
+  it('routes through a master limiter, decorrelates noise offsets, flushes first-tap SFX, and layers live tension percussion', async () => {
+    const startOffsets: number[] = []
+    let compressorCreated = false
+    let tensionTarget = 0
+    let gainCount = 0
+    class RichMockAudioContext {
+      state = 'suspended'
+      sampleRate = 48000
+      currentTime = 0
+      destination = {}
+      resume = vi.fn(async () => {
+        this.state = 'running'
+      })
+      createDynamicsCompressor() {
+        compressorCreated = true
+        return {
+          threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 },
+          attack: { value: 0 }, release: { value: 0 },
+          connect: (target: unknown) => target,
+        }
+      }
+      createBuffer(_ch: number, length: number, rate: number) {
+        return { duration: length / rate, getChannelData: () => new Float32Array(length) }
+      }
+      createBufferSource() {
+        return {
+          buffer: null as unknown,
+          loop: false,
+          connect: (target: unknown) => target,
+          start: (_when?: number, offset?: number) => {
+            if (typeof offset === 'number') startOffsets.push(offset)
+          },
+        }
+      }
+      createOscillator() {
+        return {
+          type: 'sine',
+          frequency: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+          connect: (target: unknown) => target,
+          start: () => {},
+          stop: () => {},
+        }
+      }
+      createBiquadFilter() {
+        return {
+          type: 'lowpass',
+          frequency: { value: 0, setTargetAtTime: () => {} },
+          Q: { value: 1 },
+          connect: (target: unknown) => target,
+        }
+      }
+      createGain() {
+        const idx = gainCount++
+        return {
+          gain: {
+            value: 0,
+            setValueAtTime: () => {},
+            exponentialRampToValueAtTime: () => {},
+            setTargetAtTime: (v: number) => { if (idx === 1) tensionTarget = v },
+          },
+          connect: (target: unknown) => target,
+        }
+      }
+    }
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        AudioContext: RichMockAudioContext,
+        setInterval: globalThis.setInterval.bind(globalThis),
+        clearInterval: globalThis.clearInterval.bind(globalThis),
+      },
+      configurable: true,
+      writable: true,
+    })
+
+    const audio = new FightAudio()
+    audio.unlock()
+    expect(compressorCreated).toBe(true)
+    // First-gesture cue queued while suspended flushes once resume() settles.
+    audio.play('uiMove')
+    await Promise.resolve()
+    audio.play('dash', 'Lira')
+    audio.play('jump', 'Tala')
+    expect(startOffsets.length).toBeGreaterThanOrEqual(3)
+    expect(new Set(startOffsets).size).toBeGreaterThanOrEqual(3)
+
+    // Decisive-round tension percussion stays audible alongside live kulintang duel music.
+    audio.setActive(true, 'harbor', true)
+    audio.setTension(true, true)
+    expect(tensionTarget).toBeGreaterThan(0)
+    audio.setActive(false)
+  })
 })
 
 it.each([['Lira', 'returnWind'], ['Dangal', 'secondTremor'], ['Nardo', 'toll']] as const)(
