@@ -90,6 +90,7 @@ export type Fighter = {
   landing: number
   footwork: Footwork | null
   dash: { direction: Direction; age: number; duration: number; back: boolean; origin?: number } | null
+  evadeOrigin?: { x: number; expiresAt: number }
   guarding: boolean
   attack: ActiveStrike | null
   bufferedAttack: { move: MoveId; expiresAt: number; toward?: boolean; reverse?: boolean } | null
@@ -297,6 +298,7 @@ function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: n
 
 function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: number, finisher?: Move) {
   fighter.echoQueuedUntil = undefined
+  fighter.evadeOrigin = undefined
   const pattern = fighter.attackPattern
   const repeats = pattern?.move === move && tick - pattern.startedAt <= ATTACK_PATTERN_TICKS
   fighter.attackPattern = { move, repetitions: repeats ? pattern.repetitions + 1 : 1, startedAt: tick }
@@ -385,6 +387,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   const toward = facingToward(fighter, opponentX)
   const grounded = fighter.lift === 0
   if (fighter.bufferedAttack && fighter.bufferedAttack.expiresAt < tick) fighter.bufferedAttack = null
+  if (fighter.evadeOrigin && fighter.evadeOrigin.expiresAt < tick) fighter.evadeOrigin = undefined
   fighter.walking = false
   if (fighter.landing > 0) fighter.landing--
   if (fighter.passiveTicks) fighter.passiveTicks--
@@ -499,7 +502,16 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       fighter.facing = attack.facing === 1 ? -1 : 1
     }
     if (active && attack.move.travel) {
-      fighter.x = withinArena(fighter.name, fighter.x + travelAt(attack, attack.age) - oldTravel, twist.wallInset)
+      let nextX = withinArena(fighter.name, fighter.x + travelAt(attack, attack.age) - oldTravel, twist.wallInset)
+      if (attack.move.vault && attack.move.travel > 0 && attack.move.sukdulan !== undefined) {
+        const rival = round.player === fighter ? round.opponent : round.player
+        const span = (data.width + fighters[rival.name].width) / 2
+        if ((rival.x - fighter.x) * attack.facing > 0) {
+          const limit = rival.x - attack.facing * span
+          if ((nextX - limit) * attack.facing > 0) nextX = limit
+        }
+      }
+      fighter.x = nextX
     }
     if (attack.move.vault && !attack.airborne) {
       fighter.lift = active ? vaultLiftAt(attack.move, attack.age) : 0
@@ -562,7 +574,12 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
         const back = input.dash !== toward
         fighter.lateralSpeed = 0
         fighter.dash = { direction: input.dash, age: 0, duration: back ? 11 : 13, back }
-        if (back && (fighter.name === 'Sela' || fighter.name === 'Pilar')) fighter.dash.origin = fighter.x
+        if (back && (fighter.name === 'Sela' || fighter.name === 'Pilar')) {
+          fighter.dash.origin = fighter.x
+          fighter.evadeOrigin = { x: fighter.x, expiresAt: tick + 25 }
+        } else {
+          fighter.evadeOrigin = undefined
+        }
         stepDash(fighter, fighter.dash, twist, traction)
         return
       }
@@ -1062,6 +1079,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     moveName: move.name, incoming, echo: contact.echo, sukdulanBeat: move.sukdulan,
   }
   defender.echoQueuedUntil = undefined
+  defender.evadeOrigin = undefined
   defender.airStep = undefined
   defender.attack = null
   defender.dash = null
@@ -1070,12 +1088,14 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
 }
 
 // Test the space the fighter left on the last active frame. Only a genuine
-// melee miss counts, even if the dash ends at the stage boundary.
+// melee miss counts, even if the dash ends at the stage boundary or finished
+// cleanly during a slow heavy/skill windup.
 function rewardEvasion(f: Fighter, rival: Fighter) {
-  const x = f.dash?.origin
+  const x = f.evadeOrigin?.x ?? f.dash?.origin
   const a = rival.attack
   if (x === undefined || !a || a.contact || a.age !== a.move.startup + a.move.active - 1) return
   if (!strikeImpact(rival, { ...f, x }, a, rival.x, false)) return
+  f.evadeOrigin = undefined
   if (f.name === 'Sela') f.passiveTicks = bonusWindow(f.name)
   if (f.name === 'Pilar' && !f.field) {
     f.field = { kind: 'smoke', x, facing: f.facing, age: 0, duration: 16 }

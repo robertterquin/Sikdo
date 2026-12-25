@@ -110,6 +110,7 @@ function cloneFighter(fighter: Fighter): Fighter {
     ...fighter,
     footwork: fighter.footwork ? { ...fighter.footwork } : null,
     dash: fighter.dash ? { ...fighter.dash } : null,
+    evadeOrigin: fighter.evadeOrigin ? { ...fighter.evadeOrigin } : undefined,
     attack: cloneActiveStrike(fighter.attack),
     bufferedAttack: fighter.bufferedAttack ? { ...fighter.bufferedAttack } : null,
     projectile: fighter.projectile ? { ...fighter.projectile } : null,

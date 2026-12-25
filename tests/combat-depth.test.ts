@@ -226,4 +226,48 @@ describe('Phase 1 combat depth — Pingkian, Kawala, Wall-Bounce & Scaling', () 
     expect(round.player.lift).toBe(0)
     expect(round.player.stun).toBeGreaterThanOrEqual(11)
   })
+
+  it('lands Tala overhead Sukdulan cleanly on close crouching rivals without vaulting past them', () => {
+    const round = createRound('Tala', true, 'Sela')
+    round.player.x = 400
+    round.opponent.x = 455
+    const crouchGuard = { ...idleInput, crouch: true, guard: true }
+    stepRound(round, { ...idleInput, sukdulan: true }, crouchGuard)
+    for (let t = 0; t < 50 && round.opponent.health === 100; t++) {
+      stepRound(round, idleInput, crouchGuard)
+    }
+    expect(round.opponent.health).toBeLessThan(100)
+    expect(round.player.x).toBeLessThan(round.opponent.x)
+  })
+
+  it('lets Lira Huni ng Hangin and Pilar Usok ng Balete genuinely vault over low strikes', () => {
+    for (const [attacker, input] of [
+      ['Lira', { ...idleInput, crouch: true, attack: 'ability' as const }],
+      ['Pilar', { ...idleInput, attack: 'ability' as const }],
+    ] as const) {
+      const round = createRound(attacker, false, 'Dangal')
+      round.player.x = 390
+      round.opponent.x = 505
+      // Dangal starts Dock Sweep (startup 13, low); vault starts 2 frames earlier so apex clears active low frames.
+      stepRound(round, input, idleInput)
+      stepRound(round, idleInput, idleInput)
+      stepRound(round, idleInput, { ...idleInput, crouch: true, attack: 'light' })
+      for (let t = 0; t < 18; t++) stepRound(round, idleInput, idleInput)
+      expect(round.player.health, `${attacker} vaults over low sweep`).toBe(100)
+      expect(round.opponent.health, `${attacker} lands vaulting strike`).toBeLessThan(100)
+    }
+  })
+
+  it('rewards Sela and Pilar backdash passives even when dodging slow heavies promptly during windup', () => {
+    for (const name of ['Sela', 'Pilar'] as const) {
+      const round = createRound(name, false, 'Dangal')
+      round.player.x = 400
+      round.opponent.x = 520
+      // Dangal starts Harbor Drop (startup 18, active 3 -> final active at age 20); defender backdashes on tick 1.
+      stepRound(round, { ...idleInput, dash: -1 }, { ...idleInput, attack: 'heavy' })
+      for (let t = 0; t < 24; t++) stepRound(round, idleInput, idleInput)
+      if (name === 'Sela') expect(round.player.passiveTicks).toBeGreaterThan(0)
+      else expect(round.player.field?.kind).toBe('smoke')
+    }
+  })
 })

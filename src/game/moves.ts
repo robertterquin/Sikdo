@@ -102,7 +102,7 @@ export const fighters: Record<FighterName, {
       },
       special: {
         name: 'Huni ng Hangin', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 106, damage: 10, hitStun: 27,
-        travel: 82, vault: { lift: 38 }, echoGrant: true,
+        travel: 82, vault: { lift: 52 }, echoGrant: true,
         skillVfx: 'wind', summary: 'Low-evading wind dash · grants Echo on hit',
       },
     },
@@ -364,7 +364,7 @@ export const fighters: Record<FighterName, {
       },
       special: {
         name: 'Ligtas-Lubid', guard: 'mid', startup: 13, active: 4, recovery: 23, reach: 118, damage: 12,
-        travel: 54, vault: { lift: 46 }, echoGrant: true,
+        travel: 54, vault: { lift: 54 }, echoGrant: true,
         skillVfx: 'rope', signaturePose: 'rope-lash', summary: 'Vaulting canyon tether swing · hops lows & grants Echo',
       },
     },
@@ -409,11 +409,11 @@ export const fighters: Record<FighterName, {
       antiAir: { name: 'Bough Lift', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 16, reach: 86, damage: 13 },
       ability: {
         name: 'Usok ng Balete', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 112, damage: 10, hitStun: 30,
-        travel: 80, vault: { lift: 36 }, echoGrant: true,
+        travel: 80, vault: { lift: 52 }, echoGrant: true,
         decoy: true,
         awaySkill: {
           name: 'Anino ng Balete', guard: 'mid', startup: 14, active: 1, recovery: 12,
-          reach: 0, damage: 0, travel: -94, vault: { lift: 36 }, decoy: true,
+          reach: 0, damage: 0, travel: -94, vault: { lift: 52 }, decoy: true,
         },
         skillVfx: 'incense', signaturePose: 'incense-dash', summary: 'Smoke dash grants Echo on hit · Away + Skill feints backward behind a decoy',
       },
