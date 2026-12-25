@@ -1,4 +1,4 @@
-import { activeBellZone, attackPhase, idleInput, liveShot, stepRound, type Direction, type Input, type Round, type Strike } from './combat'
+import { AIR_ATTACK_LANDING_RECOVERY, activeBellZone, attackPhase, idleInput, liveShot, stepRound, type Direction, type Input, type Round, type Strike } from './combat'
 import { fighters, type MoveId } from './moves'
 import { packInput, unpackInput } from '../net/rollback'
 
@@ -94,7 +94,8 @@ export function freePracticeInput(round: Round, mode: Exclude<PracticeMode, 'gui
   const beat = round.elapsed % 100
   const inRange = Math.abs(player.x - opponent.x) <= reach - 15
   if (id === 'air' && opponent.lift > 0) {
-    return { ...idleInput, attack: beat === 71 ? 'light' : null }
+    // Trigger on descent so tall jumpers (e.g. Tala on Cloud Terraces) still reach standing rivals cleanly.
+    return { ...idleInput, attack: !opponent.attack && opponent.velocity < 0 && opponent.lift <= 135 ? 'light' : null }
   }
   if (!inRange) return { ...idleInput, move: toward }
   if (beat !== 45) return idleInput
@@ -124,8 +125,22 @@ export type FrameDataReadout = {
 export function samplePracticeFrameData(round: Round, previous: FrameDataReadout | null): FrameDataReadout | null {
   const { player, opponent } = round
   const attack = player.attack
+  const freshFeedback = opponent.feedback && opponent.feedback.ticks >= 11 && !opponent.feedback.echo ? opponent.feedback : null
+  const contactLabel = (kind: string, trait?: string) =>
+    trait === 'armor' ? 'Armor' : kind === 'hit' ? 'Hit' : kind === 'block' ? 'Block' : 'Parry'
+
   if (!attack) {
     if (!previous) return null
+    // Projectiles and delayed fields can connect after the caster has already finished recovery.
+    if (freshFeedback && freshFeedback.moveName === previous.moveName) {
+      return {
+        ...previous,
+        phase: 'idle',
+        age: previous.startup + previous.active + previous.recovery,
+        advantage: Math.max(0, opponent.stun),
+        contact: contactLabel(freshFeedback.kind, freshFeedback.trait),
+      }
+    }
     return { ...previous, phase: 'idle', age: previous.startup + previous.active + previous.recovery }
   }
   const { move } = attack
@@ -133,13 +148,19 @@ export function samplePracticeFrameData(round: Round, previous: FrameDataReadout
   const phase = attackPhase(attack) ?? 'recovery'
   let advantage: number | null = null
   let contact: string | null = null
+  const remaining = attack.airborne
+    ? AIR_ATTACK_LANDING_RECOVERY + (attack.parriedPenalty ?? 0)
+    : Math.max(0, total - attack.age)
+  const continuing = previous?.moveName === move.name && previous.phase !== 'idle' && previous.age <= attack.age
   if (attack.contact && attack.contact !== 'spent') {
-    const continuing = previous?.moveName === move.name && previous.phase !== 'idle' && previous.age <= attack.age
-    const remaining = Math.max(0, total - attack.age)
+    const isArmor = opponent.feedback?.trait === 'armor' && opponent.feedback.ticks >= 10
     advantage = continuing && previous.advantage !== null
       ? previous.advantage
       : Math.max(0, opponent.stun) - remaining
-    contact = attack.contact === 'hit' ? 'Hit' : attack.contact === 'block' ? 'Block' : 'Parry'
+    contact = isArmor ? 'Armor' : contactLabel(attack.contact)
+  } else if (freshFeedback && freshFeedback.moveName === move.name) {
+    advantage = Math.max(0, opponent.stun) - remaining
+    contact = contactLabel(freshFeedback.kind, freshFeedback.trait)
   }
 
   return {

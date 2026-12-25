@@ -55,6 +55,7 @@ export type Match = {
   status: 'playing' | 'betweenRounds' | 'finished'
   winner: FighterName | null
   stats: MatchStats
+  roundParries: { player: number; opponent: number }
 }
 
 export function createMatch(
@@ -74,6 +75,7 @@ export function createMatch(
     status: 'playing',
     winner: null,
     stats: createMatchStats(),
+    roundParries: { player: 0, opponent: 0 },
   }
 }
 
@@ -102,5 +104,6 @@ export function nextRound(match: Match) {
     match.round.opponent.name,
     match.twists ? match.stage : null,
   )
+  match.roundParries = { player: 0, opponent: 0 }
   match.status = 'playing'
 }

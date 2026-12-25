@@ -25,9 +25,11 @@ export function collectExchanges(round: Round, before: ReturnType<typeof sampleE
     const attacker = fighters[1 - slot]
     const delta = previous.health - fighter.health
     // Practice refills health immediately when a strike would finish the round.
-    const damage = delta > 0 ? delta : !round.practice ? 0 : feedback?.echo
-      ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
-      : attacker.attack?.move.damage ?? 0
+    const damage = delta > 0 ? delta : !round.practice ? 0 : feedback?.damage !== undefined
+      ? feedback.damage
+      : feedback?.echo
+        ? Math.round((attacker.echo?.move.damage ?? 0) * .55)
+        : attacker.attack?.move.damage ?? 0
     events.push({
       slot, feedback: feedback && { ...feedback }, echoStarted, damage,
       windup: previous.phase === 'windup', comboHits: Math.max(1, fighter.comboHits),

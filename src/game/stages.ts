@@ -144,7 +144,7 @@ export const stageTwists: Record<StageId, StageTwist> = {
     parryHeal: 0,
   },
   mill: {
-    title: 'Forge Heat',
+    title: 'Mill Heat',
     summary: 'Blocked heavy strikes deal +2 chip pressure',
     dashScale: 1,
     wallInset: 0,

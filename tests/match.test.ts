@@ -41,6 +41,13 @@ it('scores a best-of-three match and keeps the fighter and arena in a clean rema
   expect(rematch.round.player.name).toBe('Dangal')
   expect(rematch.wins).toEqual({ Lira: 0, Dangal: 0 })
   expect(rematch.roundNumber).toBe(1)
+  expect(rematch.roundParries).toEqual({ player: 0, opponent: 0 })
+
+  // Per-round parry counts reset between rounds so Round 1 parries don't re-award SALAG MASTER in Round 2.
+  rematch.roundParries.player = 3
+  endRound(rematch, 'Dangal')
+  nextRound(rematch)
+  expect(rematch.roundParries).toEqual({ player: 0, opponent: 0 })
 })
 
 it.each(['Lira', 'Dangal'] as const)('puts %s on the left in practice, match starts, and round resets', name => {

@@ -42,7 +42,7 @@ export type Input = {
 }
 
 const GRAVITY = 0.9
-const AIR_ATTACK_LANDING_RECOVERY = 6
+export const AIR_ATTACK_LANDING_RECOVERY = 6
 export const THROW_TRAVEL_TICKS = 16
 
 export type Strike = {
@@ -108,7 +108,7 @@ export type Fighter = {
   guardStun: boolean
   comboHits: number
   throwTechReady: number
-  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; sukdulanBeat?: number; comboFrom?: string; moveName?: string; echo?: boolean } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; sukdulanBeat?: number; comboFrom?: string; moveName?: string; echo?: boolean; damage?: number } | null
 }
 
 export type Round = {
@@ -434,7 +434,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       fighter.velocity = arc ? 4 : Math.max(fighter.velocity, 7.2)
       fighter.lift = Math.max(fighter.lift, 2)
       fighter.stun = Math.max(fighter.stun, 14)
-      fighter.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'wallBounce' }
+      fighter.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'wallBounce', damage: 0 }
       round.hitstop = Math.max(round.hitstop, 4)
       round.wallBounce = {
         x: side === -1 ? arena.left + twist.wallInset : arena.right - twist.wallInset,
@@ -926,7 +926,7 @@ function applyContact(
         attacker.attack = null
         attacker.dash = null
         attacker.lateralSpeed = 0
-        attacker.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'counterHit', moveName: stanceMove.name }
+        attacker.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'counterHit', moveName: stanceMove.name, damage: stance.damage }
       } else if (attacker.attack === contact.strike) {
         attacker.attack = {
           ...contact.strike,
@@ -959,9 +959,9 @@ function applyContact(
       defender.dash = null
       defender.lateralSpeed = 0
       defender.guarding = false
-      defender.feedback = { kind: 'hit', ticks: 12, heavy: true, incoming, moveName: move.name, echo: contact.echo }
+      defender.feedback = { kind: 'hit', ticks: 12, heavy: true, incoming, moveName: move.name, echo: contact.echo, damage: chip }
     } else {
-      defender.feedback = { kind: 'block', ticks: 12, heavy: true, trait: 'armor' }
+      defender.feedback = { kind: 'block', ticks: 12, heavy: true, trait: 'armor', damage: chip }
     }
     return
   }
@@ -1012,7 +1012,7 @@ function applyContact(
       : 0
     defender.stun = Math.max(24, remaining + 6)
     defender.feedback = {
-      kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak', moveName: move.name,
+      kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak', moveName: move.name, damage: gbChip,
       ...(move.sukdulan !== undefined ? { sukdulanBeat: move.sukdulan } : {}),
     }
     return
@@ -1107,7 +1107,7 @@ function applyContact(
 
   // A projectile may outlive its casting animation or land during another move.
   defender.feedback = {
-    kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait,
+    kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait, damage: scaledDamage,
     ...(move.skillVfx === 'net' ? { net: 'caught' as const } : {}),
     comboFrom: priorHits && !contact.echo ? contact.strike?.comboFrom : undefined,
     moveName: move.name, incoming, echo: contact.echo, sukdulanBeat: move.sukdulan,

@@ -154,6 +154,36 @@ describe('Practice mode training lab — frame data & input tape', () => {
     expect(capped.mode).toBe('idle')
     expect(capped.frames).toHaveLength(MAX_DUMMY_RECORD_TICKS)
   })
+
+  it('reports positive air jump-in advantage, armor labels, and projectile contact in Practice frame data', () => {
+    // Deep airborne jump-in uses landing recovery, not ground recovery.
+    const airRound = createRound('Lira', true, 'Dangal')
+    airRound.player.lift = 36
+    airRound.player.velocity = -6
+    airRound.player.attack = {
+      move: fighters.Lira.moves.air, x: airRound.player.x, facing: 1,
+      airborne: { lift: 36, velocity: -6 }, age: fighters.Lira.moves.air.startup, contact: 'hit', comboQueued: false,
+    }
+    airRound.opponent.stun = 15
+    const airReadout = samplePracticeFrameData(airRound, null)
+    expect(airReadout?.contact).toBe('Hit')
+    expect(airReadout?.advantage).toBe(9)
+
+    // Armor absorb labels as Armor instead of Hit.
+    const armorRound = createRound('Lira', true, 'Simo')
+    armorRound.player.attack = {
+      move: fighters.Lira.moves.light, x: armorRound.player.x, facing: 1,
+      age: fighters.Lira.moves.light.startup, contact: 'hit', comboQueued: false,
+    }
+    armorRound.opponent.feedback = { kind: 'block', ticks: 12, heavy: true, trait: 'armor', damage: 2 }
+    expect(samplePracticeFrameData(armorRound, null)?.contact).toBe('Armor')
+
+    // Air repeat dummy fires on descent regardless of jump height or stage gravity.
+    const talaTerraces = createRound('Mina', true, 'Tala', 'terraces')
+    talaTerraces.opponent.lift = 90
+    talaTerraces.opponent.velocity = -4
+    expect(freePracticeInput(talaTerraces, 'repeat', 'air').attack).toBe('light')
+  })
 })
 
 it('replays the same impact ticks without adding each hit pause twice', () => {

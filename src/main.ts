@@ -82,7 +82,7 @@ import {
 import { FightAudio, followSound, skillSoundState, isDecisiveRound } from './audio/audio'
 import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
-import { setLitSpriteBudget } from './render/komiks'
+import { preloadFighter, setLitSpriteBudget } from './render/komiks'
 import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, homeArt, menuArt, type HomeModeKey } from './render/exchange'
 import { arenaDetailFor, camera, createAdaptiveQuality, isCompactTouchViewport, isPrimaryTouchDevice, mobileMenuCrop, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
@@ -238,7 +238,7 @@ function resizeArena() {
   visibleDuelHeight = cover && cssWidth > cssHeight
     ? Math.min(camera.height, camera.width * cssHeight / cssWidth)
     : camera.height
-  const scene = screen === 'settings' ? settingsFrom : screen
+  const scene = screen === 'settings' ? settingsFrom : screen === 'guide' ? guideFrom : screen
   const duel = ['practice', 'countdown', 'playing', 'replay', 'paused', 'roundResult'].includes(scene)
   // Portrait duels use clearRect + destination-out edge fading, which turns solid black on opaque desktop contexts.
   portraitHeight = duel && needsCanvasAlpha ? portraitDuelHeight(cssWidth, cssHeight) : undefined
@@ -314,7 +314,10 @@ arenaOpen.addEventListener('click', () => {
   arenaSheet.showModal()
   arenaOptions.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
 })
-arenaSheet.addEventListener('close', () => arenaSheet.after(arenaPicker))
+arenaSheet.addEventListener('close', () => {
+  arenaSheet.after(arenaPicker)
+  if (screen === 'select' && arenaOpen.offsetWidth > 0) arenaOpen.focus({ preventScroll: true })
+})
 const arenaPickerValue = get('arena-picker-value')
 const arenaOptions = get('arena-options')
 const arenaTwistToggle = get<HTMLButtonElement>('arena-twist-toggle')
@@ -645,8 +648,19 @@ function closeOnlineSession() {
   renderOnlineBar()
 }
 
+function clearInviteQueryParam() {
+  if (typeof window === 'undefined' || !window.location.search) return
+  const params = new URLSearchParams(window.location.search)
+  if (!params.has('room')) return
+  params.delete('room')
+  const query = params.toString()
+  const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  try { window.history.replaceState(null, '', cleanUrl) } catch { /* Ignore restricted history contexts. */ }
+}
+
 function openMenu() {
   closeOnlineSession()
+  clearInviteQueryParam()
   activeReplay = null
   replayPlayback = null
   savedMatchRound = null
@@ -1541,7 +1555,8 @@ function toggleReplayPause() {
   replayPlayback.paused = !replayPlayback.paused
   lastFrame = null
   accumulated = 0
-  audio.setActive(!replayPlayback.paused)
+  audio.setActive(!replayPlayback.paused, replayPlayback.replay.stage, !replayPlayback.paused)
+  updateTensionAudio()
   audio.play('uiMove')
   syncReplayBar()
 }
@@ -1550,7 +1565,8 @@ function stepReplayOneFrame() {
   if (!replayPlayback || screen !== 'replay') return
   if (!replayPlayback.paused) {
     replayPlayback.paused = true
-    audio.setActive(false)
+    audio.setActive(false, replayPlayback.replay.stage, false)
+    updateTensionAudio()
   }
   lastFrame = null
   accumulated = 0
@@ -1644,10 +1660,26 @@ function renderTrialHud(list: HTMLElement = trialHudListEl) {
     recipe.textContent = trial.recipe
     const hint = document.createElement('small')
     hint.textContent = preferences.touchControls.checked && trial.id === 'echo'
-      ? 'Tap +Echo above to charge Alingawngaw, then land an Echo combo.' : trial.hint
+      ? 'Tap +Echo in the Practice bar (or parry) to charge Alingawngaw, then land an Echo combo.' : trial.hint
     li.append(strong, recipe, hint)
     return li
   }))
+}
+
+let trialToastTimer: number | null = null
+
+function showTouchTrialToast(fighter: FighterName, trialId: string) {
+  if (!preferences.touchControls.checked || !round.practice) return
+  const trial = buildFighterTrials(fighter, currentMoveKeys()).find(t => t.id === trialId)
+  if (!trial) return
+  const count = fighterTrialCount(trialProgress, fighter)
+  drillText.textContent = `✓ ${trial.title} (${count}/${TRIALS_PER_FIGHTER})`
+  setDrillVisible(true)
+  if (trialToastTimer !== null) window.clearTimeout(trialToastTimer)
+  trialToastTimer = window.setTimeout(() => {
+    trialToastTimer = null
+    updateDummyBanner()
+  }, 2400)
 }
 
 function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: string | null, sukdulanBeat?: number, comboFrom?: string) {
@@ -1661,18 +1693,19 @@ function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: stri
     lastFeedbackTrait,
     sukdulanBeat, comboFrom,
   })
-  let changed = false
+  let lastAdded: string | null = null
   for (const trialId of completed) {
     const res = markTrialComplete(trialProgress, round.player.name, trialId)
     if (res.added) {
       trialProgress = res.progress
-      changed = true
+      lastAdded = trialId
     }
   }
-  if (changed) {
+  if (lastAdded) {
     saveTrialProgress(trialProgress)
     audio.play('parry', round.player.name)
     renderTrialHud()
+    showTouchTrialToast(round.player.name, lastAdded)
   }
 }
 
@@ -2179,6 +2212,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
   epiloguePanel.hidden = screen !== 'epilogue'
   if (settings) {
     practiceCategory.hidden = !round.practice
+    cpuDifficultySelect.disabled = Boolean(arcade || survival)
     showSettingsCategory(round.practice ? practiceCategory : displayCategory)
     if (round.practice) showPracticeSettings()
     showMoves()
@@ -2539,7 +2573,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
     }))
     showFightIntro(stagePick!.stage,
       selected + ' vs ' + round.opponent.name,
-      survival ? `Survival Bout ${survival.bout} · ${survival.carryHealth} HP · ${difficultyLabels[survival.difficulty]} CPU` : 'Picking arena…',
+      survival ? `Survival Bout ${survival.bout} · ${survival.carryHealth} HP · ${difficultyLabels[survival.difficulty]} CPU` : '',
       arcade
         ? [['Begin Bout', startMatch], ['Change Fighter', () => chooseFighter('arcade')]]
         : survival
@@ -2586,7 +2620,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
       ? round.player
       : result.winner === round.opponent.name ? round.opponent : null
     const winnerParries = winnerFighter && match
-      ? (winnerFighter === round.player ? match.stats.player.parries : match.stats.opponent.parries)
+      ? (winnerFighter === round.player ? match.roundParries.player : match.roundParries.opponent)
       : 0
     const accolade = winnerFighter ? roundAccoladeFor(winnerFighter.health, MAX_HEALTH, winnerParries) : null
     const baseReason = result.reason === 'knockout' ? 'Knockout' : 'Time Over'
@@ -2749,8 +2783,16 @@ function handleMenuBack() {
   else if (screen === 'guide') closeGuide()
   else if (screen === 'online' || screen === 'dossier') openMenu()
   else if (screen === 'select') backFromSelection()
+  else if (screen === 'practice') chooseFighter('practice')
   else if (screen === 'faceoff') chooseFighter(arcade ? 'arcade' : survival ? 'survival' : localVersus ? 'versus' : 'match')
-  else if (screen === 'home') openTitle()
+  else if (screen === 'roundResult' || screen === 'matchResult') {
+    if (screen === 'matchResult' && !online && !arcade && !survival) {
+      openMenu()
+    } else {
+      const exitBtn = visibleButtons(actions).at(-1)
+      exitBtn?.focus()
+    }
+  } else if (screen === 'home') openTitle()
   else if (screen !== 'title') openMenu()
 }
 
@@ -2767,6 +2809,7 @@ function handleMenuNav(event: MenuNavEvent) {
     else if (event === 'confirm') (buttons[index] ?? buttons[0])?.click()
     else {
       const next = buttons[stepActionIndex(index < 0 ? 0 : index, buttons.map(b => b.offsetTop), event)]
+      if (next && next !== document.activeElement) audio.play('uiMove')
       next?.focus()
       next?.scrollIntoView?.({ block: 'nearest' })
     }
@@ -2950,6 +2993,7 @@ function handleMenuNav(event: MenuNavEvent) {
   const curIdx = activeBtn ? btns.indexOf(activeBtn) : 0
   const nextIdx = stepActionIndex(curIdx, btns.map(button => button.offsetTop), dir)
   const next = btns[nextIdx]
+  if (next && next !== document.activeElement) audio.play('uiMove')
   next?.focus()
   next?.scrollIntoView?.({ block: 'nearest' })
 }
@@ -3102,7 +3146,16 @@ practiceStageControl.addEventListener('change', async () => {
 practiceMode.addEventListener('change', preparePractice)
 practiceFighter.addEventListener('change', () => {
   rival = practiceFighter.value as FighterName
+  void preloadFighter(rival)
   preparePractice()
+})
+touchTrials.addEventListener('toggle', () => {
+  if (!touchTrials.open || !round.practice) return
+  if (trainingMode() === 'guided') {
+    practiceMode.value = 'stand'
+    resetPracticeLive()
+  }
+  renderTrialHud(touchTrials.querySelector('ol')!)
 })
 practiceMove.addEventListener('change', preparePractice)
 chargeButton.addEventListener('click', () => {
@@ -3292,6 +3345,8 @@ window.addEventListener('keydown', (event) => {
         return
       }
       if (event.code === 'Space') {
+        const target = event.target as HTMLElement | null
+        if (target?.matches?.('button, input, select, summary, a')) return
         event.preventDefault()
         toggleReplaySlowMo()
         return
@@ -3601,7 +3656,10 @@ function step() {
           if (round.practice && fighter === round.player && trait === 'counterStance') {
             checkPracticeTrials(null, 'counterStance')
           }
-          if (statMatch) recordMatchEvent(statMatch.stats, defenderSide, 'parry')
+          if (statMatch) {
+            recordMatchEvent(statMatch.stats, defenderSide, 'parry')
+            statMatch.roundParries[defenderSide] += 1
+          }
         } else if (kind === 'block') {
           if (trait === 'guardBreak') {
             pulseHaptic(20)
@@ -3650,13 +3708,18 @@ function step() {
       if (dashPlant || plantedStep(fighter, previous.footwork, previous.stride)) audio.play('step', fighter.name)
     }
   })
-  if (!activeOnline && !frozen && round.practice) {
-    pushInputTape(practiceInputTape, input, round.player.facing)
-    practiceFrameData = samplePracticeFrameData(round, practiceFrameData)
-    if (training === 'guided') {
-      const next = updateDrill(drill, round)
-      if (next !== drill) drillText.textContent = drillPromptFor(next.phase)
-      drill = next
+  if (!activeOnline && round.practice) {
+    const tapeFacing = dummyRec.mode === 'recording' ? round.opponent.facing : round.player.facing
+    if (!frozen || input.attack || input.sukdulan || input.echo || input.guardPressed || input.jump || input.dash) {
+      pushInputTape(practiceInputTape, input, tapeFacing)
+    }
+    if (!frozen) {
+      practiceFrameData = samplePracticeFrameData(round, practiceFrameData)
+      if (training === 'guided') {
+        const next = updateDrill(drill, round)
+        if (next !== drill) drillText.textContent = drillPromptFor(next.phase)
+        drill = next
+      }
     }
   }
   if (replayPlayback) {
@@ -3948,7 +4011,7 @@ function frame(now: number) {
     weatherTime += rawDt * (koFinish ? .22 : replayScale)
   }
   lastWeatherFrame = now
-  const scene = screen === 'settings' ? settingsFrom : screen
+  const scene = screen === 'settings' ? settingsFrom : screen === 'guide' ? guideFrom : screen
   const worldBackdrop = scene === 'title' || scene === 'home' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   const autoRotateBackdrop = scene === 'title' || scene === 'online' || scene === 'dossier' || scene === 'guide'
   // A quick tap on Play should never compete with the second gallery painting.
@@ -3989,7 +4052,7 @@ function frame(now: number) {
   drawArena(canvas, round, {
     labCaption: showLab && round.player.attack?.move.sukdulan !== undefined,
     mobileHud: compactMobile,
-    hitboxes: (screen === 'playing' && hitboxes.checked) || (screen === 'replay' && (hitboxes.checked || Boolean(replayPlayback?.showHitboxes))),
+    hitboxes: (screen === 'playing' && hitboxes.checked) || (screen === 'replay' && Boolean(replayPlayback?.showHitboxes)),
     reduced,
     stage,
     randomArenaPreview,
@@ -4296,7 +4359,10 @@ for (const [key, input] of Object.entries(preferences)) {
     try { localStorage.setItem('sikdo:' + key, String(input.checked)) } catch { /* session only */ }
     view.dataset.touchUi = String(preferences.touchControls.checked)
     view.dataset.reduced = String(preferences.reduced.checked)
-    if (input === preferences.touchControls) needsResize = true
+    if (input === preferences.touchControls) {
+      needsResize = true
+      if (screen === 'settings') showMoves()
+    }
     arenaDetail.disabled = preferences.reduced.checked
     if (round.practice) {
       round.twistStage = preferences.arenaTwists.checked ? practiceStage : null
@@ -4390,6 +4456,7 @@ updateGamepadStatus()
 setTitleStage(TITLE_SHOWCASE_STAGES[0])
 const inviteRoomCode = readRoomCodeFromUrl(window.location.search)
 if (inviteRoomCode) {
+  clearInviteQueryParam()
   openOnlineLobby(inviteRoomCode)
   joinOnlineRoom(inviteRoomCode)
 } else {
