@@ -327,18 +327,18 @@ const frames: Record<FighterName, Record<Sprite, Frame>> = {
     'strike-overhead': [2051, 1502, 2672, 2086, 2361],
   },
   Tomas: {
-    ready: [90, 24, 603, 664, 346],
-    step: [772, 56, 1440, 664, 1038],
-    crouch: [1561, 228, 2155, 664, 1897],
-    jump: [2337, 137, 2916, 664, 2519],
-    guard: [99, 712, 594, 1390, 347],
-    hurt: [849, 742, 1362, 1390, 1115],
-    'windup-mid': [1542, 750, 2174, 1390, 1816],
-    'strike-mid': [2222, 770, 3031, 1390, 2508],
-    'windup-low': [24, 1540, 670, 2123, 399],
-    'strike-low': [718, 1607, 1494, 2123, 1065],
-    'windup-overhead': [1543, 1438, 2173, 2123, 1897],
-    'strike-overhead': [2289, 1524, 2964, 2123, 2568],
+    ready: [110, 28, 610, 688, 358],
+    step: [878, 61, 1357, 688, 1072],
+    crouch: [1563, 238, 2171, 688, 1907],
+    jump: [2299, 145, 2893, 688, 2489],
+    guard: [105, 716, 615, 1415, 359],
+    hurt: [854, 747, 1381, 1415, 1126],
+    'windup-mid': [1550, 755, 2184, 1415, 1825],
+    'strike-mid': [2220, 776, 2972, 1415, 2472],
+    'windup-low': [28, 1548, 692, 2149, 415],
+    'strike-low': [720, 1617, 1515, 2149, 1082],
+    'windup-overhead': [1543, 1443, 2192, 2149, 1909],
+    'strike-overhead': [2249, 1531, 2942, 2149, 2546],
   },
   Dalisay: {
     ready: [107, 24, 468, 674, 252],
@@ -985,8 +985,8 @@ function buildCombatFlashCanvas(
   return { canvas: flashScratch, w: tw, h: th }
 }
 
-// Wave 3 combat & walk sheets have noticeably softer raw strokes than their showcase/keys sheets.
-const softStrokeFighters = new Set<FighterName>(['Tomas', 'Dalisay', 'Nardo', 'Pilar', 'Ramon'])
+// Remaining Wave 3 combat & walk sheets have noticeably softer raw strokes than their showcase/keys sheets.
+const softStrokeFighters = new Set<FighterName>(['Dalisay', 'Nardo', 'Pilar', 'Ramon'])
 
 function inkTuningFor(sheet: HTMLImageElement, fighterName: FighterName): readonly [gain: number, maxDelta: number] | null {
   const isCombat = sheet === images.get(sheets[fighterName])
