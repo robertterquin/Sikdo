@@ -100,7 +100,7 @@ import {
   TRIALS_PER_FIGHTER,
 } from './game/trials'
 import { buildCareerDossier } from './game/dossier'
-import { getFighterEpilogue } from './game/epilogues'
+import type { FighterEpilogue } from './game/epilogues'
 import { buildFighterCommandList, defaultRival, fighters, roster, type FighterName, type MoveId } from './game/moves'
 import {
   createDummyRecorder,
@@ -139,16 +139,16 @@ import {
   type ReplayReturnScreen,
   type RoundReplay,
 } from './game/replay'
+import type { OnlineRoom } from './net/room'
 import {
   buildInviteUrl,
   isValidRoomCode,
   normalizeRoomCode,
-  OnlineRoom,
   readRoomCodeFromUrl,
   roundRequestAction,
   type NetMessage,
   type RoomState,
-} from './net/room'
+} from './net/room-code'
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
 
@@ -687,8 +687,17 @@ function openTitle() {
   showScreen('title')
 }
 
+let onlineRoomModulePromise: Promise<typeof import('./net/room')> | null = null
+let onlineConnectTicket = 0
+function loadOnlineRoomModule() {
+  onlineRoomModulePromise ??= import('./net/room')
+  return onlineRoomModulePromise
+}
+
 function openOnlineLobby(prefillCode?: string) {
   closeOnlineSession()
+  onlineConnectTicket++
+  void loadOnlineRoomModule().catch(() => { onlineRoomModulePromise = null })
   match = null
   arcade = null
   stagePick = null
@@ -700,7 +709,9 @@ function openOnlineLobby(prefillCode?: string) {
   showScreen('online')
 }
 
-function ensureOnlineRoom(): OnlineSession {
+async function ensureOnlineRoom(): Promise<OnlineSession> {
+  if (online) return online
+  const { OnlineRoom } = await loadOnlineRoomModule()
   if (online) return online
   const room = new OnlineRoom({
     onState: handleOnlineState,
@@ -731,15 +742,26 @@ function ensureOnlineRoom(): OnlineSession {
   return session
 }
 
-function createOnlineRoom() {
-  const session = ensureOnlineRoom()
+async function createOnlineRoom() {
+  const ticket = ++onlineConnectTicket
   onlineCopyNote.hidden = true
   onlineRoomError = false
-  session.room.createRoom()
+  onlineRoomStatus = 'Loading Online Duel…'
+  renderOnlineScreen()
+  try {
+    const session = await ensureOnlineRoom()
+    if (ticket !== onlineConnectTicket || screen !== 'online') return
+    session.room.createRoom()
+  } catch {
+    onlineRoomModulePromise = null
+    if (ticket !== onlineConnectTicket) return
+    onlineRoomError = true
+    onlineRoomStatus = 'Could not load Online Duel. Check your connection and try again.'
+  }
   renderOnlineScreen()
 }
 
-function joinOnlineRoom(rawCode: string) {
+async function joinOnlineRoom(rawCode: string) {
   const code = normalizeRoomCode(rawCode)
   onlineCodeInput.value = code
   if (!isValidRoomCode(code)) {
@@ -748,10 +770,21 @@ function joinOnlineRoom(rawCode: string) {
     renderOnlineScreen()
     return
   }
-  const session = ensureOnlineRoom()
+  const ticket = ++onlineConnectTicket
   onlineCopyNote.hidden = true
   onlineRoomError = false
-  session.room.joinRoom(code)
+  onlineRoomStatus = `Connecting to room ${code}…`
+  renderOnlineScreen()
+  try {
+    const session = await ensureOnlineRoom()
+    if (ticket !== onlineConnectTicket || screen !== 'online') return
+    session.room.joinRoom(code)
+  } catch {
+    onlineRoomModulePromise = null
+    if (ticket !== onlineConnectTicket) return
+    onlineRoomError = true
+    onlineRoomStatus = 'Could not load Online Duel. Check your connection and try again.'
+  }
   renderOnlineScreen()
 }
 
@@ -2189,12 +2222,22 @@ let cardEnterParity = false
 
 let epilogueFighter: FighterName = 'Lira'
 let epilogueReturn: 'dossier' | 'matchResult' = 'dossier'
+let loadedEpilogue: FighterEpilogue | null = null
+let epiloguesModulePromise: Promise<typeof import('./game/epilogues')> | null = null
+function loadEpiloguesModule() {
+  epiloguesModulePromise ??= import('./game/epilogues')
+  return epiloguesModulePromise
+}
 
 function openEpilogue(fighter: FighterName, from: 'dossier' | 'matchResult') {
   epilogueFighter = fighter
   epilogueReturn = from
-  void preloadStage(getFighterEpilogue(fighter).homeStage)
-  showScreen('epilogue')
+  void preloadStage(homeStageFor(fighter))
+  void loadEpiloguesModule().then(({ getFighterEpilogue }) => {
+    if (epilogueFighter !== fighter) return
+    loadedEpilogue = getFighterEpilogue(fighter)
+    showScreen('epilogue')
+  }).catch(() => { epiloguesModulePromise = null })
 }
 
 function closeEpilogue() {
@@ -2477,7 +2520,8 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
       ['Back to Menu', openMenu],
     ])
   } else if (screen === 'epilogue') {
-    const ep = getFighterEpilogue(epilogueFighter)
+    const ep = loadedEpilogue
+    if (!ep) return
     const metaBar = document.createElement('div')
     metaBar.className = 'epilogue-meta'
     const stamp = document.createElement('span')
@@ -4077,7 +4121,7 @@ function frame(now: number) {
   }
   const randomArenaPreview = scene === 'select' && selectStage === null
   const stage = replayPlayback ? replayPlayback.replay.stage
-    : scene === 'epilogue' ? getFighterEpilogue(epilogueFighter).homeStage
+    : scene === 'epilogue' ? homeStageFor(epilogueFighter)
       : worldBackdrop ? titleStage
         : scene === 'select' ? selectStage ?? DEFAULT_STAGE
           : scene === 'faceoff' ? stagePick?.stage ?? DEFAULT_STAGE
