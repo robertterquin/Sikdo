@@ -125,3 +125,30 @@ it('ignores stale peer errors after recreating a room and preserves specific cre
   peer.destroy = origDestroy
   room.close()
 })
+
+it('keeps a live connected WebRTC duel alive when the PeerJS signaling socket emits an error', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', globalThis)
+  const peerHandlers = new Map<string, (arg?: unknown) => void>()
+  const connHandlers = new Map<string, (arg?: unknown) => void>()
+  const channel = {
+    open: true,
+    on: (name: string, handler: () => void) => connHandlers.set(name, handler),
+    send: vi.fn(),
+    close: vi.fn(),
+  }
+  peer.on.mockImplementation((name, handler) => {
+    peerHandlers.set(name, handler)
+    if (name === 'connection') handler(channel)
+  })
+  const onState = vi.fn()
+  const room = new OnlineRoom({ onState, onMessage: vi.fn(), onPing: vi.fn() })
+  room.createRoom('ABCDEF')
+  expect(room.state).toBe('connected')
+
+  // Transient signaling server socket error must NOT tear down the active WebRTC match.
+  peerHandlers.get('error')?.({ type: 'network', message: 'Lost signaling socket' })
+  expect(room.state).toBe('connected')
+  expect(peer.destroy).not.toHaveBeenCalled()
+  room.close()
+})

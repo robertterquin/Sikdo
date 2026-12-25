@@ -744,7 +744,7 @@ function joinOnlineRoom(rawCode: string) {
   onlineCodeInput.value = code
   if (!isValidRoomCode(code)) {
     onlineRoomError = true
-    onlineRoomStatus = 'Enter a valid 6-character room code.'
+    onlineRoomStatus = 'Enter a valid 4–6 character room code.'
     renderOnlineScreen()
     return
   }
@@ -831,6 +831,13 @@ async function prepareOnlineStart(session: OnlineSession, pick: NonNullable<Onli
   if (session.room.role === 'guest') {
     session.room.send({ t: 'startAck', matchId })
     enterOnlineMatch(p1, p2, stage, matchId)
+    return
+  }
+  if (screen === 'select' && (!session.localLocked || !session.remoteLocked || session.localFighter !== p1 || session.remoteFighter !== p2)) {
+    session.pendingStart = null
+    renderArenaPicker()
+    startLobbyHeartbeat()
+    refreshOnlineSelectTiles()
     return
   }
   const sendStart = () => session.room.send({ t: 'start', ...pick })
@@ -978,6 +985,15 @@ function handleOnlineMessage(message: NetMessage) {
       enterOnlineSelect()
       return
     }
+    // Cancel a pending Host art-load start if the Guest unlocked or changed fighters mid-load.
+    if (online.room.role === 'host' && online.pendingStart && screen === 'select'
+      && (!online.remoteLocked || online.remoteFighter !== online.pendingStart.p2)) {
+      clearOnlineTimers(online)
+      online.pendingStart = null
+      online.note = 'Opponent changed selection'
+      renderArenaPicker()
+      startLobbyHeartbeat()
+    }
     if (screen === 'select') {
       refreshOnlineSelectTiles()
       renderOnlineBar()
@@ -990,6 +1006,10 @@ function handleOnlineMessage(message: NetMessage) {
     if (message.matchId === online.startedMatchId) {
       online.room.send({ t: 'startAck', matchId: message.matchId })
     } else if (!online.pendingStart && message.matchId > online.startedMatchId) {
+      if (screen === 'select' && (!online.localLocked || online.localFighter !== message.p2)) {
+        broadcastOnlineLobby()
+        return
+      }
       void prepareOnlineStart(online, message)
     }
     return

@@ -153,6 +153,8 @@ export class OnlineRoom {
 
     peer.on('error', (err) => {
       if (this.closed || this.peer !== peer) return
+      // Once the direct WebRTC DataConnection is open, transient signaling errors must not kill the match.
+      if (this.state === 'connected' && this.conn?.open) return
       const errType = (err as { type?: string }).type
       if (errType === 'unavailable-id' && !customCode) {
         this.createRoom()
@@ -170,7 +172,7 @@ export class OnlineRoom {
   joinRoom(rawCode: string) {
     const code = normalizeRoomCode(rawCode)
     if (!isValidRoomCode(code)) {
-      this.setState('error', 'Enter a 6-character room code.')
+      this.setState('error', 'Enter a 4–6 character room code.')
       return
     }
     this.teardown()
@@ -200,6 +202,7 @@ export class OnlineRoom {
 
     peer.on('error', (err) => {
       if (this.closed || this.peer !== peer) return
+      if (this.state === 'connected' && this.conn?.open) return
       const errType = (err as { type?: string }).type
       this.clearJoinTimer()
       this.setState('error', this.friendlyError(errType, err.message))
@@ -266,7 +269,9 @@ export class OnlineRoom {
     conn.on('error', (err) => {
       if (this.closed || this.conn !== conn) return
       this.clearJoinTimer()
+      const wasConnected = this.state === 'connected'
       this.setState('error', err.message || 'Peer connection error.')
+      if (!wasConnected) this.teardown(false)
     })
   }
 
