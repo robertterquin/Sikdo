@@ -122,14 +122,14 @@ const signatureClips: Record<SignaturePose, SignatureClip> = {
     contact: refreshedSprites.signature.Mina.frames[1],
   },
   'terrace-dive': {
-    url: talaSignatureUrl, scaleHeight: 505,
-    windup: [160, 41, 610, 464, 326, 425],
-    contact: [823, 51, 1443, 489, 1028, 455],
+    url: talaSignatureUrl, scaleHeight: 780,
+    windup: [32, 44, 728, 697, 289, 637],
+    contact: [804, 32, 1760, 709, 1120, 656],
   },
   'terrace-backflip': {
-    url: talaSignatureUrl, scaleHeight: 505,
-    windup: [122, 550, 561, 967, 339, 944],
-    contact: [764, 548, 1442, 978, 1067, 970],
+    url: talaSignatureUrl, scaleHeight: 780,
+    windup: [41, 751, 719, 1395, 376, 1359],
+    contact: [760, 741, 1804, 1405, 1227, 1393],
   },
   'lantern-hook': {
     url: arisSignatureUrl, scaleHeight: 719,
