@@ -56,7 +56,7 @@ type ActiveStrike = Strike & {
   comboFrom?: string
   // The second button can arrive a few frames after a raw Skill or Heavy.
   chord?: Readonly<{ recording: Strike | null; heat?: number }>
-  age: number; contact: Impact | 'spent' | null; comboQueued: boolean; weave?: boolean; selfPull?: boolean; reel?: number; armorUsed?: boolean; timing?: 'early' | 'onBeat' }
+  age: number; contact: Impact | 'spent' | null; comboQueued: boolean; weave?: boolean; selfPull?: boolean; reel?: number; armorUsed?: boolean; timing?: 'early' | 'onBeat'; parriedPenalty?: number }
 export type Projectile = {
   move: Move
   profile: ProjectileProfile
@@ -584,8 +584,9 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
       fighter.landing = footworkProfiles[fighter.name].landing.ticks
       if (fighter.bufferedAttack?.move === 'air') fighter.bufferedAttack = null
       if (fighter.attack?.airborne) {
+        const extraPenalty = fighter.attack.parriedPenalty ?? 0
         fighter.attack = null
-        fighter.stun = Math.max(fighter.stun, AIR_ATTACK_LANDING_RECOVERY)
+        fighter.stun = Math.max(fighter.stun, AIR_ATTACK_LANDING_RECOVERY + extraPenalty)
       }
     }
   }
@@ -899,6 +900,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
           ...contact.strike,
           age: move.startup + move.active,
           contact: 'spent',
+          parriedPenalty: 8,
           move: { ...move, recovery: move.recovery + 8 },
         }
       }
@@ -933,6 +935,7 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     defender.feedback = { kind: 'parry', ticks: 12, heavy, incoming, moveName: move.name, ...(contact.echo ? { echo: true } : {}) }
     defender.stun = 0
     defender.guardStun = false
+    defender.parryLockout = 0
     if (!contact.echo) {
       defender.charge = true
       if (defender.name === 'Mina') defender.passiveTicks = bonusWindow(defender.name)
@@ -940,8 +943,13 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
         defender.health = Math.min(MAX_HEALTH, defender.health + twist.parryHeal)
       }
       if (contact.strike && attacker.attack === contact.strike) {
-        // Start at the first recovery step and extend it by six steps.
-        attacker.attack = { ...contact.strike, age: move.startup + move.active, move: { ...move, recovery: move.recovery + 6 } }
+        // Start at the first recovery step and extend it by six steps (preserved on air landing).
+        attacker.attack = {
+          ...contact.strike,
+          age: move.startup + move.active,
+          parriedPenalty: 6,
+          move: { ...move, recovery: move.recovery + 6 },
+        }
       }
     }
     return
@@ -954,7 +962,10 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
     if (defender.health > 1) defender.health = Math.max(1, defender.health - gbChip)
     defender.guardStun = false
     defender.guarding = false
-    defender.stun = 18
+    const remaining = contact.strike
+      ? Math.max(0, move.startup + move.active + move.recovery - contact.strike.age)
+      : 0
+    defender.stun = Math.max(24, remaining + 6)
     defender.feedback = { kind: 'block', ticks: 14, heavy: true, trait: 'guardBreak', moveName: move.name }
     return
   }
@@ -964,7 +975,15 @@ function applyContact(round: Round, defender: Fighter, attacker: Fighter, contac
   const wasInCombo = (defender.stun > 0 && !defender.guardStun) || Boolean(defender.thrown)
   defender.guardStun = contact.kind === 'block'
   const echoStun = contact.echo && echoPlus(attacker.name, move) ? 12 : 10
-  const nextStun = defender.guardStun ? 6 : contact.echo ? echoStun : move.hitStun ?? 14
+  // Grounded live normals/skills stay safe on clean hit (-2f worst case, never punishable for connecting); air jump-ins allow deep links.
+  const defaultHitStun = contact.strike
+    ? move.trajectory === 'air'
+      ? 15
+      : !move.trajectory
+        ? Math.max(14, move.active + move.recovery - 3)
+        : 14
+    : 14
+  const nextStun = defender.guardStun ? 6 : contact.echo ? echoStun : move.hitStun ?? defaultHitStun
   // Preserve same-tick counter-stance stun symmetrically regardless of P1 vs P2 resolution order.
   const sameTickCounter = !defender.guardStun && defender.feedback?.trait === 'counterHit' && defender.feedback.ticks === 14
   defender.stun = sameTickCounter ? Math.max(defender.stun, nextStun) : nextStun

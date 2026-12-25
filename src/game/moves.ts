@@ -101,7 +101,7 @@ export const fighters: Record<FighterName, {
         skillVfx: 'wind', signaturePose: 'courier-cast', summary: 'Baton returns for 5 damage · block both passes or parry to stop it',
       },
       special: {
-        name: 'Huni ng Hangin', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 106, damage: 10,
+        name: 'Huni ng Hangin', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 106, damage: 10, hitStun: 27,
         travel: 82, vault: { lift: 38 }, echoGrant: true,
         skillVfx: 'wind', summary: 'Low-evading wind dash · grants Echo on hit',
       },
@@ -151,7 +151,7 @@ export const fighters: Record<FighterName, {
         skillVfx: 'timber', summary: 'Slide low · press Heavy on hit for a rising mallet (+8)',
       },
       special: {
-        name: 'Laktaw-Bangka', guard: 'overhead', startup: 15, active: 4, recovery: 21, reach: 108, damage: 15,
+        name: 'Laktaw-Bangka', guard: 'overhead', startup: 15, active: 4, recovery: 21, reach: 108, damage: 15, hitStun: 26,
         travel: 92, vault: { lift: 68 },
         skillVfx: 'timber', signaturePose: 'boat-vault', summary: 'Vaulting mallet drop · hops lows & projectiles',
       },
@@ -163,8 +163,8 @@ export const fighters: Record<FighterName, {
     moves: {
       light: { name: 'Palm Check', guard: 'mid', startup: 8, active: 3, recovery: 15, reach: 70, damage: 8, combo: 'heavy', hitStun: 20 },
       low: { name: 'Dock Kick', guard: 'low', startup: 13, active: 3, recovery: 19, reach: 72, damage: 10 },
-      heavy: { name: 'Shoulder Check', guard: 'mid', startup: 17, active: 4, recovery: 24, reach: 78, damage: 18 },
-      forward: { name: 'Load Bearer', guard: 'mid', startup: 20, active: 4, recovery: 23, reach: 67, damage: 17, travel: 34 },
+      heavy: { name: 'Shoulder Check', guard: 'mid', startup: 17, active: 4, recovery: 24, reach: 78, damage: 18, hitStun: 26 },
+      forward: { name: 'Load Bearer', guard: 'mid', startup: 20, active: 4, recovery: 23, reach: 67, damage: 17, travel: 34, hitStun: 25 },
       back: { name: 'Braced Palm', guard: 'mid', startup: 18, active: 3, recovery: 20, reach: 80, damage: 13, travel: -24 },
       air: { name: 'Dock Drop', guard: 'overhead', trajectory: 'air', startup: 8, active: 6, recovery: 14, reach: 65, damage: 13 },
       antiAir: { name: 'Rising Forearm', guard: 'mid', trajectory: 'antiAir', startup: 10, active: 4, recovery: 20, reach: 68, damage: 15 },
@@ -216,12 +216,12 @@ export const fighters: Record<FighterName, {
       air: { name: 'Drop Hammer', guard: 'overhead', trajectory: 'air', startup: 8, active: 7, recovery: 13, reach: 82, damage: 14 },
       antiAir: { name: 'Rising Tongs', guard: 'mid', trajectory: 'antiAir', startup: 9, active: 5, recovery: 19, reach: 84, damage: 15 },
       ability: {
-        name: 'Pukpok sa Palihan', guard: 'overhead', startup: 19, active: 4, recovery: 24, reach: 112, damage: 19,
+        name: 'Pukpok sa Palihan', guard: 'overhead', startup: 19, active: 4, recovery: 24, reach: 112, damage: 19, hitStun: 29,
         travel: 30, guardBreak: true,
         skillVfx: 'forge', signaturePose: 'forge-slam', summary: 'Init ng Pandayan · bank two Heavy hits for +3 each on the next guard break',
       },
       special: {
-        name: 'Bagang Bakal', guard: 'mid', startup: 14, active: 4, recovery: 22, reach: 106, damage: 16,
+        name: 'Bagang Bakal', guard: 'mid', startup: 14, active: 4, recovery: 22, reach: 106, damage: 16, hitStun: 27,
         travel: 36, armor: true, counterBonus: 6,
         skillVfx: 'forge', summary: 'Armored forge blow · powers through 1 hit',
       },
@@ -289,7 +289,7 @@ export const fighters: Record<FighterName, {
       air: { name: 'Bell Strike', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 11, reach: 78, damage: 11 },
       antiAir: { name: 'Hook Catch', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 17, reach: 86, damage: 14 },
       ability: {
-        name: 'Ronda', guard: 'mid', startup: 14, active: 4, recovery: 28, reach: 138, damage: 16,
+        name: 'Ronda', guard: 'mid', startup: 14, active: 4, recovery: 28, reach: 138, damage: 16, hitStun: 32,
         travel: 78, counterBonus: 6, counterStance: { window: 4, damage: 18, reach: 138, sidestep: 9 },
         skillVfx: 'lantern', summary: 'Mata ng Gabi · catch melee in the first 4 frames for an 18-damage riposte, otherwise lunge',
       },
@@ -312,7 +312,7 @@ export const fighters: Record<FighterName, {
       air: { name: 'Wind Dive', guard: 'overhead', trajectory: 'air', startup: 5, active: 8, recovery: 10, reach: 88, damage: 12 },
       antiAir: { name: 'High Harvest', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 4, recovery: 16, reach: 82, damage: 13 },
       ability: {
-        name: 'Laktaw-Hagdan', guard: 'overhead', startup: 16, active: 4, recovery: 25, reach: 128, damage: 14,
+        name: 'Laktaw-Hagdan', guard: 'overhead', startup: 16, active: 4, recovery: 25, reach: 128, damage: 14, hitStun: 29,
         travel: 84, vault: { lift: 76 }, airStartup: 8, counterBonus: 4,
         skillVfx: 'terrace', signaturePose: 'terrace-dive', summary: 'Lundag ng Agila · jump again to redirect once in midair, then use Skill to dive',
       },
@@ -340,7 +340,7 @@ export const fighters: Record<FighterName, {
         skillVfx: 'salt', signaturePose: 'salt-snare', summary: 'Bakas ng Asin · the wave leaves salt for 2s that slows enemy steps and dashes. Jump to escape.',
       },
       special: {
-        name: 'Kalaykay-Salo', guard: 'low', startup: 14, active: 4, recovery: 24, reach: 134, damage: 12,
+        name: 'Kalaykay-Salo', guard: 'low', startup: 14, active: 4, recovery: 24, reach: 134, damage: 13, hitStun: 26,
         pushback: 72, echoGrant: true,
         skillVfx: 'salt', signaturePose: 'salt-snare', summary: 'Wide bamboo-rake ground sweep · grants Echo & space',
       },
@@ -358,7 +358,7 @@ export const fighters: Record<FighterName, {
       air: { name: 'Gorge Swing', guard: 'overhead', trajectory: 'air', startup: 6, active: 7, recovery: 11, reach: 88, damage: 12 },
       antiAir: { name: 'High Lasso', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 5, recovery: 17, reach: 98, damage: 14 },
       ability: {
-        name: 'Hila ng Bangin', guard: 'mid', startup: 14, active: 4, recovery: 25, reach: 142, damage: 12,
+        name: 'Hila ng Bangin', guard: 'mid', startup: 14, active: 4, recovery: 25, reach: 142, damage: 12, hitStun: 30,
         pullDistance: 62,
         skillVfx: 'rope', signaturePose: 'rope-lash', summary: 'Kapit ng Bangin · reel them in, or hold Toward to pull yourself in',
       },
@@ -375,13 +375,13 @@ export const fighters: Record<FighterName, {
     moves: {
       light: { name: 'Bell Tap', guard: 'mid', startup: 7, active: 3, recovery: 14, reach: 104, damage: 7, combo: 'heavy', hitStun: 18 },
       low: { name: 'Reef Sweep', guard: 'low', startup: 12, active: 3, recovery: 16, reach: 116, damage: 10 },
-      heavy: { name: 'Clapper Thrust', guard: 'mid', startup: 14, active: 3, recovery: 21, reach: 126, damage: 15 },
+      heavy: { name: 'Clapper Thrust', guard: 'mid', startup: 14, active: 3, recovery: 21, reach: 126, damage: 16 },
       forward: { name: 'Tide Drive', guard: 'mid', startup: 15, active: 4, recovery: 21, reach: 122, damage: 14, travel: 40 },
       back: { name: 'Watch Step', guard: 'mid', startup: 16, active: 3, recovery: 20, reach: 116, damage: 13, travel: -32 },
       air: { name: 'Gale Drop', guard: 'overhead', trajectory: 'air', startup: 7, active: 7, recovery: 11, reach: 86, damage: 13 },
       antiAir: { name: 'Tower Toll', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 5, recovery: 18, reach: 98, damage: 15 },
       ability: {
-        name: 'Batingaw ng Bagyo', guard: 'mid', startup: 15, active: 5, recovery: 26, reach: 144, damage: 13,
+        name: 'Batingaw ng Bagyo', guard: 'mid', startup: 15, active: 5, recovery: 26, reach: 144, damage: 13, hitStun: 18,
         shockwave: { radius: 136 }, pushback: 88,
         aftershock: {
           name: 'Huling Batingaw', guard: 'low', startup: 24, active: 3, recovery: 8,
@@ -390,7 +390,7 @@ export const fighters: Record<FighterName, {
         skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'The delayed low ring deals 5 and grants Echo on hit. Jump or crouch guard.',
       },
       special: {
-        name: 'Tindig ng Parola', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 122, damage: 15,
+        name: 'Tindig ng Parola', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 122, damage: 17, hitStun: 30,
         armor: true, guardBreak: true,
         skillVfx: 'bell', signaturePose: 'bell-toll', summary: 'Sea-braced armored bell slam · shatters guard',
       },
@@ -408,7 +408,7 @@ export const fighters: Record<FighterName, {
       air: { name: 'Canopy Drop', guard: 'overhead', trajectory: 'air', startup: 5, active: 7, recovery: 10, reach: 78, damage: 11 },
       antiAir: { name: 'Bough Lift', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 5, recovery: 16, reach: 86, damage: 13 },
       ability: {
-        name: 'Usok ng Balete', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 112, damage: 10,
+        name: 'Usok ng Balete', guard: 'mid', startup: 14, active: 4, recovery: 26, reach: 112, damage: 10, hitStun: 30,
         travel: 80, vault: { lift: 36 }, echoGrant: true,
         decoy: true,
         awaySkill: {

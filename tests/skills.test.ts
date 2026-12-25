@@ -29,7 +29,7 @@ describe('character-specific skills (I & S + I)', () => {
     stepRound(blocked, ability, guard)
     advance(blocked, move.startup, idleInput, guard)
     expect(blocked.opponent.feedback?.trait).toBe('guardBreak')
-    expect(blocked.opponent.stun).toBe(18)
+    expect(blocked.opponent.stun).toBeGreaterThan(move.active + move.recovery)
     expect(blocked.opponent.guarding).toBe(false)
     expect(blocked.opponent.health).toBe(96)
 

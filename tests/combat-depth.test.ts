@@ -170,4 +170,60 @@ describe('Phase 1 combat depth — Pingkian, Kawala, Wall-Bounce & Scaling', () 
     stepRound(round, { ...idleInput, move: 1, attack: 'heavy' }, idleInput)
     expect(round.player.attack?.move.name).toBe(light.name)
   })
+
+  it('leaves guard-break attackers plus on block rather than punishable', () => {
+    const guard = { ...idleInput, guard: true }
+    for (const [name, key] of [['Belen', 'ability'], ['Aris', 'special'], ['Nardo', 'special']] as const) {
+      const round = createRound(name, false, 'Mina')
+      round.player.x = 400
+      round.opponent.x = 485
+      const inp = key === 'special' ? { ...idleInput, crouch: true, attack: 'ability' as const } : { ...idleInput, attack: 'ability' as const }
+      stepRound(round, inp, guard)
+      for (let t = 0; t < 25 && round.opponent.feedback?.trait !== 'guardBreak'; t++) {
+        stepRound(round, idleInput, guard)
+      }
+      expect(round.opponent.feedback?.trait, name).toBe('guardBreak')
+      const atk = round.player.attack!
+      const remaining = atk.move.startup + atk.move.active + atk.move.recovery - atk.age
+      expect(round.opponent.stun, `${name} guardBreak frame advantage`).toBeGreaterThan(remaining)
+    }
+  })
+
+  it('keeps grounded signature moves safe or plus on clean hit', () => {
+    for (const [name, moveKey] of [['Dalisay', 'ability'], ['Aris', 'ability'], ['Pilar', 'ability'], ['Belen', 'ability'], ['Nardo', 'special']] as const) {
+      const round = createRound(name, false, 'Lira')
+      round.player.x = 400
+      round.opponent.x = 500
+      const inp = moveKey === 'special' ? { ...idleInput, crouch: true, attack: 'ability' as const } : { ...idleInput, attack: 'ability' as const }
+      stepRound(round, inp, idleInput)
+      for (let t = 0; t < 25 && round.opponent.feedback?.kind !== 'hit'; t++) {
+        stepRound(round, idleInput, idleInput)
+      }
+      expect(round.opponent.feedback?.kind, name).toBe('hit')
+      const atk = round.player.attack!
+      const remaining = atk.move.startup + atk.move.active + atk.move.recovery - atk.age
+      expect(round.opponent.stun, `${name} ${moveKey} hit advantage`).toBeGreaterThanOrEqual(remaining)
+    }
+  })
+
+  it('preserves the +6f parry penalty when an aerial attacker lands and resets defender parryLockout on SALAG!', () => {
+    const round = createRound('Lira', false, 'Mina')
+    round.player.x = 420
+    round.opponent.x = 480
+    // Start Lira falling mid-air with an air attack so active frames reach Mina just above the floor
+    round.player.lift = 52
+    round.player.velocity = -4
+    stepRound(round, { ...idleInput, attack: 'light' }, idleInput)
+    for (let t = 0; t < 12; t++) {
+      const parry = t >= 3 ? { ...idleInput, guard: true, guardPressed: t === 3 } : idleInput
+      stepRound(round, idleInput, parry)
+      if (round.opponent.feedback?.kind === 'parry') break
+    }
+    expect(round.opponent.feedback?.kind).toBe('parry')
+    expect(round.opponent.parryLockout).toBe(0)
+    // Advance until Lira touches ground
+    for (let t = 0; t < 15 && round.player.lift > 0; t++) stepRound(round, idleInput, idleInput)
+    expect(round.player.lift).toBe(0)
+    expect(round.player.stun).toBeGreaterThanOrEqual(11)
+  })
 })
