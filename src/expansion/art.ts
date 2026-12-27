@@ -24,5 +24,5 @@ export type FighterArt = { [K in Sheet]: SheetData<K> }
 export function combatDrawing(art: FighterArt, pose: Sprite) {
   const frames: Record<Sprite, Frame> = { ...art.stance.frames, ...art.combat.frames }
   const sheet = Object.hasOwn(art.stance.frames, pose) ? 'stance' : 'combat'
-  return { sheet, frame: frames[pose], scaleHeight: art[sheet].scaleHeight }
+  return { sheet, frame: frames[pose], scaleHeight: art[sheet].scaleHeight } as const
 }
