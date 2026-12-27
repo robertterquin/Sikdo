@@ -112,3 +112,10 @@ it('Badong cannot shatter a rolling lid or hit on its return', () => {
   stepRound(r, skill)
   expect(r.player.attack?.move.technique).toBe('roll')
 })
+
+it.each([0, 100])('Hardened Clay protects a guarded fighter only with a lid (%i)', cd => {
+  const r = createDuel('Badong', 'Badong', true, 'forge')
+  r.player.lidCooldown = cd
+  for (let i = 0; i < 25; i++) stepRound(r, { ...idleInput, guard: true }, i ? idleInput : { ...idleInput, attack: 'heavy', move: -1 })
+  expect(r.player.health).toBe(cd ? 97 : 99)
+})

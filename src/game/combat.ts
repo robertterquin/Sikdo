@@ -1130,12 +1130,13 @@ function applyContact(
       kind: 'block', ticks: 12, heavy, incoming, moveName: move.name,
       ...(move.sukdulan !== undefined ? { sukdulanBeat: move.sukdulan } : {}),
     }
+    const hardened = defender.name === 'Badong' && !defender.lidCooldown && !defender.projectile
     if (heavy && twist.heavyBlockChip > 0 && defender.health > 1) {
-      defender.health = Math.max(1, defender.health - twist.heavyBlockChip)
+      defender.health = Math.max(1, defender.health - Math.max(0, twist.heavyBlockChip - (hardened ? 2 : 0)))
     }
     if (move.pushback && !contact.echo) {
       const away: Direction = defender.x >= attacker.x ? 1 : -1
-      defender.thrown = { speed: away * (pushback * 0.45) / 6, ticks: 6 }
+      defender.thrown = { speed: away * (pushback * (hardened ? .25 : .45)) / 6, ticks: 6 }
     }
     return
   }
