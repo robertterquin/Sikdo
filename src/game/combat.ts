@@ -1,4 +1,5 @@
 import { defaultRival, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
+import { skillIntent } from '../expansion/skills'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 import { computeCpuInput, type Difficulty } from './ai'
 import { combatants as fighters, kits, newcomer, type CombatName } from '../expansion/combatants'
@@ -82,6 +83,7 @@ export type Fighter<N extends CombatName = FighterName> = {
   heat?: number
   /** Remaining simulation ticks for a single earned follow-up. */
   passiveTicks?: number
+  tossAge?: number
   health: number
   sukdulanSpent?: boolean
   sukdulanQueued?: boolean
@@ -330,7 +332,7 @@ function beginStrike(fighter: Duelist, move: MoveId, facing: Direction, tick: nu
   const selfPull = strike.move.skillVfx === 'rope' && strike.move.pullDistance && fighter.bufferedAttack?.toward
   fighter.facing = facing
   fighter.bufferedAttack = null
-  const feint = strike.move.damage === 0 && strike.move.decoy
+  const feint = strike.move.damage === 0
   if (!feint && !strike.move.trap && !strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
   fighter.attack = { ...strike, age: 0, contact: feint ? 'spent' : null, comboQueued: false }
   if (selfPull) fighter.attack.selfPull = true
@@ -401,6 +403,7 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
   if (fighter.evadeOrigin && fighter.evadeOrigin.expiresAt < tick) fighter.evadeOrigin = undefined
   fighter.walking = false
   if (fighter.landing > 0) fighter.landing--
+  if (fighter.tossAge !== undefined && ++fighter.tossAge >= 40) fighter.tossAge = undefined
   if (fighter.passiveTicks) fighter.passiveTicks--
   if (typeof fighter.airStep === 'number' && fighter.airStep > 0) fighter.airStep--
   if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
@@ -581,7 +584,25 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
           strike === 'ability' || strike === 'special'
         const chord = !airborne && chordMove && sukdulanReady(fighter, round.practice)
           ? { recording: fighter.latestStrike, heat: fighter.heat } : undefined
-        const started = beginStrike(fighter, strike, toward, tick)
+        let variation: Move | undefined
+        if (fighter.name === 'Pio' && (strike === 'ability' || strike === 'special')) {
+          const age = fighter.tossAge
+          const technique = skillIntent({ name: 'Pio', sipa: age === undefined ? 'held' : age < 20 ? 'rising' : 'falling' }, strike)
+          if (!technique || fighter.projectile) {
+            fighter.bufferedAttack = null
+            return
+          }
+          const base = data.moves[strike]
+          if (technique === 'volley' || technique === 'spike') {
+            const spike = technique === 'spike'
+            variation = {
+              ...base, technique, startup: spike ? 11 : 6, damage: spike ? 15 : 9,
+              reach: spike ? 260 : 405, recovery: spike ? 22 : 16,
+              projectile: { width: 26, height: 24, speed: spike ? 13 : 15, altitude: spike ? 114 : 75 },
+            }
+          } else variation = { ...base, technique }
+        }
+        const started = beginStrike(fighter, strike, toward, tick, variation)
         if (chord) started.chord = chord
       } else if (input.dash && !airborne && !fighter.crouching) {
         const back = input.dash !== toward
@@ -670,6 +691,9 @@ function advanceShot(shot: Projectile, owner: Duelist): Projectile | null {
     const travel = Math.min(shot.profile.speed, shot.remaining)
     shot.x += shot.facing * travel
     shot.remaining -= travel
+    if (shot.move.technique === 'spike') {
+      shot.profile = { ...shot.profile, altitude: Math.max(14, shot.profile.altitude - travel * .4) }
+    }
     return shot
   }
   const second = shot.profile.second
@@ -696,6 +720,10 @@ function advanceProjectile(fighter: Duelist, wallInset: number) {
   if (fighter.projectile || fighter.followShot) return
 
   const attack = fighter.attack
+  if (attack && attack.age === attack.move.startup) {
+    if (attack.move.technique === 'toss') fighter.tossAge = 0
+    if (attack.move.technique === 'volley' || attack.move.technique === 'spike') fighter.tossAge = undefined
+  }
   const profile = attack?.move.projectile
   if (!attack || !profile || attack.age !== attack.move.startup) return
   const facing = attack.facing

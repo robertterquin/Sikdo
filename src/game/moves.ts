@@ -11,6 +11,7 @@ export type ProjectileProfile = {
 }
 
 export type Move = {
+  technique?: NonNullable<ReturnType<typeof import('../expansion/skills').skillIntent>>
   /** Zero-based beat in a confirmed Sukdulan sequence. */
   sukdulan?: number
   name: string

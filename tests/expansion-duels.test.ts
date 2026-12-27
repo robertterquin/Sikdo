@@ -28,3 +28,33 @@ it.each(newcomers)('%s can be stopped on the first beat', name => {
   expect(r.player.health).toBe(100)
   expect(r.opponent.attack).toBeNull()
 })
+
+const skill = { ...idleInput, attack: 'ability' } as const
+const special = { ...skill, crouch: true }
+function wait(r: Parameters<typeof stepRound>[0], ticks: number) {
+  for (let i = 0; i < ticks; i++) stepRound(r, idleInput)
+}
+
+it.each([false, true])('Pio times a second input for a live shot (spike %s)', spike => {
+  const r = createDuel('Pio', 'Maya', true)
+  r.opponent.x += 150
+  stepRound(r, skill)
+  wait(r, spike ? 28 : 14)
+  expect(r.player.latestStrike).toBeNull()
+  stepRound(r, spike ? special : skill)
+  wait(r, 12)
+  expect(r.player.projectile?.move.technique).toBe(spike ? 'spike' : 'volley')
+  wait(r, 30)
+  expect(r.opponent.health).toBe(spike ? 85 : 91)
+  expect(r.player.tossAge).toBeUndefined()
+})
+
+it('drops an idle washer and keeps the unprimed close kick', () => {
+  const r = createDuel('Pio', 'Maya', true)
+  stepRound(r, skill)
+  wait(r, 49)
+  stepRound(r, special)
+  wait(r, 17)
+  expect(r.opponent.health).toBe(89)
+  expect(r.player.projectile).toBeNull()
+})
