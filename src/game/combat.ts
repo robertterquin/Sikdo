@@ -602,6 +602,10 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
             }
           } else variation = { ...base, technique }
         }
+        if (fighter.name === 'Maya' && (strike === 'ability' || strike === 'special')) {
+          const technique = skillIntent({ name: 'Maya', deflected: false }, strike)!
+          variation = { ...data.moves[strike], technique }
+        }
         const started = beginStrike(fighter, strike, toward, tick, variation)
         if (chord) started.chord = chord
       } else if (input.dash && !airborne && !fighter.crouching) {
@@ -704,6 +708,28 @@ function advanceShot(shot: Projectile, owner: Duelist): Projectile | null {
     return back
   }
   return null
+}
+
+// Resolve before either contact is collected so player order cannot change
+// the reflection. Reflected projectiles never inherit return or repeat passes.
+function reflectShot(round: Duel, fan: Duelist, source: Duelist) {
+  const cast = fan.attack
+  if (cast?.move.technique !== 'deflect' || cast.age < 1 || cast.age > cast.move.startup || fan.projectile) return
+  const box = hurtbox(fan)
+  for (const slot of ['projectile', 'followShot'] as const) {
+    const shot = liveShot(source[slot])
+    if (!shot || shot.facing === fan.facing || !overlaps(projectileBox(shot), box)) continue
+    const profile = { ...shot.profile, second: undefined }
+    source[slot] = null
+    fan.projectile = {
+      profile, move: { ...shot.move, projectile: profile, skillVfx: undefined, technique: 'deflect' },
+      x: shot.x, facing: fan.facing, remaining: shot.move.reach,
+    }
+    cast.age = cast.move.startup
+    fan.feedback = { kind: 'parry', ticks: 12, heavy: false }
+    round.hitstop = Math.max(3, round.hitstop)
+    return
+  }
 }
 
 function scatterSalt(owner: Duelist, shot: Projectile) {
@@ -1241,6 +1267,9 @@ export function stepRound(round: Duel, playerInput: Input, opponentInput: Input 
   }
   advanceProjectile(player, wallInset)
   advanceProjectile(opponent, wallInset)
+
+  reflectShot(round, player, opponent)
+  reflectShot(round, opponent, player)
 
   // Resolve clashes before emitting a new bell pulse.
   const clashed = resolveWeaponClash(round)

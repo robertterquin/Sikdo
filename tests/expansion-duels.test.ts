@@ -69,3 +69,17 @@ it('Momentum rewards a clean projectile hit and expires in simulation time', () 
   wait(r, 130)
   expect(r.player.passiveTicks).toBe(0)
 })
+
+it.each([true, false])('Bukás reflects one incoming shot without a repeat pass (P1 %s)', first => {
+  const r = first ? createDuel('Maya', 'Lira', true) : createDuel('Lira', 'Maya', true)
+  const [fan, rival] = first ? [r.player, r.opponent] : [r.opponent, r.player]
+  stepRound(r, first ? idleInput : skill, first ? skill : idleInput)
+  wait(r, 12)
+  stepRound(r, first ? skill : idleInput, first ? idleInput : skill)
+  wait(r, 5)
+  expect(fan.projectile?.move.technique).toBe('deflect')
+  expect(fan.projectile?.profile.second).toBeUndefined()
+  wait(r, 40)
+  expect(fan.health).toBe(100)
+  expect(rival.health).toBe(91)
+})
