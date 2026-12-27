@@ -1,3 +1,5 @@
+import { expansion, type HomeId } from '../expansion/catalog'
+import type { CombatName } from '../expansion/combatants'
 import { fighters, type FighterName } from '../game/moves'
 import type { Fighter } from '../game/combat'
 import type { Match } from '../game/match'
@@ -5,6 +7,11 @@ import { footworkProfiles } from '../game/footwork'
 import { DEFAULT_STAGE, stageSurface, type Surface, type StageId } from '../game/stages'
 
 const ambienceProfiles = {
+  schoolyard: { cutoff: 895, volume: .037 },
+  theater: { cutoff: 380, volume: .028 },
+  kiln: { cutoff: 325, volume: .067 },
+  spring: { cutoff: 1640, volume: .084 },
+  station: { cutoff: 240, volume: .062 },
   harbor: { cutoff: 720, volume: .11 },
   market: { cutoff: 1680, volume: .074 },
   terraces: { cutoff: 460, volume: .048 },
@@ -20,9 +27,9 @@ const ambienceProfiles = {
   beacon: { cutoff: 760, volume: .066 },
   banyan: { cutoff: 1080, volume: .044 },
   canefield: { cutoff: 940, volume: .052 },
-} satisfies Record<StageId, { cutoff: number; volume: number }>
+} satisfies Record<StageId | HomeId, { cutoff: number; volume: number }>
 
-export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake' | 'rope' | 'bell' | 'pestle' | 'bahi'
+export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake' | 'rope' | 'bell' | 'pestle' | 'bahi' | 'washer' | 'fan' | 'clay' | 'linen' | 'brake'
 
 export type HitLayer = {
   burstFreq: number
@@ -80,7 +87,7 @@ export type WeaponAudioProfile = {
   parryTint: { from: number; to: number }
 }
 
-export const weaponAudioProfiles: Record<FighterName, WeaponAudioProfile> = {
+const instruments = {
   // Crisp dry rattan stick (yantok) snap and crack
   Lira: {
     timbre: 'rattan',
@@ -446,6 +453,29 @@ export const weaponAudioProfiles: Record<FighterName, WeaponAudioProfile> = {
     },
     parryTint: { from: 1860, to: 1580 },
   },
+} satisfies Record<string, WeaponAudioProfile>
+
+// Retain each material’s impact envelope, tuning pitch and the moving air independently.
+function voice(base: WeaponAudioProfile, timbre: WeaponTimbre, pitch: number, air: number, resonance: number): WeaponAudioProfile {
+  const tune = (hit: HitLayer) => ({
+    ...hit, burstFreq: hit.burstFreq * pitch, toneFrom: hit.toneFrom * pitch, toneTo: hit.toneTo * pitch,
+  })
+  return {
+    timbre, wind: { ...base.wind, freq: air },
+    lightHit: tune(base.lightHit), heavyHit: tune(base.heavyHit), block: tune(base.block),
+    ability: { ...tune(base.ability), burstFreq: air, overtoneFrom: resonance, overtoneTo: resonance * .62,
+      overtoneDuration: .14, overtoneVolume: .045 },
+    parryTint: { from: resonance, to: resonance * .81 },
+  }
+}
+
+export const weaponAudioProfiles: Record<CombatName, WeaponAudioProfile> = {
+  ...instruments,
+  Pio: voice(instruments.Simo, 'washer', 1.47, 1950, 2310),
+  Maya: voice(instruments.Mina, 'fan', 1.18, 3060, 1650),
+  Badong: voice(instruments.Sela, 'clay', .77, 590, 945),
+  Nena: voice(instruments.Kiko, 'linen', .82, 2260, 680),
+  Isko: voice(instruments.Belen, 'brake', .86, 745, 1320),
 }
 
 export type TensionBeat =
@@ -462,7 +492,15 @@ export type KulintangNote = {
   volume: number
 }
 
-const stageKulintangScales: Record<StageId, readonly [number, number, number, number, number]> = {
+// Related locations share an existing rhythmic theme at their own tempo.
+const homeThemes = {
+  schoolyard: 'plaza', theater: 'market', kiln: 'forge', spring: 'terraces', station: 'watchtower',
+} as const satisfies Record<HomeId, StageId>
+function rhythmTheme(stage: StageId | HomeId) {
+  return Object.hasOwn(homeThemes, stage) ? homeThemes[stage as HomeId] : stage as Exclude<StageId, HomeId>
+}
+
+const stageKulintangScales: Record<Exclude<StageId, HomeId>, readonly [number, number, number, number, number]> = {
   harbor: [293.66, 349.23, 392.0, 440.0, 523.25],
   market: [329.63, 392.0, 440.0, 493.88, 587.33],
   terraces: [261.63, 293.66, 329.63, 392.0, 440.0],
@@ -480,7 +518,7 @@ const stageKulintangScales: Record<StageId, readonly [number, number, number, nu
   canefield: [293.66, 349.23, 392.0, 440.0, 523.25],
 }
 
-const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
+const stageKulintangMelodies: Record<Exclude<StageId, HomeId>, readonly (number | null)[]> = {
   harbor:   [0, null, 2, null, 3, null, 2, 1,   0, null, 4, null, 3, 2, 1, null],
   market:   [0, 2, null, 3, 4, null, 3, 2,      0, 3, null, 4, 2, null, 1, 2],
   terraces: [0, null, null, 2, 4, null, 3, null, 2, null, null, 1, 0, null, 2, null],
@@ -498,7 +536,8 @@ const stageKulintangMelodies: Record<StageId, readonly (number | null)[]> = {
   canefield:[0, 2, 3, null, 4, 2, null, 1,     0, 3, null, 4, 2, null, 1, 0],
 }
 
-const stageRhythmTempoMs: Record<StageId, number> = {
+const stageRhythmTempoMs: Record<StageId | HomeId, number> = {
+  schoolyard: 178, theater: 225, kiln: 212, spring: 236, station: 190,
   harbor: 235,
   market: 205,
   terraces: 255,
@@ -524,7 +563,7 @@ export function duelRhythmIntervalMs(stage: StageId, intense: boolean): number {
 /** Synthesizes a 16-step Filipino kulintang, agong, and dabakan pattern tailored to each arena. */
 export function duelRhythmStep(stage: StageId, step: number, intense: boolean): KulintangNote[] {
   const slot = ((step % DUEL_RHYTHM_STEPS) + DUEL_RHYTHM_STEPS) % DUEL_RHYTHM_STEPS
-  const scale = stageKulintangScales[stage]
+  const scale = stageKulintangScales[rhythmTheme(stage)]
   const notes: KulintangNote[] = []
 
   // Deep resonant agong gong anchoring phrase downbeats
@@ -537,7 +576,7 @@ export function duelRhythmStep(stage: StageId, step: number, intense: boolean): 
     notes.push({ kind: 'dabakan', freq: accent ? 124 : 158, duration: accent ? .11 : .075, volume: accent ? .034 : .022 })
   }
   // Melodic pentatonic kulintang bronze gong-chime
-  const degree = stageKulintangMelodies[stage][slot]
+  const degree = stageKulintangMelodies[rhythmTheme(stage)][slot]
   if (degree !== null) {
     notes.push({
       kind: 'gong',
@@ -579,7 +618,12 @@ export type StageFootstepAcoustic = {
   splashVolume?: number
 }
 
-export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
+export const stageFootstepAcoustics: Record<StageId | HomeId, StageFootstepAcoustic> = {
+  schoolyard: { surface: expansion.Pio.surface, freqScale: 1.06 },
+  theater: { surface: expansion.Maya.surface, freqScale: 1.12 },
+  kiln: { surface: expansion.Badong.surface, freqScale: .83 },
+  spring: { surface: expansion.Nena.surface, freqScale: 1.13, splashFreq: 2740, splashVolume: .054 },
+  station: { surface: expansion.Isko.surface, freqScale: .94, splashFreq: 1930, splashVolume: .034 },
   harbor: { surface: stageSurface.harbor, freqScale: 1.08, splashFreq: 2550, splashVolume: .048 },
   market: { surface: stageSurface.market, freqScale: 1.12, splashFreq: 2350, splashVolume: .042 },
   terraces: { surface: stageSurface.terraces, freqScale: .76 },

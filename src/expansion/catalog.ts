@@ -14,4 +14,5 @@ export const expansion = {
 }>
 
 export type NewFighter = keyof typeof expansion
+export type HomeId = typeof expansion[NewFighter]['stage']
 export const newcomers = Object.keys(expansion) as NewFighter[]
