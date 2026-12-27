@@ -83,3 +83,13 @@ it.each([true, false])('Bukás reflects one incoming shot without a repeat pass 
   expect(fan.health).toBe(100)
   expect(rival.health).toBe(91)
 })
+
+it('Graceful Step spends the longer lunge once', () => {
+  const r = createDuel('Maya', 'Lira', true)
+  r.player.passiveTicks = 60
+  stepRound(r, special)
+  expect(r.player.attack?.move.travel).toBe(74)
+  wait(r, 47)
+  stepRound(r, special)
+  expect(r.player.attack?.move.travel).toBe(35)
+})

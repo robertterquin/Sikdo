@@ -603,8 +603,9 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
           } else variation = { ...base, technique }
         }
         if (fighter.name === 'Maya' && (strike === 'ability' || strike === 'special')) {
-          const technique = skillIntent({ name: 'Maya', deflected: false }, strike)!
+          const technique = skillIntent({ name: 'Maya', deflected: Boolean(fighter.passiveTicks) }, strike)!
           variation = { ...data.moves[strike], technique }
+          if (technique === 'extendedThrust') variation.travel = 74
         }
         const started = beginStrike(fighter, strike, toward, tick, variation)
         if (chord) started.chord = chord
@@ -725,6 +726,7 @@ function reflectShot(round: Duel, fan: Duelist, source: Duelist) {
       profile, move: { ...shot.move, projectile: profile, skillVfx: undefined, technique: 'deflect' },
       x: shot.x, facing: fan.facing, remaining: shot.move.reach,
     }
+    fan.passiveTicks = 90
     cast.age = cast.move.startup
     fan.feedback = { kind: 'parry', ticks: 12, heavy: false }
     round.hitstop = Math.max(3, round.hitstop)
@@ -747,6 +749,7 @@ function advanceProjectile(fighter: Duelist, wallInset: number) {
 
   const attack = fighter.attack
   if (attack && attack.age === attack.move.startup) {
+    if (attack.move.technique === 'extendedThrust') fighter.passiveTicks = 0
     if (attack.move.technique === 'toss') fighter.tossAge = 0
     if (attack.move.technique === 'volley' || attack.move.technique === 'spike') fighter.tossAge = undefined
   }
