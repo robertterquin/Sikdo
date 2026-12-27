@@ -170,3 +170,13 @@ it('Full Steam requires runway before a shoulder lands', () => {
     expect(r.opponent.health).toBe(far ? 84 : 88)
   }
 })
+
+it('spends a primed fan even while a reflected shot is still flying', () => {
+  const r = createDuel('Maya', 'Lira', true)
+  r.player.passiveTicks = 90
+  const shot = kits.Badong.moves.ability
+  r.player.projectile = { x: 200, facing: -1, profile: shot.projectile!, move: shot, remaining: 180 }
+  stepRound(r, special)
+  wait(r, 12)
+  expect(r.player.passiveTicks).toBe(0)
+})

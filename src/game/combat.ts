@@ -1,5 +1,5 @@
 import { defaultRival, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
-import { skillIntent } from '../expansion/skills'
+import { activateSkill, prepareSkill } from '../expansion/actions'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 import { computeCpuInput, type Difficulty } from './ai'
 import { combatants as fighters, kits, newcomer, type CombatName } from '../expansion/combatants'
@@ -481,10 +481,8 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
     const follow = fighter.bufferedAttack?.move
     if (attack.move.technique === 'rush' && follow === 'special' && attack.age >= 4 && attack.age < 17) {
       // A brake sacrifices the shoulder hit. The lantern only strikes from neutral.
-      const technique = skillIntent({ name: 'Isko', rushing: true }, follow)!
-      beginStrike(fighter, 'special', toward, tick, {
-        ...data.moves.special, technique, damage: 0, reach: 0, startup: 4, active: 1, recovery: 9,
-      })
+      const brake = prepareSkill(fighter, 'special', data.moves.special)
+      if (brake) beginStrike(fighter, 'special', toward, tick, brake)
       return
     }
     if (attack.weave && attack.contact === 'hit' && follow === 'light' &&
@@ -594,46 +592,11 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
           strike === 'ability' || strike === 'special'
         const chord = !airborne && chordMove && sukdulanReady(fighter, round.practice)
           ? { recording: fighter.latestStrike, heat: fighter.heat } : undefined
-        let variation: Move | undefined
-        if (fighter.name === 'Pio' && (strike === 'ability' || strike === 'special')) {
-          const age = fighter.tossAge
-          const technique = skillIntent({ name: 'Pio', sipa: age === undefined ? 'held' : age < 20 ? 'rising' : 'falling' }, strike)
-          if (!technique || fighter.projectile) {
-            fighter.bufferedAttack = null
-            return
-          }
-          const base = data.moves[strike]
-          if (technique === 'volley' || technique === 'spike') {
-            const spike = technique === 'spike'
-            variation = {
-              ...base, technique, startup: spike ? 11 : 6, damage: spike ? 15 : 9,
-              reach: spike ? 260 : 405, recovery: spike ? 22 : 16,
-              projectile: { width: 26, height: 24, speed: spike ? 13 : 15, altitude: spike ? 114 : 75 },
-            }
-          } else variation = { ...base, technique }
-        }
-        if (fighter.name === 'Maya' && (strike === 'ability' || strike === 'special')) {
-          const technique = skillIntent({ name: 'Maya', deflected: Boolean(fighter.passiveTicks) }, strike)!
-          variation = { ...data.moves[strike], technique }
-          if (technique === 'extendedThrust') variation.travel = 74
-        }
-        if (fighter.name === 'Badong' && (strike === 'ability' || strike === 'special')) {
-          const lid = fighter.lidCooldown ? 'broken' : fighter.projectile ? 'rolling' : 'held'
-          const technique = skillIntent({ name: 'Badong', lid }, strike)
-          if (!technique) {
-            fighter.bufferedAttack = null
-            return
-          }
-          variation = { ...data.moves[strike], technique }
-        }
-        if (fighter.name === 'Nena' && (strike === 'ability' || strike === 'special')) {
-          const technique = skillIntent({ name: 'Nena' }, strike)!
-          variation = { ...data.moves[strike], technique }
-          if (technique === 'catchMid') variation.counterStance = { window: fighter.passiveTicks ? 10 : 7, damage: 15, reach: 78 }
-        }
-        if (fighter.name === 'Isko' && (strike === 'ability' || strike === 'special')) {
-          const technique = skillIntent({ name: 'Isko', rushing: false }, strike)!
-          variation = { ...data.moves[strike], technique }
+        const variation = strike === 'ability' || strike === 'special'
+          ? prepareSkill(fighter, strike, data.moves[strike]) : undefined
+        if (variation === null) {
+          fighter.bufferedAttack = null
+          return
         }
         const started = beginStrike(fighter, strike, toward, tick, variation)
         if (chord) started.chord = chord
@@ -774,16 +737,9 @@ function advanceProjectile(fighter: Duelist, wallInset: number) {
     fighter.projectile = advanceShot(shot, fighter)
     if (!fighter.projectile && shot.move.skillVfx === 'salt') scatterSalt(fighter, shot)
   }
-  if (fighter.projectile || fighter.followShot) return
-
   const attack = fighter.attack
-  if (attack && attack.age === attack.move.startup) {
-    if (attack.move.technique === 'extendedThrust') fighter.passiveTicks = 0
-    if (attack.move.technique === 'shatter') fighter.lidCooldown = 120
-    if (attack.move.technique === 'catchMid') fighter.passiveTicks = 0
-    if (attack.move.technique === 'toss') fighter.tossAge = 0
-    if (attack.move.technique === 'volley' || attack.move.technique === 'spike') fighter.tossAge = undefined
-  }
+  if (attack && attack.age === attack.move.startup) activateSkill(fighter, attack.move.technique)
+  if (fighter.projectile || fighter.followShot) return
   const profile = attack?.move.projectile
   if (!attack || !profile || attack.age !== attack.move.startup) return
   const facing = attack.facing
