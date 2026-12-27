@@ -1,0 +1,50 @@
+import { camera } from '../render/resolution'
+import { expansion, type NewFighter } from './catalog'
+import firstLight from '../assets/stages/first-light-komiks.webp'
+import schoolyard from '../assets/stages/schoolyard-komiks.webp'
+
+export type Motion = (ctx: CanvasRenderingContext2D, art: HTMLImageElement,
+  seconds: number, compact: boolean, prop?: HTMLImageElement) => void
+
+type Arena = { art: string, motion?: Motion, prop?: string }
+export const homes: Partial<Record<NewFighter, Arena>> = {
+  Pio: { art: schoolyard },
+}
+
+export function homeOf(player: NewFighter) {
+  return homes[player] ? expansion[player].arena : 'First Light'
+}
+
+async function decode(src: string) {
+  const image = new Image()
+  image.src = src
+  await image.decode()
+  return image
+}
+
+export async function loadArena(owner: NewFighter) {
+  const scene: Arena = homes[owner] ?? { art: firstLight }
+  const [art, prop] = await Promise.all([decode(scene.art), scene.prop && decode(scene.prop)])
+  return { owner, art, motion: scene.motion, prop: prop || undefined }
+}
+
+export type Landscape = Awaited<ReturnType<typeof loadArena>>
+
+// Keep scenery in native stage coordinates. Reserve foreground below the fighters
+// even when a wide screen crops the sky, and clamp pans at both edges.
+export function framing(w: number, h: number, mid: number) {
+  const scale = Math.max(w * 1.035 / camera.width, h / camera.height)
+  const x = (w - camera.width * scale) * Math.max(.05, Math.min(.95, mid / camera.width))
+  const y = Math.min(0, h * .86 - camera.height * scale * .83)
+  return { scale, x, y }
+}
+
+export function paintArena(ctx: CanvasRenderingContext2D, scene: Landscape, mid: number, seconds: number) {
+  const { width, height, clientWidth } = ctx.canvas
+  const { scale, x, y } = framing(width, height, mid)
+  ctx.save()
+  ctx.setTransform(scale, 0, 0, scale, x, y)
+  ctx.drawImage(scene.art, 0, 0, camera.width, camera.height)
+  scene.motion?.(ctx, scene.art, seconds, clientWidth < 960, scene.prop)
+  ctx.restore()
+}

@@ -18,7 +18,11 @@
     button:hover,select:hover{border-color:#ffc369}
     #reset{background:#ffc369;color:#081c21}
     #scene{flex:1;min-height:250px;position:relative;overflow:hidden}
-    #view{width:100%;height:100%;display:block;position:absolute}
+    #scene{container-type:size;background:#041519}
+    #view{width:min(100%,230cqh);height:100%;display:block;position:absolute;inset:0;margin:auto}
+    nav{flex-wrap:wrap;justify-content:center}
+    @media(max-width:970px){.label{display:none}header{justify-content:center}}
+    @media(max-width:510px){#arena{flex-basis:100%}}
     #hud{position:absolute;inset:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;padding:2vh 3vw 6vh;background:linear-gradient(#06191f 0%,#06191fc7 48%,transparent);text-shadow:0 2px 3px #000}
     .slot:last-child{flex-direction:row-reverse;text-align:right}
     .slot:last-child .row{flex-direction:row-reverse}
@@ -50,6 +54,7 @@
   <header>
     <div class="row"><img src="/src/assets/branding/sikdo-wordmark.svg" alt="Sikdo"><span class="label">Combat lab</span></div>
     <nav>
+      <select id="arena" aria-label="Arena"><option value="">Home</option></select>
       <select id="opponent" aria-label="Opponent behavior">
         <option value="idle">Stand still</option><option value="mid">Repeat jab</option>
         <option value="skill">Repeat skill</option><option value="guard">Block</option><option value="local">Local 2P</option>

@@ -9,7 +9,7 @@ import { loadModel, paintFighter, type Model, type Style } from './motion'
 import type { FighterArt } from './art'
 import { paintSipa } from './styles/Pio'
 import { paintLid } from './styles/Badong'
-import courtyard from '../assets/stages/first-light-komiks.webp'
+import { homeOf, homes, loadArena, paintArena, type Landscape } from './arenas'
 
 const arts = import.meta.glob<FighterArt>('./art/*.ts', { eager: true, import: 'default' })
 const styles = import.meta.glob<Style>('./styles/*.ts', { eager: true, import: 'default' })
@@ -24,8 +24,13 @@ function model(name: NewFighter) {
 const $ = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 const canvas = $<HTMLCanvasElement>('#view')
 const ctx = canvas.getContext('2d')!
-const stage = new Image()
-stage.src = courtyard
+let stage: Landscape | undefined
+let previous: HTMLCanvasElement | undefined
+let seconds = 0
+let fade = 0
+const venue = $<HTMLSelectElement>('#arena')
+for (const owner of newcomers) if (homes[owner]) venue.add(new Option(homeOf(owner), owner))
+venue.onchange = () => { venue.blur(); reset() }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const mode = $<HTMLSelectElement>('#opponent')
 const held = new Set<string>()
@@ -89,11 +94,28 @@ async function reset() {
   const request = ++session
   pair = undefined
   pause(false)
-  $('#status').textContent = 'Loading fighters…'
+  const loading = window.setTimeout(() => { if (session === request) $('#status').textContent = 'Loading…' }, 200)
   const a = left.name(), b = right.name()
+  venue.options[0].text = 'Home · ' + homeOf(a)
+  const owner = (venue.value || a) as NewFighter
   try {
-    const [first, second] = await Promise.all([model(a), model(b), stage.decode()])
+    const [first, second, next] = await Promise.all([
+      model(a), model(b), stage?.owner === owner ? stage : loadArena(owner),
+    ])
     if (request !== session) return
+    if (stage !== next) {
+      // Freeze the outgoing scenery once, with no fighter sprites in the fade.
+      if (stage && !reduced) {
+        previous = document.createElement('canvas')
+        previous.width = canvas.width
+        previous.height = canvas.height
+        const surface = previous.getContext('2d')!
+        paintArena(surface, stage, (round.player.x + round.opponent.x) / 2, seconds)
+        fade = 1
+      }
+      seconds = 0
+      stage = next
+    }
     pair = [first, second]
     left.init(first)
     right.init(second)
@@ -116,6 +138,8 @@ async function reset() {
     if (request === session) $('#status').textContent = 'Art unavailable. Reset to retry.'
     models.delete(a)
     models.delete(b)
+  } finally {
+    clearTimeout(loading)
   }
 }
 
@@ -197,10 +221,16 @@ function draw(models: [Model, Model], fraction: number, dt: number) {
   const fit = Math.min(w / (Math.abs(p.x - q.x) + 225), h / (280 + Math.max(0, Math.max(p.lift, q.lift) - 55)))
   zoom = zoom ? Math.min(fit, zoom + (fit - zoom) * (1 - Math.exp(-dt / 145))) : fit
   const mid = (p.x + q.x) / 2
-  const width = Math.max(w * 1.09, h * stage.width / stage.height)
-  const height = width * stage.height / stage.width
-  ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.drawImage(stage, (w - width) * (.5 + (mid - 500) / 1000), h * .86 - height * .86, width, height)
+  ctx.resetTransform()
+  if (!reduced) seconds += dt / 1000
+  paintArena(ctx, stage!, mid, seconds)
+  if (previous) {
+    fade = Math.max(0, fade - dt / 360)
+    ctx.globalAlpha = fade * fade * (3 - 2 * fade)
+    ctx.drawImage(previous, 0, 0, w, h)
+    ctx.globalAlpha = 1
+    if (!fade) previous = undefined
+  }
   ctx.fillStyle = '#071a202a'
   ctx.fillRect(0, 0, w, h)
   ctx.setTransform(zoom, 0, 0, zoom, w / 2 - mid * zoom, h * .86 - arena.floor * zoom)
