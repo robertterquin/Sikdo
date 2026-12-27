@@ -1,4 +1,4 @@
-import { sequence } from '../../game/sukdulan'
+import { sequence } from '../../game/sequence'
 import type { Kit } from '../kit'
 import { techniques } from '../skills'
 

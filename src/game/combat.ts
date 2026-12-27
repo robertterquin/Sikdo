@@ -2,7 +2,7 @@ import { defaultRival, type FighterName, type GuardType, type Move, type MoveId,
 import { activateSkill, prepareSkill } from '../expansion/actions'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 import { computeCpuInput, type Difficulty } from './ai'
-import { combatants as fighters, kits, newcomer, type CombatName } from '../expansion/combatants'
+import { combatants as fighters, type CombatName } from '../expansion/combatants'
 import { sukdulan, sukdulanReady } from './sukdulan'
 import { bonusWindow, echoPlus } from './passives'
 import { STANDARD_TWIST, stageTwists, type StageId, type StageTwist } from './stages'
@@ -350,12 +350,8 @@ function tickStrike(strike: ActiveStrike): boolean {
   return strike.age < strike.move.startup + strike.move.active + strike.move.recovery
 }
 
-function finisherFor(name: CombatName) {
-  return newcomer(name) ? kits[name].ultimate : sukdulan[name]
-}
-
 function startSukdulan(fighter: Duelist, facing: Direction, index: number) {
-  const move = finisherFor(fighter.name).strikes[index]
+  const move = sukdulan[fighter.name].strikes[index]
   fighter.attack = { move, x: fighter.x, facing, age: 0, contact: null, comboQueued: false }
   if (move.throwDistance) fighter.attack.reverse = true
   if (move.decoy) fighter.field = { kind: 'smoke', x: fighter.x, facing, age: 0, duration: 36 }
@@ -541,7 +537,7 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
     }
     const index = attack.move.sukdulan
     if (index !== undefined && attack.contact === 'hit' && attackPhase(attack) === 'recovery'
-        && finisherFor(fighter.name).strikes[index + 1]) {
+        && sukdulan[fighter.name].strikes[index + 1]) {
       startSukdulan(fighter, toward, index + 1)
       return
     }
@@ -1046,7 +1042,7 @@ function applyContact(
   }
 
   const twist = activeTwist(round)
-  const sukdulanFinisher = move.sukdulan !== undefined && !finisherFor(attacker.name).strikes[move.sukdulan + 1]
+  const sukdulanFinisher = move.sukdulan !== undefined && !sukdulan[attacker.name].strikes[move.sukdulan + 1]
   const heavy = !contact.echo && (move.damage >= 14 || sukdulanFinisher)
   const pause = contact.kind === 'parry' ? 5 : contact.kind === 'hit' ? (heavy ? 6 : 3) : 0
   round.hitstop = Math.max(round.hitstop, pause)
@@ -1101,9 +1097,7 @@ function applyContact(
   const pushback = (move.pushback ?? 0) * (defender.name === 'Dangal' && !defender.lift ? .8 : 1)
   const wasInCombo = (defender.stun > 0 && !defender.guardStun) || Boolean(defender.thrown)
   defender.guardStun = contact.kind === 'block'
-  const echoStun = contact.echo && (newcomer(attacker.name)
-    ? fighters[attacker.name].moves[kits[attacker.name].echo].name === move.name
-    : echoPlus(attacker.name, move)) ? 12 : 10
+  const echoStun = contact.echo && echoPlus(attacker.name, move) ? 12 : 10
   // Grounded live normals/skills stay safe on clean hit (-2f worst case, never punishable for connecting); air jump-ins allow deep links.
   const defaultHitStun = contact.strike
     ? move.trajectory === 'air'

@@ -1,5 +1,6 @@
 import type { Fighter } from './combat'
-import type { FighterName, GuardType, Move, SkillVfx } from './moves'
+import { sequence } from './sequence'
+import { kits, type CombatName } from '../expansion/combatants'
 
 // Keep the underlying attack for cases where the ultimate isn't available.
 export function sukdulanChord(skillEdge: boolean, heavyEdge: boolean, skillHeld: boolean, heavyHeld: boolean) {
@@ -10,26 +11,6 @@ export const SUKDULAN_HP = 40
 
 export function sukdulanReady(f: Pick<Fighter, 'health' | 'sukdulanSpent'>, practice: boolean) {
   return f.health > 0 && (practice || (!f.sukdulanSpent && f.health <= SUKDULAN_HP))
-}
-
-// Only a confirmed hit starts the next beat. Each beat still uses a real
-// strike zone, so a launch, interruption or change of spacing can end it.
-type Beat = [guard: GuardType, startup: number, reach: number, damage: number,
-  extras?: Pick<Move, 'travel' | 'pushback' | 'pullDistance' | 'signaturePose' | 'shockwave' |
-    'rising' | 'vault' | 'throwDistance' | 'skillVfx' | 'decoy'>]
-
-export function sequence(name: string, skillVfx: SkillVfx | undefined, zoom: number, ...beats: Beat[]) {
-  const strikes = beats.map(([guard, startup, reach, damage, extras], index): Move => {
-    const next = beats[index + 1]
-    const active = next ? 3 : 5
-    return {
-      name, skillVfx, guard, startup, reach, damage, active, sukdulan: index,
-      recovery: index === 0 ? 30 : 24,
-      hitStun: next ? active + next[1] + 3 : 17,
-      ...extras,
-    }
-  })
-  return { name, zoom, strikes }
 }
 
 export const sukdulan = {
@@ -82,4 +63,9 @@ export const sukdulan = {
     ['low', 5, 109, 6],
     ['overhead', 5, 110, 8],
     ['mid', 7, 118, 13, { pushback: 54, signaturePose: 'sinawali-slash' }]),
-} satisfies Record<FighterName, ReturnType<typeof sequence>>
+  Pio: kits.Pio.ultimate,
+  Maya: kits.Maya.ultimate,
+  Badong: kits.Badong.ultimate,
+  Nena: kits.Nena.ultimate,
+  Isko: kits.Isko.ultimate,
+} satisfies Record<CombatName, ReturnType<typeof sequence>>

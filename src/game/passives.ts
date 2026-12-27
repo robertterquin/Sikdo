@@ -1,6 +1,8 @@
-import { fighters, type FighterName, type Move, type MoveId } from './moves'
+import type { Move, MoveId } from './moves'
+import { combatants as fighters, kits, type CombatName } from '../expansion/combatants'
+import { techniques } from '../expansion/skills'
 
-export function bonusWindow(name: import('../expansion/combatants').CombatName) {
+export function bonusWindow(name: CombatName) {
   return name === 'Mina' ? 60 : name === 'Sela' ? 90 : 100
 }
 
@@ -8,7 +10,12 @@ type Passive = { name: string; effect: string; echo: MoveId }
 
 // Pick a recordable attack for each fighter. Strike copies (air dives,
 // timed beats) still qualify, while follow-up moves have distinct names.
-export const passives: Record<FighterName, Passive> = {
+export const passives: Record<CombatName, Passive> = {
+  Pio: { name: techniques.Pio.passive, effect: kits.Pio.trait, echo: kits.Pio.echo },
+  Maya: { name: techniques.Maya.passive, effect: kits.Maya.trait, echo: kits.Maya.echo },
+  Badong: { name: techniques.Badong.passive, effect: kits.Badong.trait, echo: kits.Badong.echo },
+  Nena: { name: techniques.Nena.passive, effect: kits.Nena.trait, echo: kits.Nena.echo },
+  Isko: { name: techniques.Isko.passive, effect: kits.Isko.trait, echo: kits.Isko.echo },
   Lira: { name: 'Swift Delivery', effect: 'Rushes and retreating strikes recover 3 frames faster on hit.', echo: 'forward' },
   Dangal: { name: 'Unshaken', effect: 'Take 20% less horizontal knockback while grounded.', echo: 'heavy' },
   Sela: { name: 'River Flow', effect: 'Backdash out of a strike. Land the sliding sweep within 1.5 s for +2 damage.', echo: 'ability' },
@@ -26,6 +33,6 @@ export const passives: Record<FighterName, Passive> = {
   Ramon: { name: 'Sinawali', effect: 'Connect Light then Heavy. Tap Light again to finish low.', echo: 'forward' },
 }
 
-export function echoPlus(name: FighterName, move: Move) {
+export function echoPlus(name: CombatName, move: Move) {
   return fighters[name].moves[passives[name].echo].name === move.name
 }
