@@ -2,6 +2,8 @@ import type { FighterArt } from '../art'
 import showcase from '../../assets/fighters/nena-showcase.webp'
 import walk from '../../assets/fighters/nena-walk.webp'
 import stance from '../../assets/fighters/nena-stance.webp'
+import combat from '../../assets/fighters/nena-combat.webp'
+import signature from '../../assets/fighters/nena-signature.webp'
 
 export default {
   showcase: {
@@ -39,4 +41,28 @@ export default {
       hurt: [558, 1022, 976, 1530, 749, 1528],
     },
   },
-} satisfies Partial<FighterArt>
+  combat: {
+    url: combat,
+    size: [1024, 1536],
+    scaleHeight: 496,
+    frames: {
+      'windup-mid': [38, 12, 429, 512, 231, 510],
+      'strike-mid': [512, 17, 1009, 511, 712, 509],
+      'windup-low': [28, 578, 438, 945, 225, 943],
+      'strike-low': [498, 595, 1015, 945, 668, 943],
+      'windup-overhead': [26, 963, 443, 1524, 228, 1522],
+      'strike-overhead': [496, 1053, 963, 1524, 722, 1522],
+    },
+  },
+  signature: {
+    url: signature,
+    size: [1254, 1254],
+    scaleHeight: 603,
+    frames: {
+      abilityWindup: [66, 5, 562, 612, 309, 610],
+      abilityContact: [652, 10, 1198, 612, 858, 610],
+      specialWindup: [59, 643, 586, 1245, 321, 1243],
+      specialContact: [648, 721, 1231, 1245, 877, 1243],
+    },
+  },
+} satisfies FighterArt
