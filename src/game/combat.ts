@@ -714,7 +714,7 @@ function reflectShot(round: Duel, fan: Duelist, source: Duelist) {
       profile, move: { ...shot.move, projectile: profile, skillVfx: undefined, technique: 'deflect' },
       x: shot.x, facing: fan.facing, remaining: shot.move.reach,
     }
-    fan.passiveTicks = 90
+    fan.passiveTicks = bonusWindow(fan.name)
     cast.age = cast.move.startup
     fan.feedback = { kind: 'parry', ticks: 12, heavy: false }
     round.hitstop = Math.max(3, round.hitstop)
@@ -891,9 +891,9 @@ function followUpDamage(f: Duelist, target: Duelist, contact: Contact) {
   const { move, strike } = contact
   if (move.skillVfx === 'net') f.passiveTicks = bonusWindow(f.name)
   if (move.technique === 'rush' && strike && Math.abs(f.x - strike.x) >= 80) return 4
-  if (move.technique === 'wring' && strike) f.passiveTicks = 110
+  if (move.technique === 'wring' && strike) f.passiveTicks = bonusWindow(f.name)
   if (f.name === 'Pio') {
-    if (!strike && (move.technique === 'volley' || move.technique === 'spike')) f.passiveTicks = 120
+    if (!strike && (move.technique === 'volley' || move.technique === 'spike')) f.passiveTicks = bonusWindow(f.name)
     if (strike && move.trajectory === 'air' && f.passiveTicks) {
       f.passiveTicks = 0
       return 3

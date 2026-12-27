@@ -1,3 +1,4 @@
+import type { CombatName } from '../expansion/combatants'
 import type { HomeId } from '../expansion/catalog'
 import { attackKeys } from './attack-frames'
 import { arena, attackPhase, ECHO_CUE, THROW_TRAVEL_TICKS, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
@@ -68,7 +69,12 @@ type StanceProfile = {
 }
 
 /** Per-fighter grounded martial-arts stance cadence (distinct weight & rhythm per character). */
-export const stanceProfiles: Record<FighterName, StanceProfile> = {
+export const stanceProfiles: Record<CombatName, StanceProfile> = {
+  Pio: { tempo: 1.48, weightShift: 8, kneeFlex: 7, pitch: .031, feintPeriod: 3.3, breathRate: .36 },
+  Maya: { tempo: 1.21, weightShift: 7, kneeFlex: 5.8, pitch: .025, feintPeriod: 3.9, breathRate: .31 },
+  Badong: { tempo: .83, weightShift: 5.5, kneeFlex: 5, pitch: .023, feintPeriod: 4.9, breathRate: .26 },
+  Nena: { tempo: 1.17, weightShift: 6.8, kneeFlex: 6.3, pitch: .029, feintPeriod: 4.1, breathRate: .32 },
+  Isko: { tempo: 1.06, weightShift: 6.1, kneeFlex: 5.3, pitch: .028, feintPeriod: 4.4, breathRate: .29 },
   // Lira: quick, springy eskrima / boxer weight shift on the balls of her feet.
   Lira: { tempo: 1.38, weightShift: 7.4, kneeFlex: 6.2, pitch: .030, feintPeriod: 3.8, breathRate: .35 },
   // Dangal: deliberate, heavy harbor-guard stance with deep rooted weight transfer.
@@ -1161,7 +1167,12 @@ export type WeaponArcStyle = {
   weight: number
 }
 
-const weaponArcStyles: Record<FighterName, WeaponArcStyle> = {
+const weaponArcStyles: Record<CombatName, WeaponArcStyle> = {
+  Pio: { bodyColor: '#cf7341', highlightColor: '#fff5b7', weight: .84 },
+  Maya: { bodyColor: '#dc6378', highlightColor: '#ffe0ce', weight: .82 },
+  Badong: { bodyColor: '#b86741', highlightColor: '#ffcf90', weight: 1.23 },
+  Nena: { bodyColor: '#55acb2', highlightColor: '#d8fff9', weight: .96 },
+  Isko: { bodyColor: '#d7974c', highlightColor: '#ffe39b', weight: 1.14 },
   Lira: { bodyColor: '#d9b176', highlightColor: '#fff3d4', weight: .95 },
   Dangal: { bodyColor: '#c97b4c', highlightColor: '#ffe2a6', weight: 1.2 },
   Sela: { bodyColor: '#b89162', highlightColor: '#f6e9cc', weight: 1.1 },

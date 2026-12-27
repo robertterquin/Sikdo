@@ -1,5 +1,5 @@
+import type { CombatName } from '../expansion/combatants'
 import type { Fighter } from '../game/combat'
-import type { FighterName } from '../game/moves'
 import type { Pose } from './art'
 
 // A ready hold uses the full showcase unless the fighter has a distinct planted pose.
@@ -13,7 +13,12 @@ type AttackKeys = {
   carry: number
 }
 
-export const attackKeys: Record<FighterName, AttackKeys> = {
+export const attackKeys: Record<CombatName, AttackKeys> = {
+  Pio:     { prepare: 'step', retract: 'ready', release: .64, carry: .90 },
+  Maya:    { prepare: 'guard', retract: 'ready', release: .66, carry: .82 },
+  Badong:  { prepare: 'guard', retract: 'step', release: .79, carry: 1.22 },
+  Nena:    { prepare: 'ready', retract: 'guard', release: .71, carry: .99 },
+  Isko:    { prepare: 'step', retract: 'ready', release: .73, carry: 1.13 },
   Lira:    { prepare: 'ready', retract: 'ready', release: .67, carry: .82 },
   Dangal:  { prepare: 'guard', retract: 'ready', release: .78, carry: 1.16 },
   Sela:    { prepare: 'guard', retract: 'windup-low', release: .71, carry: 1.05 },

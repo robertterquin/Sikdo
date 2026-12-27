@@ -1,3 +1,8 @@
+import { choreography, illustration } from '../expansion/illustrations'
+import { newcomer } from '../expansion/combatants'
+import { attackDrawing } from '../expansion/motion'
+import { paintLid } from '../expansion/styles/Badong'
+import { paintSipa } from '../expansion/styles/Pio'
 import type { HomeId } from '../expansion/catalog'
 import { drawIncense, drawBellPulse, drawSalt, drawWatchLight, drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { drawSukdulan, sukdulanFocus } from './sukdulan'
@@ -443,7 +448,10 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
   ctx.translate(x, arena.floor - profile.altitude)
   ctx.scale(facing, 1)
 
-  if (isDispatch) {
+  const technique = projectile.move.technique
+  if (technique === 'roll') paintLid(ctx, 0, 0, reduced ? 0 : x / 19)
+  else if (technique === 'spike' || technique === 'volley') paintSipa(ctx, 0, 0, -.4)
+  else if (isDispatch) {
     // Hand-painted spinning rattan courier baton with fluttering ribbon & ink spin trails
     const turning = projectile.delay ?? 0
     const spinAngle = reduced ? -.18 : -projectile.remaining * .041 + turning * .32
@@ -655,6 +663,23 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
     ctx.restore()
   }
   const cast = fighter.attack
+  if (fighter.tossAge !== undefined) {
+    const p = fighter.tossAge / 40
+    paintSipa(ctx, fighter.x + fighter.facing * 54 * figureScale,
+      arena.floor - (54 + 400 * p * (1 - p)) * figureScale, reduced ? 0 : p * Math.PI * 2)
+  }
+  if (cast && newcomer(fighter.name) && (cast.move.technique || cast.move.sukdulan !== undefined)) {
+    const style = choreography(fighter.name)
+    const stroke = attackDrawing(illustration(fighter.name), style, cast, 0)
+    if (stroke.alpha > 0) {
+      ctx.save()
+      ctx.translate(fighter.x, arena.floor - fighter.lift)
+      ctx.scale(fighter.facing * figureScale, figureScale)
+      ctx.globalAlpha *= stroke.alpha
+      style.paint(ctx, { ...stroke, move: cast.move, reduced })
+      ctx.restore()
+    }
+  }
   const phase = attackPhase(cast)
   if (fighter.name === 'Kiko' && (fighter.projectile || source.feedback?.net)) {
     const net = source.feedback?.net
@@ -783,7 +808,7 @@ function effects(ctx: CanvasRenderingContext2D, fighter: Fighter, source: Fighte
       ctx.restore()
     }
     // Signature active skill flourishes (tailored per fighter craft identity; skip only Kiko's projectile net which renders in drawProjectiles)
-    if (phase === 'active' && !move.throwDistance && !move.trap && move.skillVfx && !(move.signaturePose === 'net-cast' && move.projectile)) {
+    if (!newcomer(fighter.name) && phase === 'active' && !move.throwDistance && !move.trap && move.skillVfx && !(move.signaturePose === 'net-cast' && move.projectile)) {
       const tipX = front + fighter.facing * Math.min(move.reach, 130)
       const progress = Math.min(1, (cast.age - move.startup + 1) / Math.max(1, move.active))
       const origin = cast.move.signaturePose === 'forge-slam'

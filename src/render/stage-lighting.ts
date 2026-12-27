@@ -1,3 +1,4 @@
+import type { CombatName } from '../expansion/combatants'
 import type { HomeId } from '../expansion/catalog'
 import type { ArenaLight } from './arena-light'
 import type { Fighter } from '../game/combat'
@@ -374,7 +375,12 @@ export type MirrorPaletteSpec = {
 }
 
 /** Authentic alternate komiks print colorways used for P2 whenever both players choose the same fighter. */
-export const mirrorMatchPalettes: Record<FighterName, MirrorPaletteSpec> = {
+export const mirrorMatchPalettes: Record<CombatName, MirrorPaletteSpec> = {
+  Pio: { washColor: '#984728', washAlpha: .44, rimAccent: '#ffc785' },
+  Maya: { washColor: '#345e87', washAlpha: .43, rimAccent: '#adcaff' },
+  Badong: { washColor: '#426b61', washAlpha: .41, rimAccent: '#9ff7dd' },
+  Nena: { washColor: '#854567', washAlpha: .41, rimAccent: '#ffc6ee' },
+  Isko: { washColor: '#916432', washAlpha: .44, rimAccent: '#ffd683' },
   Lira: { washColor: '#b84a3c', washAlpha: .40, rimAccent: '#ffd4a6' },
   Dangal: { washColor: '#2e648c', washAlpha: .44, rimAccent: '#bce0f2' },
   Sela: { washColor: '#b36238', washAlpha: .40, rimAccent: '#ffd8a8' },

@@ -3,6 +3,9 @@ import { combatants as fighters, kits, type CombatName } from '../expansion/comb
 import { techniques } from '../expansion/skills'
 
 export function bonusWindow(name: CombatName) {
+  if (name === 'Pio') return 120
+  if (name === 'Nena') return 110
+  if (name === 'Maya') return 90
   return name === 'Mina' ? 60 : name === 'Sela' ? 90 : 100
 }
 

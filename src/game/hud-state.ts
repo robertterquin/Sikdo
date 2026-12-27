@@ -1,11 +1,16 @@
-import type { Fighter } from './combat'
+import type { Duelist, Fighter } from './combat'
 import { echoPlus } from './passives'
 
 export function echoReady(f: Fighter) {
   return f.charge && !!f.latestStrike && !f.echo
 }
 
-export function echoLabel(f: Fighter) {
+export function echoLabel(f: Duelist) {
+  if (!f.echo && !f.charge) {
+    if (f.tossAge !== undefined) return f.tossAge < 20 ? 'Volley' : 'Spike'
+    if (f.lidCooldown) return 'Lid · ' + (f.lidCooldown / 60).toFixed(1) + 's'
+    if (f.projectile?.move.technique === 'roll') return f.projectile.pass ? 'Returning' : 'Rolling'
+  }
   if (f.echo) return echoPlus(f.name, f.echo.move) ? 'Echo+ live' : 'Echo live'
   if (!f.charge) return 'Echo empty'
   if (!f.latestStrike) return 'Strike first'

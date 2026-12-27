@@ -1,3 +1,4 @@
+import { echoLabel } from '../src/game/hud-state'
 import { expect, it } from 'vitest'
 import { newcomers } from '../src/expansion/catalog'
 import { kits } from '../src/expansion/combatants'
@@ -179,4 +180,16 @@ it('spends a primed fan even while a reflected shot is still flying', () => {
   stepRound(r, special)
   wait(r, 12)
   expect(r.player.passiveTicks).toBe(0)
+})
+
+it('uses simulation ticks for the toss prompt and lid timer without hiding Echo', () => {
+  const { player, opponent } = createDuel('Pio', 'Badong')
+  player.tossAge = 19
+  expect(echoLabel(player)).toBe('Volley')
+  player.tossAge++
+  expect(echoLabel(player)).toBe('Spike')
+  opponent.lidCooldown = 90
+  expect(echoLabel(opponent)).toBe('Lid · 1.5s')
+  opponent.charge = true
+  expect(echoLabel(opponent)).toBe('Strike first')
 })
