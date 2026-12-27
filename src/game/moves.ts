@@ -1,7 +1,7 @@
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
 export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope' | 'bell' | 'incense' | 'bahi'
-export type SignaturePose = 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
+export type SignaturePose = import('../expansion/catalog').NewFighter | 'terrace-dive' | 'terrace-backflip' | 'lantern-hook' | 'net-cast'
   | 'courier-cast' | 'harbor-stamp' | 'boat-vault' | 'porter-rush' | 'drum-resonance' | 'forge-slam' | 'shuttle-rush'
   | 'salt-snare' | 'rope-lash' | 'bell-toll' | 'incense-dash' | 'sinawali-slash'
 

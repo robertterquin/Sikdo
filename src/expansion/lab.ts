@@ -5,18 +5,16 @@ import { sukdulanChord } from '../game/sukdulan'
 import { newcomers, type NewFighter } from './catalog'
 import { kits } from './combatants'
 import { techniques } from './skills'
-import { loadModel, paintFighter, type Model, type Style } from './motion'
-import type { FighterArt } from './art'
+import { loadModel, paintFighter, type Model } from './motion'
+import { choreography, illustration } from './illustrations'
 import { paintSipa } from './styles/Pio'
 import { paintLid } from './styles/Badong'
 import { homeOf, loadArena, paintArena, type Landscape } from './arenas'
 
-const arts = import.meta.glob<FighterArt>('./art/*.ts', { eager: true, import: 'default' })
-const styles = import.meta.glob<Style>('./styles/*.ts', { eager: true, import: 'default' })
 const models = new Map<NewFighter, Promise<Model>>()
 function model(name: NewFighter) {
   if (!models.has(name)) {
-    models.set(name, loadModel(name, arts['./art/' + name + '.ts'], styles['./styles/' + name + '.ts']))
+    models.set(name, loadModel(name, illustration(name), choreography(name)))
   }
   return models.get(name)!
 }

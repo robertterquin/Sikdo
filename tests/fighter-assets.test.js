@@ -35,7 +35,7 @@ it.each(roster)('keeps %s transparent art at full size and movement crops inside
   expect(await preloadFighter(name)).toBe(true)
   const height = pattern => [...sheets].find(([url]) => pattern.test(url))?.[1][1]
   expect(height(/-showcase/)).toBeGreaterThanOrEqual(1200)
-  expect(height(/-combat-|-komiks/)).toBeGreaterThanOrEqual(1000)
+  expect(height(/-combat[-.]|-komiks/)).toBeGreaterThanOrEqual(1000)
 
   const check = (url, [left, top, right, bottom]) => {
     const [width, height] = sheets.get(url)

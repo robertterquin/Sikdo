@@ -1,3 +1,7 @@
+import { byFighter, illustration, choreography } from '../expansion/illustrations'
+import { attackDrawing } from '../expansion/motion'
+import { kits, newcomer, type CombatName } from '../expansion/combatants'
+import { poses } from '../expansion/art'
 import { paintStanceDetail, stanceDetail } from './stance-details'
 import { techniqueFrameFor, techniqueSheets } from './technique-frames'
 import { transitionDrawing } from './attack-frames'
@@ -79,6 +83,10 @@ export type Sprite = 'ready' | 'step' | 'crouch' | 'jump' | 'guard' | 'hurt' | `
 type SignatureClip = { url: string; scaleHeight: number; windup: Frame; contact: Frame; effectOrigin?: readonly [number, number] }
 
 const signatureClips: Record<SignaturePose, SignatureClip> = {
+  ...byFighter(name => {
+    const { url, scaleHeight, frames } = illustration(name).signature
+    return { url, scaleHeight, windup: frames.abilityWindup, contact: frames.abilityContact }
+  }),
   'courier-cast': {
     url: liraRevisedSignatureUrl,
     scaleHeight: refreshedSprites.signature.Lira.scaleHeight,
@@ -185,7 +193,11 @@ export type MultiFrameClip = {
 
 export type ClipSlot = 'idle' | 'walk'
 
-const frames: Record<FighterName, Record<Sprite, Frame>> = {
+const frames: Record<CombatName, Record<Sprite, Frame>> = {
+  ...byFighter(name => {
+    const { stance, combat } = illustration(name)
+    return { ...stance.frames, ...combat.frames }
+  }),
   Lira: {
     ready: [169, 71, 679, 671, 407],
     step: [1046, 71, 1501, 671, 1243],
@@ -422,7 +434,8 @@ function loadArt(url: string) {
   return image
 }
 
-const sheets: Record<FighterName, string> = {
+const sheets: Record<CombatName, string> = {
+  ...byFighter(name => illustration(name).stance.url),
   Lira: liraUrl,
   Dangal: dangalUrl,
   Sela: selaUrl,
@@ -440,7 +453,12 @@ const sheets: Record<FighterName, string> = {
   Ramon: ramonUrl,
 }
 
-const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number; anchorY: number }> = {
+const showcase: Record<CombatName, { url: string; frame: Frame; anchorX: number; anchorY: number }> = {
+  ...byFighter(name => {
+    const { url, frames: cells, size } = illustration(name).showcase
+    const [, , , bottom, center, feet = bottom] = cells.showcase
+    return { url, frame: frames[name].ready, anchorX: center / size[0], anchorY: feet / size[1] }
+  }),
   Lira: { url: liraShowcaseUrl, frame: frames.Lira.ready, anchorX: .50, anchorY: .992 },
   Dangal: { url: dangalShowcaseUrl, frame: frames.Dangal.ready, anchorX: .48, anchorY: .992 },
   Sela: { url: selaShowcaseUrl, frame: frames.Sela.ready, anchorX: .46, anchorY: .997 },
@@ -460,7 +478,10 @@ const showcase: Record<FighterName, { url: string; frame: Frame; anchorX: number
 const showcaseEcho = { url: echoShowcaseUrl, frame: frames.Lira['strike-mid'], anchorX: .40, anchorY: .988 }
 
 export async function preloadFighter(name: FighterName) {
-  const ready = await Promise.all([sheets[name], showcase[name].url].map(async url => {
+  const required = newcomer(name)
+    ? Object.values(illustration(name)).map(sheet => sheet.url)
+    : [sheets[name], showcase[name].url]
+  const ready = await Promise.all(required.map(async url => {
     const cached = images.get(url)
     if (cached?.complete && !cached.naturalWidth) images.delete(url)
     const image = loadArt(url)
@@ -543,7 +564,12 @@ const spritePadding = 3
  * Drop in new sheets here once generated; fighters without a registered clip fall back cleanly
  * to their single-frame komiks keyframe with zero distortion.
  */
-const multiFrameClips: Partial<Record<FighterName, Partial<Record<ClipSlot, MultiFrameClip>>>> = {
+const multiFrameClips: Partial<Record<CombatName, Partial<Record<ClipSlot, MultiFrameClip>>>> = {
+  ...byFighter(name => {
+    const { url, frames, scaleHeight } = illustration(name).walk
+    return { walk: { url, frames: poses.walk.map(key => frames[key]), scaleHeight,
+      mode: 'stride' as const, rate: kits[name].strideLength * 2 } }
+  }),
   Lira: {
     walk: {
       url: liraWalkUrl,
@@ -1200,7 +1226,9 @@ export function prewarmStageFighter(
         continue
       }
     }
-    if (warmFrame(sheet, frames[name][pose])) return true
+    const src = newcomer(name) && pose in illustration(name).combat.frames
+      ? images.get(illustration(name).combat.url) : sheet
+    if (src?.naturalWidth && warmFrame(src, frames[name][pose])) return true
   }
   const { url, first, second } = techniqueSheets[name]
   const keys = images.get(url)
@@ -1506,6 +1534,19 @@ export function drawKomiksFighter(
   const technique = loadedTechnique(fighter, pose, tightening)
   const signature = signatureFrameFor(fighter, pose)
   const signatureSheet = signature ? loadArt(signature.clip.url) : null
+  // New fighters have separate stance, attack and signature sheets. Keep the
+  // original crop and standing height through feints, counters and ultimate beats.
+  const extra = newcomer(fighter.name) ? illustration(fighter.name) : undefined
+  const strike = fighter.attack
+  if (extra && strike && newcomer(fighter.name) && strike.age >= 0) {
+    const { drawing } = attackDrawing(extra, choreography(fighter.name), strike, 0)
+    const source = loadArt(extra[drawing.sheet].url)
+    if (source?.naturalWidth && !decoding.has(source)) {
+      drawSingleFrame(source, drawing.frame, bodyHeight / drawing.scaleHeight, skillRig(fighter, rig))
+      ctx.restore()
+      return true
+    }
+  }
   if (technique) {
     drawSingleFrame(technique.sheet, technique.cel.frame, bodyHeight / technique.cel.scaleHeight, skillRig(fighter, rig))
   } else if (clipMatch && clipSheet && clipSheet.complete && !decoding.has(clipSheet) && clipSheet.naturalWidth) {
@@ -1555,7 +1596,10 @@ export function drawKomiksFighter(
         drawSingleFrame(baseSheet, fighterFrames.guard, baseScale, frameRig)
       }
     } else {
-      drawSingleFrame(baseSheet, fighterFrames[sprite], baseScale, frameRig)
+      if (extra && sprite in extra.combat.frames) {
+        const sheet = loadArt(extra.combat.url)
+        if (sheet?.naturalWidth) drawSingleFrame(sheet, fighterFrames[sprite], bodyHeight / extra.combat.scaleHeight, frameRig)
+      } else drawSingleFrame(baseSheet, fighterFrames[sprite], extra ? bodyHeight / extra.stance.scaleHeight : baseScale, frameRig)
     }
   }
 

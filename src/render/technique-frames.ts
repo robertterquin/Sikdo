@@ -1,5 +1,6 @@
 import type { Fighter } from '../game/combat'
-import type { FighterName } from '../game/moves'
+import { byFighter, illustration } from '../expansion/illustrations'
+import { newcomer, type CombatName } from '../expansion/combatants'
 import type { Pose } from './art'
 import type { Frame } from './komiks'
 import belen from '../assets/fighters/belen-keys.webp'
@@ -23,7 +24,11 @@ type Sheet = { url: string; first: Cel; second: Cel }
 
 // Keep the standing reference separate from the crop. A low sweep must stay
 // low, and an overhead weapon must not shrink the body beneath it.
-export const techniqueSheets: Record<FighterName, Sheet> = {
+export const techniqueSheets: Record<CombatName, Sheet> = {
+  ...byFighter(name => {
+    const { url, scaleHeight, frames } = illustration(name).signature
+    return { url, first: { frame: frames.specialWindup, scaleHeight }, second: { frame: frames.specialContact, scaleHeight } }
+  }),
   Belen: {
     url: belen,
     first: { frame: [39, 15, 759, 1006, 357], scaleHeight: 850 },
@@ -104,6 +109,7 @@ export const techniqueSheets: Record<FighterName, Sheet> = {
 // Sample only simulation time. A frozen contact, replay or rollback lands
 // on the same drawing, even when the display skips or repeats a frame.
 export function techniqueFrameFor(fighter: Fighter, pose: Pose, tightening = false): Cel | undefined {
+  if (newcomer(fighter.name)) return // attackDrawing selects both skills and their branches.
   const sheet = techniqueSheets[fighter.name]
   const { first, second } = sheet
   const attack = fighter.attack
