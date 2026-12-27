@@ -47,18 +47,26 @@ export function attackDrawing(art: FighterArt, style: Style, attack: Attack, fra
   const gesture = move.sukdulan === undefined ? style.gesture(move) : style.beats[move.sukdulan]
   const t = age - move.startup
   const recovery = Math.max(0, t - move.active) / move.recovery
-  const windup = t < 0 || recovery > .43
+  // Defensive poses communicate live windows. A missed catch and a cancelled
+  // charge must never show the contact drawing of a throw or a lantern hit.
+  const fan = move.technique === 'deflect'
+  const feint = move.technique === 'brake' ||
+    (move.technique === 'catchMid' && attack.contact !== 'hit')
+  const windup = feint || (fan ? age < 1 || t >= 1 : t < 0)
+  const settling = recovery > .48
   let drawing: Drawing
-  if (recovery > .75) drawing = combatDrawing(art, 'ready')
+  if (settling) drawing = combatDrawing(art, recovery > .72 || feint ? 'ready' : 'step')
   else if (gesture === 'ability' || gesture === 'special') {
-    const key = `${gesture}${windup ? "Windup" : "Contact"}` as const
+    const key = `${gesture}${windup ? 'Windup' : 'Contact'}` as const
     const frame = art.signature.frames[key]
     drawing = { sheet: 'signature', frame, scaleHeight: art.signature.scaleHeight }
   } else drawing = combatDrawing(art, windup ? `windup-${gesture}` : `strike-${gesture}`)
   const coil = t < 0 ? Math.sin(Math.PI * Math.max(0, age) / move.startup) : 0
   const drive = t < 0 ? 0 : Math.max(0, 1 - recovery * 2.4)
   const phase = Math.min(1, Math.max(0, (t + 2) / (move.active + 3)))
-  return { drawing, gesture, phase, coil, drive, alpha: t < -2 ? 0 : Math.max(0, 1 - recovery * 3) }
+  const miss = move.technique === 'catchMid' && feint
+  const alpha = miss || t < -2 ? 0 : Math.max(0, 1 - recovery * 3)
+  return { drawing, gesture, phase, coil, drive, alpha }
 }
 
 // Walk distance determines the drawing. A stationary or paused simulation cannot slide its feet.

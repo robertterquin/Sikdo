@@ -31,3 +31,18 @@ for (const [filename, style] of Object.entries(styles)) {
     }
   })
 }
+
+it('shows the fan during the reflection window and reserves the throw drawing for confirmed catches', () => {
+  const maya = styles['../src/expansion/styles/Maya.ts']
+  const nena = styles['../src/expansion/styles/Nena.ts']
+  const r = createDuel('Maya', 'Nena', true)
+  const skill = { ...idleInput, attack: 'ability' } as const
+  stepRound(r, skill, { ...skill, crouch: true })
+  stepRound(r, idleInput)
+  const fan = r.player.attack!
+  expect(attackDrawing(Pio, maya, fan, 0).drawing.frame).toBe(Pio.signature.frames.abilityContact)
+  const miss = { ...r.opponent.attack!, age: kits.Nena.moves.special.startup }
+  expect(attackDrawing(Pio, nena, miss, 0).alpha).toBe(0)
+  expect(attackDrawing(Pio, nena, miss, 0).drawing.frame).toBe(Pio.signature.frames.specialWindup)
+  expect(attackDrawing(Pio, nena, { ...miss, contact: 'hit' }, 0).drawing.frame).toBe(Pio.signature.frames.specialContact)
+})
