@@ -3,6 +3,7 @@ import { expansion, type NewFighter } from './catalog'
 import firstLight from '../assets/stages/first-light-komiks.webp'
 import schoolyardMotion from './arenas/schoolyard'
 import schoolyard from '../assets/stages/schoolyard-komiks.webp'
+import theater from '../assets/stages/theater-komiks.webp'
 
 export type Motion = (ctx: CanvasRenderingContext2D, art: HTMLImageElement,
   seconds: number, compact: boolean, prop?: HTMLImageElement) => void
@@ -10,6 +11,7 @@ export type Motion = (ctx: CanvasRenderingContext2D, art: HTMLImageElement,
 type Arena = { art: string, motion?: Motion, prop?: string }
 export const homes: Partial<Record<NewFighter, Arena>> = {
   Pio: { art: schoolyard, motion: schoolyardMotion },
+  Maya: { art: theater },
 }
 
 export function homeOf(player: NewFighter) {
