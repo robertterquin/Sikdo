@@ -56,45 +56,45 @@ function drive(ctx: CanvasRenderingContext2D, angle: number) {
 }
 
 const station: Motion = (ctx, _art, t, compact, train) => {
-  if (!train) return
+  const opacity = ctx.globalAlpha
   const { x, angle } = trainPosition(t)
   const lamp = warmLampGlow()
-  for (const light of [104, 286, 455]) {
-    ctx.globalAlpha = .42 + .12 * Math.sin(3.1 * t + light)
+  for (const light of compact ? [104, 455] : [104, 286, 455]) {
+    ctx.globalAlpha = opacity * (.42 + .12 * Math.sin(3.1 * t + light))
     ctx.drawImage(lamp, light - 42, 198, 84, 84)
   }
-  ctx.globalAlpha = .32 + .14 * Math.cos(t * 2.7)
+  ctx.globalAlpha = opacity * (.32 + .14 * Math.cos(t * 2.7))
   ctx.drawImage(lamp, 887, 136, 57, 57)
-  if (x > 1000 || x < -1200) return
+  if (!train || x > 1000 || x < -1200) return
 
   const stack = x + scale * 2000
   for (let i = 0; i < 26; i += compact ? 2 : 1) {
     const p = wrap(t / 2.2 + i / 26, 1)
     const w = 32 + p * 161
-    ctx.globalAlpha = (compact ? .97 : .56) * (1 - p) * Math.min(1, p * 15)
+    ctx.globalAlpha = opacity * ((compact ? .97 : .56) * (1 - p) * Math.min(1, p * 15))
     ctx.drawImage(i % 3 ? cloudDark() : mistDawn(),
       stack - 262 * p - w / 2, 215 - p * 116 - w * .27 + 5 * Math.sin(i + p * 6), w, w * .6)
   }
 
-  ctx.globalAlpha = 1
+  ctx.globalAlpha = opacity
   ctx.save()
   ctx.translate(x, rail - scale * 588)
   ctx.scale(scale, scale)
-  ctx.drawImage(train, 0, 0)
+  ctx.drawImage(train, 0, 0, train.naturalWidth, train.naturalHeight)
   drive(ctx, angle)
   ctx.restore()
 
   ctx.globalCompositeOperation = 'screen'
   const nose = x + scale * 2095
-  ctx.globalAlpha = .79
+  ctx.globalAlpha = opacity * (.79)
   ctx.drawImage(lamp, nose - 47, 195, 108, 91)
-  ctx.globalAlpha = .43
+  ctx.globalAlpha = opacity * (.43)
   ctx.drawImage(lamp, nose - 14, 216, 268, 61)
   ctx.drawImage(lamp, nose - 67, 383, 174, 146)
   // Broken vertical highlights follow each carriage window along the wet stone.
   for (let i = 0; i < 11; i++) {
     const light = x + scale * (155 + i * 92)
-    ctx.globalAlpha = .27 + .045 * Math.sin(i * 1.34 + 4 * t)
+    ctx.globalAlpha = opacity * (.27 + .045 * Math.sin(i * 1.34 + 4 * t))
     ctx.drawImage(lamp, light - 26, 388, 52, 118)
     ctx.drawImage(lamp, light - 38, 404, 76, 19)
   }

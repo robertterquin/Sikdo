@@ -1,5 +1,5 @@
 import { camera } from '../render/resolution'
-import { expansion, type NewFighter } from './catalog'
+import { expansion, type HomeId, type NewFighter } from './catalog'
 import schoolyardMotion from './arenas/schoolyard'
 import schoolyard from '../assets/stages/schoolyard-komiks.webp'
 import theaterMotion from './arenas/theater'
@@ -22,6 +22,10 @@ export const homes: Record<NewFighter, Arena> = {
   Badong: { art: kiln, motion: kilnMotion },
   Nena: { art: spring, motion: springMotion },
   Isko: { art: station, motion: stationMotion, prop: train },
+}
+
+export const homeScenes: Record<HomeId, Arena> = {
+  schoolyard: homes.Pio, theater: homes.Maya, kiln: homes.Badong, spring: homes.Nena, station: homes.Isko,
 }
 
 export function homeOf(player: NewFighter) {

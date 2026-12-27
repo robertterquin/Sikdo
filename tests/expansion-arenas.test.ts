@@ -2,7 +2,7 @@ import { trainPosition } from '../src/expansion/arenas/station'
 import { expansion, newcomers } from '../src/expansion/catalog'
 import { cord } from '../src/expansion/arenas/schoolyard'
 import { expect, it } from 'vitest'
-import { framing, homes } from '../src/expansion/arenas'
+import { framing, homeScenes, homes } from '../src/expansion/arenas'
 import { camera } from '../src/render/resolution'
 
 it('covers the complete canvas through pans and keeps the fighting lane underfoot', () => {
@@ -20,6 +20,7 @@ it('covers the complete canvas through pans and keeps the fighting lane underfoo
 
 it('uses a dedicated painting for every home in the catalog', () => {
   for (const name of newcomers) {
+    expect(homeScenes[expansion[name].stage]).toBe(homes[name])
     expect(homes[name].art).toContain(expansion[name].stage + '-komiks.webp')
   }
 })

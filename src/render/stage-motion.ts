@@ -1,3 +1,5 @@
+import { homeScenes } from '../expansion/arenas'
+import type { HomeId } from '../expansion/catalog'
 import { forgeHeat, lanternGlow } from './arena-light'
 import { drawSaltpans } from './saltpans-motion'
 import { drawCanefield } from './canefield-motion'
@@ -1187,7 +1189,7 @@ const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
 }))
 const fiestaColors = ['#d94f3d', '#f1c453', '#5ba0b4', '#f6e7c8'] as const
 
-function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 'harbor'>, time: number, compact = false) {
+function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId | HomeId, 'harbor'>, time: number, compact = false) {
   const step = compact ? 2 : 1
   const baseAlpha = ctx.globalAlpha
   ctx.save()
@@ -1404,14 +1406,18 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 
 
 export function drawStageMotion(
   ctx: CanvasRenderingContext2D,
-  stage: Exclude<StageId, 'harbor'>,
+  stage: Exclude<StageId | HomeId, 'harbor'>,
   art: HTMLImageElement,
   time: number,
   climax = false,
   compact = false,
+  prop?: HTMLImageElement,
 ) {
   ctx.save()
   switch (stage) {
+    case 'schoolyard': case 'theater': case 'kiln': case 'spring': case 'station':
+      homeScenes[stage].motion(ctx, art, time, compact, prop)
+      break
     case 'market': drawMarket(ctx, art, time, compact); break
     case 'terraces': drawTerraces(ctx, art, time, compact); break
     case 'mill': drawMill(ctx, art, time, compact); break
@@ -1454,7 +1460,7 @@ const fgMotes = Array.from({ length: 10 }, (_, i) => ({
  */
 export function drawStageForeground(
   ctx: CanvasRenderingContext2D,
-  stage: StageId,
+  stage: StageId | HomeId,
   time: number,
   climax = false,
   compact = false,
@@ -1650,6 +1656,21 @@ export function drawStageForeground(
       ctx.fillStyle = i % 2 === 0 ? '#c4d894' : '#8cab64'
       ctx.beginPath()
       ctx.ellipse(x, y, m.size * 1.55, m.size * (.55 + .32 * Math.sin(time * 4 + m.phase)), time * .9 + m.phase, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'schoolyard' || stage === 'theater' || stage === 'kiln' || stage === 'spring' || stage === 'station') {
+    const count = scaleCount(climax ? 10 : 6)
+    const colors = stageReactionStyles[stage].colors
+    for (let i = 0; i < count; i++) {
+      const m = fgMotes[i]
+      const p = wrap(time * m.speed / 310 + m.phase / TAU, 1)
+      const x = 48 + m.x0 * .86 + Math.sin(m.phase + time * .8) * 21
+      const ember = stage === 'kiln'
+      ctx.globalAlpha = opacity * Math.sin(p * Math.PI) * (ember ? .6 : .34)
+      ctx.fillStyle = colors[i % 3]
+      ctx.beginPath()
+      ctx.ellipse(ember ? 85 + x * .24 : x, ember ? 394 - p * 133 : 131 + p * 308,
+        m.size * .72, m.size * .42, m.phase + time, 0, TAU)
       ctx.fill()
     }
   } else if (stage === 'canefield') {

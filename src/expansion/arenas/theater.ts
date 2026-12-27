@@ -11,6 +11,7 @@ const dust = Array.from({ length: 84 }, () => ({
 }))
 
 const theater: Motion = (ctx, art, t, compact) => {
+  const opacity = ctx.globalAlpha
   curtains.forEach((region, i) => {
     const hem = i >= 2
     drawMaterialSway(ctx, art, region, t, hem ? 3.2 : 2.25, 1.25, i % 2 * 2.7,
@@ -23,11 +24,11 @@ const theater: Motion = (ctx, art, t, compact) => {
   for (const x of [63, 939]) {
     const phase = x + t * 3
     const flame = .74 + .14 * Math.sin(phase) + .08 * Math.sin(phase * 2.61) + .04 * Math.cos(phase * 4.2)
-    ctx.globalAlpha = flame * .63
+    ctx.globalAlpha = opacity * (flame * .63)
     ctx.drawImage(glow, x - 99, 92, 198, 217)
-    ctx.globalAlpha = flame * .38
+    ctx.globalAlpha = opacity * (flame * .38)
     ctx.drawImage(glow, x - 91, 394, 182, 150)
-    ctx.globalAlpha = flame * .21
+    ctx.globalAlpha = opacity * (flame * .21)
     ctx.drawImage(glow, x - 160, 132, 320, 412)
   }
   ctx.fillStyle = '#ffdfa2'
@@ -36,7 +37,7 @@ const theater: Motion = (ctx, art, t, compact) => {
     const p = wrap(phase + t * drift / 285, 1)
     const side = i % 4 < 2 ? 1 : -1
     const offset = x + Math.sin(t * .75 + phase * 18) * 13 + 40 * p
-    ctx.globalAlpha = (.67 - x * .0016) * Math.sin(Math.PI * p) ** 2
+    ctx.globalAlpha = opacity * ((.67 - x * .0016) * Math.sin(Math.PI * p) ** 2)
     ctx.beginPath()
     ctx.arc((side === 1 ? 0 : 1000) + side * offset, 141 + p * 285, size, 0, Math.PI * 2)
     ctx.fill()

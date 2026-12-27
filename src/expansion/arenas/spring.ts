@@ -14,6 +14,7 @@ const streams = falls.map(([, , width]) => Array.from({ length: Math.ceil(width 
 })))
 
 const spring: Motion = (ctx, art, t, compact) => {
+  const opacity = ctx.globalAlpha
   linen.forEach((region, i) => drawMaterialSway(ctx, art, region, t, 3.6, 2, i * .8, 'top', compact))
   drawWaveRegion(ctx, art, surface, t, 2.6, .9, .33, -3, true, true)
   ctx.lineCap = 'round'
@@ -22,7 +23,7 @@ const spring: Motion = (ctx, art, t, compact) => {
   const mist = mistLight()
   falls.forEach(([left, top, width, base, run], index) => {
     const height = base - top
-    ctx.globalAlpha = 1
+    ctx.globalAlpha = opacity
     drawWaveRegion(ctx, art, [left, top, width, height], t, .85, 2, .13, -12, true, true)
     const drops = streams[index]
     for (let i = 0; i < drops.length; i += compact ? 2 : 1) {
@@ -32,14 +33,14 @@ const spring: Motion = (ctx, art, t, compact) => {
       const dx = run + spread
       // A brighter thread stretches as gravity accelerates the water.
       const y = top + height * (.26 * p + .74 * p * p)
-      ctx.globalAlpha = .43 * Math.sin(Math.PI * p)
+      ctx.globalAlpha = opacity * (.43 * Math.sin(Math.PI * p))
       ctx.lineWidth = size
       ctx.beginPath()
       ctx.moveTo(x + dx * p, y)
       ctx.quadraticCurveTo(x + dx * (p + .05) + spread * .23, y + 3, x + dx * (p + .1), y + 4 + p * 13)
       ctx.stroke()
       const age = wrap(p + .07, 1)
-      ctx.globalAlpha = .75 * Math.sin(Math.PI * age)
+      ctx.globalAlpha = opacity * (.75 * Math.sin(Math.PI * age))
       ctx.beginPath()
       ctx.arc(x + dx + spread * age * 2, base - 8 * size * 4 * age * (1 - age), size * .65, 0, TAU)
       ctx.fill()
@@ -47,10 +48,10 @@ const spring: Motion = (ctx, art, t, compact) => {
     for (let i = 0; i < 6; i++) {
       const p = wrap(t * .54 + i / 6, 1)
       const x = left + run + width * (i + .5) / 6
-      ctx.globalAlpha = .58 * Math.sin(p * Math.PI)
+      ctx.globalAlpha = opacity * (.58 * Math.sin(p * Math.PI))
       ctx.drawImage(mist, x - 30 + 14 * p, base - 12 - p * 26, 54 + p * 25, 24 + p * 15)
       if (base < 300) continue
-      ctx.globalAlpha = .42 * Math.sin(Math.PI * p) * (1 - p)
+      ctx.globalAlpha = opacity * (.42 * Math.sin(Math.PI * p) * (1 - p))
       ctx.lineWidth = .9
       ctx.beginPath()
       ctx.ellipse(x, base + 5 + p * 18, 4 + p * 43, 1 + p * 6, 0, 0, Math.PI)

@@ -92,6 +92,7 @@ function recordCanvas() {
     ellipse(x: number, y: number, rx: number, ry: number) { record([x - rx, y - ry, rx * 2, ry * 2]) },
     moveTo() {},
     quadraticCurveTo() {},
+    bezierCurveTo() {},
     stroke() { strokes++ },
     fill() {},
   }
@@ -102,6 +103,7 @@ function recordCanvas() {
   return { ctx: recorder as unknown as CanvasRenderingContext2D, draws, beams, assertRestored, operations: () => draws.length + strokes }
 }
 
+const train = { naturalWidth: 2172, naturalHeight: 724 } as HTMLImageElement
 const art = { naturalWidth: 1672, naturalHeight: 941 } as HTMLImageElement
 
 function recordMaterialLayers() {
@@ -138,7 +140,7 @@ const classicStages = new Set<StageId>(['harbor', 'market', 'terraces', 'mill', 
 
 function renderBackdrop(ctx: CanvasRenderingContext2D, stage: StageId, time: number, climax = false, compact = false) {
   if (stage === 'harbor') drawHarborMotion(ctx, art, time, climax, compact)
-  else drawStageMotion(ctx, stage, art, time, climax, compact)
+  else drawStageMotion(ctx, stage, art, time, climax, compact, train)
 }
 
 afterEach(() => {
@@ -146,6 +148,18 @@ afterEach(() => {
 })
 
 describe('revised arena motion', () => {
+  it('keeps the train inside the incoming fade and draws the track between passes', () => {
+    const render = (t: number) => {
+      const { ctx, draws, assertRestored } = recordCanvas()
+      drawStageMotion(ctx, 'station', art, t, false, false, train)
+      assertRestored()
+      expect(draws.every(d => d.alpha <= .5)).toBe(true)
+      return draws.some(d => d.coords[2] === train.naturalWidth)
+    }
+    expect(render(0)).toBe(true)
+    expect(render(10)).toBe(false)
+  })
+
   it.each(['courier', 'boatyard', 'forge', 'weavery', 'watchtower', 'canyon', 'banyan', 'canefield', 'saltpans'] as const)('draws bounded %s motion without leaking state or defeating a crossfade', stage => {
     recordMaterialLayers()
     const frames = []
