@@ -8,18 +8,20 @@ import kilnMotion from './arenas/kiln'
 import kiln from '../assets/stages/kiln-komiks.webp'
 import springMotion from './arenas/spring'
 import spring from '../assets/stages/spring-komiks.webp'
+import stationMotion from './arenas/station'
+import train from '../assets/stages/night-express.webp'
 import station from '../assets/stages/station-komiks.webp'
 
 export type Motion = (ctx: CanvasRenderingContext2D, art: HTMLImageElement,
   seconds: number, compact: boolean, prop?: HTMLImageElement) => void
 
-type Arena = { art: string, motion?: Motion, prop?: string }
+type Arena = { art: string, motion: Motion, prop?: string }
 export const homes: Record<NewFighter, Arena> = {
   Pio: { art: schoolyard, motion: schoolyardMotion },
   Maya: { art: theater, motion: theaterMotion },
   Badong: { art: kiln, motion: kilnMotion },
   Nena: { art: spring, motion: springMotion },
-  Isko: { art: station },
+  Isko: { art: station, motion: stationMotion, prop: train },
 }
 
 export function homeOf(player: NewFighter) {
@@ -56,6 +58,6 @@ export function paintArena(ctx: CanvasRenderingContext2D, scene: Landscape, mid:
   ctx.save()
   ctx.setTransform(scale, 0, 0, scale, x, y)
   ctx.drawImage(scene.art, 0, 0, camera.width, camera.height)
-  scene.motion?.(ctx, scene.art, seconds, clientWidth < 960, scene.prop)
+  scene.motion(ctx, scene.art, seconds, clientWidth < 960, scene.prop)
   ctx.restore()
 }

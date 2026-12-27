@@ -1,3 +1,4 @@
+import { trainPosition } from '../src/expansion/arenas/station'
 import { expansion, newcomers } from '../src/expansion/catalog'
 import { cord } from '../src/expansion/arenas/schoolyard'
 import { expect, it } from 'vitest'
@@ -28,4 +29,14 @@ it('pins the flag line to both ends through a gust', () => {
     expect([cord(0, seconds), cord(1, seconds)]).toEqual([196, 152])
     expect(cord(.5, seconds)).toBeGreaterThan(260)
   }
+})
+
+it('rolls the train by distance and loops with both ends out of view', () => {
+  const start = trainPosition(0)
+  const next = trainPosition(1 / 60)
+  expect(next.x - start.x).toBeCloseTo(142 / 60)
+  expect((next.angle - start.angle) * 75 * .42).toBeCloseTo(next.x - start.x)
+  const loop = (2770 - 1010) / 142
+  expect(trainPosition(loop - .001).x).toBeGreaterThan(1000)
+  expect(trainPosition(loop + .001).x + 2172 * .42 + 260).toBeLessThan(0)
 })
