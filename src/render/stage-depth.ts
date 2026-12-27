@@ -1,10 +1,16 @@
+import type { HomeId } from '../expansion/catalog'
 import type { StageId } from '../game/stages'
 import { camera } from './resolution'
 
 // The narrow transition sits below the last scenery prop, above standing
 // feet. Coordinates refer to the full painting, before any camera crop.
 type Depth = { travel: number; ground: number; feather: number }
-export const stageDepth: Record<StageId, Depth> = {
+export const stageDepth: Record<StageId | HomeId, Depth> = {
+  schoolyard: { travel: .14, ground: 415, feather: 14 },
+  theater: { travel: .045, ground: 411, feather: 10 },
+  kiln: { travel: .08, ground: 419, feather: 14 },
+  spring: { travel: .12, ground: 411, feather: 12 },
+  station: { travel: .075, ground: 400, feather: 14 },
   harbor:     { travel: .12, ground: 464, feather: 9 },
   market:     { travel: .08, ground: 436, feather: 14 },
   terraces:   { travel: .19, ground: 435, feather: 16 },

@@ -1,3 +1,4 @@
+import type { HomeId } from '../expansion/catalog'
 import { arena, type Direction, type Fighter } from '../game/combat'
 import type { Move, SkillVfx } from '../game/moves'
 import type { StageId } from '../game/stages'
@@ -829,7 +830,12 @@ type WallSlamPalette = {
   shape: 'splinter' | 'lantern' | 'leaf' | 'ember' | 'confetti'
 }
 
-export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
+export const arenaWallSlamPalettes: Record<StageId | HomeId, WallSlamPalette> = {
+  schoolyard: { arc: '#f3dba2', primary: '#d38157', secondary: '#7f9859', accent: '#fff3e2', shape: 'leaf' },
+  theater: { arc: '#ffdc91', primary: '#cf7854', secondary: '#b04042', accent: '#ffdfae', shape: 'confetti' },
+  kiln: { arc: '#ffb474', primary: '#e57843', secondary: '#923d23', accent: '#ffe2ae', shape: 'ember' },
+  spring: { arc: '#bee6da', primary: '#7ac9bb', secondary: '#4e8060', accent: '#effeff', shape: 'leaf' },
+  station: { arc: '#efc383', primary: '#8ca9bf', secondary: '#536885', accent: '#ffead3', shape: 'lantern' },
   harbor: { arc: '#d4ecf2', primary: '#9ec5d1', secondary: '#8b6647', accent: '#f3f7f4', shape: 'splinter' },
   market: { arc: '#ffd27f', primary: '#f6a84a', secondary: '#c84b36', accent: '#fff0bd', shape: 'lantern' },
   terraces: { arc: '#d7e6a8', primary: '#8fb268', secondary: '#e4d59a', accent: '#edf4e0', shape: 'leaf' },

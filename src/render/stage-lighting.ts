@@ -1,3 +1,4 @@
+import type { HomeId } from '../expansion/catalog'
 import type { ArenaLight } from './arena-light'
 import type { Fighter } from '../game/combat'
 import type { FighterName } from '../game/moves'
@@ -36,7 +37,32 @@ export type StageLightingProfile = {
   floorOffset?: number
 }
 
-export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
+export const stageLightingProfiles: Record<StageId | HomeId, StageLightingProfile> = {
+  schoolyard: {
+    lightDirX: -.64, rimOffsetY: -2, shadowRgb: [54, 39, 29], castReach: 1.3, castAlpha: .42, contactAlpha: .68,
+    ambientTint: 'rgba(255, 207, 146, .14)', ambientMode: 'soft-light', groundShade: 'rgba(86, 53, 32, .27)',
+    hazeTint: 'rgba(225, 214, 176, .03)', rimColor: '#ffe5ae', rimAlpha: .44, inkPopAlpha: .54,
+  },
+  theater: {
+    lightDirX: .41, rimOffsetY: -2, shadowRgb: [34, 22, 28], castReach: 1.32, castAlpha: .35, contactAlpha: .62,
+    ambientTint: 'rgba(238, 176, 118, .16)', ambientMode: 'soft-light', groundShade: 'rgba(39, 25, 26, .31)',
+    hazeTint: 'rgba(203, 160, 124, .035)', rimColor: '#ffdca4', rimAlpha: .49, inkPopAlpha: .55,
+  },
+  kiln: {
+    lightDirX: -.72, rimOffsetY: -1, shadowRgb: [47, 28, 21], castReach: 1.88, castAlpha: .42, contactAlpha: .68,
+    ambientTint: 'rgba(245, 153, 92, .16)', ambientMode: 'soft-light', groundShade: 'rgba(67, 38, 24, .30)',
+    hazeTint: 'rgba(244, 182, 134, .04)', rimColor: '#ffc083', rimAlpha: .47, inkPopAlpha: .54,
+  },
+  spring: {
+    lightDirX: -.38, rimOffsetY: -2, shadowRgb: [24, 40, 33], castReach: 1.18, castAlpha: .32, contactAlpha: .64,
+    ambientTint: 'rgba(119, 170, 152, .14)', ambientMode: 'soft-light', groundShade: 'rgba(26, 51, 49, .27)',
+    hazeTint: 'rgba(188, 224, 208, .045)', rimColor: '#d2fce9', rimAlpha: .42, inkPopAlpha: .56, wetSurface: true,
+  },
+  station: {
+    lightDirX: -.6, rimOffsetY: -1.5, shadowRgb: [17, 24, 42], castReach: 1.62, castAlpha: .40, contactAlpha: .68,
+    ambientTint: 'rgba(101, 124, 163, .18)', ambientMode: 'multiply', groundShade: 'rgba(20, 30, 46, .31)',
+    hazeTint: 'rgba(124, 155, 194, .045)', rimColor: '#ffc884', rimAlpha: .5, inkPopAlpha: .57, wetSurface: true,
+  },
   harbor: {
     lightDirX: -.28,
     rimOffsetY: -1.6,
@@ -378,7 +404,12 @@ export type StageReactionStyle = {
   gravity: number
 }
 
-export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
+export const stageReactionStyles: Record<StageId | HomeId, StageReactionStyle> = {
+  schoolyard: { kind: 'grain', groundOnly: true, colors: ['#ffdfa3', '#a8784d', '#eab675'], ripple: false, gravity: 340 },
+  theater: { kind: 'petal', groundOnly: true, colors: ['#b13b42', '#fad392', '#c39954'], ripple: false, gravity: 235 },
+  kiln: { kind: 'grain', groundOnly: true, colors: ['#af6144', '#d89163', '#83422c'], ripple: false, gravity: 370 },
+  spring: { kind: 'droplet', groundOnly: true, colors: ['#aee0db', '#ecf9f2', '#74cbb0'], ripple: true, gravity: 425 },
+  station: { kind: 'droplet', groundOnly: true, colors: ['#ebb875', '#b6cde3', '#aabbd1'], ripple: true, gravity: 455 },
   harbor: { kind: 'droplet', colors: ['#d8eef2', '#f0d8a8', '#9ec2cc'], ripple: true, gravity: 240 },
   market: { kind: 'ember', colors: ['#ffdf8e', '#ffa24e', '#f2e0ba'], ripple: true, gravity: -38 },
   terraces: { kind: 'chaff', colors: ['#e8dfb4', '#9ec076', '#f7ecd0'], ripple: true, gravity: 48 },

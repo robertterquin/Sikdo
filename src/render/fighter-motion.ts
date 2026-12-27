@@ -1,3 +1,4 @@
+import type { HomeId } from '../expansion/catalog'
 import { attackKeys } from './attack-frames'
 import { arena, attackPhase, ECHO_CUE, THROW_TRAVEL_TICKS, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, getStep, movementPose } from '../game/footwork'
@@ -938,7 +939,12 @@ export type StageFloorPalette = {
   scuffRgb: string
 }
 
-const stageFloorPalettes: Record<StageId, StageFloorPalette> = {
+const stageFloorPalettes: Record<StageId | HomeId, StageFloorPalette> = {
+  schoolyard: { dustPrimary: '227,195,142', dustSecondary: '179,133,90', scuffRgb: '83,57,38' },
+  theater: { dustPrimary: '224,180,120', dustSecondary: '165,118,81', scuffRgb: '62,37,32' },
+  kiln: { dustPrimary: '233,172,117', dustSecondary: '185,108,65', scuffRgb: '81,42,35' },
+  spring: { dustPrimary: '191,225,209', dustSecondary: '124,176,158', scuffRgb: '28,53,47' },
+  station: { dustPrimary: '188,209,235', dustSecondary: '135,153,187', scuffRgb: '28,32,54' },
   harbor: { dustPrimary: '190,204,210', dustSecondary: '154,172,182', scuffRgb: '24,38,48' },
   market: { dustPrimary: '196,178,156', dustSecondary: '158,144,136', scuffRgb: '28,26,38' },
   terraces: { dustPrimary: '198,194,174', dustSecondary: '164,162,140', scuffRgb: '56,52,40' },
