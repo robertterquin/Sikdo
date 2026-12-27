@@ -316,6 +316,14 @@ kbd {
 .health[data-fighter="Ramon"] { --meter-color: #d8a968; --portrait-ground: #4f4234; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
+[data-fighter="Pio"] { --face-x: 0%; --meter-color: #7fbeda; --portrait-ground: #365761; }
+[data-fighter="Maya"] { --face-x: 25%; --meter-color: #e98a73; --portrait-ground: #703d46; }
+[data-fighter="Badong"] { --face-x: 50%; --meter-color: #d59759; --portrait-ground: #643f2f; }
+[data-fighter="Nena"] { --face-x: 75%; --meter-color: #91c290; --portrait-ground: #35564b; }
+[data-fighter="Isko"] { --face-x: 100%; --meter-color: #ed8961; --portrait-ground: #39455a; }
+:is([data-fighter="Pio"], [data-fighter="Maya"], [data-fighter="Badong"], [data-fighter="Nena"], [data-fighter="Isko"]) {
+  --face-sheet: url("../assets/cinematics/expressions-d.webp");
+}
 /* Five fighters per sheet, three painted rows: focus, effort and recoil. */
 [data-fighter="Lira"] { --face-x: 0%; }
 [data-fighter="Dangal"] { --face-x: 25%; }
