@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fighterEpilogues, getFighterEpilogue } from '../src/game/epilogues'
+import { newcomers, expansion } from '../src/expansion/catalog'
 import { roster } from '../src/game/moves'
 import { homeStageFor } from '../src/game/stages'
 
@@ -26,4 +27,11 @@ describe('fighter arcade epilogues', () => {
     expect(titles.size).toBe(roster.length)
     expect(issues.size).toBe(roster.length)
   })
+})
+
+it.each(newcomers)('ends the story of %s at home with a signed issue number', name => {
+  const issue = fighterEpilogues[name]
+  expect(issue.homeStage).toBe(expansion[name].stage)
+  expect(Number(issue.issueNumber)).toBe(16 + newcomers.indexOf(name))
+  expect(issue.panels[2].quote).toBeTruthy()
 })

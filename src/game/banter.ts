@@ -1,8 +1,14 @@
+import type { CombatName } from '../expansion/combatants'
 import { fighters, type FighterName } from './moves'
 
 export type FaceoffExchange = [playerLine: string, opponentLine: string]
 
 const rivalPairs: Record<string, FaceoffExchange> = {
+  'Pio:Maya': ['Kaya mo bang sabayan ang sipa ko?', 'Sa entablado, ako ang nagbibigay ng kumpas.'],
+  'Maya:Badong': ['Dahan-dahan, mangkok ang hawak mo!', 'Takip ito, Maya. Mas matibay pa sa sahig mo.'],
+  'Badong:Nena': ['Huwag mong babasain ang luwad ko!', 'Balita ko matibay na raw. Subukan natin.'],
+  'Nena:Isko': ['Ang dami na namang uling sa uniporme mo!', 'Kapag natalo ako, ako na ang maglalaba.'],
+  'Isko:Pio': ['Huling biyahe na, iho. Habol ka pa?', 'Mauna ka na. Aabutan kita!'],
   'Lira:Dangal': [
     'May liham pa akong ihahatid bago dumilim, Mang Dangal.',
     'Walang dadaan sa pantalan hangga’t hawak ko ang baston.',
@@ -121,7 +127,12 @@ const rivalPairs: Record<string, FaceoffExchange> = {
   ],
 }
 
-const mirrorLines: Record<FighterName, FaceoffExchange> = {
+const mirrorLines: Record<CombatName, FaceoffExchange> = {
+  Pio: ['Hanggang ilan ang kaya mo?', 'Bilangin mo habang hinahabol mo!'],
+  Maya: ['Sino sa atin ang bida?', 'Tanungin mo ang mga manonood.'],
+  Badong: ['Ako ang humubog sa tapayang iyan!', 'Bakit magkaiba ang tatak sa ilalim?'],
+  Nena: ['Ikaw na ang magbanlaw.', 'Pumiga ka muna nang maayos.'],
+  Isko: ['Kanino ang sipol na iyan?', 'Sa unang makarating sa dulo.'],
   Lira: ['Parang sarili kong anino ang kaharap ko.', 'Tingnan natin kung sino ang mas mabilis sa hangin.'],
   Dangal: ['Dalawang bantay sa iisang pantalan?', 'Isa lang ang matitira sa dulo ng tulay.'],
   Sela: ['Pamilyar ang kapit mo sa maso.', 'Galing din ako sa parehong gawaan.'],
@@ -139,7 +150,12 @@ const mirrorLines: Record<FighterName, FaceoffExchange> = {
   Ramon: ['Apat na bahi sa iisang tubuhan?', 'Mabilis ang makakaligtas sa sinawali na ito.'],
 }
 
-export const victoryQuotes: Record<FighterName, string> = {
+export const victoryQuotes: Record<CombatName, string> = {
+  Pio: 'Isa pa? Mahaba pa ang oras bago tumunog ang kampana.',
+  Maya: 'Salamat sa pagsabay. Sabay na rin tayong yumukod.',
+  Badong: 'Buô pa ang takip. Ikaw, kumusta ang tuhod mo?',
+  Nena: 'Magpahinga ka muna sa lilim. Ako na ang magbabanlaw.',
+  Isko: 'Sakay na, kaibigan. May upuan pa sa tabi ng bintana.',
   Lira: 'Naihatid na ang mensahe. Walang makakapigil sa hangin.',
   Dangal: 'Tahimik na ulit ang pantalan. Bumalik ka kapag matatag na ang tindig mo.',
   Sela: 'Maayos ang agos, matibay ang bangka—tapos na ang trabaho.',

@@ -1,3 +1,5 @@
+import type { CombatName } from '../expansion/combatants'
+import { expansion, type HomeId } from '../expansion/catalog'
 import type { FighterName } from './moves'
 import { homeStageFor, stageNames, type StageId } from './stages'
 
@@ -7,16 +9,56 @@ export type EpiloguePanel = {
   quote?: string
 }
 
-export type FighterEpilogue = {
-  fighter: FighterName
+export type FighterEpilogue<N extends CombatName = FighterName, S extends StageId | HomeId = StageId> = {
+  fighter: N
   issueNumber: string
   title: string
   subtitle: string
-  homeStage: StageId
+  homeStage: S
   panels: readonly [EpiloguePanel, EpiloguePanel, EpiloguePanel]
 }
 
-export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
+export const fighterEpilogues: Record<FighterName, FighterEpilogue> & Record<keyof typeof expansion, FighterEpilogue<keyof typeof expansion, HomeId>> = {
+  Pio: {
+    fighter: 'Pio', issueNumber: '16', title: 'Huling Sipa', subtitle: 'One Last Kick', homeStage: expansion.Pio.stage,
+    panels: [
+      { heading: 'I · The Catch', caption: 'The little washer lands in Pio’s palm. Three red threads are all that remain of its tail.' },
+      { heading: 'II · Back at Recess', caption: 'Under the acacia, a girl has been trying to keep a bottle cap in the air. Pio kneels to tie a fresh tail.' },
+      { heading: 'III · A New Record', caption: 'The bell rings at twenty-seven. Pio is still counting when the teacher steps outside.', quote: '“Isa pa, Ma’am. Malapit na niyang malampasan ang rekord ko.”' },
+    ],
+  },
+  Maya: {
+    fighter: 'Maya', issueNumber: '17', title: 'Sa Likod ng Tabing', subtitle: 'Behind the Curtain', homeStage: expansion.Maya.stage,
+    panels: [
+      { heading: 'I · A Broken Rib', caption: 'As the cheers die away, Maya finds a splinter of bamboo poking through her fan.' },
+      { heading: 'II · The Seamstress', caption: 'Her mother stitches the silk by lamplight, humming a duet they used to sing backstage.' },
+      { heading: 'III · Two Voices', caption: 'The curtain rises on two chairs. For the first time in years, both women face the audience.', quote: '“Nanay, sa inyo ang unang linya.”' },
+    ],
+  },
+  Badong: {
+    fighter: 'Badong', issueNumber: '18', title: 'Ang Unang Tapayan', subtitle: 'The First Jar', homeStage: expansion.Badong.stage,
+    panels: [
+      { heading: 'I · The Prize', caption: 'Badong trades his winnings for a cartload of clay and brings it home before dusk.' },
+      { heading: 'II · Uneven Hands', caption: 'His apprentice has made a crooked jar. Badong stops the boy just before he can crush it.' },
+      { heading: 'III · Side by Side', caption: 'From the highest shelf Badong brings down a smaller jar, leaning just as far to the left.', quote: '“Akin ang isang iyan. Sabay nating ilagay sa harap.”' },
+    ],
+  },
+  Nena: {
+    fighter: 'Nena', issueNumber: '19', title: 'Araw ng Pahinga', subtitle: 'A Day Off', homeStage: expansion.Nena.stage,
+    panels: [
+      { heading: 'I · A Quiet Bank', caption: 'Nena returns to the spring with aching hands. All the baskets are empty.' },
+      { heading: 'II · In the Sun', caption: 'Every sheet in the village hangs between the trees. Behind the last one, someone starts to laugh.' },
+      { heading: 'III · The Picnic', caption: 'Her friends have saved her the coolest stone and the crispiest bit of rice from the pot.', quote: '“Bukas na ang labada. Pahingi pa ng tutong!”' },
+    ],
+  },
+  Isko: {
+    fighter: 'Isko', issueNumber: '20', title: 'Huling Biyahe', subtitle: 'The Last Train', homeStage: expansion.Isko.stage,
+    panels: [
+      { heading: 'I · The Signal', caption: 'Isko reaches the platform as the last train slows. His old lantern is still burning.' },
+      { heading: 'II · A Familiar Face', caption: 'A small hand wipes a circle in the fogged glass. His daughter has stayed awake all the way from Manila.' },
+      { heading: 'III · Off Duty', caption: 'The new brakeman takes the lantern. Isko takes the smaller hand and walks home in the rain.', quote: '“Tara na, anak. Ikaw naman ang magkukuwento.”' },
+    ],
+  },
   Lira: {
     fighter: 'Lira',
     issueNumber: '01',
