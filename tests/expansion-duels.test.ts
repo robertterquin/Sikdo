@@ -141,3 +141,18 @@ it('Firm Grip widens one catch after a confirmed splash', () => {
   stepRound(r, special)
   expect(r.player.attack?.move.counterStance?.window).toBe(7)
 })
+
+it('Preno cancels the rush early without a free hit and commits late', () => {
+  for (const early of [true, false]) {
+    const r = createDuel('Isko', 'Pio', true)
+    r.opponent.x += 102
+    stepRound(r, skill)
+    wait(r, early ? 9 : 18)
+    const x = r.player.x
+    stepRound(r, special)
+    expect(r.player.attack?.move.technique).toBe(early ? 'brake' : 'rush')
+    wait(r, 18)
+    if (early) expect(r.player.x).toBe(x)
+    expect(r.opponent.health === 100).toBe(early)
+  }
+})

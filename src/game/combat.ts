@@ -479,6 +479,14 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
   if (fighter.attack) {
     const attack = fighter.attack
     const follow = fighter.bufferedAttack?.move
+    if (attack.move.technique === 'rush' && follow === 'special' && attack.age >= 4 && attack.age < 17) {
+      // A brake sacrifices the shoulder hit. The lantern only strikes from neutral.
+      const technique = skillIntent({ name: 'Isko', rushing: true }, follow)!
+      beginStrike(fighter, 'special', toward, tick, {
+        ...data.moves.special, technique, damage: 0, reach: 0, startup: 4, active: 1, recovery: 9,
+      })
+      return
+    }
     if (attack.weave && attack.contact === 'hit' && follow === 'light' &&
         inComboWindow(attack)) {
       beginStrike(fighter, 'light', toward, tick, data.moves.ability.branches!.light)
@@ -622,6 +630,10 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
           const technique = skillIntent({ name: 'Nena' }, strike)!
           variation = { ...data.moves[strike], technique }
           if (technique === 'catchMid') variation.counterStance = { window: fighter.passiveTicks ? 10 : 7, damage: 15, reach: 78 }
+        }
+        if (fighter.name === 'Isko' && (strike === 'ability' || strike === 'special')) {
+          const technique = skillIntent({ name: 'Isko', rushing: false }, strike)!
+          variation = { ...data.moves[strike], technique }
         }
         const started = beginStrike(fighter, strike, toward, tick, variation)
         if (chord) started.chord = chord
