@@ -1,7 +1,7 @@
 import type { Direction, Fighter, Input } from './combat'
 import { fighters, type FighterName } from './moves'
 
-type FootworkProfile = {
+export type FootworkProfile = {
   push: number
   brake: number
   pivot: number

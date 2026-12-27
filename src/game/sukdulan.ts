@@ -8,7 +8,7 @@ export function sukdulanChord(skillEdge: boolean, heavyEdge: boolean, skillHeld:
 
 export const SUKDULAN_HP = 40
 
-export function sukdulanReady(f: Fighter, practice: boolean) {
+export function sukdulanReady(f: Pick<Fighter, 'health' | 'sukdulanSpent'>, practice: boolean) {
   return f.health > 0 && (practice || (!f.sukdulanSpent && f.health <= SUKDULAN_HP))
 }
 
@@ -18,7 +18,7 @@ type Beat = [guard: GuardType, startup: number, reach: number, damage: number,
   extras?: Pick<Move, 'travel' | 'pushback' | 'pullDistance' | 'signaturePose' | 'shockwave' |
     'rising' | 'vault' | 'throwDistance' | 'skillVfx' | 'decoy'>]
 
-function sequence(name: string, skillVfx: SkillVfx, zoom: number, ...beats: Beat[]) {
+export function sequence(name: string, skillVfx: SkillVfx | undefined, zoom: number, ...beats: Beat[]) {
   const strikes = beats.map(([guard, startup, reach, damage, extras], index): Move => {
     const next = beats[index + 1]
     const active = next ? 3 : 5
