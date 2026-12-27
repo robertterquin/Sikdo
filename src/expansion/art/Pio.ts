@@ -2,6 +2,8 @@ import type { FighterArt } from '../art'
 import showcase from '../../assets/fighters/pio-showcase.webp'
 import walk from '../../assets/fighters/pio-walk.webp'
 import stance from '../../assets/fighters/pio-stance.webp'
+import combat from '../../assets/fighters/pio-combat.webp'
+import signature from '../../assets/fighters/pio-signature.webp'
 
 export default {
   showcase: {
@@ -39,4 +41,28 @@ export default {
       hurt: [523, 1026, 961, 1521, 742, 1519],
     },
   },
-} satisfies Partial<FighterArt>
+  combat: {
+    url: combat,
+    size: [1024, 1536],
+    scaleHeight: 492,
+    frames: {
+      'windup-mid': [69, 15, 343, 511, 155, 509],
+      'strike-mid': [563, 24, 984, 510, 660, 508],
+      'windup-low': [31, 600, 348, 921, 220, 919],
+      'strike-low': [460, 603, 997, 914, 642, 912],
+      'windup-overhead': [78, 978, 414, 1518, 202, 1516],
+      'strike-overhead': [495, 978, 903, 1518, 662, 1516],
+    },
+  },
+  signature: {
+    url: signature,
+    size: [1254, 1254],
+    scaleHeight: 595,
+    frames: {
+      abilityWindup: [96, 10, 504, 606, 240, 604],
+      abilityContact: [666, 14, 1158, 601, 848, 599],
+      specialWindup: [83, 632, 491, 1240, 281, 1238],
+      specialContact: [626, 658, 1221, 1093, 860, 1091],
+    },
+  },
+} satisfies FighterArt
