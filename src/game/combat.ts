@@ -621,7 +621,7 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
         if (fighter.name === 'Nena' && (strike === 'ability' || strike === 'special')) {
           const technique = skillIntent({ name: 'Nena' }, strike)!
           variation = { ...data.moves[strike], technique }
-          if (technique === 'catchMid') variation.counterStance = { window: 7, damage: 15, reach: 78 }
+          if (technique === 'catchMid') variation.counterStance = { window: fighter.passiveTicks ? 10 : 7, damage: 15, reach: 78 }
         }
         const started = beginStrike(fighter, strike, toward, tick, variation)
         if (chord) started.chord = chord
@@ -768,6 +768,7 @@ function advanceProjectile(fighter: Duelist, wallInset: number) {
   if (attack && attack.age === attack.move.startup) {
     if (attack.move.technique === 'extendedThrust') fighter.passiveTicks = 0
     if (attack.move.technique === 'shatter') fighter.lidCooldown = 120
+    if (attack.move.technique === 'catchMid') fighter.passiveTicks = 0
     if (attack.move.technique === 'toss') fighter.tossAge = 0
     if (attack.move.technique === 'volley' || attack.move.technique === 'spike') fighter.tossAge = undefined
   }
@@ -925,6 +926,7 @@ function followUpDamage(f: Duelist, target: Duelist, contact: Contact) {
   if (contact.echo || contact.move.sukdulan !== undefined) return 0
   const { move, strike } = contact
   if (move.skillVfx === 'net') f.passiveTicks = bonusWindow(f.name)
+  if (move.technique === 'wring' && strike) f.passiveTicks = 110
   if (f.name === 'Pio') {
     if (!strike && (move.technique === 'volley' || move.technique === 'spike')) f.passiveTicks = 120
     if (strike && move.trajectory === 'air' && f.passiveTicks) {

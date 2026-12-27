@@ -130,3 +130,14 @@ it.each([true, false])('Baligtad catches a close mid, never a sweep (crouch %s)'
   expect(r.opponent.health).toBe(crouch ? 100 : 85)
   expect(r.opponent.x < r.player.x).toBe(!crouch)
 })
+
+it('Firm Grip widens one catch after a confirmed splash', () => {
+  const r = createDuel('Nena', 'Maya', true)
+  stepRound(r, skill)
+  wait(r, 45)
+  stepRound(r, special)
+  expect(r.player.attack?.move.counterStance?.window).toBe(10)
+  wait(r, 35)
+  stepRound(r, special)
+  expect(r.player.attack?.move.counterStance?.window).toBe(7)
+})
