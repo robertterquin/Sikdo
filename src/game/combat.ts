@@ -84,6 +84,7 @@ export type Fighter<N extends CombatName = FighterName> = {
   /** Remaining simulation ticks for a single earned follow-up. */
   passiveTicks?: number
   tossAge?: number
+  lidCooldown?: number
   health: number
   sukdulanSpent?: boolean
   sukdulanQueued?: boolean
@@ -333,7 +334,7 @@ function beginStrike(fighter: Duelist, move: MoveId, facing: Direction, tick: nu
   fighter.facing = facing
   fighter.bufferedAttack = null
   const feint = strike.move.damage === 0
-  if (!feint && !strike.move.trap && !strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
+  if (!feint && strike.move.technique !== 'shatter' && !strike.move.trap && !strike.move.projectile && !strike.move.throwDistance) fighter.latestStrike = strike
   fighter.attack = { ...strike, age: 0, contact: feint ? 'spent' : null, comboQueued: false }
   if (selfPull) fighter.attack.selfPull = true
   if (strike.move.signaturePose === 'forge-slam' && fighter.heat) {
@@ -403,6 +404,7 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
   if (fighter.evadeOrigin && fighter.evadeOrigin.expiresAt < tick) fighter.evadeOrigin = undefined
   fighter.walking = false
   if (fighter.landing > 0) fighter.landing--
+  if (fighter.lidCooldown) fighter.lidCooldown--
   if (fighter.tossAge !== undefined && ++fighter.tossAge >= 40) fighter.tossAge = undefined
   if (fighter.passiveTicks) fighter.passiveTicks--
   if (typeof fighter.airStep === 'number' && fighter.airStep > 0) fighter.airStep--
@@ -607,6 +609,15 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
           variation = { ...data.moves[strike], technique }
           if (technique === 'extendedThrust') variation.travel = 74
         }
+        if (fighter.name === 'Badong' && (strike === 'ability' || strike === 'special')) {
+          const lid = fighter.lidCooldown ? 'broken' : fighter.projectile ? 'rolling' : 'held'
+          const technique = skillIntent({ name: 'Badong', lid }, strike)
+          if (!technique) {
+            fighter.bufferedAttack = null
+            return
+          }
+          variation = { ...data.moves[strike], technique }
+        }
         const started = beginStrike(fighter, strike, toward, tick, variation)
         if (chord) started.chord = chord
       } else if (input.dash && !airborne && !fighter.crouching) {
@@ -705,6 +716,7 @@ function advanceShot(shot: Projectile, owner: Duelist): Projectile | null {
   if (!shot.pass && second?.kind === 'return') {
     const back = secondPass(shot, second)
     back.facing = shot.facing === 1 ? -1 : 1
+    if (shot.move.technique === 'roll') back.spent = true
     back.remaining = arena.width
     return back
   }
@@ -750,6 +762,7 @@ function advanceProjectile(fighter: Duelist, wallInset: number) {
   const attack = fighter.attack
   if (attack && attack.age === attack.move.startup) {
     if (attack.move.technique === 'extendedThrust') fighter.passiveTicks = 0
+    if (attack.move.technique === 'shatter') fighter.lidCooldown = 120
     if (attack.move.technique === 'toss') fighter.tossAge = 0
     if (attack.move.technique === 'volley' || attack.move.technique === 'spike') fighter.tossAge = undefined
   }
