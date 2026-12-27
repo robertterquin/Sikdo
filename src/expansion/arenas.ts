@@ -7,6 +7,7 @@ import theaterMotion from './arenas/theater'
 import theater from '../assets/stages/theater-komiks.webp'
 import kilnMotion from './arenas/kiln'
 import kiln from '../assets/stages/kiln-komiks.webp'
+import springMotion from './arenas/spring'
 import spring from '../assets/stages/spring-komiks.webp'
 
 export type Motion = (ctx: CanvasRenderingContext2D, art: HTMLImageElement,
@@ -17,7 +18,7 @@ export const homes: Partial<Record<NewFighter, Arena>> = {
   Pio: { art: schoolyard, motion: schoolyardMotion },
   Maya: { art: theater, motion: theaterMotion },
   Badong: { art: kiln, motion: kilnMotion },
-  Nena: { art: spring },
+  Nena: { art: spring, motion: springMotion },
 }
 
 export function homeOf(player: NewFighter) {
