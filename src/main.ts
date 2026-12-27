@@ -1750,7 +1750,7 @@ function showTouchTrialToast(fighter: FighterName, trialId: string) {
   }, 2400)
 }
 
-function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: string | null, sukdulanBeat?: number, comboFrom?: string) {
+function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: string | null, sukdulanBeat?: number, comboFrom?: string, technique?: import('./game/moves').Move['technique']) {
   if (!round.practice) return
   const completed = evaluateCompletedTrials({
     fighter: round.player.name,
@@ -1759,7 +1759,7 @@ function checkPracticeTrials(lastHitMove: string | null, lastFeedbackTrait: stri
     comboEcho: playerMeter.comboState.echo,
     lastHitMove,
     lastFeedbackTrait,
-    sukdulanBeat, comboFrom,
+    sukdulanBeat, comboFrom, technique,
   })
   let lastAdded: string | null = null
   for (const trialId of completed) {
@@ -3724,7 +3724,7 @@ function step() {
           recordComboHit(attackerMeter.comboState, dealt, viaEcho)
           if (round.practice && attacker === round.player) {
             const effectiveTrait = trait ?? (windup ? 'counterHit' : before[i].phase === 'recovery' ? 'punish' : null)
-            checkPracticeTrials(feedback.moveName ?? null, effectiveTrait, feedback.sukdulanBeat, feedback.comboFrom)
+            checkPracticeTrials(feedback.moveName ?? null, effectiveTrait, feedback.sukdulanBeat, feedback.comboFrom, feedback.technique)
           }
           if (statMatch) recordMatchHit(statMatch.stats, attackerSide, dealt, comboHits)
           if (trait === 'counterHit' || windup) {

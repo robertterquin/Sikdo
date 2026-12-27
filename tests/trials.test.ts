@@ -233,3 +233,11 @@ describe('situational trials', () => {
     expect(attempt('Pilar', 'light', 'counterHit')).toContain('trait')
   })
 })
+
+it.each([
+  ['Pio', 'volley'], ['Maya', 'deflect'], ['Badong', 'shatter'], ['Isko', 'rush'],
+] as const)('%s requires a confirmed technique for trait credit', (fighter, technique) => {
+  const base = { fighter, comboCount: 1, comboDamage: 9, comboEcho: false, lastHitMove: null, lastFeedbackTrait: null }
+  expect(evaluateCompletedTrials(base)).not.toContain('trait')
+  expect(evaluateCompletedTrials({ ...base, technique })).toContain('trait')
+})

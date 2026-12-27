@@ -113,7 +113,7 @@ export type Fighter<N extends CombatName = FighterName> = {
   guardStun: boolean
   comboHits: number
   throwTechReady: number
-  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; sukdulanBeat?: number; comboFrom?: string; moveName?: string; echo?: boolean; damage?: number } | null
+  feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; sukdulanBeat?: number; comboFrom?: string; technique?: Move['technique']; moveName?: string; echo?: boolean; damage?: number } | null
 }
 
 export type Duel = Round<CombatName>
@@ -1186,7 +1186,7 @@ function applyContact(
     kind: 'hit', ticks: 12, heavy: heavy || bonusDamage > 0, trait, damage: scaledDamage,
     ...(move.skillVfx === 'net' ? { net: 'caught' as const } : {}),
     comboFrom: priorHits && !contact.echo ? contact.strike?.comboFrom : undefined,
-    moveName: move.name, incoming, echo: contact.echo, sukdulanBeat: move.sukdulan,
+    moveName: move.name, technique: contact.echo ? undefined : move.technique, incoming, echo: contact.echo, sukdulanBeat: move.sukdulan,
   }
   defender.echoQueuedUntil = undefined
   defender.evadeOrigin = undefined

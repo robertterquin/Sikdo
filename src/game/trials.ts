@@ -1,4 +1,5 @@
-import { fighters, techniqueHint, roster, type FighterName, type MoveId } from './moves'
+import { combatants as fighters, type CombatName } from '../expansion/combatants'
+import { techniqueHint, roster, type FighterName, type Move, type MoveId } from './moves'
 
 import { sukdulan } from './sukdulan'
 
@@ -13,7 +14,8 @@ export type FighterTrial = {
 }
 
 export type TrialCheckContext = {
-  fighter: FighterName
+  fighter: CombatName
+  technique?: Move['technique']
   comboCount: number
   comboDamage: number
   comboEcho: boolean
@@ -35,7 +37,37 @@ type TraitTrialSpec = {
   check: (ctx: TrialCheckContext, moves: (typeof fighters)[FighterName]['moves']) => boolean
 }
 
-const fighterTraitTrials: Record<FighterName, TraitTrialSpec> = {
+const fighterTraitTrials: Record<CombatName, TraitTrialSpec> = {
+  Pio: {
+    title: '4. Keep It Up',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) → ${k.ability} again`,
+    hint: 'Tap Skill again as the washer rises. Land the volley before it drops.',
+    check: ctx => ctx.technique === 'volley',
+  },
+  Maya: {
+    title: '4. Return to Sender',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) → reflect a projectile`,
+    hint: 'Record Lira throwing her baton. Open the fan just before contact and let the shot hit her.',
+    check: ctx => ctx.technique === 'deflect',
+  },
+  Badong: {
+    title: '4. Broken Clay',
+    recipe: (k, m) => `${m.special.name} (${k.special}) · land the shards`,
+    hint: 'Keep the lid in hand and break it at close range. Wait for a replacement before retrying.',
+    check: ctx => ctx.technique === 'shatter',
+  },
+  Nena: {
+    title: '4. Turn the Tables',
+    recipe: (k, m) => `${m.special.name} (${k.special}) · catch a mid strike`,
+    hint: 'Stand close and catch a grounded mid. A splash hit first gives you a wider catch window.',
+    check: ctx => ctx.lastFeedbackTrait === 'counterStance',
+  },
+  Isko: {
+    title: '4. Clear the Track',
+    recipe: (k, m) => `${m.ability.name} (${k.ability}) · finish the rush`,
+    hint: 'Take a step back and let the charge connect without braking.',
+    check: ctx => ctx.technique === 'rush',
+  },
   Lira: {
     title: '4. Courier’s Vault',
     recipe: (k, m) => `${m.special.name} (${k.special}) · clean leaping strike`,
@@ -201,6 +233,7 @@ export function evaluateCompletedTrials(ctx: TrialCheckContext): TrialId[] {
     completed.push('target')
   }
   if (
+    ctx.technique === 'deflect' ||
     ctx.lastHitMove === moves.ability.name ||
     ctx.lastHitMove === moves.ability.towardSkill?.name ||
     ctx.lastHitMove === moves.ability.aftershock?.name ||
