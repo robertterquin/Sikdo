@@ -618,6 +618,11 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
           }
           variation = { ...data.moves[strike], technique }
         }
+        if (fighter.name === 'Nena' && (strike === 'ability' || strike === 'special')) {
+          const technique = skillIntent({ name: 'Nena' }, strike)!
+          variation = { ...data.moves[strike], technique }
+          if (technique === 'catchMid') variation.counterStance = { window: 7, damage: 15, reach: 78 }
+        }
         const started = beginStrike(fighter, strike, toward, tick, variation)
         if (chord) started.chord = chord
       } else if (input.dash && !airborne && !fighter.crouching) {
@@ -985,6 +990,9 @@ function applyContact(
     contact.kind === 'hit' &&
     !move.throwDistance &&
     stance &&
+    (stanceAttack?.move.technique !== 'catchMid' ||
+      (contact.strike && !contact.echo && !attacker.lift && move.guard === 'mid' &&
+        Math.abs(attacker.x - defender.x) <= stance.reach + (fighters[defender.name].width + fighters[attacker.name].width) / 2)) &&
     (!stance.sidestep || (contact.strike && !contact.echo)) &&
     stanceAttack &&
     stanceAttack.age >= 1 &&
@@ -1014,6 +1022,18 @@ function applyContact(
         attacker.attack = null
         attacker.dash = null
         attacker.lateralSpeed = 0
+        if (stanceMove.technique === 'catchMid') {
+          const span = (fighters[attacker.name].width + fighters[defender.name].width) / 2
+          const wall = activeTwist(round).wallInset
+          const behind = withinArena(attacker.name, defender.x - defender.facing * (span + 42), wall)
+          const reverse = (defender.x - behind) * defender.facing >= span
+          const distance = reverse ? behind - attacker.x : defender.facing * 65
+          defender.attack.reverse = reverse
+          defender.attack.age = stanceMove.startup
+          attacker.thrown = { speed: distance / THROW_TRAVEL_TICKS, ticks: THROW_TRAVEL_TICKS, arc: 105 }
+          attacker.velocity = 0
+          attacker.stun = THROW_TRAVEL_TICKS + 5
+        }
         attacker.feedback = { kind: 'hit', ticks: 14, heavy: true, trait: 'counterHit', moveName: stanceMove.name, damage: stance.damage }
       } else if (attacker.attack === contact.strike) {
         attacker.attack = {
