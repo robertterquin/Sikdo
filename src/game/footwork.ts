@@ -1,5 +1,5 @@
-import type { Direction, Fighter, Input } from './combat'
-import { fighters, type FighterName } from './moves'
+import type { Direction, Duelist, Input } from './combat'
+import { combatants as fighters, kits, type CombatName } from '../expansion/combatants'
 
 export type FootworkProfile = {
   push: number
@@ -13,7 +13,9 @@ export type FootworkProfile = {
   landing: { ticks: number; compression: number }
 }
 
-export const footworkProfiles: Record<FighterName, FootworkProfile> = {
+export const footworkProfiles: Record<CombatName, FootworkProfile> = {
+  Pio: kits.Pio.footwork, Maya: kits.Maya.footwork, Badong: kits.Badong.footwork,
+  Nena: kits.Nena.footwork, Isko: kits.Isko.footwork,
   // Lira breaks into a short step and quickly squares up again.
   Lira: { push: 3, brake: 4, pivot: 4, plant: .64, firstBeat: .94, lean: .110, load: .065, brace: .025, landing: { ticks: 6, compression: .11 } },
   // Dangal keeps his staff level over a deliberate, wide base.
@@ -53,7 +55,7 @@ export type Footwork = {
   origin: number
 }
 
-export function updateFootwork(fighter: Fighter, input: Input, oldStride: number, oldFacing: Direction, oldDash?: Direction) {
+export function updateFootwork(fighter: Duelist, input: Input, oldStride: number, oldFacing: Direction, oldDash?: Direction) {
   const { name, footwork } = fighter
   const profile = footworkProfiles[name]
   if (fighter.lift > 0 || fighter.dash || fighter.attack || fighter.crouching || fighter.guarding || fighter.stun || fighter.parry) {
@@ -94,7 +96,7 @@ export function getStep(profile: FootworkProfile, length: number, distance: numb
     : { index: pair * 2 + 1, phase: (withinPair - firstLength) / (length * 2 - firstLength), length: length * 2 - firstLength }
 }
 
-export function plantedStep(fighter: Fighter, before: Footwork | null, oldStride: number) {
+export function plantedStep(fighter: Duelist, before: Footwork | null, oldStride: number) {
   const current = fighter.footwork
   if (!fighter.walking || !current || current.phase === 'brake') return false
   const profile = footworkProfiles[fighter.name]
@@ -118,7 +120,7 @@ type FootworkPose = {
 const ready: FootworkPose = { pose: 'ready', lean: 0, height: 1, width: 1, offset: 0 }
 const easeOut = (value: number) => 1 - (1 - value) ** 2
 
-export function movementPose(fighter: Fighter, fraction: number, reduced: boolean): FootworkPose {
+export function movementPose(fighter: Duelist, fraction: number, reduced: boolean): FootworkPose {
   const { name, dash, footwork } = fighter
   const profile = footworkProfiles[name]
   const strength = reduced ? .58 : 1

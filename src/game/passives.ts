@@ -1,6 +1,6 @@
 import { fighters, type FighterName, type Move, type MoveId } from './moves'
 
-export function bonusWindow(name: FighterName) {
+export function bonusWindow(name: import('../expansion/combatants').CombatName) {
   return name === 'Mina' ? 60 : name === 'Sela' ? 90 : 100
 }
 

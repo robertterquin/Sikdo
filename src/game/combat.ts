@@ -1,6 +1,7 @@
-import { defaultRival, fighters, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
+import { defaultRival, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 import { computeCpuInput, type Difficulty } from './ai'
+import { combatants as fighters, kits, newcomer, type CombatName } from '../expansion/combatants'
 import { sukdulan, sukdulanReady } from './sukdulan'
 import { bonusWindow, echoPlus } from './passives'
 import { STANDARD_TWIST, stageTwists, type StageId, type StageTwist } from './stages'
@@ -69,8 +70,9 @@ export type Projectile = {
   spent?: boolean
 }
 
-export type Fighter = {
-  name: FighterName
+export type Duelist = Fighter<CombatName>
+export type Fighter<N extends CombatName = FighterName> = {
+  name: N
   x: number
   lift: number
   velocity: number
@@ -111,19 +113,20 @@ export type Fighter = {
   feedback: { kind: Impact; ticks: number; heavy: boolean; trait?: FeedbackTrait; net?: 'caught' | 'tight'; incoming?: Direction; sukdulanBeat?: number; comboFrom?: string; moveName?: string; echo?: boolean; damage?: number } | null
 }
 
-export type Round = {
-  player: Fighter
-  opponent: Fighter
+export type Duel = Round<CombatName>
+export type Round<N extends CombatName = FighterName> = {
+  player: Fighter<N>
+  opponent: Fighter<N>
   practice: boolean
   twistStage?: StageId | null
   elapsed: number
   hitstop: number
   clash: { x: number; y: number; ticks: number } | null
   wallBounce: { x: number; y: number; side: Direction; ticks: number } | null
-  result: { winner: FighterName | null; reason: 'knockout' | 'time' } | null
+  result: { winner: N | null; reason: 'knockout' | 'time' } | null
 }
 
-export function activeTwist(round: Round): StageTwist {
+export function activeTwist(round: Duel): StageTwist {
   return round.twistStage ? stageTwists[round.twistStage] : STANDARD_TWIST
 }
 
@@ -137,7 +140,11 @@ export function createRound(
   rival = defaultRival(player),
   twistStage: StageId | null = null,
 ): Round {
-  const makeFighter = (name: FighterName, x: number, facing: Direction): Fighter => ({
+  return createDuel(player, rival === player ? defaultRival(player) : rival, practice, twistStage)
+}
+
+export function createDuel<N extends CombatName>(player: N, rival: N, practice = false, twistStage: StageId | null = null): Round<N> {
+  const makeFighter = (name: N, x: number, facing: Direction): Fighter<N> => ({
     name, x, facing, health: MAX_HEALTH, lift: 0, velocity: 0, crouching: false, walking: false, guarding: false,
     lateralSpeed: 0, stride: 0, landing: 0, footwork: null, dash: null,
     attack: null, bufferedAttack: null, projectile: null, followShot: null, thrown: null, latestStrike: null, attackPattern: null, echo: null, charge: false, parry: 0, parryLockout: 0,
@@ -146,16 +153,16 @@ export function createRound(
   const spacing = practice ? 53 : 170
   return {
     player: makeFighter(player, 500 - spacing, 1),
-    opponent: makeFighter(rival === player ? defaultRival(player) : rival, 500 + spacing, -1),
+    opponent: makeFighter(rival, 500 + spacing, -1),
     practice, twistStage, elapsed: 0, hitstop: 0, clash: null, wallBounce: null, result: null,
   }
 }
 
-export function secondsLeft(round: Round): number {
+export function secondsLeft(round: Duel): number {
   return Math.max(0, Math.ceil((60 * TICKS_PER_SECOND - round.elapsed) / TICKS_PER_SECOND))
 }
 
-export function hurtbox(fighter: Fighter): Rect {
+export function hurtbox(fighter: Duelist): Rect {
   const { width, height } = fighters[fighter.name]
   const poseHeight = fighter.crouching ? height * 0.68 : height
   return { x: fighter.x - width / 2, y: arena.floor - fighter.lift - poseHeight, width, height: poseHeight }
@@ -184,16 +191,16 @@ function travelAt(strike: Strike, age: number) {
   return travel * strike.facing * progress
 }
 
-function withinArena(name: FighterName, x: number, wallInset = 0) {
+function withinArena(name: CombatName, x: number, wallInset = 0) {
   const half = fighters[name].width / 2
   return Math.max(arena.left + wallInset + half, Math.min(arena.right - wallInset - half, x))
 }
 
-export function strikePositionAt(name: FighterName, strike: Strike, age: number, wallInset: number): number {
+export function strikePositionAt(name: CombatName, strike: Strike, age: number, wallInset: number): number {
   return withinArena(name, strike.x + travelAt(strike, age), wallInset)
 }
 
-export function echoPosition(fighter: Fighter, wallInset = 0): number | null {
+export function echoPosition(fighter: Duelist, wallInset = 0): number | null {
   const echo = fighter.echo
   return echo ? strikePositionAt(fighter.name, echo, echo.age, wallInset) : null
 }
@@ -209,7 +216,7 @@ export function projectedAirLift(lift: number, velocity: number, ticks: number):
   return Math.max(0, lift + velocity * ticks - GRAVITY * ticks * (ticks - 1) / 2)
 }
 
-export function echoLift(fighter: Fighter): number {
+export function echoLift(fighter: Duelist): number {
   const echo = fighter.echo
   if (!echo) return 0
   if (!echo.airborne) return vaultLiftAt(echo.move, echo.age)
@@ -218,7 +225,7 @@ export function echoLift(fighter: Fighter): number {
   return projectedAirLift(lift, velocity, ticks)
 }
 
-export function strikeZone(name: FighterName, x: number, strike: Strike, lift = 0): Rect {
+export function strikeZone(name: CombatName, x: number, strike: Strike, lift = 0): Rect {
   const { reach, guard, trajectory, shockwave, vault } = strike.move
   if (shockwave) {
     const height = guard === 'low' ? 46 : 96
@@ -237,7 +244,7 @@ export function strikeZone(name: FighterName, x: number, strike: Strike, lift = 
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 
-function command(fighterName: FighterName, input: Input, toward: Direction, grounded: boolean): MoveId | null {
+function command(fighterName: CombatName, input: Input, toward: Direction, grounded: boolean): MoveId | null {
   if (!grounded) {
     if (input.attack === 'ability' && fighters[fighterName].moves.ability.airStartup) return 'ability'
     return input.attack === 'light' || input.attack === 'heavy' ? 'air' : null
@@ -252,18 +259,18 @@ function command(fighterName: FighterName, input: Input, toward: Direction, grou
   return null
 }
 
-function facingToward(fighter: Fighter, opponentX: number): Direction {
+function facingToward(fighter: Duelist, opponentX: number): Direction {
   if (opponentX === fighter.x) return fighter.facing
   return opponentX > fighter.x ? 1 : -1
 }
 
-export function beatWindow(attack: Fighter['attack']) {
+export function beatWindow(attack: Duelist['attack']) {
   const beat = attack?.move.beat
   if (!attack || !beat || attack.timing || attack.age > beat.close || attack.age < 0) return null
   return attack.age >= beat.open ? 'onBeat' : 'early'
 }
 
-function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: number, practice: boolean) {
+function bufferAttack(fighter: Duelist, opponentX: number, input: Input, tick: number, practice: boolean) {
   // Only grounded openers carry a chord. Tala and Pilar can already be
   // vaulting by the time the second button arrives.
   const canStart = fighter.attack ? fighter.attack.chord && fighter.attack.age < 4 : !fighter.lift
@@ -296,7 +303,7 @@ function bufferAttack(fighter: Fighter, opponentX: number, input: Input, tick: n
   }
 }
 
-function beginStrike(fighter: Fighter, move: MoveId, facing: Direction, tick: number, finisher?: Move) {
+function beginStrike(fighter: Duelist, move: MoveId, facing: Direction, tick: number, finisher?: Move) {
   fighter.echoQueuedUntil = undefined
   fighter.evadeOrigin = undefined
   const pattern = fighter.attackPattern
@@ -340,8 +347,12 @@ function tickStrike(strike: ActiveStrike): boolean {
   return strike.age < strike.move.startup + strike.move.active + strike.move.recovery
 }
 
-function startSukdulan(fighter: Fighter, facing: Direction, index: number) {
-  const move = sukdulan[fighter.name].strikes[index]
+function finisherFor(name: CombatName) {
+  return newcomer(name) ? kits[name].ultimate : sukdulan[name]
+}
+
+function startSukdulan(fighter: Duelist, facing: Direction, index: number) {
+  const move = finisherFor(fighter.name).strikes[index]
   fighter.attack = { move, x: fighter.x, facing, age: 0, contact: null, comboQueued: false }
   if (move.throwDistance) fighter.attack.reverse = true
   if (move.decoy) fighter.field = { kind: 'smoke', x: fighter.x, facing, age: 0, duration: 36 }
@@ -356,14 +367,14 @@ function startSukdulan(fighter: Fighter, facing: Direction, index: number) {
 
 export const SALT_RADIUS = 86
 
-function stepDash(fighter: Fighter, dash: NonNullable<Fighter['dash']>, twist: StageTwist, traction: number) {
+function stepDash(fighter: Duelist, dash: NonNullable<Duelist['dash']>, twist: StageTwist, traction: number) {
   const progress = (dash.age + .5) / dash.duration
   const speed = fighters[fighter.name].dashSpeed * traction * twist.dashScale * Math.sin(Math.PI * progress) * (dash.back ? .76 : 1)
   fighter.x = withinArena(fighter.name, fighter.x + speed * dash.direction, twist.wallInset)
   dash.age++
 }
 
-function moveLaterally(fighter: Fighter, direction: Direction | 0, airborne: boolean, traction: number, wallInset = 0) {
+function moveLaterally(fighter: Duelist, direction: Direction | 0, airborne: boolean, traction: number, wallInset = 0) {
   const data = fighters[fighter.name]
   const topSpeed = airborne ? data.airSpeed : data.speed * traction
   const target = topSpeed * direction
@@ -377,7 +388,7 @@ function moveLaterally(fighter: Fighter, direction: Direction | 0, airborne: boo
   fighter.x = x
 }
 
-function move(round: Round, fighter: Fighter, opponentX: number, input: Input, tick: number) {
+function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, tick: number) {
   const data = fighters[fighter.name]
   const twist = activeTwist(round)
   const field = (fighter === round.player ? round.opponent : round.player).field
@@ -519,7 +530,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
     }
     const index = attack.move.sukdulan
     if (index !== undefined && attack.contact === 'hit' && attackPhase(attack) === 'recovery'
-        && sukdulan[fighter.name].strikes[index + 1]) {
+        && finisherFor(fighter.name).strikes[index + 1]) {
       startSukdulan(fighter, toward, index + 1)
       return
     }
@@ -611,7 +622,7 @@ function move(round: Round, fighter: Fighter, opponentX: number, input: Input, t
   }
 }
 
-function separateBodies(player: Fighter, opponent: Fighter, previousOrder: Direction, wallInset = 0) {
+function separateBodies(player: Duelist, opponent: Duelist, previousOrder: Direction, wallInset = 0) {
   // The throw controls the crossing until the defender lands.
   if (player.thrown?.arc || opponent.thrown?.arc) return
   const a = hurtbox(player)
@@ -649,7 +660,7 @@ function secondPass(shot: Projectile, second: NonNullable<ProjectileProfile['sec
   }
 }
 
-function advanceShot(shot: Projectile, owner: Fighter): Projectile | null {
+function advanceShot(shot: Projectile, owner: Duelist): Projectile | null {
   if (shot.pass === 'return' && (owner.x - shot.x) * shot.facing <= shot.profile.speed) return null
   if (shot.delay) {
     shot.delay--
@@ -671,11 +682,11 @@ function advanceShot(shot: Projectile, owner: Fighter): Projectile | null {
   return null
 }
 
-function scatterSalt(owner: Fighter, shot: Projectile) {
+function scatterSalt(owner: Duelist, shot: Projectile) {
   owner.field = { kind: 'salt', x: shot.x, facing: shot.facing, age: 0, duration: 120 }
 }
 
-function advanceProjectile(fighter: Fighter, wallInset: number) {
+function advanceProjectile(fighter: Duelist, wallInset: number) {
   if (fighter.followShot) fighter.followShot = advanceShot(fighter.followShot, fighter)
   if (fighter.projectile) {
     const shot = fighter.projectile
@@ -698,7 +709,7 @@ function advanceProjectile(fighter: Fighter, wallInset: number) {
 
 type Contact = { kind: Impact; move: Move; echo: boolean; strike?: ActiveStrike; incoming?: Direction }
 
-function impactFor(defender: Fighter, guard: GuardType, facingThreat: boolean): Impact {
+function impactFor(defender: Duelist, guard: GuardType, facingThreat: boolean): Impact {
   const rightHeight = guard === 'mid' || defender.crouching === (guard === 'low')
   if (rightHeight && facingThreat && defender.lift === 0) {
     if (defender.parry > 0) return 'parry'
@@ -707,7 +718,7 @@ function impactFor(defender: Fighter, guard: GuardType, facingThreat: boolean): 
   return 'hit'
 }
 
-function strikeImpact(attacker: Fighter, defender: Fighter, strike: ActiveStrike | null, x: number, echo: boolean): Impact | null {
+function strikeImpact(attacker: Duelist, defender: Duelist, strike: ActiveStrike | null, x: number, echo: boolean): Impact | null {
   if (!strike || strike.move.trap || strike.move.projectile || strike.contact || attackPhase(strike) !== 'active') return null
   const lift = echo ? echoLift(attacker) : attacker.lift
   if (!overlaps(strikeZone(attacker.name, x, strike, lift), hurtbox(defender))) return null
@@ -715,7 +726,7 @@ function strikeImpact(attacker: Fighter, defender: Fighter, strike: ActiveStrike
   return impactFor(defender, strike.move.guard, echo || defender.facing === (x > defender.x ? 1 : -1))
 }
 
-function resolveWeaponClash(round: Round): boolean {
+function resolveWeaponClash(round: Duel): boolean {
   const { player, opponent } = round
   const pa = player.attack
   const oa = opponent.attack
@@ -754,7 +765,7 @@ function resolveWeaponClash(round: Round): boolean {
   return true
 }
 
-function advanceField(owner: Fighter, wallInset: number) {
+function advanceField(owner: Duelist, wallInset: number) {
   const field = owner.field
   if (field) owner.field = field.age + 1 < field.duration ? { ...field, age: field.age + 1 } : undefined
   const cast = owner.attack
@@ -771,7 +782,7 @@ function advanceField(owner: Fighter, wallInset: number) {
 
 export const THREAD_RADIUS = 36
 
-export function activeBellZone(owner: Fighter, lookAhead = 0): Rect | null {
+export function activeBellZone(owner: Duelist, lookAhead = 0): Rect | null {
   const field = owner.field
   if (!field || field.spent || field.kind !== 'bell') return null
   const move = fighters.Nardo.moves.ability.aftershock!
@@ -780,7 +791,7 @@ export function activeBellZone(owner: Fighter, lookAhead = 0): Rect | null {
   return strikeZone(owner.name, field.x, { move, x: field.x, facing: field.facing })
 }
 
-function fieldContact(owner: Fighter, rival: Fighter, previousX: number): Contact | null {
+function fieldContact(owner: Duelist, rival: Duelist, previousX: number): Contact | null {
   const field = owner.field
   if (!field || field.spent) return null
   if (field.kind === 'bell') {
@@ -799,7 +810,7 @@ function fieldContact(owner: Fighter, rival: Fighter, previousX: number): Contac
   return null
 }
 
-function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, previousX: number): Contact | null {
+function checkContact(attacker: Duelist, defender: Duelist, wallInset: number, previousX: number): Contact | null {
   const live = attacker.attack
   const echo = attacker.echo
   const liveImpact = strikeImpact(attacker, defender, live, attacker.x, false)
@@ -835,7 +846,7 @@ function checkContact(attacker: Fighter, defender: Fighter, wallInset: number, p
 
 // Resolve on confirmed damage, after guard, parry, counter and armor checks.
 // Fields, projectiles and Echoes cannot spend a stored physical follow-up.
-function followUpDamage(f: Fighter, target: Fighter, contact: Contact) {
+function followUpDamage(f: Duelist, target: Duelist, contact: Contact) {
   if (contact.echo || contact.move.sukdulan !== undefined) return 0
   const { move, strike } = contact
   if (move.skillVfx === 'net') f.passiveTicks = bonusWindow(f.name)
@@ -853,11 +864,11 @@ function followUpDamage(f: Fighter, target: Fighter, contact: Contact) {
 }
 
 function applyContact(
-  round: Round,
-  defender: Fighter,
-  attacker: Fighter,
+  round: Duel,
+  defender: Duelist,
+  attacker: Duelist,
   contact: Contact | null,
-  preAttack: Fighter['attack'] = defender.attack,
+  preAttack: Duelist['attack'] = defender.attack,
 ) {
   if (!contact) return
   const move = contact.move
@@ -967,7 +978,7 @@ function applyContact(
   }
 
   const twist = activeTwist(round)
-  const sukdulanFinisher = move.sukdulan !== undefined && !sukdulan[attacker.name].strikes[move.sukdulan + 1]
+  const sukdulanFinisher = move.sukdulan !== undefined && !finisherFor(attacker.name).strikes[move.sukdulan + 1]
   const heavy = !contact.echo && (move.damage >= 14 || sukdulanFinisher)
   const pause = contact.kind === 'parry' ? 5 : contact.kind === 'hit' ? (heavy ? 6 : 3) : 0
   round.hitstop = Math.max(round.hitstop, pause)
@@ -1022,7 +1033,9 @@ function applyContact(
   const pushback = (move.pushback ?? 0) * (defender.name === 'Dangal' && !defender.lift ? .8 : 1)
   const wasInCombo = (defender.stun > 0 && !defender.guardStun) || Boolean(defender.thrown)
   defender.guardStun = contact.kind === 'block'
-  const echoStun = contact.echo && echoPlus(attacker.name, move) ? 12 : 10
+  const echoStun = contact.echo && (newcomer(attacker.name)
+    ? fighters[attacker.name].moves[kits[attacker.name].echo].name === move.name
+    : echoPlus(attacker.name, move)) ? 12 : 10
   // Grounded live normals/skills stay safe on clean hit (-2f worst case, never punishable for connecting); air jump-ins allow deep links.
   const defaultHitStun = contact.strike
     ? move.trajectory === 'air'
@@ -1124,7 +1137,7 @@ function applyContact(
 // Test the space the fighter left on the last active frame. Only a genuine
 // melee miss counts, even if the dash ends at the stage boundary or finished
 // cleanly during a slow heavy/skill windup.
-function rewardEvasion(f: Fighter, rival: Fighter) {
+function rewardEvasion(f: Duelist, rival: Duelist) {
   const x = f.evadeOrigin?.x ?? f.dash?.origin
   const a = rival.attack
   if (x === undefined || !a || a.contact || a.age !== a.move.startup + a.move.active - 1) return
@@ -1136,7 +1149,7 @@ function rewardEvasion(f: Fighter, rival: Fighter) {
   }
 }
 
-function tightenNet(owner: Fighter, rival: Fighter) {
+function tightenNet(owner: Duelist, rival: Duelist) {
   const request = owner.bufferedAttack
   if (rival.feedback?.net !== 'caught' || owner.stun || request?.move !== 'ability') return
   owner.bufferedAttack = null
@@ -1150,7 +1163,7 @@ function tightenNet(owner: Fighter, rival: Fighter) {
 
 // Accept a late recovery tap, including during hitstop. A new strike, a hit
 // or an empty recording must never fire the player's old request.
-function bufferEcho(f: Fighter, input: Input, tick: number) {
+function bufferEcho(f: Duelist, input: Input, tick: number) {
   if (f.echoQueuedUntil !== undefined && (f.echoQueuedUntil < tick || f.stun || f.thrown)) f.echoQueuedUntil = undefined
   if (!input.echo || !f.charge || !f.latestStrike || f.echo || f.lift || f.stun || f.thrown || f.dash) return
   if (f.attack) {
@@ -1160,7 +1173,7 @@ function bufferEcho(f: Fighter, input: Input, tick: number) {
   f.echoQueuedUntil = tick + ATTACK_BUFFER_TICKS - 1
 }
 
-export function stepRound(round: Round, playerInput: Input, opponentInput: Input = idleInput) {
+export function stepRound(round: Duel, playerInput: Input, opponentInput: Input = idleInput) {
   const { player, opponent } = round
   if (!round.result) {
     bufferEcho(player, playerInput, round.elapsed)
