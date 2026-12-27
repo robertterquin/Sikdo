@@ -13,6 +13,7 @@ export const poses = {
 
 export type Sheet = keyof typeof poses
 export type SheetData<K extends Sheet> = {
+  url: string
   size: readonly [number, number]
   // Standing reference per sheet. Never stretch a crouch to standing height.
   scaleHeight: number
