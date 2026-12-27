@@ -17,12 +17,13 @@ import {
   strikePositionAt,
   strikeZone,
   type Direction,
-  type Fighter,
+  type Duelist,
   type Input,
-  type Round,
+  type Duel,
 } from './combat'
 import { sukdulan, sukdulanReady } from './sukdulan'
-import { fighters, type FighterName, type Move, type MoveId } from './moves'
+import type { Move, MoveId } from './moves'
+import { combatants as fighters, type CombatName } from '../expansion/combatants'
 
 export type Difficulty = 'easy' | 'normal' | 'fierce'
 
@@ -108,7 +109,27 @@ type Archetype = {
   guardBreaker: MoveId
 }
 
-export const archetypes: Record<FighterName, Archetype> = {
+export const archetypes: Record<CombatName, Archetype> = {
+  Pio: {
+    idealMin: 75, idealMax: 132, aggression: .74, punishMove: 'light', guardBreaker: 'special',
+    neutralPool: ['light', 'forward', 'special', 'low', 'back'],
+  },
+  Maya: {
+    idealMin: 99, idealMax: 152, aggression: .46, punishMove: 'special', guardBreaker: 'low',
+    neutralPool: ['back', 'light', 'special', 'forward', 'low'],
+  },
+  Badong: {
+    idealMin: 98, idealMax: 140, aggression: .54, punishMove: 'heavy', guardBreaker: 'low',
+    neutralPool: ['heavy', 'special', 'light', 'low', 'forward'],
+  },
+  Nena: {
+    idealMin: 68, idealMax: 112, aggression: .61, punishMove: 'ability', guardBreaker: 'low',
+    neutralPool: ['light', 'low', 'ability', 'heavy', 'back'],
+  },
+  Isko: {
+    idealMin: 82, idealMax: 155, aggression: .78, punishMove: 'special', guardBreaker: 'low',
+    neutralPool: ['forward', 'special', 'light', 'ability', 'low', 'heavy'],
+  },
   // Lira: close-range rushdown + Liham ng Hangin dispatch toss from afar.
   Lira: {
     idealMin: 74,
@@ -258,7 +279,7 @@ function overlaps(a: { x: number; y: number; width: number; height: number }, b:
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
 }
 
-function moveReach(attacker: Fighter, defender: Fighter, move: Move, travel = move.travel ?? 0) {
+function moveReach(attacker: Duelist, defender: Duelist, move: Move, travel = move.travel ?? 0) {
   const reach = move.shockwave?.radius ?? move.reach + fighters[attacker.name].width / 2
   return reach + fighters[defender.name].width / 2 + travel
 }
@@ -278,7 +299,7 @@ function inputForMove(id: MoveId, toward: Direction): Input {
  * Archetype-aware CPU sparring AI with selectable difficulty (Easy / Normal / Fierce).
  * Obeys the exact same movement, startup, guard, parry, and Echo rules as a human player.
  */
-export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal'): Input {
+export function computeCpuInput(round: Duel, difficulty: Difficulty = 'normal'): Input {
   const { opponent: cpu, player } = round
   const config = difficultyConfigs[difficulty]
   const data = fighters[cpu.name]
@@ -294,6 +315,16 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const learned = pattern && pattern.repetitions >= config.patternThreshold
     && round.elapsed - pattern.startedAt <= ATTACK_PATTERN_TICKS
     ? fighters[player.name].moves[pattern.move].name : null
+
+  const available = !cpu.attack && !cpu.stun && !cpu.dash && !cpu.lift && !cpu.thrown
+  // Commit to a single follow-up per toss. The rising window closes at tick 20.
+  if (cpu.name === 'Pio' && available && cpu.tossAge !== undefined && !cpu.projectile) {
+    const spike = distance < 230 && difficulty !== 'easy'
+    if (cpu.tossAge === (spike ? 21 : 11)) return inputForMove(spike ? 'special' : 'ability', toward)
+  }
+  if (cpu.name === 'Isko' && cpu.attack?.move.technique === 'rush' && difficulty !== 'easy'
+    && cpu.attack.age === 12 && (distance > 190 || player.guarding || player.lift > 48)
+    && roll(round.elapsed * 31) < config.guardReadRate) return inputForMove('special', toward)
 
   // Reel a distant catch into paddle range. Do not waste the net's
   // short damage bonus waiting for the next neutral attack interval.
@@ -346,6 +377,8 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
     // The projected end tick stays fixed as the shot travels.
     const projSeed = recognized && pattern ? pattern.startedAt
       : round.elapsed + Math.ceil(incomingProjectile.remaining / incomingProjectile.profile.speed)
+    if (cpu.name === 'Maya' && available && !cpu.projectile && difficulty !== 'easy'
+        && roll(projSeed * 23) < config.guardRate) return inputForMove('ability', toward)
     if (roll(projSeed * 19) < (recognized ? config.patternGuardRate : config.guardRate)) {
       const wantParry = Math.abs(cpu.x - incomingProjectile.x) <= incomingProjectile.profile.speed * 3
         && roll(projSeed * 29) < config.parryRate
@@ -452,6 +485,12 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
           if (roomToBackdash && roll(defendSeed + 167) < config.antiAirRate * .42) {
             return { ...idleInput, dash: away }
           }
+        }
+        if (cpu.name === 'Nena' && available && !player.lift && threat.move.guard === 'mid'
+            && difficulty !== 'easy' && distance <= 78 + (data.width + fighters[player.name].width) / 2
+            && threat.age === Math.max(reactAt, threat.move.startup - (cpu.passiveTicks ? 9 : 6))
+            && threat.age < threat.move.startup && roll(defendSeed + 137) < config.guardRate * .7) {
+          return inputForMove('special', toward)
         }
         // Mina (Balik-Sikdo) and Ramon (Salubong-Bahi) can answer telegraphed melee pressure with counter stances.
         if ((cpu.name === 'Mina' || cpu.name === 'Ramon') && difficulty !== 'easy' && !cpu.stun && !cpu.dash &&
@@ -584,7 +623,11 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
 
   // 6. Ranged ability poke (for projectile zoners like Lira, Dangal, Kiko, & Tomas when spaced out).
   const ability = data.moves.ability
-  if (ability.projectile && !cpu.projectile && !cpu.followShot && !threat
+  if (cpu.name === 'Pio' && available && !cpu.projectile && cpu.tossAge === undefined && !threat
+    && distance > 170 && distance < 387 && round.elapsed % config.attackInterval === 8) {
+    return inputForMove('ability', toward)
+  }
+  if (ability.projectile && !cpu.lidCooldown && !cpu.projectile && !cpu.followShot && !threat
     && distance > Math.max(142, style.idealMin + 24) && distance < ability.reach - 20 && player.lift < 20) {
     const cadence = Math.max(36, Math.round(config.attackInterval * 1.5))
     if (round.elapsed % cadence === 16 && roll(decisionSeed + 41) < .68) {
@@ -598,6 +641,12 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
   const beatSeed = Math.floor((round.elapsed - beatAge) / decisionTicks)
   const readyBeat = beatAge === Math.floor(roll(beatSeed * 13) * 7)
   if (readyBeat && player.lift < 42) {
+    if (cpu.name === 'Maya' && cpu.passiveTicks && distance <= moveReach(cpu, player, data.moves.special, 74)) {
+      return inputForMove('special', toward)
+    }
+    if (cpu.name === 'Pio' && cpu.passiveTicks && available && distance < 168 && !threat) {
+      return { ...idleInput, jump: true, move: toward }
+    }
     // Belen cashes in 2 banked Forge Heat embers with Pukpok sa Palihan when in range.
     if (cpu.name === 'Belen' && (cpu.heat ?? 0) >= 2 && distance <= moveReach(cpu, player, data.moves.ability)
       && roll(decisionSeed + 173) < config.comboRate) {
@@ -609,6 +658,8 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
       const guardAnswer = player.crouching ? 'overhead' : 'low'
       const beatsGuard = (id: MoveId) => {
         const move = data.moves[id]
+        if (id === 'ability' && (cpu.name === 'Maya' || cpu.name === 'Badong' || cpu.name === 'Pio')) return false
+        if (id === 'special' && cpu.name === 'Pio' && cpu.projectile) return false
         return (move.throwDistance || move.guard === guardAnswer || (move.guardBreak && player.health > 1))
           && distance < moveReach(cpu, player, move)
       }
@@ -626,6 +677,8 @@ export function computeCpuInput(round: Round, difficulty: Difficulty = 'normal')
       const candidate = style.neutralPool[(startIdx + offset) % style.neutralPool.length]
       const move = data.moves[candidate]
       if (move.projectile) continue
+      if (candidate === 'special' && (cpu.name === 'Badong' || cpu.name === 'Pio') &&
+          (cpu.lidCooldown || cpu.projectile || cpu.tossAge !== undefined)) continue
       // Mina's toward+ability lays Habi ng Tadhana floor trip thread at mid-range; counter-stance stays defensive.
       if (cpu.name === 'Mina' && candidate === 'ability') {
         if (!cpu.field && distance >= 88 && distance <= 210) {
