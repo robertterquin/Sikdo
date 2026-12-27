@@ -2,6 +2,8 @@ import type { FighterArt } from '../art'
 import showcase from '../../assets/fighters/badong-showcase.webp'
 import walk from '../../assets/fighters/badong-walk.webp'
 import stance from '../../assets/fighters/badong-stance.webp'
+import combat from '../../assets/fighters/badong-combat.webp'
+import signature from '../../assets/fighters/badong-signature.webp'
 
 export default {
   showcase: {
@@ -39,4 +41,28 @@ export default {
       hurt: [533, 1035, 984, 1532, 752, 1530],
     },
   },
-} satisfies Partial<FighterArt>
+  combat: {
+    url: combat,
+    size: [1024, 1536],
+    scaleHeight: 476,
+    frames: {
+      'windup-mid': [43, 26, 438, 506, 223, 504],
+      'strike-mid': [508, 36, 1003, 506, 715, 504],
+      'windup-low': [14, 547, 395, 926, 200, 924],
+      'strike-low': [494, 576, 1008, 926, 710, 924],
+      'windup-overhead': [44, 945, 445, 1526, 235, 1524],
+      'strike-overhead': [487, 1095, 975, 1526, 669, 1524],
+    },
+  },
+  signature: {
+    url: signature,
+    size: [1254, 1254],
+    scaleHeight: 590,
+    frames: {
+      abilityWindup: [56, 81, 546, 542, 222, 540],
+      abilityContact: [659, 75, 1213, 547, 860, 545],
+      specialWindup: [63, 572, 566, 1227, 299, 1225],
+      specialContact: [634, 661, 1222, 1228, 851, 1226],
+    },
+  },
+} satisfies FighterArt
