@@ -878,6 +878,13 @@ function followUpDamage(f: Duelist, target: Duelist, contact: Contact) {
   if (contact.echo || contact.move.sukdulan !== undefined) return 0
   const { move, strike } = contact
   if (move.skillVfx === 'net') f.passiveTicks = bonusWindow(f.name)
+  if (f.name === 'Pio') {
+    if (!strike && (move.technique === 'volley' || move.technique === 'spike')) f.passiveTicks = 120
+    if (strike && move.trajectory === 'air' && f.passiveTicks) {
+      f.passiveTicks = 0
+      return 3
+    }
+  }
   if (!strike) return 0
   if (f.name === 'Aris' && target.attack?.contact === null && attackPhase(target.attack) === 'recovery') return 2
   if (f.name === 'Dalisay' && !move.skillVfx && !move.trajectory) {

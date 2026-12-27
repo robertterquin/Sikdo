@@ -58,3 +58,14 @@ it('drops an idle washer and keeps the unprimed close kick', () => {
   expect(r.opponent.health).toBe(89)
   expect(r.player.projectile).toBeNull()
 })
+
+it('Momentum rewards a clean projectile hit and expires in simulation time', () => {
+  const r = createDuel('Pio', 'Badong', true)
+  stepRound(r, skill)
+  wait(r, 14)
+  stepRound(r, skill)
+  wait(r, 15)
+  expect(r.player.passiveTicks).toBeGreaterThan(100)
+  wait(r, 130)
+  expect(r.player.passiveTicks).toBe(0)
+})
