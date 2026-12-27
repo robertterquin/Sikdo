@@ -2,6 +2,8 @@ import type { FighterArt } from '../art'
 import showcase from '../../assets/fighters/isko-showcase.webp'
 import walk from '../../assets/fighters/isko-walk.webp'
 import stance from '../../assets/fighters/isko-stance.webp'
+import combat from '../../assets/fighters/isko-combat.webp'
+import signature from '../../assets/fighters/isko-signature.webp'
 
 export default {
   showcase: {
@@ -39,4 +41,28 @@ export default {
       hurt: [526, 1030, 978, 1530, 757, 1528],
     },
   },
-} satisfies Partial<FighterArt>
+  combat: {
+    url: combat,
+    size: [1024, 1536],
+    scaleHeight: 476,
+    frames: {
+      'windup-mid': [28, 18, 407, 498, 199, 496],
+      'strike-mid': [477, 19, 1019, 499, 681, 497],
+      'windup-low': [22, 609, 436, 941, 211, 939],
+      'strike-low': [466, 599, 1012, 940, 653, 938],
+      'windup-overhead': [16, 986, 414, 1528, 212, 1526],
+      'strike-overhead': [448, 1080, 1007, 1528, 661, 1526],
+    },
+  },
+  signature: {
+    url: signature,
+    size: [1254, 1254],
+    scaleHeight: 588,
+    frames: {
+      abilityWindup: [54, 150, 577, 566, 269, 564],
+      abilityContact: [632, 87, 1220, 579, 827, 577],
+      specialWindup: [41, 626, 615, 1209, 311, 1207],
+      specialContact: [621, 617, 1201, 1209, 892, 1207],
+    },
+  },
+} satisfies FighterArt
