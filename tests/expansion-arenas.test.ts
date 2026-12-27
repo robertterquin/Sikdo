@@ -18,3 +18,12 @@ it('covers the complete canvas through pans and keeps the fighting lane underfoo
 it('uses the schoolyard painting for Pio', () => {
   expect(homes.Pio?.art).toContain('schoolyard-komiks.webp')
 })
+
+import { cord } from '../src/expansion/arenas/schoolyard'
+
+it('pins the flag line to both ends through a gust', () => {
+  for (const seconds of [0, .25, 8, 90]) {
+    expect([cord(0, seconds), cord(1, seconds)]).toEqual([196, 152])
+    expect(cord(.5, seconds)).toBeGreaterThan(260)
+  }
+})

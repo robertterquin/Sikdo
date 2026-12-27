@@ -1,6 +1,7 @@
 import { camera } from '../render/resolution'
 import { expansion, type NewFighter } from './catalog'
 import firstLight from '../assets/stages/first-light-komiks.webp'
+import schoolyardMotion from './arenas/schoolyard'
 import schoolyard from '../assets/stages/schoolyard-komiks.webp'
 
 export type Motion = (ctx: CanvasRenderingContext2D, art: HTMLImageElement,
@@ -8,7 +9,7 @@ export type Motion = (ctx: CanvasRenderingContext2D, art: HTMLImageElement,
 
 type Arena = { art: string, motion?: Motion, prop?: string }
 export const homes: Partial<Record<NewFighter, Arena>> = {
-  Pio: { art: schoolyard },
+  Pio: { art: schoolyard, motion: schoolyardMotion },
 }
 
 export function homeOf(player: NewFighter) {
