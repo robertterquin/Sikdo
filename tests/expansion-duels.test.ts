@@ -156,3 +156,17 @@ it('Preno cancels the rush early without a free hit and commits late', () => {
     expect(r.opponent.health === 100).toBe(early)
   }
 })
+
+it('Full Steam requires runway before a shoulder lands', () => {
+  for (const far of [false, true]) {
+    const r = createDuel('Isko', 'Maya', true)
+    if (far) r.opponent.x += 113
+    else {
+      r.opponent.x = 914
+      r.player.x = 856
+    }
+    stepRound(r, skill)
+    wait(r, 25)
+    expect(r.opponent.health).toBe(far ? 84 : 88)
+  }
+})

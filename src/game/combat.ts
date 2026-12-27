@@ -938,6 +938,7 @@ function followUpDamage(f: Duelist, target: Duelist, contact: Contact) {
   if (contact.echo || contact.move.sukdulan !== undefined) return 0
   const { move, strike } = contact
   if (move.skillVfx === 'net') f.passiveTicks = bonusWindow(f.name)
+  if (move.technique === 'rush' && strike && Math.abs(f.x - strike.x) >= 80) return 4
   if (move.technique === 'wring' && strike) f.passiveTicks = 110
   if (f.name === 'Pio') {
     if (!strike && (move.technique === 'volley' || move.technique === 'spike')) f.passiveTicks = 120
