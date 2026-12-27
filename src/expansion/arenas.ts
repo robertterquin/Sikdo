@@ -1,6 +1,5 @@
 import { camera } from '../render/resolution'
 import { expansion, type NewFighter } from './catalog'
-import firstLight from '../assets/stages/first-light-komiks.webp'
 import schoolyardMotion from './arenas/schoolyard'
 import schoolyard from '../assets/stages/schoolyard-komiks.webp'
 import theaterMotion from './arenas/theater'
@@ -9,20 +8,22 @@ import kilnMotion from './arenas/kiln'
 import kiln from '../assets/stages/kiln-komiks.webp'
 import springMotion from './arenas/spring'
 import spring from '../assets/stages/spring-komiks.webp'
+import station from '../assets/stages/station-komiks.webp'
 
 export type Motion = (ctx: CanvasRenderingContext2D, art: HTMLImageElement,
   seconds: number, compact: boolean, prop?: HTMLImageElement) => void
 
 type Arena = { art: string, motion?: Motion, prop?: string }
-export const homes: Partial<Record<NewFighter, Arena>> = {
+export const homes: Record<NewFighter, Arena> = {
   Pio: { art: schoolyard, motion: schoolyardMotion },
   Maya: { art: theater, motion: theaterMotion },
   Badong: { art: kiln, motion: kilnMotion },
   Nena: { art: spring, motion: springMotion },
+  Isko: { art: station },
 }
 
 export function homeOf(player: NewFighter) {
-  return homes[player] ? expansion[player].arena : 'First Light'
+  return expansion[player].arena
 }
 
 async function decode(src: string) {
@@ -33,9 +34,9 @@ async function decode(src: string) {
 }
 
 export async function loadArena(owner: NewFighter) {
-  const scene: Arena = homes[owner] ?? { art: firstLight }
-  const [art, prop] = await Promise.all([decode(scene.art), scene.prop && decode(scene.prop)])
-  return { owner, art, motion: scene.motion, prop: prop || undefined }
+  const scene = homes[owner]
+  const [art, prop] = await Promise.all([decode(scene.art), scene.prop ? decode(scene.prop) : undefined])
+  return { owner, art, motion: scene.motion, prop }
 }
 
 export type Landscape = Awaited<ReturnType<typeof loadArena>>

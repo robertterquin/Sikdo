@@ -1,3 +1,5 @@
+import { expansion, newcomers } from '../src/expansion/catalog'
+import { cord } from '../src/expansion/arenas/schoolyard'
 import { expect, it } from 'vitest'
 import { framing, homes } from '../src/expansion/arenas'
 import { camera } from '../src/render/resolution'
@@ -15,11 +17,11 @@ it('covers the complete canvas through pans and keeps the fighting lane underfoo
   }
 })
 
-it('uses the schoolyard painting for Pio', () => {
-  expect(homes.Pio?.art).toContain('schoolyard-komiks.webp')
+it('uses a dedicated painting for every home in the catalog', () => {
+  for (const name of newcomers) {
+    expect(homes[name].art).toContain(expansion[name].stage + '-komiks.webp')
+  }
 })
-
-import { cord } from '../src/expansion/arenas/schoolyard'
 
 it('pins the flag line to both ends through a gust', () => {
   for (const seconds of [0, .25, 8, 90]) {

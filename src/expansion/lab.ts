@@ -9,7 +9,7 @@ import { loadModel, paintFighter, type Model, type Style } from './motion'
 import type { FighterArt } from './art'
 import { paintSipa } from './styles/Pio'
 import { paintLid } from './styles/Badong'
-import { homeOf, homes, loadArena, paintArena, type Landscape } from './arenas'
+import { homeOf, loadArena, paintArena, type Landscape } from './arenas'
 
 const arts = import.meta.glob<FighterArt>('./art/*.ts', { eager: true, import: 'default' })
 const styles = import.meta.glob<Style>('./styles/*.ts', { eager: true, import: 'default' })
@@ -29,7 +29,7 @@ let previous: HTMLCanvasElement | undefined
 let seconds = 0
 let fade = 0
 const venue = $<HTMLSelectElement>('#arena')
-for (const owner of newcomers) if (homes[owner]) venue.add(new Option(homeOf(owner), owner))
+for (const owner of newcomers) venue.add(new Option(homeOf(owner), owner))
 venue.onchange = () => { venue.blur(); reset() }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const mode = $<HTMLSelectElement>('#opponent')
