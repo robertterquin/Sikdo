@@ -16,8 +16,14 @@ async function safeCachePut(cacheName, request, response) {
     if (cacheName === ASSET_CACHE) {
       const keys = await cache.keys()
       if (keys.length > MAX_ASSET_ENTRIES) {
+        // Browsing the full roster can fill this cache. Preserve only the
+        // current build's entry files, so older releases still age out.
+        const scope = self.registration.scope
+        const shell = await caches.match(new URL('./', scope).href)
+        const boot = new Set(shell ? extractShellAssets(await shell.text(), scope) : [])
         const excess = keys.length - MAX_ASSET_ENTRIES
-        await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)))
+        const expired = keys.filter(key => !boot.has(key.url)).slice(0, excess)
+        await Promise.all(expired.map(key => cache.delete(key)))
       }
     }
   } catch {
@@ -111,17 +117,13 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then((response) => {
           if (response.ok) {
-            const copyForRequest = response.clone()
-            const copyForShell = response.clone()
-            event.waitUntil(Promise.all([
-              safeCachePut(SHELL_CACHE, request, copyForRequest),
-              safeCachePut(SHELL_CACHE, shellUrl, copyForShell),
-            ]))
+            // Invites all use the same game. Keep a single copy so an old
+            // room link never points at a build that has been evicted.
+            event.waitUntil(safeCachePut(SHELL_CACHE, shellUrl, response.clone()))
           }
           return response
         })
-        .catch(() => caches.match(request)
-          .then((hit) => hit || caches.match(shellUrl) || caches.match('./index.html'))
+        .catch(() => caches.match(shellUrl)
           .then((hit) => hit || new Response('Offline — open Sikdo once while online to cache assets.', {
             status: 503,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' },

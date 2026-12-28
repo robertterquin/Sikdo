@@ -69,3 +69,23 @@ it('installs the production scripts, styles and cover and boots offline from an 
   }
   expect((await app.visit('/assets/uncached.webp')).status).toBe(504)
 })
+
+it('keeps the current boot files when the roster fills the cache and releases superseded builds', async () => {
+  const html = '<script src="/assets/index-old.js"></script>'
+  const app = worker(html)
+  await app.install()
+  await app.visit('/?room=ABCD', 'navigate')
+  const newHtml = '<script src="/assets/index-new.js"></script><link href="/assets/index-new.css">'
+  app.fetch.mockResolvedValueOnce(new Response(newHtml))
+  await app.visit('/', 'navigate')
+  await app.visit('/assets/index-new.js')
+  await app.visit('/assets/index-new.css')
+  for (let i = 0; i < 140; i++) await app.visit('/assets/fighter-' + i + '.webp')
+  app.fetch.mockRejectedValue(new Error('offline'))
+  expect(await (await app.visit('/?room=ABCD', 'navigate')).text()).toBe(newHtml)
+  for (const file of ['index-new.js', 'index-new.css', 'fighter-139.webp']) {
+    expect((await app.visit('/assets/' + file)).status).toBe(200)
+  }
+  expect((await app.visit('/assets/index-old.js')).status).toBe(504)
+  expect((await app.visit('/assets/fighter-0.webp')).status).toBe(504)
+})
