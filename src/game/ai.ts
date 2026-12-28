@@ -323,9 +323,17 @@ export function computeCpuInput(round: Duel, difficulty: Difficulty = 'normal'):
     const spike = distance < 230 && difficulty !== 'easy'
     if (cpu.tossAge === (spike ? 21 : 11)) return inputForMove(spike ? 'special' : 'ability', toward)
   }
-  if (cpu.name === 'Isko' && cpu.attack?.move.technique === 'rush' && difficulty !== 'easy'
-    && cpu.attack.age === 12 && (distance > 190 || player.guarding || player.lift > 48)
-    && roll(round.elapsed * 31) < config.guardReadRate) return inputForMove('special', toward)
+  // One read during the brake window. Easy commits, Normal reacts later than Fierce.
+  const rush = cpu.attack
+  if (cpu.name === 'Isko' && rush?.move.technique === 'rush' && difficulty !== 'easy' &&
+      rush.age === config.reactionTicks && roll(round.elapsed * 31) < config.guardReadRate) {
+    const impactX = strikePositionAt(cpu.name, rush, rush.move.startup, wallInset)
+    const remaining = (impactX - cpu.x) * rush.facing
+    const lift = projectedAirLift(player.lift, player.velocity, rush.move.startup - rush.age)
+    const willMiss = toward !== rush.facing || distance >= moveReach(cpu, player, rush.move, remaining) ||
+      lift >= arena.floor - strikeZone(cpu.name, impactX, rush).y
+    if (player.guarding || willMiss) return inputForMove('special', toward)
+  }
 
   // Reel a distant catch into paddle range. Do not waste the net's
   // short damage bonus waiting for the next neutral attack interval.

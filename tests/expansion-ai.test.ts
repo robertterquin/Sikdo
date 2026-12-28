@@ -59,3 +59,21 @@ it('does not open with a rush in close quarters, out of reach, into guard or imm
   r.opponent.attackPattern = { move: 'ability', repetitions: 1, startedAt: 0 }
   expect(computeCpuInput(r)).not.toMatchObject({ attack: 'ability', crouch: false })
 })
+
+it.each(['guard', 'escape', 'jump', 'landing', 'open'] as const)('brakes only for a guarded or missed rush (%s)', response => {
+  const r = createDuel('Lira', 'Isko')
+  r.opponent.x = r.player.x + 210
+  stepRound(r, idleInput, { ...idleInput, attack: 'ability' })
+  for (let i = 0; i < 9; i++) stepRound(r, idleInput)
+  if (response === 'guard') r.player.guarding = true
+  if (response === 'escape') r.player.x -= 90
+  if (response === 'jump') { r.player.lift = 30; r.player.velocity = 11 }
+  if (response === 'landing') { r.player.lift = 90; r.player.velocity = -10 }
+  const brake = computeCpuInput(r, 'fierce')
+  expect(computeCpuInput(r, 'easy').attack).toBeNull()
+  stepRound(r, idleInput, brake)
+  const commit = response === 'landing' || response === 'open'
+  expect(r.opponent.attack?.move.technique).toBe(commit ? 'rush' : 'brake')
+  for (let i = 0; i < 16; i++) stepRound(r, idleInput)
+  expect(r.player.health).toBe(commit ? 84 : 100)
+})
