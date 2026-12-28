@@ -27,12 +27,12 @@ async function safeCachePut(cacheName, request, response) {
 
 function extractShellAssets(html, baseUrl) {
   const urls = new Set()
-  const pattern = /(?:src|href)=["']([^"']+\/assets\/[^"']+)["']/g
+  const pattern = /(?:src|href)=["']([^"']+)["']/g
   let match
   while ((match = pattern.exec(html)) !== null) {
     try {
       const resolved = new URL(match[1], baseUrl)
-      if (resolved.origin === self.location.origin) urls.add(resolved.href)
+      if (resolved.origin === self.location.origin && isHashedAsset(resolved.pathname)) urls.add(resolved.href)
     } catch {
       // Ignore malformed URLs.
     }
@@ -133,7 +133,9 @@ self.addEventListener('fetch', (event) => {
   // Cache-first for Vite's content-hashed immutable assets (JS, CSS, WebP).
   if (isHashedAsset(url.pathname)) {
     event.respondWith(
-      caches.match(request).then((cached) => {
+      // Module and preload requests can differ in Origin headers. Only
+      // same-origin, content-hashed build files share their cached response.
+      caches.match(request, { ignoreVary: true }).then((cached) => {
         if (cached) return cached
         return fetch(request)
           .then((response) => {
@@ -143,7 +145,7 @@ self.addEventListener('fetch', (event) => {
             }
             return response
           })
-          .catch(() => new Response('', { status: 504 })),
+          .catch(() => new Response('', { status: 504 }))
       }),
     )
     return
