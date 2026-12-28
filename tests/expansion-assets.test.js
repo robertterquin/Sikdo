@@ -57,11 +57,11 @@ for (const [path, art] of Object.entries(sheets)) {
   })
 }
 
-it('ships three expression rows with one square per new fighter', () => {
-  const data = readFileSync('src/assets/cinematics/expressions-d.webp')
+it.each(['a', 'b', 'c', 'd'])('keeps portrait sheet %s transparent with three 192px poses per fighter', sheet => {
+  const data = readFileSync('src/assets/cinematics/expressions-' + sheet + '.webp')
   expect(data.toString('ascii', 8, 16)).toBe('WEBPVP8X')
-  const width = data.readUIntLE(24, 3) + 1
-  const height = data.readUIntLE(27, 3) + 1
-  expect(width / newcomers.length).toEqual(height / 3)
-  expect(height / 3).toBeGreaterThanOrEqual(160)
+  // Alpha leaves the fighter's per-tile color visible through every pose.
+  expect(data[20] & 0x10).toBe(0x10)
+  expect(data.readUIntLE(24, 3) + 1).toBe(5 * 192)
+  expect(data.readUIntLE(27, 3) + 1).toBe(3 * 192)
 })
