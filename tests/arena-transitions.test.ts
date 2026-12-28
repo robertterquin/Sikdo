@@ -53,6 +53,36 @@ function surface() {
   return { ctx: canvas as unknown as CanvasRenderingContext2D, frames }
 }
 
+it('keeps the station playable while the train is pending or missing and retries only the train', async () => {
+  let rejectTrain!: () => void
+  const requests: string[] = []
+  vi.stubGlobal('Image', class {
+    src = ''
+    complete = true
+    naturalWidth = 1672
+    decode() {
+      requests.push(this.src)
+      if (requests.length === 2) return new Promise<void>((_, reject) => { rejectTrain = reject })
+      return Promise.resolve()
+    }
+  })
+  const { ctx } = surface()
+  const loading = preloadStage('station')
+  expect(preloadStage('station')).toBe(loading)
+  await expect(loading).resolves.toBe(true)
+  expect(requests).toEqual([stageSources.station, expect.stringContaining('night-express')])
+  expect(drawStage(ctx, 'station', 1)).toBe(true)
+  expect(vi.mocked(drawStageMotion).mock.lastCall?.[6]).toBeUndefined()
+  rejectTrain()
+  await Promise.resolve()
+  expect(drawStage(ctx, 'station', 2)).toBe(true)
+  expect(vi.mocked(drawStageMotion).mock.lastCall?.[6]).toBeUndefined()
+  await preloadStage('station')
+  expect(requests).toEqual([stageSources.station, requests[1], requests[1]])
+  expect(drawStage(ctx, 'station', 3)).toBe(true)
+  expect(vi.mocked(drawStageMotion).mock.lastCall?.[6]?.src).toBe(requests[1])
+})
+
 it('starts the fade after decode and holds the same opacity while the scene clock is paused', async () => {
   const fade = new StageFade()
   await preloadStage('harbor')

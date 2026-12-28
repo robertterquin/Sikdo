@@ -24,7 +24,13 @@ export const stageSources: Record<StageId, string> = {
   spring: homeScenes.spring.art, station: homeScenes.station.art,
   harbor, market, terraces, mill, plaza, courier, boatyard, forge, weavery, watchtower, saltpans, canyon, beacon, banyan, canefield,
 }
-const cache = new Map<StageId, { image: HTMLImageElement; prop?: HTMLImageElement; ready: Promise<boolean> }>()
+type StageArt = {
+  image: HTMLImageElement
+  ready: Promise<boolean>
+  prop?: HTMLImageElement
+  loadingProp?: boolean
+}
+const cache = new Map<StageId, StageArt>()
 const decoded = new Set<StageId>()
 
 // A slow decode must not consume the fade. The scene clock stops with
@@ -49,24 +55,38 @@ export class StageFade {
   }
 }
 
-export function preloadStage(stage: StageId): Promise<boolean> {
-  const cached = cache.get(stage)
-  if (cached) return cached.ready
+// Only scenery is required to start a duel. A failed train can retry on
+// the next preload without evicting the platform or restarting its fade.
+function preloadTrain(entry: StageArt) {
+  if (entry.prop || entry.loadingProp) return
+  entry.loadingProp = true
+  const train = new Image()
+  train.decoding = 'async'
+  train.src = homeScenes.station.prop!
+  void train.decode().then(() => {
+    entry.prop = train
+    entry.loadingProp = false
+  }, () => { entry.loadingProp = false })
+}
 
-  const image = new Image()
-  image.decoding = 'async'
-  image.src = stageSources[stage]
-  const prop = stage === 'station' ? new Image() : undefined
-  if (prop) prop.src = homeScenes.station.prop!
-  const ready = Promise.all([image.decode(), prop?.decode()]).then(() => {
-    decoded.add(stage)
-    return true
-  }, () => {
-    cache.delete(stage)
-    return false
-  })
-  cache.set(stage, { image, prop, ready })
-  return ready
+export function preloadStage(stage: StageId): Promise<boolean> {
+  let entry = cache.get(stage)
+  if (!entry) {
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = stageSources[stage]
+    const ready = image.decode().then(() => {
+      decoded.add(stage)
+      return true
+    }, () => {
+      cache.delete(stage)
+      return false
+    })
+    entry = { image, ready }
+    cache.set(stage, entry)
+  }
+  if (stage === 'station') preloadTrain(entry)
+  return entry.ready
 }
 
 // Composite the whole incoming painting at once. Its weather uses independent
@@ -144,7 +164,7 @@ export function drawStage(
       ctx.translate(shift, 0)
     }
     if (stage === DEFAULT_STAGE) drawHarborMotion(ctx, image, seconds, climax, compact)
-    else drawStageMotion(ctx, stage, image, seconds, climax, compact, entry?.prop?.naturalWidth ? entry.prop : undefined)
+    else drawStageMotion(ctx, stage, image, seconds, climax, compact, entry?.prop)
     if (shift) ctx.restore()
   }
   return true
