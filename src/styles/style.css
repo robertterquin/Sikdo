@@ -3608,6 +3608,32 @@ kbd {
 #arena-sheet .arena-picker-value { flex: 1; }
 #arena-sheet .arena-twist-toggle { min-height: 44px; }
 #arena-sheet .arena-options button { aspect-ratio: auto; min-height: 64px; padding: 5px 6px; }
+/* Twenty portraits and 21 arena choices share a column. Keep the arena
+   button alongside Random until both grids can fit at their native size. */
+@media (max-height: 1280px), (max-width: 900px), (pointer: coarse) {
+  [data-screen="select"] .round-card > .arena-picker,
+  .select-keys-hint { display: none; }
+  #arena-open {
+    display: block;
+    flex: 1;
+    min-block-size: 44px;
+    padding: 5px 8px;
+    text-align: left;
+    font-size: .82rem;
+    font-weight: 700;
+  }
+}
+@media (min-width: 901px) and (min-height: 541px) and (max-height: 850px) and (pointer: fine) {
+  [data-screen="select"] #round-title { font-size: clamp(28px, 5dvh, 40px); }
+  [data-screen="select"] .round-overlay { padding-bottom: 10px; }
+  .fighter-preview { padding: 7px 10px; margin-top: 8px; }
+  .fighter-select {
+    gap: 6px;
+    margin-top: 8px;
+    max-width: clamp(300px, 133dvh - 500px, 552px);
+  }
+  .select-footer { margin-top: 8px; padding-top: 6px; }
+}
 @media (max-width: 900px), (max-height: 540px), (pointer: coarse) {
   .title-stages button { min-block-size: 44px; padding-block: 6px; line-height: 1.15; }
   [data-screen="select"] #game-menu { right: max(var(--cutout), 12px); }
@@ -3617,10 +3643,8 @@ kbd {
     padding: 6px max(var(--cutout), 12px) max(10px, env(safe-area-inset-bottom));
   }
   [data-screen="select"] #round-title { font-size: clamp(23px, 6vw, 32px); }
-  [data-screen="select"] .round-card > .arena-picker, .select-keys-hint { display: none; }
   .select-footer { gap: 6px; }
   #arena-open, .random-fighter-btn { min-block-size: 44px; padding: 5px 8px; font-size: .78rem; }
-  #arena-open { display: block; flex: 1; text-align: left; font-weight: 700; }
   .fighter-preview { margin-top: 8px; padding: 7px; }
   .fighter-preview-head { align-items: center; row-gap: 4px; }
   .preview-moves-toggle { min-block-size: 44px; padding: 6px 10px; }
@@ -3632,7 +3656,12 @@ kbd {
   [data-screen="select"] .online-bar { position: static; transform: none; align-self: center; }
   [data-screen="select"][data-online-bar="true"] .round-overlay { flex-direction: column; align-items: start; }
 }
-@media (max-height: 540px) and (orientation: landscape) and (min-width: 520px) {
+@media (min-width: 901px) and (max-height: 700px) {
+  #preview-quote { display: none; }
+}
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 540px),
+       (orientation: landscape) and (min-width: 520px) and (max-width: 900px) and (max-height: 800px),
+       (orientation: landscape) and (min-width: 520px) and (pointer: coarse) and (max-height: 800px) {
   [data-screen="select"] .round-card {
     width: 100%;
     display: grid;
@@ -3642,8 +3671,15 @@ kbd {
   }
   [data-screen="select"] #round-title { font-size: clamp(22px, 4vw, 30px); }
   [data-screen="select"] #round-detail { margin-top: 4px; font-size: .78rem; }
-  .fighter-select { grid-column: 1; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .fighter-select button { aspect-ratio: auto; height: clamp(48px, 18dvh, 84px); }
+  .fighter-select {
+    grid-column: 1;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 5px;
+  }
+  .fighter-select button { aspect-ratio: auto; height: clamp(44px, 24dvh - 45px, 78px); }
+  .fighter-tile-art { right: auto; width: min(100%, clamp(50px, 26dvh - 48px, 88px)); }
+  .fighter-tile-name { margin-left: auto; background: #102329b8; }
   .fighter-preview[data-moves-open="true"] :is(.preview-home, .preview-stats, .preview-skills, .preview-career, #preview-quote) {
     display: none;
   }
@@ -3661,8 +3697,21 @@ kbd {
   .select-footer { grid-column: 1; margin-top: 6px; padding-top: 6px; }
   #arena-sheet .arena-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 800px) {
+  .fighter-select {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: clamp(284px, 100dvh - 360px, 500px);
+  }
+  .fighter-tile-name { font-size: .78rem; }
+}
+@media (orientation: portrait) and (max-height: 620px) {
+  .fighter-preview :is(.preview-skills, #preview-role) { display: none; }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  [data-screen="select"] #round-title { position: absolute; clip-path: inset(50%); }
+}
 @media (max-width: 360px) and (max-height: 620px) {
-  .fighter-select button { aspect-ratio: auto; height: 54px; }
+  .fighter-select button { aspect-ratio: auto; height: 49px; }
   .select-footer { margin-top: 6px; padding-top: 4px; }
   #preview-role { font-size: .76rem; }
   .fighter-preview-head { column-gap: 6px; }
@@ -3722,7 +3771,6 @@ kbd {
   }
   [data-screen="select"] #round-title { font-size: clamp(19px, 3.4vw, 24px); }
   [data-screen="select"] #round-detail { margin-top: 2px; font-size: .74rem; }
-  .fighter-select button { height: clamp(44px, 16dvh, 62px); }
   .fighter-preview { padding: 5px 7px; }
   .preview-home { margin-top: 4px; }
   .preview-stats { margin-top: 4px; }
