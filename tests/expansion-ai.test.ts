@@ -77,3 +77,15 @@ it.each(['guard', 'escape', 'jump', 'landing', 'open'] as const)('brakes only fo
   for (let i = 0; i < 16; i++) stepRound(r, idleInput)
   expect(r.player.health).toBe(commit ? 84 : 100)
 })
+
+it('keeps Easy committed even when its normal attack cadence would select Preno', () => {
+  const r = createDuel('Lira', 'Isko')
+  r.elapsed = 588
+  r.opponent.x = r.player.x + 222
+  stepRound(r, idleInput, computeCpuInput(r, 'easy'))
+  expect(r.opponent.attack?.move.technique).toBe('rush')
+  for (let i = 0; i < 18; i++) {
+    stepRound(r, { ...idleInput, guard: i >= 6 }, computeCpuInput(r, 'easy'))
+    expect(r.opponent.attack?.move.technique).toBe('rush')
+  }
+})

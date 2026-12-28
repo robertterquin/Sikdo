@@ -1,3 +1,4 @@
+import { rushTiming } from '../expansion/skills'
 import { fighters } from './moves'
 import {
   activeBellZone,
@@ -334,6 +335,10 @@ export function computeCpuInput(round: Duel, difficulty: Difficulty = 'normal'):
       lift >= arena.floor - strikeZone(cpu.name, impactX, rush).y
     if (player.guarding || willMiss) return inputForMove('special', toward)
   }
+
+  // A neutral lantern swing uses the same input as Preno. Keep the normal
+  // attack picker from accidentally cancelling a committed rush.
+  if (rush?.move.technique === 'rush' && rush.age <= rushTiming.brakeThrough) return idleInput
 
   // Reel a distant catch into paddle range. Do not waste the net's
   // short damage bonus waiting for the next neutral attack interval.
