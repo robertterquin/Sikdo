@@ -1,5 +1,6 @@
 // Standalone desktop practice entry. Its artwork is never imported by the release menu.
 import { arena, createDuel, idleInput, stepRound, type Duelist, type Input } from '../game/combat'
+import { skillCue } from '../game/hud-state'
 import { readP2KeyboardInput } from '../game/keybinds'
 import { sukdulanChord } from '../game/sukdulan'
 import { newcomers, type NewFighter } from './catalog'
@@ -59,10 +60,7 @@ function slot(side: string, initial: NewFighter) {
     update(f: Duelist) {
       hp.textContent = String(f.health)
       bar.style.transform = 'scaleX(' + f.health / 100 + ')'
-      const note = f.lidCooldown ? 'Lid · ' + (f.lidCooldown / 60).toFixed(1) + 's'
-        : f.projectile?.move.technique === 'roll' ? (f.projectile.pass ? 'Lid returning' : 'Lid rolling')
-        : f.tossAge !== undefined ? (f.tossAge < 20 ? 'Volley' : 'Spike')
-        : f.passiveTicks ? techniques[pick.value as NewFighter].passive : ''
+      const note = skillCue(f)
       info.textContent = [f.charge ? '◆ Echo ready' : '◇ Echo', note, f.attack?.move.name].filter(Boolean).join(' · ')
     },
   }

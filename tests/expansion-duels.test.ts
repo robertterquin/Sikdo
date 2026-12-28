@@ -222,6 +222,7 @@ it.each([19, 20, 39])('accepts the displayed Pio follow-up at toss age %i', age 
   expect(echoLabel(r.player)).toBe(volley ? 'Volley' : 'Spike')
   stepRound(r, volley ? skill : special)
   expect(r.player.attack?.move.technique).toBe(volley ? 'volley' : 'spike')
+  expect(echoLabel(r.player)).toBe('Echo empty')
   wait(r, 18)
   expect(r.opponent.health).toBe(volley ? 91 : 85)
 })
@@ -261,3 +262,29 @@ it.each([
   expect(shot.move.skillVfx).toBeUndefined()
   expect(shot.move.technique).toBe('deflect')
 })
+
+it('shows the brake window until commitment and Full Steam only after enough travel', () => {
+  const r = createDuel('Isko', 'Lira')
+  stepRound(r, skill)
+  wait(r, 3)
+  expect(echoLabel(r.player)).toBe('Echo empty')
+  wait(r, 1)
+  expect(echoLabel(r.player)).toBe('Brake')
+  wait(r, 12)
+  expect(echoLabel(r.player)).toBe('Brake')
+  wait(r, 1)
+  expect(echoLabel(r.player)).toBe('Full Steam')
+})
+
+it.each([['Pio', 'Air kick+'], ['Maya', 'Tiklop+'], ['Nena', 'Firm Grip']] as const)(
+  'identifies the primed %s follow-up without replacing Echo', (name, cue) => {
+    const r = createDuel(name, 'Lira')
+    r.player.passiveTicks = 30
+    expect(echoLabel(r.player)).toBe(cue)
+    r.player.charge = true
+    expect(echoLabel(r.player)).toBe('Strike first')
+    r.player.charge = false
+    wait(r, 30)
+    expect(echoLabel(r.player)).toBe('Echo empty')
+  },
+)

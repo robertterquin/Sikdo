@@ -1,18 +1,36 @@
 import type { Duelist, Fighter } from './combat'
+import { rushTiming } from '../expansion/skills'
 import { echoPlus } from './passives'
 
 export function echoReady(f: Fighter) {
   return f.charge && !!f.latestStrike && !f.echo
 }
 
-export function echoLabel(f: Duelist) {
-  if (!f.echo && !f.charge) {
-    if (f.tossAge !== undefined) return f.tossAge < 20 ? 'Volley' : 'Spike'
-    if (f.lidCooldown) return 'Lid · ' + (f.lidCooldown / 60).toFixed(1) + 's'
-    if (f.projectile?.move.technique === 'roll') return f.projectile.pass ? 'Returning' : 'Rolling'
+export function skillCue(f: Duelist) {
+  const attack = f.attack
+  const action = attack?.move.technique
+  // The toss stays alive during startup for chord cancellation, but the player
+  // has already chosen a follow-up. Do not prompt a second time.
+  if (f.tossAge !== undefined && action !== 'volley' && action !== 'spike') {
+    return f.tossAge < 20 ? 'Volley' : 'Spike'
   }
+  if (f.lidCooldown) return 'Lid · ' + (f.lidCooldown / 60).toFixed(1) + 's'
+  if (f.projectile?.move.technique === 'roll') return f.projectile.pass ? 'Returning' : 'Rolling'
+  if (attack && action === 'rush') {
+    if (attack.age >= rushTiming.brakeFrom && attack.age <= rushTiming.brakeThrough) return 'Brake'
+    if (Math.abs(f.x - attack.x) >= rushTiming.fullSteamDistance) return 'Full Steam'
+  }
+  if (f.passiveTicks) {
+    if (f.name === 'Pio') return 'Air kick+'
+    if (f.name === 'Maya' && action !== 'extendedThrust') return 'Tiklop+'
+    if (f.name === 'Nena' && action !== 'catchMid') return 'Firm Grip'
+  }
+  return ''
+}
+
+export function echoLabel(f: Duelist) {
+  if (!f.echo && !f.charge) return skillCue(f) || 'Echo empty'
   if (f.echo) return echoPlus(f.name, f.echo.move) ? 'Echo+ live' : 'Echo live'
-  if (!f.charge) return 'Echo empty'
   if (!f.latestStrike) return 'Strike first'
   if (f.echoQueuedUntil !== undefined) return 'Echo queued'
   const m = f.latestStrike.move
