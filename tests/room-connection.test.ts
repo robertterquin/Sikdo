@@ -35,6 +35,25 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('announces an intentional exit before tearing down the channel', () => {
+  const { room, channel } = connect()
+  channel.send.mockClear()
+  room.close()
+  room.close()
+  expect(channel.send).toHaveBeenCalledExactlyOnceWith({ t: 'leave' })
+  expect(channel.send.mock.invocationCallOrder.at(-1)).toBeLessThan(channel.close.mock.invocationCallOrder[0])
+})
+
+it('returns to the lobby immediately on peer departure even without a channel close event', () => {
+  const { room, emit, onState, destroy } = connect()
+  emit('data', { t: 'leave' })
+  expect(room.state).toBe('disconnected')
+  expect(onState).toHaveBeenLastCalledWith('disconnected', 'Opponent left the room.')
+  emit('close')
+  vi.advanceTimersByTime(15000)
+  expect(destroy).toHaveBeenCalledOnce()
+})
+
 it('ends a silent room even if the channel never signals close', () => {
   const { room, channel, destroy, onState } = connect()
   vi.advanceTimersByTime(11999)

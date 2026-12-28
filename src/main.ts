@@ -3535,6 +3535,11 @@ document.addEventListener('visibilitychange', () => {
   }
   if (document.hidden && (screen === 'playing' || screen === 'countdown')) togglePause(false)
 })
+// Leaving this document ends the duel. Switching tabs only releases inputs.
+// If the browser restores this page from its back cache, show a fresh lobby.
+window.addEventListener('pagehide', () => {
+  if (online) openOnlineLobby()
+})
 window.addEventListener('pageshow', () => {
   if (!document.hidden) audio.resumeIfCreated()
 })

@@ -172,6 +172,8 @@ export class OnlineRoom {
   }
 
   close() {
+    // A closing tab may leave the remote data channel open until its timeout.
+    if (this.state === 'connected') this.send({ t: 'leave' })
     this.closed = true
     this.teardown()
     this.setState('idle')
@@ -192,6 +194,10 @@ export class OnlineRoom {
 
     conn.on('data', (data) => {
       if (this.closed || this.conn !== conn || !isNetMessage(data)) return
+      if (data.t === 'leave') {
+        this.setState('disconnected', 'Opponent left the room.')
+        return
+      }
       this.lastReceivedAt = performance.now()
       if (data.t === 'ping') {
         this.send({ t: 'pong', id: data.id, sentAt: data.sentAt })

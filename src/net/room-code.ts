@@ -54,6 +54,7 @@ export type NetMessage =
   | { t: 'nextRound' | 'nextRoundAck'; matchId: number; attempt: number }
   | { t: 'rematch'; matchId: number; want: boolean }
   | { t: 'toSelect' }
+  | { t: 'leave' }
   | { t: 'ping'; id: number; sentAt: number }
   | { t: 'pong'; id: number; sentAt: number }
 
