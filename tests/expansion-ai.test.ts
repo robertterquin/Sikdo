@@ -30,3 +30,32 @@ it('does not spend a broken lid on a ranged poke', () => {
     expect(computeCpuInput(r).attack).not.toBe('ability')
   }
 })
+
+it.each(['easy', 'normal', 'fierce'] as const)('uses Abante at midrange on %s and earns Full Steam', difficulty => {
+  const r = createDuel('Lira', 'Isko')
+  r.elapsed = 28
+  r.opponent.x = r.player.x + 222
+  const rush = computeCpuInput(r, difficulty)
+  expect(rush).toMatchObject({ attack: 'ability', crouch: false })
+  stepRound(r, idleInput, rush)
+  expect(r.opponent.attack?.move.technique).toBe('rush')
+  for (let i = 0; i < 25; i++) stepRound(r, idleInput, computeCpuInput(r, difficulty))
+  expect(r.player.health).toBe(84)
+})
+
+it('does not open with a rush in close quarters, out of reach, into guard or immediately after a rush', () => {
+  for (const distance of [80, 210, 340]) {
+    const r = createDuel('Lira', 'Isko')
+    r.opponent.x = r.player.x + distance
+    r.player.guarding = distance === 210
+    for (let t = 0; t < 90; t++) {
+      r.elapsed = t
+      expect(computeCpuInput(r)).not.toMatchObject({ attack: 'ability', crouch: false })
+    }
+  }
+  const r = createDuel('Lira', 'Isko')
+  r.opponent.x = r.player.x + 210
+  r.elapsed = 56
+  r.opponent.attackPattern = { move: 'ability', repetitions: 1, startedAt: 0 }
+  expect(computeCpuInput(r)).not.toMatchObject({ attack: 'ability', crouch: false })
+})

@@ -622,6 +622,18 @@ export function computeCpuInput(round: Duel, difficulty: Difficulty = 'normal'):
     if (distance < moveReach(cpu, player, data.moves.forward)) return inputForMove('forward', toward)
   }
 
+  // Give Abante room to build Full Steam. Sample once per decision, not every
+  // frame spent walking through the same range, and leave a gap after a rush.
+  if (cpu.name === 'Isko' && available && !cpu.parry && !threat && !incomingProjectile &&
+      !player.guarding && !player.lift && !player.thrown && round.elapsed >= config.reactionTicks &&
+      round.elapsed % decisionTicks === 0) {
+    const recentRush = cpu.attackPattern?.move === 'ability' &&
+      round.elapsed - cpu.attackPattern.startedAt < 2 * config.attackInterval
+    const reach = moveReach(cpu, player, data.moves.ability)
+    if (!recentRush && distance > style.idealMax + 35 && distance < reach - 6 &&
+        roll(decisionSeed + 47) < config.comboRate * .75) return inputForMove('ability', toward)
+  }
+
   // 6. Ranged ability poke (for projectile zoners like Lira, Dangal, Kiko, & Tomas when spaced out).
   const ability = data.moves.ability
   if (cpu.name === 'Pio' && available && !cpu.projectile && cpu.tossAge === undefined && !threat
