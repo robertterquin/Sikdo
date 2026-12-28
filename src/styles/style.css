@@ -295,56 +295,38 @@ kbd {
   gap: var(--space-1) clamp(var(--space-2), .75vw, var(--space-3));
   align-content: start;
   --meter-color: var(--blue);
-  --portrait-ground: #53696c;
 }
-.health[data-fighter="Dangal"] {
-  --meter-color: var(--clay);
-  --portrait-ground: #785b4b;
-}
-.health[data-fighter="Sela"] { --meter-color: #8bb6a5; --portrait-ground: #495f58; }
-.health[data-fighter="Simo"] { --meter-color: #dcb477; --portrait-ground: #6f593e; }
-.health[data-fighter="Ines"] { --meter-color: #cba3c9; --portrait-ground: #65505f; }
-.health[data-fighter="Belen"] { --meter-color: #c97848; --portrait-ground: #523e36; }
-.health[data-fighter="Kiko"] { --meter-color: #5ea3b6; --portrait-ground: #2e4c59; }
-.health[data-fighter="Mina"] { --meter-color: #93a96e; --portrait-ground: #48563f; }
-.health[data-fighter="Aris"] { --meter-color: #b97580; --portrait-ground: #3d4554; }
-.health[data-fighter="Tala"] { --meter-color: #d4b16a; --portrait-ground: #425449; }
-.health[data-fighter="Tomas"] { --meter-color: #d8c08a; --portrait-ground: #5c513e; }
-.health[data-fighter="Dalisay"] { --meter-color: #c75c50; --portrait-ground: #4e3434; }
-.health[data-fighter="Nardo"] { --meter-color: #d4ad62; --portrait-ground: #374454; }
-.health[data-fighter="Pilar"] { --meter-color: #8cb88e; --portrait-ground: #3d4d42; }
-.health[data-fighter="Ramon"] { --meter-color: #d8a968; --portrait-ground: #4f4234; }
 .health--right { grid-template-columns: minmax(0, 1fr) auto; }
 .health--right > :not(.portrait) { grid-column: 1; }
+/* One portrait palette and sprite column for selection, meters and Fighter Records. */
+[data-fighter="Lira"] { --face-x: 0%; --meter-color: var(--blue); --portrait-ground: #53696c; }
+[data-fighter="Dangal"] { --face-x: 25%; --meter-color: var(--clay); --portrait-ground: #785b4b; }
+[data-fighter="Sela"] { --face-x: 50%; --meter-color: #8bb6a5; --portrait-ground: #495f58; }
+[data-fighter="Simo"] { --face-x: 75%; --meter-color: #dcb477; --portrait-ground: #6f593e; }
+[data-fighter="Ines"] { --face-x: 100%; --meter-color: #cba3c9; --portrait-ground: #65505f; }
+[data-fighter="Belen"] { --face-x: 0%; --meter-color: #c97848; --portrait-ground: #523e36; }
+[data-fighter="Kiko"] { --face-x: 25%; --meter-color: #5ea3b6; --portrait-ground: #2e4c59; }
+[data-fighter="Mina"] { --face-x: 50%; --meter-color: #93a96e; --portrait-ground: #48563f; }
+[data-fighter="Aris"] { --face-x: 75%; --meter-color: #b97580; --portrait-ground: #3d4554; }
+[data-fighter="Tala"] { --face-x: 100%; --meter-color: #d4b16a; --portrait-ground: #425449; }
+[data-fighter="Tomas"] { --face-x: 0%; --meter-color: #d8c08a; --portrait-ground: #5c513e; }
+[data-fighter="Dalisay"] { --face-x: 25%; --meter-color: #c75c50; --portrait-ground: #4e3434; }
+[data-fighter="Nardo"] { --face-x: 50%; --meter-color: #d4ad62; --portrait-ground: #374454; }
+[data-fighter="Pilar"] { --face-x: 75%; --meter-color: #8cb88e; --portrait-ground: #3d4d42; }
+[data-fighter="Ramon"] { --face-x: 100%; --meter-color: #d8a968; --portrait-ground: #4f4234; }
 [data-fighter="Pio"] { --face-x: 0%; --meter-color: #7fbeda; --portrait-ground: #365761; }
 [data-fighter="Maya"] { --face-x: 25%; --meter-color: #e98a73; --portrait-ground: #703d46; }
 [data-fighter="Badong"] { --face-x: 50%; --meter-color: #d59759; --portrait-ground: #643f2f; }
 [data-fighter="Nena"] { --face-x: 75%; --meter-color: #91c290; --portrait-ground: #35564b; }
 [data-fighter="Isko"] { --face-x: 100%; --meter-color: #ed8961; --portrait-ground: #39455a; }
-:is([data-fighter="Pio"], [data-fighter="Maya"], [data-fighter="Badong"], [data-fighter="Nena"], [data-fighter="Isko"]) {
-  --face-sheet: url("../assets/cinematics/expressions-d.webp");
-}
-/* Five fighters per sheet, three painted rows: focus, effort and recoil. */
-[data-fighter="Lira"] { --face-x: 0%; }
-[data-fighter="Dangal"] { --face-x: 25%; }
-[data-fighter="Sela"] { --face-x: 50%; }
-[data-fighter="Simo"] { --face-x: 75%; }
-[data-fighter="Ines"] { --face-x: 100%; }
-[data-fighter="Belen"] { --face-x: 0%; }
-[data-fighter="Kiko"] { --face-x: 25%; }
-[data-fighter="Mina"] { --face-x: 50%; }
-[data-fighter="Aris"] { --face-x: 75%; }
-[data-fighter="Tala"] { --face-x: 100%; }
-[data-fighter="Tomas"] { --face-x: 0%; }
-[data-fighter="Dalisay"] { --face-x: 25%; }
-[data-fighter="Nardo"] { --face-x: 50%; }
-[data-fighter="Pilar"] { --face-x: 75%; }
-[data-fighter="Ramon"] { --face-x: 100%; }
 :is([data-fighter="Belen"], [data-fighter="Kiko"], [data-fighter="Mina"], [data-fighter="Aris"], [data-fighter="Tala"]) {
   --face-sheet: url("../assets/cinematics/expressions-b.webp");
 }
 :is([data-fighter="Tomas"], [data-fighter="Dalisay"], [data-fighter="Nardo"], [data-fighter="Pilar"], [data-fighter="Ramon"]) {
   --face-sheet: url("../assets/cinematics/expressions-c.webp");
+}
+:is([data-fighter="Pio"], [data-fighter="Maya"], [data-fighter="Badong"], [data-fighter="Nena"], [data-fighter="Isko"]) {
+  --face-sheet: url("../assets/cinematics/expressions-d.webp");
 }
 .health[data-expression="effort"],
 [data-reduced="false"] .fighter-select button.previewing { --face-y: 50%; }
@@ -1471,7 +1453,7 @@ kbd {
   height: 42px;
   flex-shrink: 0;
   border: 1.5px solid #e7d4ac88;
-  background-color: #10252d;
+  background-color: var(--portrait-ground, #10252d);
   background-image: var(--face-sheet, url("../assets/cinematics/expressions-a.webp"));
   background-position: var(--face-x, 0%) 0%;
   background-size: 500% 300%;
@@ -1741,21 +1723,6 @@ kbd {
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
   transition: border-color 140ms ease, transform 140ms ease;
 }
-.fighter-select button[data-fighter="Lira"] { --portrait-ground: #53696c; }
-.fighter-select button[data-fighter="Dangal"] { --portrait-ground: #785b4b; }
-.fighter-select button[data-fighter="Sela"] { --portrait-ground: #495f58; }
-.fighter-select button[data-fighter="Simo"] { --portrait-ground: #6f593e; }
-.fighter-select button[data-fighter="Ines"] { --portrait-ground: #65505f; }
-.fighter-select button[data-fighter="Belen"] { --portrait-ground: #523e36; }
-.fighter-select button[data-fighter="Kiko"] { --portrait-ground: #2e4c59; }
-.fighter-select button[data-fighter="Mina"] { --portrait-ground: #48563f; }
-.fighter-select button[data-fighter="Aris"] { --portrait-ground: #3d4554; }
-.fighter-select button[data-fighter="Tala"] { --portrait-ground: #425449; }
-.fighter-select button[data-fighter="Tomas"] { --portrait-ground: #5c513e; }
-.fighter-select button[data-fighter="Dalisay"] { --portrait-ground: #4e3434; }
-.fighter-select button[data-fighter="Nardo"] { --portrait-ground: #374454; }
-.fighter-select button[data-fighter="Pilar"] { --portrait-ground: #3d4d42; }
-.fighter-select button[data-fighter="Ramon"] { --portrait-ground: #4f4234; }
 .fighter-tile-art {
   position: absolute;
   inset: 0;
