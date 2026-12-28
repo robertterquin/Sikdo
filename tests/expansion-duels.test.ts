@@ -209,3 +209,16 @@ it('spends Firm Grip even when Baligtad catches a strike before startup', () => 
   stepRound(r, special)
   expect(r.player.attack?.move.counterStance?.window).toBe(7)
 })
+
+it.each([19, 20, 39])('accepts the displayed Pio follow-up at toss age %i', age => {
+  const r = createDuel('Pio', 'Maya', true)
+  stepRound(r, skill)
+  wait(r, kits.Pio.moves.ability.startup + age)
+  expect(r.player.tossAge).toBe(age)
+  const volley = age < 20
+  expect(echoLabel(r.player)).toBe(volley ? 'Volley' : 'Spike')
+  stepRound(r, volley ? skill : special)
+  expect(r.player.attack?.move.technique).toBe(volley ? 'volley' : 'spike')
+  wait(r, 18)
+  expect(r.opponent.health).toBe(volley ? 91 : 85)
+})

@@ -401,7 +401,6 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
   fighter.walking = false
   if (fighter.landing > 0) fighter.landing--
   if (fighter.lidCooldown) fighter.lidCooldown--
-  if (fighter.tossAge !== undefined && ++fighter.tossAge >= 40) fighter.tossAge = undefined
   if (fighter.passiveTicks) fighter.passiveTicks--
   if (typeof fighter.airStep === 'number' && fighter.airStep > 0) fighter.airStep--
   if (fighter.feedback && --fighter.feedback.ticks === 0) fighter.feedback = null
@@ -727,6 +726,8 @@ function scatterSalt(owner: Duelist, shot: Projectile) {
 }
 
 function advanceProjectile(fighter: Duelist, wallInset: number) {
+  // Resolve input against the displayed toss phase before advancing the washer.
+  if (fighter.tossAge !== undefined && ++fighter.tossAge >= 40) fighter.tossAge = undefined
   if (fighter.followShot) fighter.followShot = advanceShot(fighter.followShot, fighter)
   if (fighter.projectile) {
     const shot = fighter.projectile
