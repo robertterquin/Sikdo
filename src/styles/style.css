@@ -3679,6 +3679,41 @@ kbd {
   .select-footer { grid-column: 1; margin-top: 6px; padding-top: 6px; }
   #arena-sheet .arena-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+/* A portrait tablet has no second column to balance a left-aligned roster. */
+@media (orientation: portrait) {
+  [data-screen="select"] .round-card { margin-inline: auto; }
+}
+@media (max-width: 400px), (orientation: landscape) and (max-width: 760px) {
+  .compact-pick .preview-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    line-height: 1.2;
+  }
+  .compact-pick .preview-home button { padding-inline: 6px; }
+  .compact-pick .preview-stats { column-gap: 8px; justify-content: space-between; }
+  .compact-pick .preview-stat { gap: 4px; }
+  .compact-pick .preview-pips { gap: 2px; }
+  .compact-pick .preview-pips i { width: 6px; }
+  .select-footer { gap: 5px; }
+  .select-footer button { line-height: 1.12; padding-inline: 6px; }
+  .select-footer .random-fighter-btn { justify-content: center; gap: 5px; }
+  .random-fighter-btn span { display: none; }
+}
+@media (orientation: landscape) and (max-width: 760px) {
+  .compact-pick #preview-role { display: none; }
+  .compact-pick .preview-home { grid-template-columns: 1fr; }
+  .compact-pick .preview-home button { margin: 0; }
+  .compact-pick .preview-moves-toggle { padding-inline: 5px; }
+  .compact-pick .preview-stats { justify-content: flex-start; }
+  .fighter-tile-name { padding: 2px 3px; font-size: .75rem; }
+}
+@media (orientation: landscape) and (max-width: 610px) {
+  .compact-pick .fighter-preview-head { grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 5px; }
+  .compact-pick #preview-portrait { width: 32px; }
+  .compact-pick #preview-name { font-size: 18px; }
+  .compact-pick .preview-moves-toggle { font-size: .67rem; padding-inline: 4px; }
+}
 @media (max-width: 900px) and (orientation: portrait) and (max-height: 800px) {
   .fighter-select {
     grid-template-columns: repeat(5, minmax(0, 1fr));
