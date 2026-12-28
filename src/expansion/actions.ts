@@ -25,7 +25,7 @@ export function prepareSkill(f: Duelist, input: 'ability' | 'special', base: Mov
     return {
       ...base, technique, startup: spike ? 11 : 6, damage: spike ? 15 : 9,
       reach: spike ? 260 : 405, recovery: spike ? 22 : 16,
-      projectile: { width: 26, height: 24, speed: spike ? 13 : 15, altitude: spike ? 114 : 75 },
+      projectile: { width: 26, height: 24, speed: spike ? 13 : 15, altitude: spike ? 114 : 75, dropPerUnit: spike ? .4 : 0 },
     }
   }
   if (technique === 'extendedThrust') return { ...base, technique, travel: 74 }

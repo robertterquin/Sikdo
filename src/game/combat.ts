@@ -682,8 +682,8 @@ function advanceShot(shot: Projectile, owner: Duelist): Projectile | null {
     const travel = Math.min(shot.profile.speed, shot.remaining)
     shot.x += shot.facing * travel
     shot.remaining -= travel
-    if (shot.move.technique === 'spike') {
-      shot.profile = { ...shot.profile, altitude: Math.max(14, shot.profile.altitude - travel * .4) }
+    if (shot.profile.dropPerUnit) {
+      shot.profile = { ...shot.profile, altitude: Math.max(14, shot.profile.altitude - travel * shot.profile.dropPerUnit) }
     }
     return shot
   }

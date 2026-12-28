@@ -10,6 +10,7 @@ export type SignaturePose = import('../expansion/catalog').NewFighter | 'terrace
 
 export type ProjectileProfile = {
   speed: number; width: number; height: number; altitude: number
+  dropPerUnit?: number
   second?: { kind: 'return' | 'repeat'; delay: number; damage: number }
 }
 

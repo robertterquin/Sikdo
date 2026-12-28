@@ -225,3 +225,20 @@ it.each([19, 20, 39])('accepts the displayed Pio follow-up at toss age %i', age 
   wait(r, 18)
   expect(r.opponent.health).toBe(volley ? 91 : 85)
 })
+
+it('keeps a spiked washer descending after Maya turns it around', () => {
+  const r = createDuel('Maya', 'Pio', true)
+  r.opponent.x += 70
+  stepRound(r, idleInput, skill)
+  wait(r, 28)
+  stepRound(r, idleInput, special)
+  wait(r, 15)
+  stepRound(r, skill)
+  for (let t = 0; t < 15 && !r.player.projectile; t++) stepRound(r, idleInput)
+  const shot = r.player.projectile!
+  expect(shot.move.technique).toBe('deflect')
+  const height = shot.profile.altitude
+  wait(r, r.hitstop + 1)
+  expect(shot.profile.altitude).toBeLessThan(height)
+  expect(shot.profile.second).toBeUndefined()
+})
