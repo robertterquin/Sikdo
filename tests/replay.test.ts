@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createRound, sparringInput, stepRound } from '../src/game/combat'
+import { expansion, newcomers } from '../src/expansion/catalog'
+import { cloneRound } from '../src/net/rollback'
+import { createRound, idleInput, sparringInput, stepRound } from '../src/game/combat'
 import {
   createReplayPlayback,
   createRoundReplay,
@@ -12,6 +14,32 @@ import {
 } from '../src/game/replay'
 
 describe('deterministic round replay', () => {
+  it.each(newcomers)('replays %s skills and resumes a mid-skill snapshot on the home stage', name => {
+    const { stage } = expansion[name]
+    const live = createRound(name, false, undefined, stage)
+    const recorded = createRoundReplay(live, stage)
+    const playback = createReplayPlayback(recorded, 'roundResult')
+    let resumed: ReturnType<typeof cloneRound> | undefined
+    for (let tick = 0; tick < 150; tick++) {
+      const input = {
+        ...idleInput,
+        attack: [0, 16, 75].includes(tick) ? 'ability' as const : null,
+        crouch: tick === 75,
+      }
+      recordReplayTick(recorded, input, idleInput)
+      stepRound(live, input, idleInput)
+      stepReplayPlayback(playback)
+      expect(playback.round).toEqual(live)
+      if (resumed) {
+        stepRound(resumed, input, idleInput)
+        expect(resumed).toEqual(live)
+      } else if (tick === 4) {
+        expect(live.player.attack).not.toBeNull()
+        resumed = cloneRound(live)
+      }
+    }
+  })
+
   it('reproduces a full AI vs AI round tick-for-tick including final health, positions, and result', () => {
     const live = createRound('Lira', false, 'Dangal', 'harbor')
     live.player.health = 82 // Verify Survival carry-over HP is preserved too
