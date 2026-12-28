@@ -3142,7 +3142,10 @@ for (const name of roster) {
     touchPreviewTarget = shouldPreviewOnFighterTap(event.pointerType, preview === name) ? name : null
   })
   choice.addEventListener('pointerenter', event => {
-    if (!choice.disabled && event.pointerType !== 'touch') previewFighter(name)
+    // Touch browsers can send a synthetic mouse enter after rotation or reflow.
+    if (!choice.disabled && event.pointerType !== 'touch' && window.matchMedia('(any-hover: hover)').matches) {
+      previewFighter(name)
+    }
   })
   choice.addEventListener('focus', () => previewFighter(name))
   choice.addEventListener('click', () => {
