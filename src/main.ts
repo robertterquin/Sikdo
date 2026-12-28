@@ -1148,6 +1148,8 @@ function renderOnlineScreen() {
   }
 }
 
+let lobbyActionMode: 'choosing' | 'locked' | 'loading' | null = null
+
 function refreshOnlineSelectTiles() {
   if (!online) return
   view.dataset.onlineLocked = String(online.localLocked)
@@ -1182,6 +1184,14 @@ function refreshOnlineSelectTiles() {
     : online.room.role === 'host'
       ? 'Pick your fighter and arena — match begins when both lock in'
       : 'Pick your fighter — host selects the arena')
+  // Heartbeats and loading progress must not replace a focused button.
+  const mode = online.pendingStart ? 'loading' : online.localLocked ? 'locked' : 'choosing'
+  if (mode === lobbyActionMode) {
+    if (detail.textContent !== selectDetail) detail.textContent = selectDetail
+    return
+  }
+  const wasLocked = lobbyActionMode === 'locked'
+  lobbyActionMode = mode
   if (online.pendingStart) {
     showMessage('Preparing duel', selectDetail, [['Leave room', openMenu]])
     return
@@ -1199,6 +1209,9 @@ function refreshOnlineSelectTiles() {
   showMessage(selectHeading, selectDetail, onlineActions)
   if (online.localLocked) {
     actions.querySelector<HTMLButtonElement>('button')?.focus()
+  } else if (wasLocked) {
+    const current = chooser.querySelector<HTMLButtonElement>(`button[data-fighter="${online.localFighter}"]:enabled`)
+    ;(current ?? chooser.querySelector<HTMLButtonElement>('button:enabled'))?.focus()
   }
 }
 
@@ -2600,6 +2613,7 @@ function showScreen(next: Screen, focus = true, preserveHeld = false) {
     setHomePreviewMode('arcade')
   } else if (screen === 'select') {
     delete view.dataset.onlineLocked
+    lobbyActionMode = null
     for (const choice of chooser.querySelectorAll<HTMLButtonElement>('button')) {
       const name = choice.dataset.fighter as FighterName
       const lockedByP1 = !online && choosingOpponent && name === selected
