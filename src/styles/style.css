@@ -655,6 +655,7 @@ kbd {
   border-left: 2px solid var(--ink-deep);
   border-right: 4px solid var(--gold);
 }
+.combat-callout[data-kind="deflect"] { border-color: #f5a7b9; color: #ffcfda; }
 .combat-callout[data-kind="parry"] { border-color: var(--gold); color: var(--gold); }
 .combat-callout[data-kind="counter"] { border-color: #e58f5c; color: #f6c8a8; }
 .combat-callout[data-kind="echo"] { border-color: var(--echo); color: var(--echo); }

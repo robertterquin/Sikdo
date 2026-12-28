@@ -46,7 +46,7 @@ export type ComboState = {
   hitSeq: number
 }
 
-export type CalloutKind = 'parry' | 'counter' | 'echo' | 'block' | 'guardBreak' | 'armor' | 'counterStance' | 'pull' | 'echoGrant' | 'clash' | 'throwTech' | 'wallBounce'
+export type CalloutKind = 'deflect' | 'parry' | 'counter' | 'echo' | 'block' | 'guardBreak' | 'armor' | 'counterStance' | 'pull' | 'echoGrant' | 'clash' | 'throwTech' | 'wallBounce'
 
 export type CalloutState = {
   kind: CalloutKind | null
@@ -60,6 +60,7 @@ const TRAIL_DRAIN_PER_SECOND = 48
 const COMBO_LINGER_SECONDS = 1.25
 
 export const CALLOUT_LABELS: Record<CalloutKind, string> = {
+  deflect: 'BUKÁS!',
   parry: 'SALAG!',
   counter: 'COUNTER!',
   echo: 'ALINGAWNGAW!',
@@ -75,6 +76,7 @@ export const CALLOUT_LABELS: Record<CalloutKind, string> = {
 }
 
 export const CALLOUT_DURATIONS: Record<CalloutKind, number> = {
+  deflect: .95,
   parry: .95,
   counter: .85,
   echo: 1.05,
@@ -182,6 +184,7 @@ const CALLOUT_PRIORITY: Record<CalloutKind, number> = {
   echo: 3,
   wallBounce: 3,
   guardBreak: 4,
+  deflect: 4,
   parry: 4,
   clash: 4,
   throwTech: 4,

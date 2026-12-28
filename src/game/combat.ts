@@ -29,7 +29,7 @@ export type Direction = -1 | 1
 export type Rect = { x: number; y: number; width: number; height: number }
 type AttackPhase = 'windup' | 'active' | 'recovery'
 type Impact = 'hit' | 'block' | 'parry'
-export type FeedbackTrait = 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant' | 'clash' | 'throwTech' | 'wallBounce'
+export type FeedbackTrait = 'deflect' | 'armor' | 'guardBreak' | 'counterStance' | 'pull' | 'counterHit' | 'echoGrant' | 'clash' | 'throwTech' | 'wallBounce'
 
 export type Input = {
   move: Direction | 0
@@ -715,7 +715,7 @@ function reflectShot(round: Duel, fan: Duelist, source: Duelist) {
     }
     fan.passiveTicks = bonusWindow(fan.name)
     cast.age = cast.move.startup
-    fan.feedback = { kind: 'parry', ticks: 12, heavy: false }
+    fan.feedback = { kind: 'parry', trait: 'deflect', ticks: 12, heavy: false }
     round.hitstop = Math.max(3, round.hitstop)
     return
   }

@@ -3740,11 +3740,11 @@ function step() {
           else if (trait === 'echoGrant') triggerCallout(attackerMeter.calloutState, 'echoGrant')
         } else if (kind === 'parry') {
           pulseHaptic(24)
-          triggerCallout(defenderMeter.calloutState, trait === 'counterStance' ? 'counterStance' : 'parry')
+          triggerCallout(defenderMeter.calloutState, trait === 'counterStance' || trait === 'deflect' ? trait : 'parry')
           if (round.practice && fighter === round.player && trait === 'counterStance') {
             checkPracticeTrials(null, 'counterStance')
           }
-          if (statMatch) {
+          if (statMatch && trait !== 'deflect') {
             recordMatchEvent(statMatch.stats, defenderSide, 'parry')
             statMatch.roundParries[defenderSide] += 1
           }
