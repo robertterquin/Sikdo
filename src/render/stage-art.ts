@@ -1,3 +1,4 @@
+import { homeScenes } from '../expansion/arenas'
 import { paintBackdrop } from './stage-depth'
 import harbor from '../assets/stages/lumang-pantalan-komiks.webp'
 import market from '../assets/stages/pamilihan-sa-gabi-komiks.webp'
@@ -19,9 +20,11 @@ import { drawStageMotion } from './stage-motion'
 import { DEFAULT_STAGE, type StageId } from '../game/stages'
 
 export const stageSources: Record<StageId, string> = {
+  schoolyard: homeScenes.schoolyard.art, theater: homeScenes.theater.art, kiln: homeScenes.kiln.art,
+  spring: homeScenes.spring.art, station: homeScenes.station.art,
   harbor, market, terraces, mill, plaza, courier, boatyard, forge, weavery, watchtower, saltpans, canyon, beacon, banyan, canefield,
 }
-const cache = new Map<StageId, { image: HTMLImageElement; ready: Promise<boolean> }>()
+const cache = new Map<StageId, { image: HTMLImageElement; prop?: HTMLImageElement; ready: Promise<boolean> }>()
 const decoded = new Set<StageId>()
 
 // A slow decode must not consume the fade. The scene clock stops with
@@ -53,14 +56,16 @@ export function preloadStage(stage: StageId): Promise<boolean> {
   const image = new Image()
   image.decoding = 'async'
   image.src = stageSources[stage]
-  const ready = image.decode().then(() => {
+  const prop = stage === 'station' ? new Image() : undefined
+  if (prop) prop.src = homeScenes.station.prop!
+  const ready = Promise.all([image.decode(), prop?.decode()]).then(() => {
     decoded.add(stage)
     return true
   }, () => {
     cache.delete(stage)
     return false
   })
-  cache.set(stage, { image, ready })
+  cache.set(stage, { image, prop, ready })
   return ready
 }
 
@@ -100,7 +105,8 @@ export function drawStage(
   compact = false,
   pan = 0,
 ) {
-  const image = cache.get(stage)?.image
+  const entry = cache.get(stage)
+  const image = entry?.image
   const priorImage = cache.get(previousStage)?.image
   if (!image?.complete || !image.naturalWidth) {
     if (previousStage !== stage && priorImage?.complete && priorImage.naturalWidth) {
@@ -138,7 +144,7 @@ export function drawStage(
       ctx.translate(shift, 0)
     }
     if (stage === DEFAULT_STAGE) drawHarborMotion(ctx, image, seconds, climax, compact)
-    else drawStageMotion(ctx, stage, image, seconds, climax, compact)
+    else drawStageMotion(ctx, stage, image, seconds, climax, compact, entry?.prop?.naturalWidth ? entry.prop : undefined)
     if (shift) ctx.restore()
   }
   return true

@@ -1,4 +1,3 @@
-import type { HomeId } from '../expansion/catalog'
 import { arena, type Direction, type Fighter } from '../game/combat'
 import type { Move, SkillVfx } from '../game/moves'
 import type { StageId } from '../game/stages'
@@ -830,7 +829,7 @@ type WallSlamPalette = {
   shape: 'splinter' | 'lantern' | 'leaf' | 'ember' | 'confetti'
 }
 
-export const arenaWallSlamPalettes: Record<StageId | HomeId, WallSlamPalette> = {
+export const arenaWallSlamPalettes: Record<StageId, WallSlamPalette> = {
   schoolyard: { arc: '#f3dba2', primary: '#d38157', secondary: '#7f9859', accent: '#fff3e2', shape: 'leaf' },
   theater: { arc: '#ffdc91', primary: '#cf7854', secondary: '#b04042', accent: '#ffdfae', shape: 'confetti' },
   kiln: { arc: '#ffb474', primary: '#e57843', secondary: '#923d23', accent: '#ffe2ae', shape: 'ember' },

@@ -1,5 +1,6 @@
+import { fighters } from './moves'
 import type { Direction, Duelist, Input } from './combat'
-import { combatants as fighters, kits, type CombatName } from '../expansion/combatants'
+import { kits, type CombatName } from '../expansion/combatants'
 
 export type FootworkProfile = {
   push: number

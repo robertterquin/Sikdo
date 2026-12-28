@@ -1,3 +1,6 @@
+import { kits } from '../expansion/combatants'
+import { newcomers } from '../expansion/catalog'
+
 export type MoveId = 'light' | 'low' | 'heavy' | 'forward' | 'back' | 'air' | 'antiAir' | 'ability' | 'special'
 export type GuardType = 'mid' | 'low' | 'overhead'
 export type SkillVfx = 'wind' | 'wave' | 'water' | 'timber' | 'forge' | 'net' | 'loom' | 'lantern' | 'drum' | 'iron' | 'terrace' | 'salt' | 'rope' | 'bell' | 'incense' | 'bahi'
@@ -65,10 +68,15 @@ export type Move = {
   summary?: string
 }
 
-export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay', 'Nardo', 'Pilar', 'Ramon'] as const
+export const roster = ['Lira', 'Dangal', 'Sela', 'Simo', 'Ines', 'Belen', 'Kiko', 'Mina', 'Aris', 'Tala', 'Tomas', 'Dalisay', 'Nardo', 'Pilar', 'Ramon', ...newcomers] as const
 export type FighterName = typeof roster[number]
 
 export function defaultRival(fighter: FighterName): FighterName {
+  if (fighter === 'Pio') return 'Maya'
+  if (fighter === 'Maya') return 'Badong'
+  if (fighter === 'Badong') return 'Nena'
+  if (fighter === 'Nena') return 'Isko'
+  if (fighter === 'Isko') return 'Pio'
   return fighter === 'Dangal' ? 'Lira' : 'Dangal'
 }
 
@@ -85,6 +93,7 @@ export const fighters: Record<FighterName, {
   quote: string
   moves: Record<MoveId, Move>
 }> = {
+  ...kits,
   Lira: {
     width: 50, height: 116, speed: 4.8, dashSpeed: 13.4, strideLength: 47, jumpSpeed: 17.4, airSpeed: 7.8, color: '#5c94ac',
     role: 'Courier · Close range', quote: 'May liham akong kailangang maihatid.',

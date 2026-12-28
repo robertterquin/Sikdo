@@ -1,4 +1,3 @@
-import type { HomeId } from '../expansion/catalog'
 import type { StageId } from '../game/stages'
 
 export type ArenaLight = { x: number; radius: number; intensity: number }
@@ -18,7 +17,7 @@ const daylight = {
   terraces: 450, mill: 365, plaza: 580, courier: 270, boatyard: 575,
   weavery: 675, saltpans: 476, canyon: 527, banyan: 542, canefield: 340,
 }
-export function arenaLights(stage: StageId | HomeId, time: number | undefined, shift: number): ArenaLight[] {
+export function arenaLights(stage: StageId, time: number | undefined, shift: number): ArenaLight[] {
   if (time === undefined) return []
   const light = (x: number, radius: number, intensity: number) => ({ x: x + shift, radius, intensity })
   switch (stage) {

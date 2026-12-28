@@ -8,6 +8,7 @@ describe('live arena catalog', () => {
       'Last Landing', 'River Lights', 'Cloud Terraces', 'Harvest’s Weight', 'Festival Rhythm',
       'First Light', 'Waves and Wood', 'Iron Aflame', 'Threads of Light', 'The Quiet Watch',
       'Salt Mirrors', 'Canyon Crossing', 'Storm Beacon', 'Banyan Courtyard', 'Cane Clearing',
+      'Recess at Mayon', 'The Last Zarzuela', 'Burnay Yard', 'The Washing Stones', 'The Night Express',
     ])
     expect(new Set(roster.map(homeStageFor))).toEqual(new Set(stageIds))
     for (const stage of stageIds) {

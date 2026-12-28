@@ -1,3 +1,5 @@
+import { newcomer } from '../src/expansion/combatants'
+import { illustration } from '../src/expansion/illustrations'
 import { resolveInk, sampleStance } from '../src/render/ink-detail'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRound } from '../src/game/combat'
@@ -56,7 +58,11 @@ it.each(roster)('keeps native %s detail through showcase, footwork, defense and 
     expect([lit.width, lit.height]).toEqual([width, height])
     expect(drawImage.mock.lastCall!.slice(5)).toEqual(bounds)
     if (pose === 'strike' && fighter.attack?.move === fighters[name].moves.light) {
-      expect(lit.height).toBeGreaterThanOrEqual(570)
+      if (newcomer(name)) {
+        // Split sheets use smaller native cells. Check the actual contact crop including padding.
+        const [, top, , bottom] = illustration(name).combat.frames['strike-mid']
+        expect(lit.height).toEqual(bottom - top + 6)
+      } else expect(lit.height).toBeGreaterThanOrEqual(570)
     }
     expect(draw(pose)).toBe(lit)
   }

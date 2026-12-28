@@ -1,5 +1,6 @@
+import { fighters } from './moves'
 import type { Move, MoveId } from './moves'
-import { combatants as fighters, kits, type CombatName } from '../expansion/combatants'
+import { kits, type CombatName } from '../expansion/combatants'
 import { techniques } from '../expansion/skills'
 
 export function bonusWindow(name: CombatName) {

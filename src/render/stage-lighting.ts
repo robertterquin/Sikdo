@@ -1,5 +1,4 @@
 import type { CombatName } from '../expansion/combatants'
-import type { HomeId } from '../expansion/catalog'
 import type { ArenaLight } from './arena-light'
 import type { Fighter } from '../game/combat'
 import type { FighterName } from '../game/moves'
@@ -38,7 +37,7 @@ export type StageLightingProfile = {
   floorOffset?: number
 }
 
-export const stageLightingProfiles: Record<StageId | HomeId, StageLightingProfile> = {
+export const stageLightingProfiles: Record<StageId, StageLightingProfile> = {
   schoolyard: {
     lightDirX: -.64, rimOffsetY: -2, shadowRgb: [54, 39, 29], castReach: 1.3, castAlpha: .42, contactAlpha: .68,
     ambientTint: 'rgba(255, 207, 146, .14)', ambientMode: 'soft-light', groundShade: 'rgba(86, 53, 32, .27)',
@@ -410,7 +409,7 @@ export type StageReactionStyle = {
   gravity: number
 }
 
-export const stageReactionStyles: Record<StageId | HomeId, StageReactionStyle> = {
+export const stageReactionStyles: Record<StageId, StageReactionStyle> = {
   schoolyard: { kind: 'grain', groundOnly: true, colors: ['#ffdfa3', '#a8784d', '#eab675'], ripple: false, gravity: 340 },
   theater: { kind: 'petal', groundOnly: true, colors: ['#b13b42', '#fad392', '#c39954'], ripple: false, gravity: 235 },
   kiln: { kind: 'grain', groundOnly: true, colors: ['#af6144', '#d89163', '#83422c'], ripple: false, gravity: 370 },

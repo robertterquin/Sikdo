@@ -1,3 +1,4 @@
+import { fighters } from './moves'
 import {
   activeBellZone,
   activeTwist,
@@ -23,7 +24,7 @@ import {
 } from './combat'
 import { sukdulan, sukdulanReady } from './sukdulan'
 import type { Move, MoveId } from './moves'
-import { combatants as fighters, type CombatName } from '../expansion/combatants'
+import { type CombatName } from '../expansion/combatants'
 
 export type Difficulty = 'easy' | 'normal' | 'fierce'
 

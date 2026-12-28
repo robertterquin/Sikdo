@@ -1,3 +1,4 @@
+import { expansion } from '../expansion/catalog'
 import type { FighterName } from './moves'
 
 export const stageNames = {
@@ -16,6 +17,8 @@ export const stageNames = {
   beacon: 'Storm Beacon',
   banyan: 'Banyan Courtyard',
   canefield: 'Cane Clearing',
+  schoolyard: expansion.Pio.arena, theater: expansion.Maya.arena, kiln: expansion.Badong.arena,
+  spring: expansion.Nena.arena, station: expansion.Isko.arena,
 } as const
 
 // Match the playable floor, even when the scenery behind it is different.
@@ -25,8 +28,10 @@ export const stageSurface = {
   mill: 'timber', canyon: 'timber',
   plaza: 'cobble', courier: 'cobble', forge: 'cobble', weavery: 'cobble',
   watchtower: 'cobble', banyan: 'cobble',
-} as const satisfies Record<StageId, string>
-export type Surface = typeof stageSurface[StageId]
+  schoolyard: expansion.Pio.surface, theater: expansion.Maya.surface, kiln: expansion.Badong.surface,
+  spring: expansion.Nena.surface, station: expansion.Isko.surface,
+} as const satisfies Record<StageId, Surface>
+export type Surface = 'wetStone' | 'timber' | 'earth' | 'cobble'
 
 export const stageMoods: Record<StageId, string> = {
   harbor: 'Rainy dusk waterfront',
@@ -44,6 +49,11 @@ export const stageMoods: Record<StageId, string> = {
   beacon: 'Twilight lighthouse terrace above crashing surf',
   banyan: 'Sun-dappled ancestral balete courtyard',
   canefield: 'Golden-dusk sugarcane clearing',
+  schoolyard: 'Afternoon recess beneath Mayon',
+  theater: 'Capiz lights on a wooden stage',
+  kiln: 'Sunset at the pottery yard',
+  spring: 'Morning mist over the washing stones',
+  station: 'Last train through a rain-washed platform',
 }
 
 export type StageId = keyof typeof stageNames
@@ -66,6 +76,7 @@ export const stageOwners = {
   beacon: 'Nardo',
   banyan: 'Pilar',
   canefield: 'Ramon',
+  schoolyard: 'Pio', theater: 'Maya', kiln: 'Badong', spring: 'Nena', station: 'Isko',
 } satisfies Record<StageId, FighterName>
 
 export const stageRivals = {
@@ -84,6 +95,11 @@ export const stageRivals = {
   beacon: ['Nardo', 'Pilar'],
   banyan: ['Pilar', 'Ramon'],
   canefield: ['Ramon', 'Ines'],
+  schoolyard: ['Pio', 'Maya'],
+  theater: ['Maya', 'Badong'],
+  kiln: ['Badong', 'Nena'],
+  spring: ['Nena', 'Isko'],
+  station: ['Isko', 'Pio'],
 } as const satisfies Record<StageId, readonly [FighterName, FighterName]>
 
 export function homeStageFor(fighter: FighterName): StageId {
@@ -116,6 +132,11 @@ export const STANDARD_TWIST: StageTwist = {
 }
 
 export const stageTwists: Record<StageId, StageTwist> = {
+  schoolyard: { ...STANDARD_TWIST, title: 'High Kick', summary: '+8% jump lift and +4% dash speed', jumpScale: 1.08, dashScale: 1.04 },
+  theater: { ...STANDARD_TWIST, title: 'Curtain Call', summary: 'Walls 36 px closer and +2 HP on parry', wallInset: 36, parryHeal: 2 },
+  kiln: { ...STANDARD_TWIST, title: 'Fired Clay', summary: 'Walls 24 px closer and +1 heavy chip', wallInset: 24, heavyBlockChip: 1 },
+  spring: { ...STANDARD_TWIST, title: 'Cool Current', summary: '+4% jump lift and +3 HP on parry', jumpScale: 1.04, parryHeal: 3 },
+  station: { ...STANDARD_TWIST, title: 'Last Call', summary: '+8% dash speed and +1 heavy chip', dashScale: 1.08, heavyBlockChip: 1 },
   harbor: {
     title: 'Slick Pier',
     summary: '+16% dash momentum & farther wall slams',

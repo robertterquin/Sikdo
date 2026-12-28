@@ -27,7 +27,7 @@ const ambienceProfiles = {
   beacon: { cutoff: 760, volume: .066 },
   banyan: { cutoff: 1080, volume: .044 },
   canefield: { cutoff: 940, volume: .052 },
-} satisfies Record<StageId | HomeId, { cutoff: number; volume: number }>
+} satisfies Record<StageId, { cutoff: number; volume: number }>
 
 export type WeaponTimbre = 'rattan' | 'staff' | 'mallet' | 'barehand' | 'drum' | 'hammer' | 'paddle' | 'shuttle' | 'baton' | 'pole' | 'rake' | 'rope' | 'bell' | 'pestle' | 'bahi' | 'washer' | 'fan' | 'clay' | 'linen' | 'brake'
 
@@ -496,7 +496,7 @@ export type KulintangNote = {
 const homeThemes = {
   schoolyard: 'plaza', theater: 'market', kiln: 'forge', spring: 'terraces', station: 'watchtower',
 } as const satisfies Record<HomeId, StageId>
-function rhythmTheme(stage: StageId | HomeId) {
+function rhythmTheme(stage: StageId) {
   return Object.hasOwn(homeThemes, stage) ? homeThemes[stage as HomeId] : stage as Exclude<StageId, HomeId>
 }
 
@@ -536,7 +536,7 @@ const stageKulintangMelodies: Record<Exclude<StageId, HomeId>, readonly (number 
   canefield:[0, 2, 3, null, 4, 2, null, 1,     0, 3, null, 4, 2, null, 1, 0],
 }
 
-const stageRhythmTempoMs: Record<StageId | HomeId, number> = {
+const stageRhythmTempoMs: Record<StageId, number> = {
   schoolyard: 178, theater: 225, kiln: 212, spring: 236, station: 190,
   harbor: 235,
   market: 205,
@@ -618,7 +618,7 @@ export type StageFootstepAcoustic = {
   splashVolume?: number
 }
 
-export const stageFootstepAcoustics: Record<StageId | HomeId, StageFootstepAcoustic> = {
+export const stageFootstepAcoustics: Record<StageId, StageFootstepAcoustic> = {
   schoolyard: { surface: expansion.Pio.surface, freqScale: 1.06 },
   theater: { surface: expansion.Maya.surface, freqScale: 1.12 },
   kiln: { surface: expansion.Badong.surface, freqScale: .83 },

@@ -1,5 +1,4 @@
-import type { CombatName } from '../expansion/combatants'
-import { expansion, type HomeId } from '../expansion/catalog'
+import { expansion } from '../expansion/catalog'
 import type { FighterName } from './moves'
 import { homeStageFor, stageNames, type StageId } from './stages'
 
@@ -9,16 +8,16 @@ export type EpiloguePanel = {
   quote?: string
 }
 
-export type FighterEpilogue<N extends CombatName = FighterName, S extends StageId | HomeId = StageId> = {
-  fighter: N
+export type FighterEpilogue = {
+  fighter: FighterName
   issueNumber: string
   title: string
   subtitle: string
-  homeStage: S
+  homeStage: StageId
   panels: readonly [EpiloguePanel, EpiloguePanel, EpiloguePanel]
 }
 
-export const fighterEpilogues: Record<FighterName, FighterEpilogue> & Record<keyof typeof expansion, FighterEpilogue<keyof typeof expansion, HomeId>> = {
+export const fighterEpilogues: Record<FighterName, FighterEpilogue> = {
   Pio: {
     fighter: 'Pio', issueNumber: '16', title: 'Huling Sipa', subtitle: 'One Last Kick', homeStage: expansion.Pio.stage,
     panels: [

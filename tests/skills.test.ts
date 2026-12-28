@@ -218,6 +218,12 @@ describe('character-specific skills (I & S + I)', () => {
 
       for (const skillId of ['ability', 'special'] as const) {
         const skill = moves[skillId]
+        // Tosses, reflections and catches do no direct damage until their follow-up.
+        if ((name === 'Pio' || name === 'Maya') && skillId === 'ability' ||
+            name === 'Nena' && skillId === 'special') {
+          expect([skill.damage, skill.reach]).toEqual([0, 0])
+          continue
+        }
         expect(skill.damage, `${name}.${skillId} base damage`).toBeGreaterThanOrEqual(9)
         expect(skill.damage, `${name}.${skillId} base damage`).toBeLessThanOrEqual(20)
         expect(skill.damage + (skill.counterBonus ?? 0), `${name}.${skillId} max counter burst`).toBeLessThanOrEqual(22)

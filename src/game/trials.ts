@@ -1,5 +1,5 @@
-import { combatants as fighters, type CombatName } from '../expansion/combatants'
-import { techniqueHint, roster, type FighterName, type Move, type MoveId } from './moves'
+import { type CombatName } from '../expansion/combatants'
+import { fighters, techniqueHint, roster, type FighterName, type Move, type MoveId } from './moves'
 
 import { sukdulan } from './sukdulan'
 

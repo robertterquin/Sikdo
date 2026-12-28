@@ -3,7 +3,6 @@ import { newcomer } from '../expansion/combatants'
 import { attackDrawing } from '../expansion/motion'
 import { paintLid } from '../expansion/styles/Badong'
 import { paintSipa } from '../expansion/styles/Pio'
-import type { HomeId } from '../expansion/catalog'
 import { drawIncense, drawBellPulse, drawSalt, drawWatchLight, drawThread, drawTether, drawForgeHeat, drawBeatCue, drawDispatchTrail, drawGroundWake, drawRisingCut } from './technique-effects'
 import { drawSukdulan, sukdulanFocus } from './sukdulan'
 import { drawGroundBeat } from './arena-response'
@@ -50,7 +49,7 @@ import { drawKomiksVfxSprite } from './vfx-sprites'
 
 const ink = '#172834'
 // Compare a grounded stance to the nearest human-scale prop on each painted floor.
-const duelFigureScale: Record<StageId | HomeId, number> = {
+const duelFigureScale: Record<StageId, number> = {
   schoolyard: 1.49, theater: 1.51, kiln: 1.52, spring: 1.50, station: 1.49,
   harbor: 1.50,     // Quayside warehouse door
   market: 1.35,

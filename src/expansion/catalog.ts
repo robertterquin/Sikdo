@@ -1,5 +1,4 @@
-// Preparation only. Move each pair into the playable catalogs together once its
-// art, moves and home stage are ready. Do not expose drafts to matchmaking.
+// Shared by the live roster, home stage catalog and standalone practice lab.
 export const expansion = {
   Pio: { role: 'Sipa player', stage: 'schoolyard', arena: 'Recess at Mayon', surface: 'earth' },
   Maya: { role: 'Zarzuela dancer', stage: 'theater', arena: 'The Last Zarzuela', surface: 'timber' },

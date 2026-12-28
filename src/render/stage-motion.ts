@@ -1,5 +1,4 @@
 import { homeScenes } from '../expansion/arenas'
-import type { HomeId } from '../expansion/catalog'
 import { forgeHeat, lanternGlow } from './arena-light'
 import { drawSaltpans } from './saltpans-motion'
 import { drawCanefield } from './canefield-motion'
@@ -1189,11 +1188,28 @@ const climaxParticles = Array.from({ length: 24 }, (_, i) => ({
 }))
 const fiestaColors = ['#d94f3d', '#f1c453', '#5ba0b4', '#f6e7c8'] as const
 
-function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId | HomeId, 'harbor'>, time: number, compact = false) {
+function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId, 'harbor'>, time: number, compact = false) {
   const step = compact ? 2 : 1
   const baseAlpha = ctx.globalAlpha
   ctx.save()
-  if (stage === 'market') {
+  if (Object.hasOwn(homeScenes, stage)) {
+    const colors = stageReactionStyles[stage].colors
+    const wet = stage === 'station' || stage === 'spring'
+    ctx.globalCompositeOperation = 'screen'
+    ctx.globalAlpha = baseAlpha * (.115 + .025 * Math.sin(time * 1.7))
+    ctx.drawImage(wet ? coolFlashGlow() : warmLampGlow(), 174, 108, 650, 285)
+    for (let i = 0; i < climaxParticles.length; i += step) {
+      const p = climaxParticles[i]
+      const cycle = wrap(time * p.speed / 280 + p.phase / TAU, 1)
+      const x = 14 + wrap(p.x0 + cycle * p.drift, width - 28)
+      const y = 414 - cycle * 264
+      ctx.globalAlpha = baseAlpha * Math.sin(cycle * Math.PI) * .56
+      ctx.fillStyle = colors[i % 3]
+      ctx.beginPath()
+      ctx.ellipse(x, y, p.size, p.size * .5, time + p.phase, 0, TAU)
+      ctx.fill()
+    }
+  } else if (stage === 'market') {
     // Blazing festival lantern warmth & rising street-grill embers
     ctx.fillStyle = 'rgba(255, 152, 62, 0.08)'
     ctx.fillRect(0, 0, width, height)
@@ -1406,7 +1422,7 @@ function drawStageClimax(ctx: CanvasRenderingContext2D, stage: Exclude<StageId |
 
 export function drawStageMotion(
   ctx: CanvasRenderingContext2D,
-  stage: Exclude<StageId | HomeId, 'harbor'>,
+  stage: Exclude<StageId, 'harbor'>,
   art: HTMLImageElement,
   time: number,
   climax = false,
@@ -1460,7 +1476,7 @@ const fgMotes = Array.from({ length: 10 }, (_, i) => ({
  */
 export function drawStageForeground(
   ctx: CanvasRenderingContext2D,
-  stage: StageId | HomeId,
+  stage: StageId,
   time: number,
   climax = false,
   compact = false,

@@ -1,5 +1,4 @@
 import type { CombatName } from '../expansion/combatants'
-import type { HomeId } from '../expansion/catalog'
 import { attackKeys } from './attack-frames'
 import { arena, attackPhase, ECHO_CUE, THROW_TRAVEL_TICKS, type Direction, type FeedbackTrait, type Fighter, type Round } from '../game/combat'
 import { footworkProfiles, getStep, movementPose } from '../game/footwork'
@@ -945,7 +944,7 @@ export type StageFloorPalette = {
   scuffRgb: string
 }
 
-const stageFloorPalettes: Record<StageId | HomeId, StageFloorPalette> = {
+const stageFloorPalettes: Record<StageId, StageFloorPalette> = {
   schoolyard: { dustPrimary: '227,195,142', dustSecondary: '179,133,90', scuffRgb: '83,57,38' },
   theater: { dustPrimary: '224,180,120', dustSecondary: '165,118,81', scuffRgb: '62,37,32' },
   kiln: { dustPrimary: '233,172,117', dustSecondary: '185,108,65', scuffRgb: '81,42,35' },
