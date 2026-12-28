@@ -171,3 +171,12 @@ it('keeps a live connected WebRTC duel alive when the PeerJS signaling socket em
   expect(peer.destroy).not.toHaveBeenCalled()
   room.close()
 })
+
+it('does not let incomplete packets postpone the lost connection timeout', () => {
+  const { room, emit } = connect()
+  vi.advanceTimersByTime(10500)
+  emit('data', { t: 'in', matchId: 1 })
+  emit('data', { t: 'pong' })
+  vi.advanceTimersByTime(1500)
+  expect(room.state).toBe('disconnected')
+})

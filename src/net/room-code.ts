@@ -77,6 +77,10 @@ function isRosterFighter(value: unknown): value is FighterName {
   return roster.some(name => name === value)
 }
 
+function integerAtLeast(value: unknown, min: number): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= min
+}
+
 export function isNetMessage(data: unknown): data is NetMessage {
   if (!data || typeof data !== 'object' || !('t' in data) || typeof data.t !== 'string') return false
   if (data.t === 'lobby') {
@@ -84,11 +88,27 @@ export function isNetMessage(data: unknown): data is NetMessage {
       'locked' in data && typeof data.locked === 'boolean' &&
       'arena' in data && typeof data.arena === 'string' && isArenaChoice(data.arena)
   }
+  if (data.t === 'leave' || data.t === 'toSelect') return true
+  if (data.t === 'ping' || data.t === 'pong') {
+    return 'id' in data && integerAtLeast(data.id, 0) &&
+      'sentAt' in data && typeof data.sentAt === 'number' && Number.isFinite(data.sentAt) && data.sentAt >= 0
+  }
+  if (!('matchId' in data) || !integerAtLeast(data.matchId, 1)) return false
+  if (data.t === 'startAck') return true
+  if (data.t === 'rematch') return 'want' in data && typeof data.want === 'boolean'
   if (data.t === 'start') {
     return 'p1' in data && isRosterFighter(data.p1) &&
       'p2' in data && isRosterFighter(data.p2) &&
-      'matchId' in data && Number.isSafeInteger(data.matchId) &&
+      data.p1 !== data.p2 &&
       'stage' in data && typeof data.stage === 'string' && isStageId(data.stage)
   }
-  return true
+  if (!('attempt' in data) || !integerAtLeast(data.attempt, 1)) return false
+  if (data.t === 'nextRound' || data.t === 'nextRoundAck') return true
+  // Input history runs backwards from f. A fresh peer can acknowledge -1.
+  return data.t === 'in' &&
+    'f' in data && integerAtLeast(data.f, 0) &&
+    'ack' in data && integerAtLeast(data.ack, -1) &&
+    'bits' in data && Array.isArray(data.bits) &&
+    data.bits.length > 0 && data.bits.length <= data.f + 1 &&
+    data.bits.every(value => integerAtLeast(value, 0) && value <= 0xfff)
 }

@@ -71,3 +71,16 @@ it('waits for local scoring and acknowledges retries without skipping rounds', (
   expect(roundRequestAction(2, 3, true)).toBe('ignore')
   expect(roundRequestAction(3, 1, true)).toBe('ignore')
 })
+
+it('accepts packed inputs and acknowledgements only for valid rounds and frames', () => {
+  const inputs = { t: 'in', f: 1, bits: [0xfff, 0], ack: -1, matchId: 1, attempt: 1 }
+  expect(isNetMessage(inputs)).toBe(true)
+  for (const invalid of [
+    { f: 0 }, { f: 2.5 }, { bits: [] }, { bits: [null] }, { bits: [4096] },
+    { ack: -2 }, { attempt: 0 }, { matchId: NaN }, { t: 'unknown' },
+  ]) expect(isNetMessage({ ...inputs, ...invalid })).toBe(false)
+  expect(isNetMessage({ t: 'startAck' })).toBe(false)
+  expect(isNetMessage({ t: 'nextRound', matchId: 1 })).toBe(false)
+  expect(isNetMessage({ t: 'rematch', matchId: 1, want: 'false' })).toBe(false)
+  expect(isNetMessage({ t: 'pong', id: 1, sentAt: Infinity })).toBe(false)
+})
