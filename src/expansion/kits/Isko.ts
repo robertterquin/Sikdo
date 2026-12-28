@@ -9,7 +9,7 @@ export default {
   footwork: { push: 5, brake: 7, pivot: 6, plant: 0.68, firstBeat: 0.98, lean: 0.136, load: 0.091, brace: 0.044, landing: { ticks: 8, compression: 0.142 } },
   echo: 'forward', trait: 'Travel at least 80 units during Abante for a stronger shoulder check.',
   moves: {
-    light: { name: 'Ticket Punch', guard: 'mid', startup: 7, active: 2, recovery: 13, reach: 83, damage: 7, combo: 'heavy', hitStun: 18 },
+    light: { name: 'Ticket Punch', guard: 'mid', startup: 7, active: 2, recovery: 13, reach: 83, damage: 7, combo: 'heavy', hitStun: 17 },
     low: { name: 'Rail Sweep', guard: 'low', startup: 12, active: 3, recovery: 18, reach: 98, damage: 9 },
     heavy: { name: 'Express Cross', guard: 'mid', startup: 14, active: 3, recovery: 20, reach: 102, damage: 13 },
     forward: { name: 'Running Hook', guard: 'mid', startup: 17, active: 3, recovery: 22, reach: 86, damage: 13, travel: 68 },
