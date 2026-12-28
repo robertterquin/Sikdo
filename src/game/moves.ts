@@ -9,6 +9,8 @@ export type SignaturePose = import('../expansion/catalog').NewFighter | 'terrace
   | 'salt-snare' | 'rope-lash' | 'bell-toll' | 'incense-dash' | 'sinawali-slash'
 
 export type ProjectileProfile = {
+  /** Reflections change the skill owner and effects, but keep the same object. */
+  art: 'baton' | 'tremor' | 'net' | 'salt' | 'lid' | 'sipa'
   speed: number; width: number; height: number; altitude: number
   dropPerUnit?: number
   second?: { kind: 'return' | 'repeat'; delay: number; damage: number }
@@ -108,7 +110,7 @@ export const fighters: Record<FighterName, {
       antiAir: { name: 'Rising Tap', guard: 'mid', trajectory: 'antiAir', startup: 7, active: 4, recovery: 16, reach: 65, damage: 12 },
       ability: {
         name: 'Liham ng Hangin', guard: 'mid', startup: 16, active: 4, recovery: 28, reach: 380, damage: 9,
-        projectile: { speed: 13, width: 44, height: 22, altitude: 85, second: { kind: 'return', delay: 12, damage: 5 } },
+        projectile: { art: 'baton', speed: 13, width: 44, height: 22, altitude: 85, second: { kind: 'return', delay: 12, damage: 5 } },
         skillVfx: 'wind', signaturePose: 'courier-cast', summary: 'Baton returns for 5 damage · block both passes or parry to stop it',
       },
       special: {
@@ -131,7 +133,7 @@ export const fighters: Record<FighterName, {
       antiAir: { name: 'Tidebreaker', guard: 'mid', trajectory: 'antiAir', startup: 11, active: 5, recovery: 21, reach: 111, damage: 16 },
       ability: {
         name: 'Yanig ng Pantalan', guard: 'low', startup: 22, active: 5, recovery: 28, reach: 390, damage: 10, hitStun: 11,
-        projectile: { speed: 9, width: 57, height: 28, altitude: 28, second: { kind: 'repeat', delay: 16, damage: 5 } },
+        projectile: { art: 'tremor', speed: 9, width: 57, height: 28, altitude: 28, second: { kind: 'repeat', delay: 16, damage: 5 } },
         skillVfx: 'wave', summary: 'Two low tremors · crouch guard both or jump the pair',
       },
       special: {
@@ -251,7 +253,7 @@ export const fighters: Record<FighterName, {
       antiAir: { name: 'High Oar', guard: 'mid', trajectory: 'antiAir', startup: 9, active: 5, recovery: 18, reach: 98, damage: 14 },
       ability: {
         name: 'Hila ng Lambat', guard: 'mid', startup: 16, active: 4, recovery: 25, reach: 385, damage: 13,
-        projectile: { speed: 12, width: 52, height: 26, altitude: 64 }, pullDistance: 125, hitStun: 20,
+        projectile: { art: 'net', speed: 12, width: 52, height: 26, altitude: 64 }, pullDistance: 125, hitStun: 20,
         skillVfx: 'net', signaturePose: 'net-cast', summary: 'Bitag ng Ilog · tap Skill again on catch to tighten the net',
       },
       special: {
@@ -347,7 +349,7 @@ export const fighters: Record<FighterName, {
       antiAir: { name: 'High Tines', guard: 'mid', trajectory: 'antiAir', startup: 8, active: 5, recovery: 17, reach: 94, damage: 14 },
       ability: {
         name: 'Hila ng Asinan', guard: 'low', startup: 15, active: 4, recovery: 26, reach: 360, damage: 11,
-        projectile: { speed: 10.5, width: 58, height: 24, altitude: 22 }, pullDistance: 44,
+        projectile: { art: 'salt', speed: 10.5, width: 58, height: 24, altitude: 22 }, pullDistance: 44,
         skillVfx: 'salt', signaturePose: 'salt-snare', summary: 'Bakas ng Asin · the wave leaves salt for 2s that slows enemy steps and dashes. Jump to escape.',
       },
       special: {

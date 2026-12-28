@@ -237,8 +237,27 @@ it('keeps a spiked washer descending after Maya turns it around', () => {
   for (let t = 0; t < 15 && !r.player.projectile; t++) stepRound(r, idleInput)
   const shot = r.player.projectile!
   expect(shot.move.technique).toBe('deflect')
+  expect(shot.profile.art).toBe('sipa')
   const height = shot.profile.altitude
   wait(r, r.hitstop + 1)
   expect(shot.profile.altitude).toBeLessThan(height)
   expect(shot.profile.second).toBeUndefined()
+})
+
+it.each([
+  ['Kiko', 'net', 7],
+  ['Tomas', 'salt', 5],
+  ['Badong', 'lid', 9],
+  ['Lira', 'baton', 12],
+] as const)('keeps the artwork of a reflected %s projectile without copying its owner effects', (name, art, gap) => {
+  const r = createDuel('Maya', name, true)
+  stepRound(r, idleInput, skill)
+  wait(r, gap)
+  stepRound(r, skill)
+  for (let t = 0; t < 15 && !r.player.projectile; t++) stepRound(r, idleInput)
+  const shot = r.player.projectile!
+  expect(shot.profile.art).toBe(art)
+  expect(shot.profile.second).toBeUndefined()
+  expect(shot.move.skillVfx).toBeUndefined()
+  expect(shot.move.technique).toBe('deflect')
 })

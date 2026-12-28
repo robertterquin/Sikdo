@@ -426,9 +426,6 @@ function flash(ctx: CanvasRenderingContext2D, x: number, y: number, color: strin
 function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, stage: StageId, reduced: boolean) {
   const { x, facing, profile } = projectile
   const low = projectile.move.guard === 'low'
-  const isSalt = projectile.move.skillVfx === 'salt'
-  const isNet = projectile.move.skillVfx === 'net'
-  const isDispatch = !isNet && !isSalt && !low
 
   // Ground shadow directly beneath the flying projectile so it reads inside the 3D arena space
   const [sr, sg, sb] = stageLightingProfiles[stage].shadowRgb
@@ -447,10 +444,9 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
   ctx.translate(x, arena.floor - profile.altitude)
   ctx.scale(facing, 1)
 
-  const technique = projectile.move.technique
-  if (technique === 'roll') paintLid(ctx, 0, 0, reduced ? 0 : x / 19)
-  else if (technique === 'spike' || technique === 'volley') paintSipa(ctx, 0, 0, -.4)
-  else if (isDispatch) {
+  if (profile.art === 'lid') paintLid(ctx, 0, 0, reduced ? 0 : x / 19)
+  else if (profile.art === 'sipa') paintSipa(ctx, 0, 0, -.4)
+  else if (profile.art === 'baton') {
     // Hand-painted spinning rattan courier baton with fluttering ribbon & ink spin trails
     const turning = projectile.delay ?? 0
     const spinAngle = reduced ? -.18 : -projectile.remaining * .041 + turning * .32
@@ -509,7 +505,7 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
     ctx.lineTo(-3, 3)
     ctx.stroke()
     ctx.restore()
-  } else if (isSalt) {
+  } else if (profile.art === 'salt') {
     // Painterly coastal salt-crust ground wave using hand-painted komiks wave atlas + crisp airborne salt grains
     if (drawKomiksVfxSprite(ctx, 'wave', -2, -8, 122, 76, { alpha: .94 })) {
       if (!reduced) {
@@ -532,8 +528,8 @@ function drawProjectile(ctx: CanvasRenderingContext2D, projectile: Projectile, s
     ctx.beginPath()
     ctx.ellipse(0, -2, 36, 16, 0, 0, Math.PI * 2)
     ctx.fill()
-  } else if (isNet) {
-    if (!reduced) ctx.scale(1, .4 + .6 * Math.min(1, (projectile.move.reach - projectile.remaining) / 80))
+  } else if (profile.art === 'net') {
+    if (!reduced && projectile.move.technique !== 'deflect') ctx.scale(1, .4 + .6 * Math.min(1, (projectile.move.reach - projectile.remaining) / 80))
     if (drawKomiksVfxSprite(ctx, 'net', 0, -2, 108, 86, { alpha: .96 })) {
       ctx.restore()
       return

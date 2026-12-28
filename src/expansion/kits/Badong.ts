@@ -16,7 +16,7 @@ export default {
     back: { name: 'Turning Palm', guard: 'mid', startup: 17, active: 4, recovery: 21, reach: 103, damage: 13, travel: -21, counterBonus: 2 },
     air: { name: 'Potter’s Drop', guard: 'overhead', startup: 8, active: 6, recovery: 14, reach: 69, damage: 12, trajectory: 'air' },
     antiAir: { name: 'Wheel Lift', guard: 'mid', startup: 11, active: 5, recovery: 20, reach: 72, damage: 13, trajectory: 'antiAir' },
-    ability: { name: names.ability, signaturePose: 'Badong', skillVfx: 'timber', guard: 'low', startup: 18, active: 2, recovery: 23, reach: 370, damage: 11, projectile: { speed: 9, width: 40, height: 39, altitude: 21, second: { kind: 'return', delay: 4, damage: 0 } }, summary: 'Roll the lid low. Wait for its harmless return.' },
+    ability: { name: names.ability, signaturePose: 'Badong', skillVfx: 'timber', guard: 'low', startup: 18, active: 2, recovery: 23, reach: 370, damage: 11, projectile: { art: 'lid', speed: 9, width: 40, height: 39, altitude: 21, second: { kind: 'return', delay: 4, damage: 0 } }, summary: 'Roll the lid low. Wait for its harmless return.' },
     special: { name: names.special, skillVfx: 'timber', guard: 'mid', startup: 19, active: 4, recovery: 28, reach: 115, damage: 17, pushback: 58, summary: 'Break the lid into shards. A replacement takes two seconds.' },
   },
   ultimate: sequence(names.sukdulan, undefined, .042,

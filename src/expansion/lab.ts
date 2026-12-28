@@ -189,7 +189,7 @@ function props(f: Duelist) {
   const shot = f.projectile
   if (shot) {
     const y = arena.floor - shot.profile.altitude
-    if (shot.move.technique === 'roll') paintLid(ctx, shot.x, y, shot.x / 19)
+    if (shot.profile.art === 'lid') paintLid(ctx, shot.x, y, shot.x / 19)
     else paintSipa(ctx, shot.x, y, shot.facing === 1 ? -.4 : 2.7)
   }
   if (f.tossAge !== undefined) {
