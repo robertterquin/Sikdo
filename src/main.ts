@@ -382,6 +382,7 @@ const practiceStageControl = get<HTMLSelectElement>('practice-stage')
 const practiceStageStatus = get('practice-stage-status')
 const practiceMode = get<HTMLSelectElement>('practice-mode')
 const practiceFighter = get<HTMLSelectElement>('practice-fighter')
+const practiceFighterStatus = get('practice-fighter-status')
 const practiceMove = get<HTMLSelectElement>('practice-move')
 const chargeButton = get<HTMLButtonElement>('charge')
 const difficultyPicker = get('difficulty-picker')
@@ -503,6 +504,7 @@ let selectPreviousStage: StageId | null = null
 const arenaFade = new StageFade()
 let practiceStage: StageId = DEFAULT_STAGE
 let practiceStageRequest = 0
+let practiceFighterRequest = 0
 let cpuDifficulty: Difficulty = 'normal'
 const TITLE_FADE_MS = 900
 let activeHomeMode: HomeModeKey = 'arcade'
@@ -2261,6 +2263,12 @@ function closeEpilogue() {
 
 function showScreen(next: Screen, focus = true, preserveHeld = false) {
   const changed = next !== screen
+  if (changed && screen === 'settings' && round.practice) {
+    // Resume the last ready rival if the player leaves before the swap finishes.
+    practiceFighterRequest++
+    practiceFighter.value = rival
+    practiceFighterStatus.textContent = ''
+  }
   if (next !== 'settings' && rebindingAction) {
     rebindingAction = null
     syncControlLabels()
@@ -3240,9 +3248,23 @@ practiceStageControl.addEventListener('change', async () => {
   practiceStageStatus.textContent = ready ? '' : 'Could not load ' + stageNames[stage] + '. Select it again to retry.'
 })
 practiceMode.addEventListener('change', preparePractice)
-practiceFighter.addEventListener('change', () => {
-  rival = practiceFighter.value as FighterName
-  void preloadFighter(rival)
+practiceFighter.addEventListener('change', async () => {
+  const next = practiceFighter.value as FighterName
+  const request = ++practiceFighterRequest
+  if (next === rival) {
+    practiceFighterStatus.textContent = ''
+    return
+  }
+  practiceFighterStatus.textContent = 'Loading ' + next + '…'
+  const ready = await preloadFighter(next).catch(() => false)
+  if (request !== practiceFighterRequest) return
+  if (!ready) {
+    practiceFighter.value = rival
+    practiceFighterStatus.textContent = 'Could not load ' + next + '. Keeping ' + rival + '. Select ' + next + ' again to retry.'
+    return
+  }
+  practiceFighterStatus.textContent = ''
+  rival = next
   preparePractice()
 })
 touchTrials.addEventListener('toggle', () => {

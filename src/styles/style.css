@@ -2819,8 +2819,8 @@ kbd {
 }
 .settings-actions button { padding-inline: 6px; }
 .settings-row select { min-width: min(100%, 10rem); margin-left: auto; }
-#practice-stage-status:empty { margin: 0; }
-#practice-stage-status, #fullscreen-note { margin-top: var(--space-2); color: var(--muted); font-size: .875rem; }
+#practice-fighter-status, #practice-stage-status, #fullscreen-note { margin-top: var(--space-2); color: var(--muted); font-size: .875rem; }
+#practice-fighter-status:empty, #practice-stage-status:empty { margin: 0; }
 .keyboard-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
