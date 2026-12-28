@@ -1,3 +1,4 @@
+import { catchMid, rushTiming, sipaShots } from '../expansion/skills'
 import { kits } from '../expansion/combatants'
 import { newcomers } from '../expansion/catalog'
 
@@ -476,7 +477,8 @@ export type CommandEntry = {
   id: MoveId
   name: string
   input: string
-  category: 'Mid' | 'Low' | 'Overhead' | 'Anti-Air' | 'Throw'
+  category: 'Mid' | 'Low' | 'Overhead' | 'Anti-Air' | 'Throw' | 'Setup' | 'Reflect' | 'Counter'
+  stats: string
   damage: number
   startup: number
   tags: string[]
@@ -495,7 +497,7 @@ export function buildFighterCommandList(
   const { moves } = fighters[name]
   return COMMAND_ORDER.map((id) => {
     const move = moves[id]
-    const category: CommandEntry['category'] =
+    let category: CommandEntry['category'] =
       id === 'antiAir' ? 'Anti-Air'
         : move.throwDistance ? 'Throw'
           : move.guard === 'low' ? 'Low'
@@ -506,7 +508,8 @@ export function buildFighterCommandList(
     if (move.combo) tags.push('Target Combo')
     if (move.projectile) tags.push('Projectile')
     const second = move.projectile?.second
-    if (second) tags.push((second.kind === 'return' ? 'Return +' : 'Aftershock +') + second.damage)
+    if (second?.kind === 'return' && !second.damage) tags.push('Safe return')
+    else if (second) tags.push((second.kind === 'return' ? 'Return +' : 'Aftershock +') + second.damage)
     if (move.beat) tags.push('On beat +' + move.beat.bonus)
     if (move.finisher) tags.push(move.finisher.name + ' +' + move.finisher.damage)
     if (move.armor) tags.push('Armor')
@@ -519,8 +522,27 @@ export function buildFighterCommandList(
     if (move.echoGrant) tags.push('Charges Echo')
     if (move.aftershock?.echoGrant) tags.push('Second hit charges Echo')
     if (move.shockwave) tags.push('Shockwave')
+    let stats = `${move.damage} dmg · S${move.startup}f`
+    if (name === 'Pio' && id === 'ability') {
+      category = 'Setup'
+      stats = `Toss · S${move.startup}f`
+      tags.push(`Volley · ${sipaShots.volley.damage} dmg · S${sipaShots.volley.startup}f`)
+    } else if (name === 'Pio' && id === 'special') {
+      tags.push(`Spike · ${sipaShots.spike.damage} dmg · S${sipaShots.spike.startup}f`)
+    } else if (name === 'Maya' && id === 'ability') {
+      category = 'Reflect'
+      stats = `Frames 1–${move.startup} · Returns shot damage`
+    } else if (name === 'Nena' && id === 'special') {
+      category = 'Counter'
+      stats = `${catchMid.damage} dmg · Frames 1–${catchMid.window}`
+      tags.push(`Firm Grip · 1–${catchMid.boosted}f`)
+    } else if (name === 'Isko' && id === 'ability') {
+      tags.push(`Full Steam · ${move.damage + rushTiming.bonus} dmg`)
+    } else if (name === 'Isko' && id === 'special') {
+      tags.push(`Brake · 0 dmg · ${rushTiming.brakeFrom}–${rushTiming.brakeThrough}f`)
+    }
     return {
-      id,
+      id, stats,
       name: move.name,
       input: moveKeys[id],
       category,

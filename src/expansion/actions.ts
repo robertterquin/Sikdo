@@ -1,6 +1,6 @@
 import type { Duelist } from '../game/combat'
 import type { Move } from '../game/moves'
-import { skillIntent, type SkillState } from './skills'
+import { catchMid, sipaShots, skillIntent, type SkillState } from './skills'
 
 function state(f: Duelist): SkillState | null {
   const { name, tossAge } = f
@@ -23,14 +23,14 @@ export function prepareSkill(f: Duelist, input: 'ability' | 'special', base: Mov
   if (technique === 'volley' || technique === 'spike') {
     const spike = technique === 'spike'
     return {
-      ...base, technique, startup: spike ? 11 : 6, damage: spike ? 15 : 9,
-      reach: spike ? 260 : 405, recovery: spike ? 22 : 16,
+      ...base, technique, ...sipaShots[technique],
       projectile: { art: 'sipa', width: 26, height: 24, speed: spike ? 13 : 15, altitude: spike ? 114 : 75, dropPerUnit: spike ? .4 : 0 },
     }
   }
   if (technique === 'extendedThrust') return { ...base, technique, travel: 74 }
   if (technique === 'catchMid') {
-    return { ...base, technique, counterStance: { window: f.passiveTicks ? 10 : 7, damage: 15, reach: 78 } }
+    const { window, boosted, damage, reach } = catchMid
+    return { ...base, technique, counterStance: { window: f.passiveTicks ? boosted : window, damage, reach } }
   }
   if (technique === 'brake') return { ...base, technique, damage: 0, reach: 0, startup: 4, active: 1, recovery: 9 }
   return { ...base, technique }

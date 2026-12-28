@@ -1942,7 +1942,7 @@ function renderCommandList(target: HTMLElement, fighter: FighterName) {
     cat.textContent = entry.category
     const meta = document.createElement('span')
     meta.className = 'cmd-meta'
-    meta.textContent = `${entry.damage} dmg · S${entry.startup}f`
+    meta.textContent = entry.stats
     dd.append(input, cat, meta)
     if (entry.id === passive.echo) {
       const bonus = document.createElement('span')

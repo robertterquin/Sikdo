@@ -16,7 +16,7 @@ export default {
     back: { name: 'Parting Arc', guard: 'mid', startup: 15, active: 3, recovery: 18, reach: 120, damage: 10, travel: -40 },
     air: { name: 'Silk Drop', guard: 'overhead', startup: 6, active: 7, recovery: 11, reach: 76, damage: 10, trajectory: 'air' },
     antiAir: { name: 'Fan Lift', guard: 'mid', startup: 9, active: 4, recovery: 16, reach: 82, damage: 11, trajectory: 'antiAir' },
-    ability: { name: names.ability, signaturePose: 'Maya', skillVfx: 'loom', guard: 'mid', startup: 9, active: 1, recovery: 16, reach: 0, damage: 0, summary: 'Open the fan to reflect one incoming shot.' },
+    ability: { name: names.ability, signaturePose: 'Maya', skillVfx: 'loom', guard: 'mid', startup: 9, active: 1, recovery: 16, reach: 0, damage: 0, summary: 'Reflect one shot to extend Tiklop. Only a guard parry charges Echo.' },
     special: { name: names.special, skillVfx: 'loom', guard: 'mid', startup: 12, active: 3, recovery: 21, reach: 115, damage: 13, travel: 35, summary: 'Lunge with the folded fan. A deflection extends reach.' },
   },
   ultimate: sequence(names.sukdulan, undefined, .049,

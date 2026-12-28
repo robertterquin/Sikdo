@@ -12,6 +12,14 @@ export const techniques = {
   Isko: { ability: 'Abante', special: 'Preno', passive: 'Full Steam', sukdulan: 'Huling Biyahe' },
 } as const satisfies Record<NewFighter, Record<Skill | 'passive' | 'sukdulan', string>>
 
+// Conditional move data shared by combat and the command list.
+export const sipaShots = {
+  volley: { startup: 6, damage: 9, reach: 405, recovery: 16 },
+  spike: { startup: 11, damage: 15, reach: 260, recovery: 22 },
+}
+export const catchMid = { window: 7, boosted: 10, damage: 15, reach: 78 }
+export const rushTiming = { brakeFrom: 4, brakeThrough: 16, fullSteamDistance: 80, bonus: 4 }
+
 export type SkillState =
   | { name: 'Pio'; sipa: 'held' | 'rising' | 'falling' }
   | { name: 'Maya'; deflected: boolean }

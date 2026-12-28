@@ -1,4 +1,5 @@
 import { fighters, defaultRival, type FighterName, type GuardType, type Move, type MoveId, type ProjectileProfile } from './moves'
+import { rushTiming } from '../expansion/skills'
 import { activateSkill, prepareSkill } from '../expansion/actions'
 import { footworkProfiles, updateFootwork, type Footwork } from './footwork'
 import { computeCpuInput, type Difficulty } from './ai'
@@ -474,7 +475,7 @@ function move(round: Duel, fighter: Duelist, opponentX: number, input: Input, ti
   if (fighter.attack) {
     const attack = fighter.attack
     const follow = fighter.bufferedAttack?.move
-    if (attack.move.technique === 'rush' && follow === 'special' && attack.age >= 4 && attack.age < 17) {
+    if (attack.move.technique === 'rush' && follow === 'special' && attack.age >= rushTiming.brakeFrom && attack.age <= rushTiming.brakeThrough) {
       // A brake sacrifices the shoulder hit. The lantern only strikes from neutral.
       const brake = prepareSkill(fighter, 'special', data.moves.special)
       if (brake) beginStrike(fighter, 'special', toward, tick, brake)
@@ -891,7 +892,7 @@ function followUpDamage(f: Duelist, target: Duelist, contact: Contact) {
   if (contact.echo || contact.move.sukdulan !== undefined) return 0
   const { move, strike } = contact
   if (move.skillVfx === 'net') f.passiveTicks = bonusWindow(f.name)
-  if (move.technique === 'rush' && strike && Math.abs(f.x - strike.x) >= 80) return 4
+  if (move.technique === 'rush' && strike && Math.abs(f.x - strike.x) >= rushTiming.fullSteamDistance) return rushTiming.bonus
   if (move.technique === 'wring' && strike) f.passiveTicks = bonusWindow(f.name)
   if (f.name === 'Pio') {
     if (!strike && (move.technique === 'volley' || move.technique === 'spike')) f.passiveTicks = bonusWindow(f.name)

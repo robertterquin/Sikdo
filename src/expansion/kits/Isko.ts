@@ -17,7 +17,7 @@ export default {
     air: { name: 'Signal Drop', guard: 'overhead', startup: 6, active: 7, recovery: 12, reach: 75, damage: 10, trajectory: 'air' },
     antiAir: { name: 'Rising Signal', guard: 'mid', startup: 10, active: 4, recovery: 18, reach: 81, damage: 12, trajectory: 'antiAir' },
     ability: { name: names.ability, signaturePose: 'Isko', skillVfx: 'lantern', guard: 'mid', startup: 21, active: 4, recovery: 24, reach: 84, damage: 12, travel: 124, pushback: 33, summary: 'Charge forward. Down + Skill brakes before impact.' },
-    special: { name: names.special, skillVfx: 'lantern', guard: 'mid', startup: 11, active: 4, recovery: 20, reach: 91, damage: 12, rising: true, pushback: 34, summary: 'Brake a rush or swing the signal lamp upward.' },
+    special: { name: names.special, skillVfx: 'lantern', guard: 'mid', startup: 11, active: 4, recovery: 20, reach: 91, damage: 12, rising: true, pushback: 34, summary: 'Swing the lamp from neutral. During Abante, brake early to cancel the hit.' },
   },
   ultimate: sequence(names.sukdulan, undefined, .047,
     ['mid', 22, 90, 8, { travel: 85 }],
