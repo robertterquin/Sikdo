@@ -1759,13 +1759,13 @@ kbd {
   transform: rotate(45deg);
   pointer-events: none;
 }
-.fighter-select button:hover,
+.fighter-select button:hover:enabled,
 .fighter-select button.previewing {
   border-color: var(--gold);
   background: var(--portrait-ground, #3f555b);
   box-shadow: inset 0 0 0 2px var(--gold);
 }
-.fighter-select button:hover .fighter-tile-art,
+.fighter-select button:hover:enabled .fighter-tile-art,
 .fighter-select button.previewing .fighter-tile-art {
   transform: scale(1.045);
   filter: brightness(1.06);

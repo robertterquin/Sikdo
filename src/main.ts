@@ -1162,7 +1162,7 @@ function refreshOnlineSelectTiles() {
     const taken = online.remoteLocked && online.remoteFighter === name
     const locked = online.localLocked && online.localFighter === name
     choice.hidden = false
-    choice.disabled = taken
+    choice.disabled = taken || (online.localLocked && !locked)
     choice.dataset.taken = String(taken)
     choice.dataset.locked = String(locked)
     const tag = choice.querySelector<HTMLElement>('.fighter-tile-tag')
@@ -1240,6 +1240,7 @@ function chooseFighter(mode = selection) {
 }
 
 function previewFighter(fighter: FighterName) {
+  if (online?.localLocked && online.localFighter !== fighter) return
   const changed = preview !== fighter
   preview = fighter
   const profile = fighters[fighter]
@@ -3129,7 +3130,7 @@ for (const name of roster) {
     touchPreviewTarget = shouldPreviewOnFighterTap(event.pointerType, preview === name) ? name : null
   })
   choice.addEventListener('pointerenter', event => {
-    if (event.pointerType !== 'touch') previewFighter(name)
+    if (!choice.disabled && event.pointerType !== 'touch') previewFighter(name)
   })
   choice.addEventListener('focus', () => previewFighter(name))
   choice.addEventListener('click', () => {
