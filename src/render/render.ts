@@ -120,6 +120,7 @@ type RenderOptions = {
   reduced: boolean
   stage: StageId
   randomArenaPreview?: boolean
+  rosterPortrait?: boolean
   previousStage?: StageId
   stageReveal: number
   weatherTime?: number
@@ -1142,16 +1143,18 @@ function drawWideScene(
       drawPreviewWeather(ctx, options, options.weatherTime, cameraOffset)
     }
   } else if (options.scene === 'select' || options.scene === 'matchResult') {
-    const name = options.featured ?? round.player.name
-    const selection = options.scene === 'select'
-    const showcaseFighter: Fighter = {
-      ...showcaseTemplate, name, x: arena.width * (selection ? .69 : .29), lift: -48,
-      facing: selection && name !== 'Lira' ? -1 : 1,
+    if (options.scene !== 'select' || !options.rosterPortrait) {
+      const name = options.featured ?? round.player.name
+      const selection = options.scene === 'select'
+      const showcaseFighter: Fighter = {
+        ...showcaseTemplate, name, x: arena.width * (selection ? .69 : .29), lift: -48,
+        facing: selection && name !== 'Lira' ? -1 : 1,
+      }
+      drawGroundedShadow(ctx, { ...showcaseFighter, lift: 0 }, options.stage, 2.55, arena.floor + 48)
+      // A combat frame is too small for a full-screen preview. Animate the painted stance throughout.
+      const rig = selection ? computeMenuStance(name, animTime, showcaseFighter.facing, options.reduced, false) : undefined
+      drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage, rig)
     }
-    drawGroundedShadow(ctx, { ...showcaseFighter, lift: 0 }, options.stage, 2.55, arena.floor + 48)
-    // A combat frame is too small for a full-screen preview. Animate the painted stance throughout.
-    const rig = selection ? computeMenuStance(name, animTime, showcaseFighter.facing, options.reduced, false) : undefined
-    drawShowcase(ctx, showcaseFighter, 2.9, false, animTime, options.reduced, 0, options.stage, rig)
     if (!options.randomArenaPreview && !options.reduced && options.weatherTime !== undefined) {
       drawPreviewWeather(ctx, options, options.weatherTime, cameraOffset)
     }

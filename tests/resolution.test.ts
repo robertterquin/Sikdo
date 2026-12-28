@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import {
   arenaDetailFor, artDensity, backingSize, camera, createAdaptiveQuality, duelCamera, isCompactTouchViewport,
-  isPrimaryTouchDevice, MOBILE_MAX_SCALE, mobileMenuCrop, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality,
+  isPrimaryTouchDevice, useRosterPortrait, MOBILE_MAX_SCALE, mobileMenuCrop, portraitCamera, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality,
 } from '../src/render/resolution'
 import { DESKTOP_LIT_PIXEL_BUDGET, litSpriteBudget, MOBILE_LIT_PIXEL_BUDGET, setLitSpriteBudget } from '../src/render/komiks'
 
@@ -213,4 +213,13 @@ it('adapts arena effects after sustained load and respects manual choices', () =
   expect(step(120, 16)).toEqual(lighter)
   expect(step(120, 16)).toEqual(full)
   expect(arenaDetailFor('performance', false, quality.scale)).toEqual(performance)
+})
+
+it('keeps the fighter illustration clear of the roster and landscape controls', () => {
+  for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1180, 780], [1200, 1600]]) {
+    expect(useRosterPortrait(w, h, true)).toBe(true)
+  }
+  expect(useRosterPortrait(1180, 780, false)).toBe(false)
+  expect(useRosterPortrait(1280, 720, false)).toBe(false)
+  expect(useRosterPortrait(1366, 1024, true)).toBe(false)
 })

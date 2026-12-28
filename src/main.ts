@@ -84,7 +84,7 @@ import { preloadKomiksVfx } from './render/vfx-sprites'
 import { drawArena, type MovementSample } from './render/render'
 import { preloadFighter, setLitSpriteBudget } from './render/komiks'
 import { EXCHANGE_SECONDS, TITLE_SHOWCASE_STAGES, exchangeImage, homeArt, menuArt, type HomeModeKey } from './render/exchange'
-import { arenaDetailFor, camera, createAdaptiveQuality, isCompactTouchViewport, isPrimaryTouchDevice, mobileMenuCrop, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality } from './render/resolution'
+import { arenaDetailFor, camera, createAdaptiveQuality, isCompactTouchViewport, isPrimaryTouchDevice, mobileMenuCrop, portraitDuelHeight, realtimeBackingSize, stepAdaptiveQuality, useRosterPortrait } from './render/resolution'
 import { formatRoundCallout, getFaceoffBanter, getVictoryQuote } from './game/banter'
 import {
   buildFighterTrials,
@@ -234,6 +234,8 @@ function resizeArena() {
   const cover = getComputedStyle(arena).objectFit === 'cover'
   const touchCapable = view.dataset.touchUi === 'true' || primaryTouchDevice()
   compactMobile = isCompactTouchViewport(cssWidth, cssHeight, touchCapable)
+  previewPortrait.hidden = !useRosterPortrait(cssWidth, cssHeight, primaryTouchDevice())
+  fighterPreview.classList.toggle('compact-pick', !previewPortrait.hidden)
   setLitSpriteBudget(compactMobile)
   visibleDuelHeight = cover && cssWidth > cssHeight
     ? Math.min(camera.height, camera.width * cssHeight / cssWidth)
@@ -294,6 +296,7 @@ const detail = get('round-detail')
 const actions = get('round-actions')
 const chooser = get('fighter-select')
 const fighterPreview = get('fighter-preview')
+const previewPortrait = get('preview-portrait')
 const previewName = get('preview-name')
 const previewRole = get('preview-role')
 const previewHome = get('preview-home')
@@ -1247,6 +1250,7 @@ function previewFighter(fighter: FighterName) {
   preview = fighter
   const profile = fighters[fighter]
   fighterPreview.style.setProperty('--fighter-color', profile.color)
+  previewPortrait.dataset.fighter = fighter
   previewName.textContent = fighter
   previewRole.textContent = profile.role
   previewHome.textContent = stageNames[homeStageFor(fighter)]
@@ -4194,6 +4198,7 @@ function frame(now: number) {
     reduced,
     stage,
     randomArenaPreview,
+    rosterPortrait: scene === 'select' && !previewPortrait.hidden,
     previousStage,
     stageReveal: reveal,
     climax,

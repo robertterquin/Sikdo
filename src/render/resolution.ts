@@ -10,6 +10,12 @@ const FULL_MAX_SCALE = 3.84
 export const MOBILE_MAX_SCALE = 1.85
 export const MOBILE_MAX_DPR = 1.75
 
+/** The 552px roster and the painted stance need separate room. Short touch
+ * layouts use the entire right column for controls instead. */
+export function useRosterPortrait(width: number, height: number, coarse: boolean) {
+  return width < 1100 || height >= width || height <= 540 || (coarse && height <= 800)
+}
+
 export function isCompactTouchViewport(cssWidth: number, cssHeight: number, coarsePointer: boolean) {
   return coarsePointer && Math.min(cssWidth, cssHeight) <= 920
 }
