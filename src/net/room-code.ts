@@ -1,10 +1,10 @@
-import type { FighterName } from '../game/moves'
+import { roster, type FighterName } from '../game/moves'
 import { isArenaChoice, isStageId, type ArenaChoice } from '../game/select'
 import type { StageId } from '../game/stages'
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 // Mixed rulesets would simulate different hits from the same packed inputs.
-const PEER_PREFIX = 'sikdo-p2p-v6-'
+const PEER_PREFIX = 'sikdo-p2p-v7-'
 
 export function generateRoomCode(random = Math.random): string {
   let code = ''
@@ -72,9 +72,22 @@ export type OnlineRoomCallbacks = {
   onPing: (rttMs: number) => void
 }
 
+function isRosterFighter(value: unknown): value is FighterName {
+  return roster.some(name => name === value)
+}
+
 export function isNetMessage(data: unknown): data is NetMessage {
   if (!data || typeof data !== 'object' || !('t' in data) || typeof data.t !== 'string') return false
-  if (data.t === 'lobby') return 'arena' in data && typeof data.arena === 'string' && isArenaChoice(data.arena)
-  if (data.t === 'start') return 'stage' in data && typeof data.stage === 'string' && isStageId(data.stage)
+  if (data.t === 'lobby') {
+    return 'fighter' in data && isRosterFighter(data.fighter) &&
+      'locked' in data && typeof data.locked === 'boolean' &&
+      'arena' in data && typeof data.arena === 'string' && isArenaChoice(data.arena)
+  }
+  if (data.t === 'start') {
+    return 'p1' in data && isRosterFighter(data.p1) &&
+      'p2' in data && isRosterFighter(data.p2) &&
+      'matchId' in data && Number.isSafeInteger(data.matchId) &&
+      'stage' in data && typeof data.stage === 'string' && isStageId(data.stage)
+  }
   return true
 }

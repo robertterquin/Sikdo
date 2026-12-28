@@ -9,7 +9,20 @@ import {
   roomCodeToPeerId,
   roundRequestAction,
 } from '../src/net/room'
+import { roster, defaultRival } from '../src/game/moves'
 import { stageIds } from '../src/game/stages'
+
+it('allows the current roster and rejects incompatible peer picks before loading a fight', () => {
+  for (const name of roster) {
+    const lobby = { t: 'lobby', fighter: name, locked: true, arena: 'random' }
+    const start = { t: 'start', p1: name, p2: defaultRival(name), stage: 'station', matchId: 1 }
+    expect(isNetMessage(lobby)).toBe(true)
+    expect(isNetMessage(start)).toBe(true)
+    expect(isNetMessage({ ...lobby, fighter: 'unknown' })).toBe(false)
+    expect(isNetMessage({ ...start, p1: 'unknown' })).toBe(false)
+    expect(isNetMessage({ ...start, p2: undefined })).toBe(false)
+  }
+})
 
 it('accepts every arena in online lobbies and requires a concrete arena when the host starts', () => {
   const lobby = { t: 'lobby', fighter: 'Lira', locked: true }
@@ -40,7 +53,7 @@ describe('online room codes and invite URLs', () => {
   })
 
   it('maps room codes to namespaced PeerJS IDs and invite links', () => {
-    expect(roomCodeToPeerId('K7M4P2')).toBe('sikdo-p2p-v6-k7m4p2')
+    expect(roomCodeToPeerId('K7M4P2')).toBe('sikdo-p2p-v7-k7m4p2')
 
     const invite = buildInviteUrl('k7m4p2', 'https://sikdo.example/play')
     expect(invite).toBe('https://sikdo.example/play?room=K7M4P2')
