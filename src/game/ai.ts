@@ -119,16 +119,16 @@ export const archetypes: Record<CombatName, Archetype> = {
     neutralPool: ['back', 'light', 'special', 'forward', 'low'],
   },
   Badong: {
-    idealMin: 98, idealMax: 140, aggression: .54, punishMove: 'heavy', guardBreaker: 'low',
-    neutralPool: ['heavy', 'special', 'light', 'low', 'forward'],
+    idealMin: 68, idealMax: 116, aggression: .76, punishMove: 'light', guardBreaker: 'low',
+    neutralPool: ['light', 'special', 'low', 'forward', 'ability'],
   },
   Nena: {
     idealMin: 68, idealMax: 112, aggression: .61, punishMove: 'ability', guardBreaker: 'low',
     neutralPool: ['light', 'low', 'ability', 'heavy', 'back'],
   },
   Isko: {
-    idealMin: 82, idealMax: 155, aggression: .78, punishMove: 'special', guardBreaker: 'low',
-    neutralPool: ['forward', 'special', 'light', 'ability', 'low', 'heavy'],
+    idealMin: 72, idealMax: 124, aggression: .62, punishMove: 'light', guardBreaker: 'low',
+    neutralPool: ['light', 'heavy', 'special', 'low', 'back'],
   },
   // Lira: close-range rushdown + Liham ng Hangin dispatch toss from afar.
   Lira: {
