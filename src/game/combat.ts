@@ -973,6 +973,8 @@ function applyContact(
     defender.feedback = { kind: 'parry', ticks: 14, heavy: true, trait: 'counterStance' }
     // Snap counter-stance straight into a brief follow-through pose
     const stanceMove = stanceAttack.move
+    // A catch skips the normal startup frame that spends Firm Grip.
+    if (stanceMove.technique === 'catchMid') activateSkill(defender, stanceMove.technique)
     defender.attack = { ...stanceAttack, age: stanceMove.startup + stanceMove.active, contact: 'hit' }
     if (contact.strike && !contact.echo) {
       const dist = Math.abs(attacker.x - defender.x)

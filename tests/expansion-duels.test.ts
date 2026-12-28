@@ -193,3 +193,19 @@ it('uses simulation ticks for the toss prompt and lid timer without hiding Echo'
   opponent.charge = true
   expect(echoLabel(opponent)).toBe('Strike first')
 })
+
+it('spends Firm Grip even when Baligtad catches a strike before startup', () => {
+  const r = createDuel('Nena', 'Lira', true)
+  stepRound(r, skill)
+  wait(r, 45)
+  stepRound(r, idleInput, { ...idleInput, attack: 'light' })
+  wait(r, 1)
+  stepRound(r, special)
+  expect(r.player.attack?.move.counterStance?.window).toBe(10)
+  wait(r, 13)
+  expect(r.opponent.health).toBe(75)
+  expect(r.player.passiveTicks).toBe(0)
+  wait(r, 35)
+  stepRound(r, special)
+  expect(r.player.attack?.move.counterStance?.window).toBe(7)
+})
