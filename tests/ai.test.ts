@@ -278,7 +278,8 @@ describe('CPU reads repeated player attacks', () => {
     expect(computeCpuInput(round, 'normal')).toMatchObject({ move: 1, attack: null })
   })
 
-  it('gives a basic mix of attacks a fighting chance on Normal, between Easy and Fierce', () => {
+  // 20 fighters × 19 rivals × 3 difficulties now simulate 1,140 complete rounds.
+  it('gives a basic mix of attacks a fighting chance on Normal, between Easy and Fierce', { timeout: 15_000 }, () => {
     // The same player approaches and mixes light, heavy, skill and low inputs
     // every 19–34 ticks. No frame-perfect counters or access to the CPU's intent.
     const winRate = (difficulty: Difficulty) => {
