@@ -187,6 +187,8 @@ const context = arena.getContext('2d', { alpha: needsCanvasAlpha }) ?? arena.get
 if (!context) throw new Error('Sikdo requires Canvas 2D.')
 const canvas = context
 let needsResize = true
+let staticRosterPainted = false
+arena.addEventListener('contextrestored', () => { needsResize = true })
 let pixelRatio = 0
 let menuWidth = 1
 let portraitHeight: number | undefined
@@ -218,6 +220,7 @@ view.addEventListener('touchend', event => {
 }, { passive: false })
 
 function resizeArena() {
+  staticRosterPainted = false
   const { width: cssWidth, height: cssHeight } = arena.getBoundingClientRect()
   pixelRatio = window.devicePixelRatio || 1
   needsResize = false
@@ -4170,6 +4173,14 @@ function frame(now: number) {
     setTitleStage(cycle[nextIndex])
   }
   const randomArenaPreview = scene === 'select' && selectStage === null
+  // The compact random picker has only a static canvas wash. Its portraits
+  // and controls are DOM elements, and gamepad input was sampled above.
+  const staticRoster = randomArenaPreview && !previewPortrait.hidden
+  if (staticRoster && staticRosterPainted) {
+    requestAnimationFrame(frame)
+    return
+  }
+  staticRosterPainted = staticRoster
   const stage = replayPlayback ? replayPlayback.replay.stage
     : scene === 'epilogue' ? homeStageFor(epilogueFighter)
       : worldBackdrop ? titleStage
